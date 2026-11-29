@@ -1,3 +1,4 @@
+import DeclaredAgeRange
 import Flutter
 import UIKit
 
@@ -49,6 +50,20 @@ import UIKit
       }
     })
 
+    let ageChannel = FlutterMethodChannel(
+      name: "com.tsmusic.privateshelf/store_age",
+      binaryMessenger: messenger
+    )
+    ageChannel.setMethodCallHandler { call, result in
+      guard call.method == "check" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      Task { @MainActor in
+        result(await Self.checkStoreAge())
+      }
+    }
+
     privacyChannel.setMethodCallHandler { [weak self] call, result in
       guard let self = self else { return }
 
@@ -62,6 +77,64 @@ import UIKit
       default:
         result(FlutterMethodNotImplemented)
       }
+    }
+  }
+
+  @MainActor
+  private static func checkStoreAge() async -> String {
+    // The OS decides applicability from the user's account and region.
+    guard #available(iOS 26.2, *) else { return "notApplicable" }
+    let service = AgeRangeService.shared
+
+    do {
+      if #available(iOS 26.4, *) {
+        let features = try await service.requiredRegulatoryFeatures
+        guard features.contains(.declaredAgeRangeRequired) else {
+          return "notApplicable"
+        }
+      } else {
+        guard try await service.isEligibleForAgeFeatures else {
+          return "notApplicable"
+        }
+      }
+
+      guard let scene = UIApplication.shared.connectedScenes
+        .compactMap({ $0 as? UIWindowScene })
+        .first(where: { $0.activationState == .foregroundActive }),
+        var presenter = scene.windows.first(where: \.isKeyWindow)?.rootViewController
+      else {
+        return "checkFailed"
+      }
+      while let presented = presenter.presentedViewController {
+        presenter = presented
+      }
+
+      // Apple obtains the initial approval for a supervised account at download.
+      // The age range dialog is the account's age-sharing step, not a new approval.
+      switch try await service.requestAgeRange(ageGates: 13, 16, 18, in: presenter) {
+      case .sharing(let range):
+        let lower = range.lowerBound
+        let upper = range.upperBound
+        guard (lower != nil || upper != nil),
+          (lower ?? 0) >= 0,
+          (upper ?? Int.max) >= (lower ?? 0)
+        else {
+          return "verificationRequired"
+        }
+        return "allowed"
+      case .declinedSharing:
+        return "verificationRequired"
+      @unknown default:
+        return "checkFailed"
+      }
+    } catch {
+      if #available(iOS 27.0, *),
+        let ageError = error as? AgeRangeService.Error,
+        ageError == .invalidAccount || ageError == .declinedOnboarding
+      {
+        return "verificationRequired"
+      }
+      return "checkFailed"
     }
   }
 

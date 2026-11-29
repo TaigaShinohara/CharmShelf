@@ -40,6 +40,7 @@ class MainActivity: AudioServiceFragmentActivity() {
     private var legacyDataChannel: LegacyDataChannel? = null
     private var safMethodChannel: MethodChannel? = null
     private var privacyMethodChannel: MethodChannel? = null
+    private var storeAgeChannel: StoreAgeChannel? = null
     private var pendingPickerTitle: String? = null
     private var pendingPickerBody: String? = null
 
@@ -50,6 +51,8 @@ class MainActivity: AudioServiceFragmentActivity() {
         importSourceChannel = null
         legacyDataChannel?.close()
         legacyDataChannel = null
+        storeAgeChannel?.close()
+        storeAgeChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
@@ -61,6 +64,8 @@ class MainActivity: AudioServiceFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        storeAgeChannel?.close()
+        storeAgeChannel = StoreAgeChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         deviceStorageChannel?.close()
         deviceStorageChannel = DeviceStorageChannel(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         importSourceChannel?.close()

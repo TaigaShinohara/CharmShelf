@@ -8,6 +8,16 @@
       }
     }
   },
+  "storeAgeTitle": "ストアでの年齢確認",
+  "storeAgeChecking": "ストアのアカウントを確認しています…",
+  "storeAgeVerifyAndroid": "Google Playで年齢確認を完了するか、保護者にFamily Linkの設定を確認してもらってください。その後、CharmShelfに戻ってもう一度確認してください。",
+  "storeAgeVerifyApple": "Apple Accountの設定を確認してください。保護者が管理するアカウントの場合は、年齢範囲の共有について保護者に確認してください。その後、もう一度確認してください。",
+  "storeAgeApprovalRequired": "Google Playでこの更新を承認するよう、保護者にお願いしてください。承認後にもう一度確認できます。",
+  "storeAgeApprovalDenied": "Google Playでこの更新が承認されませんでした。保護者に確認をお願いしてから、もう一度お試しください。",
+  "storeAgeCheckFailed": "ストアのアカウントの状態を確認できませんでした。通信状況とストアのアカウントを確認して、もう一度お試しください。ファイルは端末に残っています。",
+  "storeAgeManualPlayStore": "ホーム画面からGoogle Playを開いて、アカウントを確認してください。",
+  "storeAgeRetry": "もう一度確認",
+  "storeAgeOpenPlayStore": "Google Playを開く",
   "appTitle": "CharmShelf",
   "commonOk": "OK",
   "commonCancel": "キャンセル",
