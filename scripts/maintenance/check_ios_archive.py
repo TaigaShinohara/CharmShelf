@@ -44,6 +44,23 @@ def inspect_purpose_strings(app: Path, repo: Path, info: dict) -> list[str]:
     return locales
 
 
+def check_sdk_privacy_reasons(app: Path) -> None:
+    # SwiftPM stores each plugin's privacy manifest in its own resource bundle.
+    for sdk in ("shared_preferences_foundation", "permission_handler_apple", "path_provider_foundation"):
+        manifest = app / f"{sdk}_{sdk}.bundle" / "PrivacyInfo.xcprivacy"
+        if not manifest.is_file():
+            raise ValueError(f"Missing SDK privacy manifest: {sdk}")
+        if sdk == "path_provider_foundation":
+            continue
+        values = plistlib.loads(manifest.read_bytes())
+        reasons = [reason for entry in values.get("NSPrivacyAccessedAPITypes", [])
+                   if entry["NSPrivacyAccessedAPIType"] == "NSPrivacyAccessedAPICategoryUserDefaults"
+                   for reason in entry["NSPrivacyAccessedAPITypeReasons"]]
+        expected = ["CA92.1"] if sdk == "shared_preferences_foundation" else []
+        if reasons != expected:
+            raise ValueError(f"Unexpected UserDefaults reasons for {sdk}: {reasons}")
+
+
 def inspect_app(app: Path) -> dict:
     repo = Path(__file__).resolve().parents[2]
     info = plistlib.loads((app / "Info.plist").read_bytes())
@@ -79,6 +96,7 @@ def inspect_app(app: Path) -> dict:
     if missing:
         raise ValueError("Missing Isar runtime symbols: " + ", ".join(missing))
 
+    check_sdk_privacy_reasons(app)
     manifests = list(app.rglob("PrivacyInfo.xcprivacy"))
     if not (app / "PrivacyInfo.xcprivacy").is_file():
         raise ValueError("Missing app privacy manifest")

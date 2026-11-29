@@ -17,6 +17,8 @@
 | local_auth_darwin | 2.0.5 | iOS/macOS | 現行Xcode/認証API互換。公式版検証後に復帰 |
 | open_file_ios | 1.1.0 | iOS | 公式runtimeへrebaseし、FlutterFramework単一リンクのSwiftPM構成を維持。公式版で同等構成を検証後に復帰 |
 | permission_handler_apple | 9.6.4 | iOS/macOS | 公式runtimeへrebaseし、SwiftPMのcamera/photos/notificationsのみ許可する既存構成を維持。権限範囲と単一リンクを公式版で検証後に復帰 |
+| shared_preferences_foundation | 2.6.0 | iOS/macOS | アプリ内設定の保存先に合わせてUserDefaultsの理由をCA92.1とする |
+| path_provider_foundation | 2.5.1 | iOS/macOS | SDK個別のPrivacy Manifestが付属するSwiftPM版に固定。FFI版での同梱方法が確定した時点で見直す |
 | downloadsfolder | 2.0.0-pre.1 | iOS/Android/Desktop | iOS SwiftPMマニフェスト追加。公式版に同等マニフェストが入り、Android/Dart差分なしとReleaseで検証できたら復帰 |
 | secure_application | 4.1.0 | iOS/Android/Web/Windows | iOS SwiftPM化、UISceneごとの非active保護、複数window解除へ移行。AndroidはAGP 8.13のAAR metadata検査に合わせcompile SDK 36を使用（min/target SDKとruntimeは維持）。公式版で同等挙動をSimulator/実機で検証できたら復帰 |
 | video_thumbnail | 0.5.6 | iOS/Android | iOS SwiftPMマニフェスト追加。AndroidはAGP 8.13のAAR metadata検査に合わせcompile SDK 36を使用（min/target SDKとruntimeは維持）。公式版に同等対応が入り、動画サムネイルをReleaseで検証できたら復帰 |

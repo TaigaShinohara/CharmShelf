@@ -8,7 +8,7 @@
 
 ## 保持する差分
 
-SwiftPMの権限定義をプロジェクトの固定許可リストに限定する。上流の環境変数・Info.plist自動検出マニフェストは使用せず、既存の通知・カメラ・写真だけを有効にする。PrivacyInfo.xcprivacyは上流原版を保持する。上流モノレポのresolution: workspaceは独立path依存のため除去する。flavor選択CLIは含めない。
+SwiftPMの権限定義をプロジェクトの固定許可リストに限定する。上流の環境変数・Info.plist自動検出マニフェストは使用せず、既存の通知・カメラ・写真だけを有効にする。SwiftPMでビルド対象外の位置情報実装だけが参照するUserDefaultsの利用理由を、同梱マニフェストから除外した。上流モノレポのresolution: workspaceは独立path依存のため除去する。flavor選択CLIは含めない。
 
 電話サービスの確認は、Package.swiftとpodspecの最低iOS 12.0で利用できる`serviceSubscriberCellularProviders`へ統一する。iOS 12未満だけの`subscriberCellularProvider`分岐を除去し、既存の単一SIM・複数SIMの判定と返値は維持する。`CTCarrier`を別の機能へ置き換える変更は含めない。
 
