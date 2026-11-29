@@ -183,6 +183,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation("com.google.android.play:feature-delivery:2.1.0")
+    implementation("com.google.android.play:age-signals:0.0.6")
 }
 
 flutter {

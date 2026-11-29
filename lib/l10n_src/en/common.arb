@@ -8,6 +8,16 @@
       }
     }
   },
+  "storeAgeTitle": "Store age check",
+  "storeAgeChecking": "Checking your store account…",
+  "storeAgeVerifyAndroid": "Open Google Play to complete the age check or ask a parent or guardian to check your Family Link settings. Then return to CharmShelf and try again.",
+  "storeAgeVerifyApple": "Check your Apple Account settings. If your account is managed by a parent or guardian, ask them to help you share your age range. Then try again.",
+  "storeAgeApprovalRequired": "Ask your parent or guardian to approve this update in Google Play. You can try again after they approve it.",
+  "storeAgeApprovalDenied": "Your parent or guardian did not approve this update in Google Play. Ask them to review it before trying again.",
+  "storeAgeCheckFailed": "The store could not confirm your account status. Check your connection and store account, then try again. Your files are kept on this device.",
+  "storeAgeManualPlayStore": "Open the Google Play app from your home screen and check your account.",
+  "storeAgeRetry": "Check again",
+  "storeAgeOpenPlayStore": "Open Google Play",
   "appTitle": "CharmShelf",
   "commonOk": "OK",
   "commonCancel": "Cancel",

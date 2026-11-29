@@ -14,6 +14,8 @@ import '../features/settings/presentation/providers/privacy_settings_provider.da
 import '../features/settings/presentation/screens/lock_screen.dart';
 import '../features/settings/presentation/widgets/app_lock_manager.dart';
 
+import 'store_age_gate.dart';
+
 import '../core/config/app_config.dart';
 import '../core/config/feature_flags.dart';
 import '../core/debug/dip.dart';
@@ -100,6 +102,13 @@ class MyApp extends ConsumerWidget {
                 .copyWith(textScaler: TextScaler.linear(dip.textScale)),
             child: content,
           );
+        }
+
+        if (kReleaseMode &&
+            !kIsWeb &&
+            (defaultTargetPlatform == TargetPlatform.android ||
+                defaultTargetPlatform == TargetPlatform.iOS)) {
+          content = StoreAgeGate(child: content);
         }
 
         final theme = Theme.of(context);
