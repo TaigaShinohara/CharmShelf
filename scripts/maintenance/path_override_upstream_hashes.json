@@ -317,6 +317,11 @@
         "upstream_sha256": "6839a7d668f990de821a6d0aeec69e5203da158e1a53ab4a5bacb58722af44eb",
         "patched_sha256": "3dd563db476566156469beaa7b13c03d13b415c700d4656262cdf160279c4297",
         "reason": "Use a standalone availability guard in the shared status mapper while retaining upstream asynchronous status/request callbacks and status values."
+      },
+      "ios/permission_handler_apple/Sources/permission_handler_apple/PrivacyInfo.xcprivacy": {
+        "upstream_sha256": "11365689963a1191e96a22e0b39f62f05b86d0d24abe80405c1a5ceef09a9b1b",
+        "patched_sha256": "204d035a88eab2281b3d914f46c796766ae78e3cb82537711928dca9e28dbbb8",
+        "reason": "The UserDefaults calls belong to the location strategy, which is disabled in the CharmShelf SwiftPM build."
       }
     }
   },
@@ -973,6 +978,33 @@
       "README.patch": {
         "sha256": "9a5acb0ae72617b1d9089a946a69e93c0359c78bdac899ad8d01c814fc7165fb",
         "reason": "Document the narrowly scoped native build-hook privacy patch and its artifact validation."
+      }
+    }
+  },
+  "shared_preferences_foundation": {
+    "version": "2.6.0",
+    "archive_url": "https://pub.dev/api/archives/shared_preferences_foundation-2.6.0.tar.gz",
+    "archive_sha256": "c2c02dd59bd7b3bb6bfb77aa7ad4a7886b24ee40e95dcaea754b83274b567ff5",
+    "implementation_roots": [
+      "lib",
+      "darwin/shared_preferences_foundation"
+    ],
+    "files": {
+      "lib/shared_preferences_foundation.dart": "9ab50304023b1a0ccd43c8363131bd3891c7165807dbd256036d379bfdf98743",
+      "lib/src/messages.g.dart": "28d80404c53dc7f77995b58974c862b9b1fbe16b1d7263c20fb6427e8b347798",
+      "lib/src/messages.g.ffi.dart": "0b0dd2c9e60abb05ae2cd07d14791ff1216355fe89a6db2bb29cba041036a962",
+      "lib/src/shared_preferences_async_foundation.dart": "6cc900fbcf74d2fd31fab88184e8f46045d0945b32d1b7eba04d686224f0b23b",
+      "lib/src/shared_preferences_foundation.dart": "66749b7fb20177af7f467ebd869e32e5503beec5df6232edbb7e976abb7a9a5d",
+      "darwin/shared_preferences_foundation/Package.swift": "e0aae125c494d061044a058c54e0e52e3f1cfcb63fa7c430eaa65792b9413269",
+      "darwin/shared_preferences_foundation/Sources/shared_preferences_foundation/Resources/PrivacyInfo.xcprivacy": "056428b938bd57018a60019d15c3c1ee2fa727f23687598bbbd934848b180b1a",
+      "darwin/shared_preferences_foundation/Sources/shared_preferences_foundation/SharedPreferencesPlugin.swift": "e40beba83bc16e2650273e5542719f5b7a1555375c22a226e7413013d35b1d73",
+      "darwin/shared_preferences_foundation/Sources/shared_preferences_foundation/messages.g.swift": "b3cb957f235c0ca285093e75f8f2b6c2ee90bca1734476412fa64053b7899981"
+    },
+    "patched_files": {
+      "darwin/shared_preferences_foundation/Sources/shared_preferences_foundation/Resources/PrivacyInfo.xcprivacy": {
+        "upstream_sha256": "056428b938bd57018a60019d15c3c1ee2fa727f23687598bbbd934848b180b1a",
+        "patched_sha256": "8f4cbf3a6f18b7deaabc8646bd255df453f0d100def074ec05e44463437be9d5",
+        "reason": "CharmShelf uses its app-local preferences domain."
       }
     }
   }

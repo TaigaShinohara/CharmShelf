@@ -190,7 +190,7 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | path_parsing | 1.1.0 | dart | [source](https://pub.dev/packages/path_parsing/versions/1.1.0) |
 | path_provider | 2.1.6 | dart | [source](https://pub.dev/packages/path_provider/versions/2.1.6) |
 | path_provider_android | 2.3.1 | dart | [source](https://pub.dev/packages/path_provider_android/versions/2.3.1) |
-| path_provider_foundation | 2.6.0 | dart | [source](https://pub.dev/packages/path_provider_foundation/versions/2.6.0) |
+| path_provider_foundation | 2.5.1 | dart | [source](https://pub.dev/packages/path_provider_foundation/versions/2.5.1) |
 | path_provider_linux | 2.2.2 | dart | [source](https://pub.dev/packages/path_provider_linux/versions/2.2.2) |
 | path_provider_platform_interface | 2.1.3 | dart | [source](https://pub.dev/packages/path_provider_platform_interface/versions/2.1.3) |
 | path_provider_windows | 2.3.0 | dart | [source](https://pub.dev/packages/path_provider_windows/versions/2.3.0) |

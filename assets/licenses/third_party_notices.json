@@ -2333,9 +2333,9 @@
   },
   {
     "package": "path_provider_foundation",
-    "version": "2.6.0",
+    "version": "2.5.1",
     "category": "dart",
-    "source": "https://pub.dev/packages/path_provider_foundation/versions/2.6.0",
+    "source": "https://pub.dev/packages/path_provider_foundation/versions/2.5.1",
     "files": [
       {
         "file": "LICENSE",

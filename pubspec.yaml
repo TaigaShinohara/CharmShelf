@@ -192,6 +192,10 @@ dependency_overrides:
     path: patches/objective_c
   open_file_ios:
     path: patches/open_file_ios
+  # The SwiftPM implementation bundles its SDK privacy manifest.
+  path_provider_foundation: 2.5.1
+  shared_preferences_foundation:
+    path: patches/shared_preferences_foundation
   permission_handler_apple:
     path: patches/permission_handler_apple
   wakelock_plus:
