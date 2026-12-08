@@ -433,6 +433,19 @@ class _ResumeBannerState extends ConsumerState<ResumeBanner> {
     );
   }
 
+  static const _imageExtensions = <String>{
+    '.jpg',
+    '.jpeg',
+    '.png',
+    '.gif',
+    '.bmp',
+    '.webp',
+    '.heic',
+    '.heif',
+    '.tif',
+    '.tiff',
+  };
+
   Widget _buildImageFile(
     BuildContext context,
     WidgetRef ref,
@@ -442,19 +455,7 @@ class _ResumeBannerState extends ConsumerState<ResumeBanner> {
     final docsPath = ref.watch(appDocumentsPathSyncProvider);
     final file = File(p.join(docsPath, relativePath));
     final ext = p.extension(file.path).toLowerCase();
-    final isImageExt = {
-      '.jpg',
-      '.jpeg',
-      '.png',
-      '.gif',
-      '.bmp',
-      '.webp',
-      '.heic',
-      '.heif',
-      '.tif',
-      '.tiff',
-    }.contains(ext);
-    if (!isImageExt || !file.existsSync()) {
+    if (!_imageExtensions.contains(ext)) {
       return Icon(
         _getIconData(item),
         color: Theme.of(context).colorScheme.onSurfaceVariant,

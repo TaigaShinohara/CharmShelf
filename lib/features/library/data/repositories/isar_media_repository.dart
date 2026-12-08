@@ -322,7 +322,7 @@ class IsarMediaRepository implements MediaRepository {
   Future<Result<MediaItem?, AppError>> getByUid(String uid) {
     return _safeRun(
       () async {
-        return _isar.mediaItems.filter().uidEqualTo(uid).findFirst();
+        return _isar.mediaItems.where().uidEqualTo(uid).findFirst();
       },
       'GetByUid MediaItem',
       additionalData: {'uid': uid},
@@ -381,9 +381,17 @@ class IsarMediaRepository implements MediaRepository {
     }
     // Related-metadata sorts and pinned legacy links require a global ordering.
     // Keep their correct ordering; only ordinary pages use the fast delta path.
-    final result = await getAll(filter: filter.copyWith(limit: offset + limit));
-    if (result.isFailure) throw result.errorOrNull!;
-    return result.dataOrNull!.skip(offset).take(limit).toList();
+    final pageWindowFilter = filter.copyWith(limit: offset + limit);
+    if (_usesCatalogSearch(pageWindowFilter)) {
+      return _getCatalogItems(pageWindowFilter, offset: offset, pageLimit: limit);
+    }
+    final query = _buildMediaQuery(pageWindowFilter);
+    return _applySortAndExecute(
+      query,
+      pageWindowFilter,
+      offset: offset,
+      pageLimit: limit,
+    );
   }, 'GetPage');
 
   @override
@@ -418,7 +426,7 @@ class IsarMediaRepository implements MediaRepository {
         query.watchLazy(fireImmediately: true),
         watchVisibleCollections
             ? _isar.mediaCollections
-                  .filter()
+                  .where()
                   .isPinnedEqualTo(true)
                   .watchLazy(fireImmediately: false)
             : _isar.mediaCollections.watchLazy(fireImmediately: false),
@@ -704,7 +712,11 @@ class IsarMediaRepository implements MediaRepository {
   }
 
   /// カタログ一覧モード用のアイテム取得ロジック
-  Future<List<MediaItem>> _getCatalogItems(MediaFilter filter) async {
+  Future<List<MediaItem>> _getCatalogItems(
+    MediaFilter filter, {
+    int offset = 0,
+    int? pageLimit,
+  }) async {
     var colQuery = _isar.mediaCollections
         .filter()
         .isTrashedEqualTo(false)
@@ -833,7 +845,7 @@ class IsarMediaRepository implements MediaRepository {
     if (limit != null && limit > 0 && _supportsDatabaseSort(filter.sortOrder)) {
       items = await _executeDatabaseSorted(itemQuery, filter.sortOrder, limit);
       final pinnedPaths = await _isar.mediaCollections
-          .filter()
+          .where()
           .isPinnedEqualTo(true)
           .pathProperty()
           .findAll();
@@ -874,6 +886,8 @@ class IsarMediaRepository implements MediaRepository {
       items,
       filter,
       preloadedCollections: collectionByPath,
+      offset: offset,
+      pageLimit: pageLimit,
     );
   }
 
@@ -1019,8 +1033,10 @@ class IsarMediaRepository implements MediaRepository {
 
   Future<List<MediaItem>> _applySortAndExecute(
     QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition> query,
-    MediaFilter? filter,
-  ) async {
+    MediaFilter? filter, {
+    int offset = 0,
+    int? pageLimit,
+  }) async {
     final limit = filter?.limit;
     final sortOrder = filter?.sortOrder ?? SortOrder.addedDesc;
     if (limit != null &&
@@ -1031,14 +1047,21 @@ class IsarMediaRepository implements MediaRepository {
       final items = sortOrder == SortOrder.addedDesc
           ? await _executeDefaultCandidates(query, limit)
           : await _executeDatabaseSorted(query, sortOrder, limit);
-      if (!hasPinned) return _sortAndLoadItems(items, filter);
+      if (!hasPinned) {
+        return _sortAndLoadItems(
+          items,
+          filter,
+          offset: offset,
+          pageLimit: pageLimit,
+        );
+      }
 
       // 古い関連付けを含むピン留めだけを追加取得し、全件ロードを避ける。
       final pinnedItems = await _buildMediaQuery(
         filter,
       ).collection((q) => q.isPinnedEqualTo(true)).findAll();
       final pinnedPaths = await _isar.mediaCollections
-          .filter()
+          .where()
           .isPinnedEqualTo(true)
           .pathProperty()
           .findAll();
@@ -1061,10 +1084,20 @@ class IsarMediaRepository implements MediaRepository {
       for (final item in pinnedItems) {
         byId[item.id] = item;
       }
-      return _sortAndLoadItems(byId.values.toList(), filter);
+      return _sortAndLoadItems(
+        byId.values.toList(),
+        filter,
+        offset: offset,
+        pageLimit: pageLimit,
+      );
     }
     final items = await query.build().findAll();
-    return _sortAndLoadItems(items, filter);
+    return _sortAndLoadItems(
+      items,
+      filter,
+      offset: offset,
+      pageLimit: pageLimit,
+    );
   }
 
   /// Each category contributes at most one page. Cutting a single date-sorted
@@ -1123,7 +1156,7 @@ class IsarMediaRepository implements MediaRepository {
 
   Future<bool> _hasPinnedItemsForFilter(MediaFilter? filter) async {
     final allPinnedPaths = await _isar.mediaCollections
-        .filter()
+        .where()
         .isPinnedEqualTo(true)
         .pathProperty()
         .findAll();
@@ -1248,6 +1281,8 @@ class IsarMediaRepository implements MediaRepository {
     List<MediaItem> items,
     MediaFilter? filter, {
     Map<String, MediaCollection>? preloadedCollections,
+    int offset = 0,
+    int? pageLimit,
   }) async {
     final sortOrder = filter?.sortOrder ?? SortOrder.addedDesc;
 
@@ -1264,7 +1299,7 @@ class IsarMediaRepository implements MediaRepository {
       }
       if (allRelevantPaths.isNotEmpty) {
         final collections = await _isar.mediaCollections
-            .filter()
+            .where()
             .anyOf(
               allRelevantPaths.toList(growable: false),
               (q, String path) => q.pathEqualTo(path),
@@ -1302,11 +1337,12 @@ class IsarMediaRepository implements MediaRepository {
       final batch = unresolved.skip(start).take(256).toList(growable: false);
       final linkedIds =
           (await _isar.mediaItems
-                  .filter()
+                  .where()
                   .anyOf(
-                    batch.map((item) => item.id).toList(),
+                    batch.map((item) => item.id).toList(growable: false),
                     (q, Id id) => q.idEqualTo(id),
                   )
+                  .filter()
                   .not()
                   .collectionIsNull()
                   .idProperty()
@@ -1406,14 +1442,17 @@ class IsarMediaRepository implements MediaRepository {
       return uid != 0 ? uid : a.id.compareTo(b.id);
     });
 
-    final visibleItems = filter?.limit != null
-        ? items.take(filter!.limit!).toList()
-        : items;
+    final visibleItems = pageLimit != null
+        ? items.skip(offset).take(pageLimit).toList()
+        : (filter?.limit != null
+              ? items.take(filter!.limit!).toList()
+              : items);
 
-    // コレクションのタグを一括並列ロード
+    // コレクションのタグを一括並列ロード（未ロードのもののみ）
     final collectionsWithTags = visibleItems
         .map((i) => i.collection.value)
         .whereType<MediaCollection>()
+        .where((c) => !c.tags.isLoaded)
         .toSet();
     if (collectionsWithTags.isNotEmpty) {
       await Future.wait(collectionsWithTags.map((c) => c.tags.load()));
@@ -1804,10 +1843,14 @@ class IsarMediaRepository implements MediaRepository {
     bool includeTrashed = true,
   }) {
     return _safeRun(() async {
+      if (includeTrashed) {
+        return _isar.mediaItems.where().pathEqualTo(path).findFirst();
+      }
       return _isar.mediaItems
-          .filter()
+          .where()
           .pathEqualTo(path)
-          .optional(!includeTrashed, (q) => q.isTrashedEqualTo(false))
+          .filter()
+          .isTrashedEqualTo(false)
           .findFirst();
     }, 'GetByPath MediaItem');
   }
@@ -1819,10 +1862,11 @@ class IsarMediaRepository implements MediaRepository {
   }) {
     return _safeRun(() async {
       var query = _isar.mediaCollections
+          .where()
+          .isPinnedEqualTo(true)
           .filter()
           .isTrashedEqualTo(false)
-          .isArchivedEqualTo(false)
-          .isPinnedEqualTo(true);
+          .isArchivedEqualTo(false);
 
       if (isHidden != null) {
         query = query.isHiddenEqualTo(isHidden);
@@ -1846,10 +1890,11 @@ class IsarMediaRepository implements MediaRepository {
     bool? isHidden,
   }) {
     var query = _isar.mediaCollections
+        .where()
+        .isPinnedEqualTo(true)
         .filter()
         .isTrashedEqualTo(false)
-        .isArchivedEqualTo(false)
-        .isPinnedEqualTo(true);
+        .isArchivedEqualTo(false);
 
     if (isHidden != null) {
       query = query.isHiddenEqualTo(isHidden);
@@ -1871,10 +1916,11 @@ class IsarMediaRepository implements MediaRepository {
   }) {
     return _safeRun(() async {
       var query = _isar.mediaCollections
+          .where()
+          .isFavoriteEqualTo(true)
           .filter()
           .isTrashedEqualTo(false)
-          .isArchivedEqualTo(false)
-          .isFavoriteEqualTo(true);
+          .isArchivedEqualTo(false);
 
       if (isHidden != null) {
         query = query.isHiddenEqualTo(isHidden);
@@ -1898,10 +1944,11 @@ class IsarMediaRepository implements MediaRepository {
     bool? isHidden,
   }) {
     var query = _isar.mediaCollections
+        .where()
+        .isFavoriteEqualTo(true)
         .filter()
         .isTrashedEqualTo(false)
-        .isArchivedEqualTo(false)
-        .isFavoriteEqualTo(true);
+        .isArchivedEqualTo(false);
 
     if (isHidden != null) {
       query = query.isHiddenEqualTo(isHidden);
@@ -1923,9 +1970,10 @@ class IsarMediaRepository implements MediaRepository {
   }) {
     return _safeRun(() async {
       var query = _isar.mediaCollections
+          .where()
+          .isArchivedEqualTo(true)
           .filter()
-          .isTrashedEqualTo(false)
-          .isArchivedEqualTo(true);
+          .isTrashedEqualTo(false);
 
       if (isHidden != null) {
         query = query.isHiddenEqualTo(isHidden);
@@ -1949,9 +1997,10 @@ class IsarMediaRepository implements MediaRepository {
     bool? isHidden,
   }) {
     var query = _isar.mediaCollections
+        .where()
+        .isArchivedEqualTo(true)
         .filter()
-        .isTrashedEqualTo(false)
-        .isArchivedEqualTo(true);
+        .isTrashedEqualTo(false);
 
     if (isHidden != null) {
       query = query.isHiddenEqualTo(isHidden);
@@ -1973,9 +2022,10 @@ class IsarMediaRepository implements MediaRepository {
   }) {
     return _safeRun(() async {
       var query = _isar.mediaCollections
+          .where()
+          .isHiddenEqualTo(true)
           .filter()
-          .isTrashedEqualTo(false)
-          .isHiddenEqualTo(true);
+          .isTrashedEqualTo(false);
 
       if (isArchived != null) {
         query = query.isArchivedEqualTo(isArchived);
@@ -1997,9 +2047,10 @@ class IsarMediaRepository implements MediaRepository {
     bool? isArchived,
   }) {
     var query = _isar.mediaCollections
+        .where()
+        .isHiddenEqualTo(true)
         .filter()
-        .isTrashedEqualTo(false)
-        .isHiddenEqualTo(true);
+        .isTrashedEqualTo(false);
 
     if (isArchived != null) {
       query = query.isArchivedEqualTo(isArchived);
@@ -2015,9 +2066,10 @@ class IsarMediaRepository implements MediaRepository {
   @override
   Stream<List<MediaItem>> watchHiddenItems({bool? isArchived}) {
     var query = _isar.mediaItems
+        .where()
+        .isHiddenEqualTo(true)
         .filter()
-        .isTrashedEqualTo(false)
-        .isHiddenEqualTo(true);
+        .isTrashedEqualTo(false);
 
     if (isArchived != null) {
       query = query.isArchivedEqualTo(isArchived);
@@ -2184,7 +2236,7 @@ class IsarMediaRepository implements MediaRepository {
         var updated = false;
         await _isar.writeTxn(() async {
           var collection = await _isar.mediaCollections
-              .filter()
+              .where()
               .pathEqualTo(path)
               .findFirst();
           if (collection == null) {
@@ -2325,7 +2377,7 @@ class IsarMediaRepository implements MediaRepository {
   @override
   Future<Result<MediaCollection?, AppError>> getCollectionByUid(String uid) {
     return _safeRun(() async {
-      return _isar.mediaCollections.filter().uidEqualTo(uid).findFirst();
+      return _isar.mediaCollections.where().uidEqualTo(uid).findFirst();
     }, 'GetCollectionByUid');
   }
 
@@ -2335,11 +2387,14 @@ class IsarMediaRepository implements MediaRepository {
     bool includeTrashed = true,
   }) {
     return _safeRun(() async {
-      final collection = await _isar.mediaCollections
-          .filter()
-          .pathEqualTo(path)
-          .optional(!includeTrashed, (q) => q.isTrashedEqualTo(false))
-          .findFirst();
+      final collection = includeTrashed
+          ? await _isar.mediaCollections.where().pathEqualTo(path).findFirst()
+          : await _isar.mediaCollections
+                .where()
+                .pathEqualTo(path)
+                .filter()
+                .isTrashedEqualTo(false)
+                .findFirst();
       if (collection != null) {
         if (collection.uid != null && collection.uid!.isNotEmpty) {
           return collection;
@@ -2817,9 +2872,10 @@ class IsarMediaRepository implements MediaRepository {
     return _safeRun(
       () async {
         var query = _isar.mediaItems
+            .where()
+            .parentPathEqualTo(folderPath)
             .filter()
-            .isTrashedEqualTo(false)
-            .parentPathEqualTo(folderPath);
+            .isTrashedEqualTo(false);
 
         if (isHidden != null) {
           query = query.isHiddenEqualTo(isHidden);
@@ -2827,16 +2883,15 @@ class IsarMediaRepository implements MediaRepository {
 
         final items = await query.findAll();
         final paths = items.map((item) => item.path).toList(growable: false);
-        final catalogs = paths.isEmpty
-            ? <MediaCollection>[]
+        final catalogCount = paths.isEmpty
+            ? 0
             : await _isar.mediaCollections
+                  .where()
+                  .anyOf(paths, (query, String path) => query.pathEqualTo(path))
                   .filter()
                   .isTrashedEqualTo(false)
-                  .anyOf(paths, (query, path) => query.pathEqualTo(path))
-                  .findAll();
-        final catalogCount = catalogs
-            .where((collection) => collection.isCatalog)
-            .length;
+                  .isCatalogEqualTo(true)
+                  .count();
         var folders = 0;
         var files = 0;
         var images = 0;
@@ -2922,6 +2977,9 @@ class IsarMediaRepository implements MediaRepository {
       query = query.isHiddenEqualTo(isHidden);
     }
 
-    return query.watch(fireImmediately: true).map((items) => items.isNotEmpty);
+    return query
+        .limit(1)
+        .watch(fireImmediately: true)
+        .map((items) => items.isNotEmpty);
   }
 }

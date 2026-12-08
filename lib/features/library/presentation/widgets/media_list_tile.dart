@@ -68,8 +68,7 @@ class MediaListTile extends ConsumerWidget {
     final clampedDepth = depth.clamp(0, 4);
     final indentWidth = depth > 0 ? (clampedDepth * 16.0) : 0.0;
 
-    return Opacity(
-      opacity: isItemHidden ? 0.6 : 1.0,
+    final tile = RepaintBoundary(
       child: Material(
         color: surfaceColor,
         child: InkWell(
@@ -183,6 +182,7 @@ class MediaListTile extends ConsumerWidget {
         ),
       ),
     );
+    return isItemHidden ? Opacity(opacity: 0.6, child: tile) : tile;
   }
 
   Widget _buildThumbnailStatusIcons(
@@ -608,6 +608,19 @@ class MediaListTile extends ConsumerWidget {
     );
   }
 
+  static const _imageExtensions = <String>{
+    '.jpg',
+    '.jpeg',
+    '.png',
+    '.gif',
+    '.bmp',
+    '.webp',
+    '.heic',
+    '.heif',
+    '.tif',
+    '.tiff',
+  };
+
   Widget _buildImageFile(
     BuildContext context,
     WidgetRef ref,
@@ -616,19 +629,7 @@ class MediaListTile extends ConsumerWidget {
     final docsPath = ref.watch(appDocumentsPathSyncProvider);
     final file = File(p.join(docsPath, relativePath));
     final ext = p.extension(file.path).toLowerCase();
-    final isImageExt = {
-      '.jpg',
-      '.jpeg',
-      '.png',
-      '.gif',
-      '.bmp',
-      '.webp',
-      '.heic',
-      '.heif',
-      '.tif',
-      '.tiff',
-    }.contains(ext);
-    if (!isImageExt) {
+    if (!_imageExtensions.contains(ext)) {
       AppLogger.w(
         LogTag.ui,
         '[ImageDecodeTrace] media_list_tile skip non-image thumbnail itemId=${item.id} relativePath=$relativePath file=${file.path} ext=$ext',

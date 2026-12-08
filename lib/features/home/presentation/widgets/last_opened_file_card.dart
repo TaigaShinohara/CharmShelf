@@ -219,7 +219,7 @@ class _RecentFilePreview extends ConsumerWidget {
     final docsPath = ref.watch(appDocumentsPathSyncProvider);
     final file = File(p.join(docsPath, relativePath));
     final ext = p.extension(file.path).toLowerCase();
-    if (!_imageExtensions.contains(ext) || !file.existsSync()) {
+    if (!_imageExtensions.contains(ext)) {
       return _fallback(context);
     }
     return Image.file(

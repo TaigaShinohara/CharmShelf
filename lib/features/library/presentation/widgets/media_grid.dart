@@ -59,11 +59,13 @@ class MediaGrid extends ConsumerWidget {
           isSimpleDisplay,
         );
 
-        final filter = ref.watch(mediaFilterNotifierProvider(mode));
+        final onlyCatalogs = ref.watch(
+          mediaFilterNotifierProvider(mode).select((f) => f.onlyCatalogs),
+        );
         List<MediaItem>? folders;
         List<MediaItem>? files;
 
-        if (!filter.onlyCatalogs) {
+        if (!onlyCatalogs) {
           final folderList = <MediaItem>[];
           final fileList = <MediaItem>[];
           for (final item in items) {

@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:private_shelf/core/error/app_error.dart';
 import 'package:private_shelf/core/error/result.dart';
@@ -6,6 +7,13 @@ import 'package:private_shelf/features/library/domain/models/tag_facet.dart';
 import 'package:private_shelf/features/library/application/use_cases/tag_use_cases.dart';
 
 part 'tag_facet_view_model.g.dart';
+
+/// タグファセットをIDでO(1)参照するための共有マッププロバイダー
+final tagFacetByIdProvider = Provider<Map<int, TagFacet>>((ref) {
+  final facets = ref.watch(tagFacetListViewModelProvider).value;
+  if (facets == null || facets.isEmpty) return const {};
+  return {for (final facet in facets) facet.id: facet};
+});
 
 @riverpod
 class TagFacetListViewModel extends _$TagFacetListViewModel {

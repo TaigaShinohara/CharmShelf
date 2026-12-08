@@ -17,6 +17,8 @@ import 'package:private_shelf/features/home/presentation/home_page.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/presentation/providers/player_notifier.dart';
 import 'package:private_shelf/features/library/presentation/screens/library_screen.dart';
+import 'package:private_shelf/features/library/presentation/screens/tag_management_screen.dart';
+import 'package:private_shelf/features/library/presentation/widgets/tag_form_sheet.dart';
 import 'package:private_shelf/features/samples/presentation/sample_preview_screen.dart';
 import 'package:private_shelf/features/splash/presentation/screens/app_splash_screen.dart';
 import 'package:private_shelf/features/tab_navigation/presentation/main_tab_page.dart';
@@ -170,6 +172,9 @@ void main() {
         });
         expect(find.byType(SamplePreviewScreen), findsNothing);
         await _phase(binding, store, 'library-ready');
+        await _verifySoftwareKeyboard(tester, l10n);
+        binding.reportData!['softwareKeyboardVerified'] = true;
+        await _phase(binding, store, 'software-keyboard-verified');
 
         final container = ProviderScope.containerOf(
           tester.element(find.byType(MainTabPage)),
@@ -270,10 +275,53 @@ void main() {
 }
 
 const _smokeTestName =
-    'fresh iOS QA install: sample preview, database, native audio, tabs';
+    'fresh iOS QA install: sample preview, keyboard, database, native audio, tabs';
 const _overallTimeout = Duration(minutes: 5);
 
-Future<_QaArtifactStore> _prepareArtifacts(
+Future<void> _verifySoftwareKeyboard(
+  WidgetTester tester,
+  AppLocalizations l10n,
+) async {
+  final view = View.of(tester.element(find.byType(LibraryScreen)));
+  await _until(tester, () => view.viewInsets.bottom == 0);
+  await tester.tap(find.byTooltip(l10n.librarySearchAction).hitTestable());
+  // Read the native view's inset. Focus or tester.enterText alone would not
+  // catch a keyboard that never appears on iOS.
+  await _until(
+    tester,
+    () => view.viewInsets.bottom > 0,
+    waitingFor: 'the iOS software keyboard to open in library search',
+  );
+  await tester.tap(find.byTooltip(l10n.libraryCloseSearch).hitTestable());
+  await _until(tester, () => view.viewInsets.bottom == 0);
+
+  await tester.tap(find.byTooltip(l10n.libraryMoreActions).hitTestable());
+  final manage = find.text(l10n.tagManageTitle).hitTestable();
+  await _until(tester, () => manage.evaluate().isNotEmpty);
+  await tester.tap(manage);
+  final add = find.byTooltip(l10n.tagAddNew).hitTestable();
+  await _until(tester, () => add.evaluate().isNotEmpty);
+  await tester.tap(add);
+  await _until(
+    tester,
+    () => view.viewInsets.bottom > 0,
+    waitingFor: 'the iOS software keyboard to open in the new charm sheet',
+  );
+  await tester.tap(find.byTooltip(l10n.tooltipClose).hitTestable());
+  await _until(tester, () {
+    return find.byType(TagFormSheet).evaluate().isEmpty &&
+        view.viewInsets.bottom == 0;
+  });
+  final tags = find.byType(TagManagementScreen);
+  final backTooltip = MaterialLocalizations.of(tester.element(tags))
+      .backButtonTooltip;
+  await tester.tap(
+    find.descendant(of: tags, matching: find.byTooltip(backTooltip)),
+  );
+  await _until(tester, () => tags.evaluate().isEmpty);
+}
+
+Future<_QaArtifactStore?> _prepareArtifacts(
   IntegrationTestWidgetsFlutterBinding binding,
 ) async {
   if (!Platform.isIOS) {
@@ -443,7 +491,11 @@ class _QaArtifactStore {
   }
 }
 
-Future<void> _until(WidgetTester tester, bool Function() ready) async {
+Future<void> _until(
+  WidgetTester tester,
+  bool Function() ready, {
+  String waitingFor = 'the iOS QA operation to finish',
+}) async {
   final deadline = DateTime.now().add(const Duration(seconds: 60));
   while (DateTime.now().isBefore(deadline)) {
     await tester
@@ -451,7 +503,7 @@ Future<void> _until(WidgetTester tester, bool Function() ready) async {
         .timeout(const Duration(seconds: 5));
     if (ready()) return;
   }
-  throw TestFailure('iOS QA operation did not finish within 60 seconds');
+  throw TestFailure('Timed out after 60 seconds waiting for $waitingFor');
 }
 
 Future<T> _withFrames<T>(WidgetTester tester, Future<T> operation) async {

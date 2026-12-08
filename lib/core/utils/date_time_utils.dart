@@ -5,6 +5,12 @@ import 'package:private_shelf/gen_l10n/app_localizations.dart';
 class DateTimeUtils {
   DateTimeUtils._();
 
+  static final DateFormat _compactThisYearFormat = DateFormat('M/d HH:mm');
+  static final DateFormat _compactOtherYearFormat = DateFormat('yyyy/M/d HH:mm');
+  static final Map<String, DateFormat> _dateTimeFormatCache = {};
+  static final Map<String, DateFormat> _dateFormatCache = {};
+  static final Map<String, DateFormat> _timeFormatCache = {};
+
   /// 例:
   /// - たった今 / just now
   /// - 3分前 / 3 minutes ago
@@ -41,7 +47,11 @@ class DateTimeUtils {
   /// 例: 2026年1月17日 14:30 / Jan 17, 2026, 14:30
   static String formatDateTime(BuildContext context, DateTime dateTime) {
     final locale = Localizations.localeOf(context).toLanguageTag();
-    return DateFormat.yMMMd(locale).add_Hm().format(dateTime);
+    final formatter = _dateTimeFormatCache.putIfAbsent(
+      locale,
+      () => DateFormat.yMMMd(locale).add_Hm(),
+    );
+    return formatter.format(dateTime);
   }
 
   /// コンパクトな日時表記
@@ -53,21 +63,29 @@ class DateTimeUtils {
   }) {
     final current = now ?? DateTime.now();
     if (dateTime.year == current.year) {
-      return DateFormat('M/d HH:mm').format(dateTime);
+      return _compactThisYearFormat.format(dateTime);
     }
-    return DateFormat('yyyy/M/d HH:mm').format(dateTime);
+    return _compactOtherYearFormat.format(dateTime);
   }
 
   /// 例: 2026年1月17日 / Jan 17, 2026
   static String formatDate(BuildContext context, DateTime dateTime) {
     final locale = Localizations.localeOf(context).toLanguageTag();
-    return DateFormat.yMMMd(locale).format(dateTime);
+    final formatter = _dateFormatCache.putIfAbsent(
+      locale,
+      () => DateFormat.yMMMd(locale),
+    );
+    return formatter.format(dateTime);
   }
 
   /// 例: 14:30
   static String formatTime(BuildContext context, DateTime dateTime) {
     final locale = Localizations.localeOf(context).toLanguageTag();
-    return DateFormat.Hm(locale).format(dateTime);
+    final formatter = _timeFormatCache.putIfAbsent(
+      locale,
+      () => DateFormat.Hm(locale),
+    );
+    return formatter.format(dateTime);
   }
 
   /// 日付ピッカーのラッパー（テーマ/ダークモードに合わせて表示）

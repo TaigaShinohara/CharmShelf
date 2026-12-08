@@ -106,8 +106,8 @@ class MediaItemCard extends ConsumerWidget {
                 unawaited(ref.read(feedbackServiceProvider).mediumImpact());
                 onLongPress!();
               },
-        child: Opacity(
-          opacity: isItemHidden ? 0.6 : 1.0,
+        child: _wrapOptionalOpacity(
+          isDimmed: isItemHidden,
           child: RepaintBoundary(
             child: Card(
               margin: AppSpacing.edgeInsetsXs,
@@ -398,6 +398,24 @@ class MediaItemCard extends ConsumerWidget {
       ),
     );
   }
+
+  static Widget _wrapOptionalOpacity({
+    required bool isDimmed,
+    required Widget child,
+  }) => isDimmed ? Opacity(opacity: 0.6, child: child) : child;
+
+  static const _imageExtensions = <String>{
+    '.jpg',
+    '.jpeg',
+    '.png',
+    '.gif',
+    '.bmp',
+    '.webp',
+    '.heic',
+    '.heif',
+    '.tif',
+    '.tiff',
+  };
 
   Widget _buildUpdatedAtRow(BuildContext context, DateTime updatedAt) {
     return Padding(
@@ -743,19 +761,7 @@ class MediaItemCard extends ConsumerWidget {
     final docsPath = ref.watch(appDocumentsPathSyncProvider);
     final file = File(p.join(docsPath, relativePath));
     final ext = p.extension(file.path).toLowerCase();
-    final isImageExt = {
-      '.jpg',
-      '.jpeg',
-      '.png',
-      '.gif',
-      '.bmp',
-      '.webp',
-      '.heic',
-      '.heif',
-      '.tif',
-      '.tiff',
-    }.contains(ext);
-    if (!isImageExt) {
+    if (!_imageExtensions.contains(ext)) {
       AppLogger.w(
         LogTag.ui,
         '[ImageDecodeTrace] media_item_card skip non-image thumbnail itemId=${item.id} relativePath=$relativePath file=${file.path} ext=$ext',

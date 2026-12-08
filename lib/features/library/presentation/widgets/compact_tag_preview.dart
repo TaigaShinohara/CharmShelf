@@ -5,7 +5,6 @@ import '../../../../gen_l10n/app_localizations.dart';
 import '../../../../shared/widgets/sheets/app_bottom_sheet.dart';
 import '../../../../shared/widgets/tag/app_tag.dart';
 import '../../domain/models/tag.dart';
-import '../../domain/models/tag_facet.dart';
 import '../providers/secret_mode_provider.dart';
 import '../providers/tag_facet_view_model.dart';
 import '../styles/tag_styles.dart';
@@ -30,9 +29,7 @@ class CompactTagPreview extends ConsumerWidget {
     final secretMode = ref.watch(secretModeProvider).asData?.value ?? false;
     final visible = tags.where((tag) => secretMode || !tag.isHidden).toList();
     if (visible.isEmpty) return const SizedBox.shrink();
-    final facets =
-        ref.watch(tagFacetListViewModelProvider).value ?? <TagFacet>[];
-    final facetById = {for (final facet in facets) facet.id: facet};
+    final facetById = ref.watch(tagFacetByIdProvider);
     final remaining = visible.length > maxVisibleTags
         ? visible.length - maxVisibleTags
         : 0;
@@ -68,12 +65,7 @@ class CompactTagPreview extends ConsumerWidget {
                   // 開いた後に非表示設定が変わった場合も、非表示タグを漏らさない。
                   final revealHidden =
                       ref.watch(secretModeProvider).asData?.value ?? false;
-                  final currentFacets =
-                      ref.watch(tagFacetListViewModelProvider).value ??
-                      <TagFacet>[];
-                  final currentFacetById = {
-                    for (final facet in currentFacets) facet.id: facet,
-                  };
+                  final currentFacetById = ref.watch(tagFacetByIdProvider);
                   return AppTagWrap(
                     spacing: 8,
                     runSpacing: 8,

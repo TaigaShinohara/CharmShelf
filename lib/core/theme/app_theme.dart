@@ -13,6 +13,19 @@ import 'app_typography.dart';
 /// カスタム色（success, warning, info）は `AppColorsExtension` で管理。
 /// タイポグラフィは `AppTypography` で管理。
 class AppTheme {
+  static final Map<(int, int), ThemeData> _lightThemeCache = {};
+  static final Map<(int, int), ThemeData> _darkThemeCache = {};
+
+  static ThemeData _cacheLight((int, int) key, ThemeData theme) {
+    if (_lightThemeCache.length >= 16) _lightThemeCache.clear();
+    return _lightThemeCache[key] = theme;
+  }
+
+  static ThemeData _cacheDark((int, int) key, ThemeData theme) {
+    if (_darkThemeCache.length >= 16) _darkThemeCache.clear();
+    return _darkThemeCache[key] = theme;
+  }
+
   static ThemeData get light => lightWith();
 
   static ThemeData get dark => darkWith();
@@ -28,6 +41,9 @@ class AppTheme {
         ? Colors.orange
         : (primaryColor ?? AppColors.primary);
     final secondary = secondaryColor ?? AppColors.secondary;
+    final cacheKey = (primary.toARGB32(), secondary.toARGB32());
+    final cached = _lightThemeCache[cacheKey];
+    if (cached != null) return cached;
 
     final colorScheme =
         ColorScheme.fromSeed(
@@ -64,7 +80,7 @@ class AppTheme {
 
     final textTheme = AppTypography.textTheme(colorScheme);
 
-    return ThemeData(
+    return _cacheLight(cacheKey, ThemeData(
       useMaterial3: AppConfig.theme.useMaterial3,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.scaffold,
@@ -100,7 +116,7 @@ class AppTheme {
       popupMenuTheme: _popupMenuTheme(colorScheme),
       // 画面遷移アニメーションの最適化
       pageTransitionsTheme: _pageTransitionsTheme(),
-    );
+    ));
   }
 
   /// カスタム色を指定してダークテーマを生成
@@ -114,6 +130,9 @@ class AppTheme {
         ? Colors.orange
         : (primaryColor ?? AppColors.primary);
     final secondary = secondaryColor ?? AppColors.secondary;
+    final cacheKey = (primary.toARGB32(), secondary.toARGB32());
+    final cached = _darkThemeCache[cacheKey];
+    if (cached != null) return cached;
 
     Color darkSurface(Color light, {required double amount}) {
       // amount: 0.0(黒)〜1.0(元の色)
@@ -164,7 +183,7 @@ class AppTheme {
 
     final textTheme = AppTypography.textTheme(colorScheme);
 
-    return ThemeData(
+    return _cacheDark(cacheKey, ThemeData(
       useMaterial3: AppConfig.theme.useMaterial3,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: scaffold,
@@ -200,7 +219,7 @@ class AppTheme {
       popupMenuTheme: _popupMenuTheme(colorScheme),
       // 画面遷移アニメーションの最適化
       pageTransitionsTheme: _pageTransitionsTheme(),
-    );
+    ));
   }
 
   // ===== 画面遷移スタイル =====

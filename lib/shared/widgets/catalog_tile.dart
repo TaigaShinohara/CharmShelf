@@ -1,7 +1,6 @@
 import 'package:private_shelf/shared/icons/library_action_icons.dart';
 import 'dart:async';
 import 'dart:io';
-import 'package:isar/isar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -10,18 +9,17 @@ import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/models/media_format_utils.dart';
 import 'package:private_shelf/features/library/domain/models/collection.dart';
 import 'package:private_shelf/features/library/domain/models/tag.dart';
+import 'package:private_shelf/features/library/domain/models/tag_facet.dart';
 import 'package:private_shelf/features/library/presentation/providers/collection_provider.dart';
 import 'package:private_shelf/features/library/presentation/styles/media_tier_styles.dart';
 import 'package:private_shelf/features/library/presentation/widgets/collection_action_sheet.dart';
 import 'package:private_shelf/features/library/presentation/widgets/file_action_sheet.dart';
 import 'package:private_shelf/core/utils/date_time_utils.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:private_shelf/core/feedback/feedback_providers.dart';
 import 'package:private_shelf/features/library/presentation/providers/secret_mode_provider.dart';
 import 'package:private_shelf/shared/widgets/sheets/app_bottom_sheet.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 import 'package:private_shelf/features/library/presentation/providers/tag_facet_view_model.dart';
-import 'package:private_shelf/features/library/domain/models/tag_facet.dart';
 import 'package:private_shelf/features/settings/presentation/providers/privacy_settings_provider.dart';
 import 'package:private_shelf/shared/widgets/tag/app_tag.dart';
 import 'package:private_shelf/features/library/presentation/styles/tag_styles.dart';
@@ -93,19 +91,9 @@ class CatalogTile extends ConsumerWidget {
         ? colorScheme.surfaceContainerHighest
         : theme.colorScheme.surface;
 
-    return Opacity(
-      opacity: isItemHidden ? 0.6 : 1.0,
-      child: Animate(
-        effects: const [
-          FadeEffect(duration: Duration(milliseconds: 300)),
-          MoveEffect(
-            begin: Offset(0, 10),
-            duration: Duration(milliseconds: 300),
-            curve: Curves.easeOutCubic,
-          ),
-        ],
-        child: Material(
-          color: surfaceColor,
+    final tile = RepaintBoundary(
+      child: Material(
+        color: surfaceColor,
           child: InkWell(
             enableFeedback: false,
             onTap: () {
@@ -217,12 +205,12 @@ class CatalogTile extends ConsumerWidget {
                               },
                             )),
                 ],
-              ),
             ),
           ),
         ),
       ),
     );
+    return isItemHidden ? Opacity(opacity: 0.6, child: tile) : tile;
   }
 
   Widget _buildThumbnailWithStatusOverlay(
@@ -488,6 +476,19 @@ class CatalogTile extends ConsumerWidget {
     );
   }
 
+  static const _imageExtensions = <String>{
+    '.jpg',
+    '.jpeg',
+    '.png',
+    '.gif',
+    '.bmp',
+    '.webp',
+    '.heic',
+    '.heif',
+    '.tif',
+    '.tiff',
+  };
+
   Widget _buildRelativeImage(
     WidgetRef ref,
     String coverPath,
@@ -500,29 +501,10 @@ class CatalogTile extends ConsumerWidget {
     final docsPath = ref.watch(appDocumentsPathSyncProvider);
     final file = File(p.join(docsPath, coverPath));
     final ext = p.extension(file.path).toLowerCase();
-    final isImageExt = {
-      '.jpg',
-      '.jpeg',
-      '.png',
-      '.gif',
-      '.bmp',
-      '.webp',
-      '.heic',
-      '.heif',
-      '.tif',
-      '.tiff',
-    }.contains(ext);
-    if (!isImageExt) {
+    if (!_imageExtensions.contains(ext)) {
       AppLogger.d(
         LogTag.ui,
         '[ImageDecodeTrace] catalog_tile skip non-image cover path=$path coverPath=$coverPath file=${file.path} ext=$ext',
-      );
-      return Icon(fallbackIconData, color: fallbackIconColor, size: 32);
-    }
-    if (!file.existsSync()) {
-      AppLogger.d(
-        LogTag.ui,
-        '[ImageDecodeTrace] catalog_tile cover file not found path=$path coverPath=$coverPath file=${file.path}',
       );
       return Icon(fallbackIconData, color: fallbackIconColor, size: 32);
     }
@@ -531,6 +513,12 @@ class CatalogTile extends ConsumerWidget {
       fit: BoxFit.cover,
       alignment: Alignment.topCenter,
       cacheWidth: 256,
+      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+        if (wasSynchronouslyLoaded || frame != null) {
+          return child;
+        }
+        return Icon(fallbackIconData, color: fallbackIconColor, size: 32);
+      },
       errorBuilder: (context, error, stackTrace) {
         AppLogger.e(
           LogTag.ui,
@@ -594,7 +582,14 @@ class CatalogTile extends ConsumerWidget {
       if (tagsList.isEmpty) return _buildDate(context, latestCollection);
       final visibleTags = tagsList.take(libraryTagPreviewLimit).toList();
       final remaining = tagsList.length - visibleTags.length;
-      return _buildTagLayout(context, latestCollection, visibleTags, remaining);
+      final facetById = ref.watch(tagFacetByIdProvider);
+      return _buildTagLayout(
+        context,
+        latestCollection,
+        visibleTags,
+        remaining,
+        facetById,
+      );
     }
 
     final isSecretMode = secretModeAsync.value ?? false;
@@ -607,8 +602,15 @@ class CatalogTile extends ConsumerWidget {
     }
     final visibleTags = filteredTags.take(libraryTagPreviewLimit).toList();
     final remaining = filteredTags.length - visibleTags.length;
+    final facetById = ref.watch(tagFacetByIdProvider);
 
-    return _buildTagLayout(context, latestCollection, visibleTags, remaining);
+    return _buildTagLayout(
+      context,
+      latestCollection,
+      visibleTags,
+      remaining,
+      facetById,
+    );
   }
 
   Widget _buildTagLayout(
@@ -616,6 +618,7 @@ class CatalogTile extends ConsumerWidget {
     MediaCollection? latestCollection,
     List<Tag> visibleTags,
     int remaining,
+    Map<int, TagFacet> facetById,
   ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -624,7 +627,8 @@ class CatalogTile extends ConsumerWidget {
           spacing: 2,
           runSpacing: 2,
           children: [
-            ...visibleTags.map((tag) => _buildTagChip(context, tag)),
+            for (final tag in visibleTags)
+              _buildTagChip(context, tag, facetById),
             if (remaining > 0) _buildRemainingChip(context, remaining),
           ],
         ),
@@ -634,28 +638,18 @@ class CatalogTile extends ConsumerWidget {
     );
   }
 
-  Widget _buildTagChip(BuildContext context, Tag tag) {
-    return Consumer(
-      builder: (context, ref, child) {
-        final asyncFacets = ref.watch(tagFacetListViewModelProvider);
-        final facets = asyncFacets.value ?? [];
-        final facet = facets.firstWhere(
-          (f) => f.id == tag.facetId,
-          orElse: () => TagFacet()..name = 'Unknown',
-        );
-
-        final color = tag.getEffectiveColor(
-          context,
-          facet.id != Isar.autoIncrement ? facet : null,
-        );
-
-        return AppTag(
-          label: tag.name,
-          size: AppTagSize.small,
-          color: color,
-          isDimmed: tag.isHidden,
-        );
-      },
+  Widget _buildTagChip(
+    BuildContext context,
+    Tag tag,
+    Map<int, TagFacet> facetById,
+  ) {
+    final facet = tag.facetId != null ? facetById[tag.facetId!] : null;
+    final color = tag.getEffectiveColor(context, facet);
+    return AppTag(
+      label: tag.name,
+      size: AppTagSize.small,
+      color: color,
+      isDimmed: tag.isHidden,
     );
   }
 

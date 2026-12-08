@@ -14,7 +14,7 @@ final collectionCoverRevisionProvider = StreamProvider.autoDispose
           .filter()
           .group((q) => q.pathEqualTo(path).or().parentPathEqualTo(path))
           .build();
-      final catalogs = isar.mediaCollections.filter().pathEqualTo(path).build();
+      final catalogs = isar.mediaCollections.where().pathEqualTo(path).build();
       yield* Stream<int>.multi((controller) {
         var revision = 0;
         final itemChanges = items.watchLazy().listen(

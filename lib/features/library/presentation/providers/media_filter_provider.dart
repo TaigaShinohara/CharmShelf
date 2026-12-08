@@ -44,7 +44,9 @@ class MediaFilterNotifier extends _$MediaFilterNotifier {
 
   void updateSearchQuery(String query) {
     final normalized = query.trim();
-    state = state.copyWith(searchQuery: normalized.isEmpty ? null : normalized);
+    final next = normalized.isEmpty ? null : normalized;
+    if (state.searchQuery == next) return;
+    state = state.copyWith(searchQuery: next);
   }
 
   void updateSearchTarget(SearchTarget target) {

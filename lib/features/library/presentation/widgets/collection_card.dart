@@ -232,16 +232,17 @@ class CollectionCard extends ConsumerWidget {
       cardContent = SizedBox(width: width, height: height, child: cardContent);
     }
 
-    return Opacity(
-      opacity: (collection.isHidden == true) ? 0.6 : 1.0,
-      child: AppCard(
-        padding: EdgeInsets.zero,
-        elevation: AppCardElevation.bordered,
-        border: BorderSide(color: tier.color(context), width: 1.5),
-        borderRadius: 16.0,
-        child: cardContent,
-      ),
+    final card = AppCard(
+      padding: EdgeInsets.zero,
+      elevation: AppCardElevation.bordered,
+      border: BorderSide(color: tier.color(context), width: 1.5),
+      borderRadius: 16.0,
+      child: cardContent,
     );
+
+    return (collection.isHidden == true)
+        ? Opacity(opacity: 0.6, child: card)
+        : card;
   }
 
   Widget _getCollectionIcon(BuildContext context, MediaCollection coll) {

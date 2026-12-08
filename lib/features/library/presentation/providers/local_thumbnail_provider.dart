@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:collection';
 import 'dart:io';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:path/path.dart' as p;
@@ -10,6 +12,29 @@ import 'package:private_shelf/features/library/data/repositories/media_repositor
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 
 part 'local_thumbnail_provider.g.dart';
+
+/// 高速スクロール時のネイティブ圧縮によるCPU/メモリスパイクを抑える同時実行数制限。
+const int _maxConcurrentThumbGenerations = 3;
+int _activeThumbGenerations = 0;
+final Queue<Completer<void>> _thumbWaitQueue = Queue<Completer<void>>();
+final Set<String> _verifiedThumbDirs = <String>{};
+
+Future<T> _runWithThumbConcurrencyLimit<T>(Future<T> Function() task) async {
+  if (_activeThumbGenerations >= _maxConcurrentThumbGenerations) {
+    final completer = Completer<void>();
+    _thumbWaitQueue.addLast(completer);
+    await completer.future;
+  }
+  _activeThumbGenerations++;
+  try {
+    return await task();
+  } finally {
+    _activeThumbGenerations--;
+    if (_thumbWaitQueue.isNotEmpty) {
+      _thumbWaitQueue.removeFirst().complete();
+    }
+  }
+}
 
 /// サムネイル未生成のローカル画像に対してオンデマンドで軽量サムネイルを生成・提供するプロバイダー
 @riverpod
@@ -31,15 +56,19 @@ Future<String?> localThumbnail(Ref ref, MediaItem item) async {
   }
 
   try {
-    // 1. キャッシュ用ディレクトリの確認
-    final thumbDir = Directory(p.join(docsPath, '.thumbnails'));
-    if (!await thumbDir.exists()) {
-      await thumbDir.create(recursive: true);
+    // 1. キャッシュ用ディレクトリの確認（初回のみI/O確認）
+    final thumbDirPath = p.join(docsPath, '.thumbnails');
+    if (!_verifiedThumbDirs.contains(thumbDirPath)) {
+      final thumbDir = Directory(thumbDirPath);
+      if (!await thumbDir.exists()) {
+        await thumbDir.create(recursive: true);
+      }
+      _verifiedThumbDirs.add(thumbDirPath);
     }
 
     final hash = item.path.hashCode.toRadixString(16);
     final targetFileName = 'thumb_${item.id}_$hash.jpg';
-    final targetPath = p.join(thumbDir.path, targetFileName);
+    final targetPath = p.join(thumbDirPath, targetFileName);
     final targetFile = File(targetPath);
 
     // 2. すでにキャッシュファイルが生成されている場合は即座に相対パスを返す
@@ -48,19 +77,27 @@ Future<String?> localThumbnail(Ref ref, MediaItem item) async {
       return relativeThumbPath;
     }
 
-    // 3. オンデマンドで圧縮サムネイル（256x256, 品質75）を生成
-    AppLogger.d(LogTag.ui, 'オンデマンドサムネイル生成開始: id=${item.id}, path=${item.path}');
+    // 3. オンデマンドで圧縮サムネイル（256x256, 品質75）を並列数制限下で生成
+    final generated = await _runWithThumbConcurrencyLimit(() async {
+      if (await targetFile.exists() && await targetFile.length() > 0) {
+        return true;
+      }
+      AppLogger.d(
+        LogTag.ui,
+        'オンデマンドサムネイル生成開始: id=${item.id}, path=${item.path}',
+      );
+      final compressedFile = await FlutterImageCompress.compressAndGetFile(
+        originalFile.path,
+        targetPath,
+        minWidth: 256,
+        minHeight: 256,
+        quality: 75,
+        format: CompressFormat.jpeg,
+      );
+      return compressedFile != null;
+    });
 
-    final compressedFile = await FlutterImageCompress.compressAndGetFile(
-      originalFile.path,
-      targetPath,
-      minWidth: 256,
-      minHeight: 256,
-      quality: 75,
-      format: CompressFormat.jpeg,
-    );
-
-    if (compressedFile != null) {
+    if (generated) {
       AppLogger.d(
         LogTag.ui,
         'オンデマンドサムネイル生成完了: id=${item.id}, target=$relativeThumbPath',

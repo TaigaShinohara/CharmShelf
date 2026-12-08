@@ -36,9 +36,6 @@ dependencies:
     sdk: flutter
   flutter_svg: ^2.3.2
 
-  # アニメーション（宣言的に書ける軽量ヘルパー）
-  flutter_animate: ^4.5.0
-
   # 状態管理（標準）
   # Previous-data compatibility uses two documented internal APIs in this exact runtime.
   flutter_riverpod: 3.4.3
@@ -117,8 +114,6 @@ dependencies:
   video_thumbnail:
     path: patches/video_thumbnail
   mime: ^2.1.0
-  flutter_slidable: ^4.0.3
-  encrypt: ^5.0.3
   crypto: ^3.0.8
   open_file: ^4.0.0
   video_player: ^2.14.1
@@ -250,12 +245,10 @@ flutter:
     - assets/text/samples/
     - assets/text/samples/text_book/ja/
     - assets/text/samples/text_book/en/
-    - assets/images/icon/icon.png
-    - assets/images/icon/private_shelf_icon.svg
     - assets/sounds/
     - assets/videos/
     - assets/version_policy.json
-    - assets/licenses/
+    - assets/licenses/third_party_notices.json
 
   # To add assets to your application, add an assets section, like this:
   # assets:

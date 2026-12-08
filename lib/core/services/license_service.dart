@@ -7,6 +7,14 @@ import '../config/app_config.dart';
 import '../logger/app_logger.dart';
 import '../logger/log_tag.dart';
 
+List<({String package, String text})> _parseLicenseEntries(String rawJson) {
+  final entries = jsonDecode(rawJson) as List<dynamic>;
+  return [
+    for (final entry in entries.cast<Map<String, dynamic>>())
+      (package: entry['package'] as String, text: entry['text'] as String),
+  ];
+}
+
 /// アプリケーションおよび同梱リソースのカスタムライセンスを登録するサービス
 class LicenseService {
   LicenseService._();
@@ -22,15 +30,12 @@ class LicenseService {
 
     try {
       LicenseRegistry.addLicense(() async* {
-        final entries = jsonDecode(
-          await rootBundle.loadString(
-            'assets/licenses/third_party_notices.json',
-          ),
-        ) as List<dynamic>;
-        for (final entry in entries.cast<Map<String, dynamic>>()) {
-          yield LicenseEntryWithLineBreaks(<String>[
-            entry['package'] as String,
-          ], entry['text'] as String);
+        final rawJson = await rootBundle.loadString(
+          'assets/licenses/third_party_notices.json',
+        );
+        final entries = await compute(_parseLicenseEntries, rawJson);
+        for (final entry in entries) {
+          yield LicenseEntryWithLineBreaks(<String>[entry.package], entry.text);
         }
         yield const LicenseEntryWithLineBreaks(
           <String>[AppConfig.appName],

@@ -43,24 +43,6 @@ class MediaImageViewer extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!file.existsSync()) {
-      return ViewerStatePanel(
-        kind: ViewerFailureKind.missing,
-        onOpenExternal: () => ExternalFileActionHelper.openWithExternalApp(
-          context: context,
-          ref: ref,
-          item: item,
-          fallbackFile: file,
-        ),
-        onShare: () => ExternalFileActionHelper.shareFile(
-          context: context,
-          ref: ref,
-          item: item,
-          fallbackFile: file,
-        ),
-      );
-    }
-
     final Widget content;
 
     if (item.isSvg) {
@@ -90,8 +72,11 @@ class MediaImageViewer extends ConsumerWidget {
               error,
               stackTrace,
             );
+            final isMissing = !file.existsSync();
             return ViewerStatePanel(
-              kind: ViewerFailureKind.decodeFailed,
+              kind: isMissing
+                  ? ViewerFailureKind.missing
+                  : ViewerFailureKind.decodeFailed,
               onOpenExternal: () =>
                   ExternalFileActionHelper.openWithExternalApp(
                     context: context,

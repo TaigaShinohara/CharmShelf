@@ -13,7 +13,6 @@ import 'package:private_shelf/features/library/presentation/widgets/file_action_
 import 'package:private_shelf/features/library/presentation/providers/external_thumbnail_provider.dart';
 import 'package:private_shelf/features/settings/presentation/providers/privacy_settings_provider.dart';
 import 'package:skeletonizer/skeletonizer.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:private_shelf/shared/widgets/sheets/app_bottom_sheet.dart';
 import 'package:private_shelf/shared/widgets/text/app_text.dart';
 import 'package:private_shelf/shared/widgets/cards/app_card.dart';
@@ -44,9 +43,8 @@ class RecentMediaCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final latestCollection = ref
-        .watch(collectionNotifierProvider(item.path))
-        .value;
+    final collectionAsync = ref.watch(collectionNotifierProvider(item.path));
+    final latestCollection = collectionAsync.value;
     final representsCollection =
         latestCollection != null && latestCollection.isCatalog;
 
@@ -54,45 +52,14 @@ class RecentMediaCard extends ConsumerWidget {
         ? latestCollection.title
         : p.basename(item.path);
 
-    return Semantics(
-      key: ValueKey('recent-media-card-${item.id}'),
-      container: true,
-      button: onTap != null,
-      hint: onTap == null ? null : l10n.commonDoubleTapToActivate,
-      child: GestureDetector(
-        onTap: onTap == null
-            ? null
-            : () {
-                unawaited(ref.read(feedbackServiceProvider).lightImpact());
-                onTap!();
-              },
-        onLongPress: onLongPress == null
-            ? null
-            : () {
-                unawaited(ref.read(feedbackServiceProvider).mediumImpact());
-                onLongPress!();
-              },
-        child: Animate(
-          effects: const [
-            FadeEffect(duration: Duration(milliseconds: 300)),
-            ScaleEffect(
-              begin: Offset(0.95, 0.95),
-              end: Offset(1.0, 1.0),
-              duration: Duration(milliseconds: 300),
-              curve: Curves.easeOutCubic,
-            ),
-          ],
-          child: Builder(
-            builder: (context) {
-              final tierInt = latestCollection?.tier ?? 0;
-              final tier = MediaTier.fromInt(tierInt);
-              final tierColor = tier.color(context);
+    final tierInt = latestCollection?.tier ?? 0;
+    final tier = MediaTier.fromInt(tierInt);
+    final tierColor = tier.color(context);
+    final isItemHidden =
+        item.isHidden || (latestCollection?.isHidden ?? false);
 
-              final isItemHidden =
-                  item.isHidden || (latestCollection?.isHidden ?? false);
-              return Opacity(
-                opacity: isItemHidden ? 0.6 : 1.0,
-                child: AppCard(
+    final card = RepaintBoundary(
+      child: AppCard(
                   padding: EdgeInsets.zero,
                   elevation: AppCardElevation.bordered,
                   border: BorderSide(color: tierColor, width: 2.0),
@@ -115,6 +82,7 @@ class RecentMediaCard extends ConsumerWidget {
                                       context,
                                       ref,
                                       representsCollection,
+                                      latestCollection?.coverImagePath,
                                     ),
                                     // 状態アイコン (右上)
                                     Positioned(
@@ -258,9 +226,26 @@ class RecentMediaCard extends ConsumerWidget {
                   ),
                 ),
               );
-            },
-          ),
-        ),
+
+    return Semantics(
+      key: ValueKey('recent-media-card-${item.id}'),
+      container: true,
+      button: onTap != null,
+      hint: onTap == null ? null : l10n.commonDoubleTapToActivate,
+      child: GestureDetector(
+        onTap: onTap == null
+            ? null
+            : () {
+                unawaited(ref.read(feedbackServiceProvider).lightImpact());
+                onTap!();
+              },
+        onLongPress: onLongPress == null
+            ? null
+            : () {
+                unawaited(ref.read(feedbackServiceProvider).mediumImpact());
+                onLongPress!();
+              },
+        child: isItemHidden ? Opacity(opacity: 0.6, child: card) : card,
       ),
     );
   }
@@ -269,6 +254,7 @@ class RecentMediaCard extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     bool representsCollection,
+    String? coverPath,
   ) {
     // シークレットサムネモードの確認
     final useSecretMode = ref.watch(
@@ -280,20 +266,8 @@ class RecentMediaCard extends ConsumerWidget {
       return _buildPlaceholder(context);
     }
 
-    if (representsCollection) {
-      final collectionAsync = ref.watch(collectionNotifierProvider(item.path));
-      return collectionAsync.when(
-        data: (collection) {
-          final coverPath = collection?.coverImagePath;
-          if (coverPath != null) {
-            return _buildImageFile(context, ref, coverPath);
-          }
-          return _buildImageContent(context, ref);
-        },
-        loading: () =>
-            Skeletonizer(enabled: true, child: _buildPlaceholder(context)),
-        error: (_, _) => _buildPlaceholder(context),
-      );
+    if (representsCollection && coverPath != null) {
+      return _buildImageFile(context, ref, coverPath);
     }
     return _buildImageContent(context, ref);
   }
@@ -341,6 +315,19 @@ class RecentMediaCard extends ConsumerWidget {
     );
   }
 
+  static const _imageExtensions = <String>{
+    '.jpg',
+    '.jpeg',
+    '.png',
+    '.gif',
+    '.bmp',
+    '.webp',
+    '.heic',
+    '.heif',
+    '.tif',
+    '.tiff',
+  };
+
   Widget _buildImageFile(
     BuildContext context,
     WidgetRef ref,
@@ -349,19 +336,7 @@ class RecentMediaCard extends ConsumerWidget {
     final docsPath = ref.watch(appDocumentsPathSyncProvider);
     final file = File(p.join(docsPath, relativePath));
     final ext = p.extension(file.path).toLowerCase();
-    final isImageExt = {
-      '.jpg',
-      '.jpeg',
-      '.png',
-      '.gif',
-      '.bmp',
-      '.webp',
-      '.heic',
-      '.heif',
-      '.tif',
-      '.tiff',
-    }.contains(ext);
-    if (!isImageExt) {
+    if (!_imageExtensions.contains(ext)) {
       AppLogger.d(
         LogTag.ui,
         '[ImageDecodeTrace] recent_media_card skip non-image thumbnail itemId=${item.id} relativePath=$relativePath file=${file.path} ext=$ext',

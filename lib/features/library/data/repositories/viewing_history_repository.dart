@@ -74,7 +74,7 @@ class ViewingHistoryRepository {
     required MediaSourceType sourceType,
     required bool includeHidden,
   }) async {
-    final item = await _isar.mediaItems.filter().uidEqualTo(uid).findFirst();
+    final item = await _isar.mediaItems.where().uidEqualTo(uid).findFirst();
     if (item == null ||
         item.sourceType != sourceType ||
         item.type != MediaType.file ||
@@ -92,7 +92,7 @@ class ViewingHistoryRepository {
     final visited = <String>{};
     while (path.isNotEmpty && path != '.' && visited.add(path)) {
       final collection = await _isar.mediaCollections
-          .filter()
+          .where()
           .pathEqualTo(path)
           .findFirst();
       if (collection != null && !_visible(collection, includeHidden)) {
@@ -101,11 +101,11 @@ class ViewingHistoryRepository {
       if (catalog == null && collection?.isCatalog == true) {
         catalog = collection;
       }
-      final parentItem = await _isar.mediaItems
-          .filter()
-          .pathEqualTo(path)
-          .findFirst();
+      final parentItem = path == item.path
+          ? item
+          : await _isar.mediaItems.where().pathEqualTo(path).findFirst();
       if (parentItem != null &&
+          !identical(parentItem, item) &&
           (parentItem.isTrashed ||
               parentItem.isArchived ||
               parentItem.isMissing ||
@@ -182,6 +182,7 @@ class ViewingHistoryRepository {
     late StreamController<List<RecentlyOpenedFile>> controller;
     final subscriptions = <StreamSubscription<void>>[];
     var generation = 0;
+    Timer? debounceTimer;
     Future<void> emit() async {
       final request = ++generation;
       try {
@@ -198,6 +199,14 @@ class ViewingHistoryRepository {
       }
     }
 
+    void scheduleEmit() {
+      debounceTimer?.cancel();
+      debounceTimer = Timer(
+        const Duration(milliseconds: 40),
+        () => unawaited(emit()),
+      );
+    }
+
     controller = StreamController<List<RecentlyOpenedFile>>(
       onListen: () {
         for (final stream in [
@@ -205,12 +214,13 @@ class ViewingHistoryRepository {
           _isar.mediaItems.watchLazy(),
           _isar.mediaCollections.watchLazy(),
         ]) {
-          subscriptions.add(stream.listen((_) => unawaited(emit())));
+          subscriptions.add(stream.listen((_) => scheduleEmit()));
         }
         unawaited(emit());
       },
       onCancel: () async {
         generation++;
+        debounceTimer?.cancel();
         for (final subscription in subscriptions) {
           await subscription.cancel();
         }

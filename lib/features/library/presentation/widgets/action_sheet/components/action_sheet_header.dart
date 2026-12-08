@@ -514,21 +514,6 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
     final docsPath = ref.watch(appDocumentsPathSyncProvider);
     final file = File(p.join(docsPath, relativePath));
 
-    if (!file.existsSync()) {
-      return Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: _buildItemIcon(
-          color: theme.colorScheme.onSurfaceVariant,
-          size: 30,
-        ),
-      );
-    }
-
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: Image.file(

@@ -329,6 +329,20 @@ class CollectionHeader extends ConsumerWidget {
     );
   }
 
+  static const _imageExtensions = <String>{
+    '.jpg',
+    '.jpeg',
+    '.png',
+    '.gif',
+    '.bmp',
+    '.webp',
+    '.heic',
+    '.heif',
+    '.tif',
+    '.tiff',
+    '.avif',
+  };
+
   Widget _buildImageContent(
     BuildContext context,
     WidgetRef ref,
@@ -347,62 +361,31 @@ class CollectionHeader extends ConsumerWidget {
 
     if (resolvedPath != null && resolvedPath.isNotEmpty) {
       final docsPath = ref.watch(appDocumentsPathSyncProvider);
-      File? targetFile;
+      final targetFile = p.isAbsolute(resolvedPath)
+          ? File(resolvedPath)
+          : File(p.join(docsPath, resolvedPath));
+      final ext = p.extension(targetFile.path).toLowerCase();
 
-      if (p.isAbsolute(resolvedPath)) {
-        final directFile = File(resolvedPath);
-        if (directFile.existsSync()) {
-          targetFile = directFile;
-        }
-      } else {
-        final directFile = File(resolvedPath);
-        if (directFile.existsSync()) {
-          targetFile = directFile;
-        } else {
-          final joinedFile = File(p.join(docsPath, resolvedPath));
-          if (joinedFile.existsSync()) {
-            targetFile = joinedFile;
-          }
-        }
-      }
-
-      if (targetFile != null && targetFile.existsSync()) {
-        final ext = p.extension(targetFile.path).toLowerCase();
-        final isImageExt = {
-          '.jpg',
-          '.jpeg',
-          '.png',
-          '.gif',
-          '.bmp',
-          '.webp',
-          '.heic',
-          '.heif',
-          '.tif',
-          '.tiff',
-          '.avif',
-        }.contains(ext);
-
-        if (isImageExt) {
-          return Image.file(
-            targetFile,
-            fit: BoxFit.cover,
-            alignment: Alignment.topCenter,
-            cacheWidth: 256,
-            errorBuilder: (context, error, stackTrace) {
-              AppLogger.w(
-                LogTag.ui,
-                '[ImageDecodeTrace] collection_header image decode failed path=${targetFile?.path}',
-                error,
-                stackTrace,
-              );
-              return _buildPlaceholderIcon(
-                context,
-                latestCollection,
-                isCatalog,
-              );
-            },
-          );
-        }
+      if (_imageExtensions.contains(ext)) {
+        return Image.file(
+          targetFile,
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+          cacheWidth: 256,
+          errorBuilder: (context, error, stackTrace) {
+            AppLogger.w(
+              LogTag.ui,
+              '[ImageDecodeTrace] collection_header image decode failed path=${targetFile.path}',
+              error,
+              stackTrace,
+            );
+            return _buildPlaceholderIcon(
+              context,
+              latestCollection,
+              isCatalog,
+            );
+          },
+        );
       }
     }
 
