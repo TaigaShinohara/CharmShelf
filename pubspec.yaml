@@ -34,7 +34,7 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  flutter_svg: ^2.3.2
+  flutter_svg: ^2.5.1
 
   # 状態管理（標準）
   # Previous-data compatibility uses two documented internal APIs in this exact runtime.
