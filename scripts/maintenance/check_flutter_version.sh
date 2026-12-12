@@ -18,6 +18,7 @@ if [[ -z "$expected_version" ]]; then
 fi
 if [[ -z "$flutter_bin" || ! -x "$flutter_bin" ]]; then
   echo 'Flutter SDKが見つかりません。' >&2
+  echo 'bash scripts/install_flutter_sdk.sh で固定版を用意し、表示されるFLUTTER_BINを指定してください。' >&2
   exit 1
 fi
 

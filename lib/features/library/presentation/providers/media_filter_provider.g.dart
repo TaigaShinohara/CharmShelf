@@ -59,7 +59,7 @@ final class MediaFilterNotifierProvider
 }
 
 String _$mediaFilterNotifierHash() =>
-    r'c2bda71d7617229799b56c1e27c430f659562784';
+    r'20c77c6d234560083678714181cffc5d6a778c00';
 
 final class MediaFilterNotifierFamily extends $Family
     with

@@ -62,7 +62,7 @@ final class LocalThumbnailProvider
   }
 }
 
-String _$localThumbnailHash() => r'2ddeda8495399cbf1dedac2401e52f9144f20fcd';
+String _$localThumbnailHash() => r'360031333265d72d93d5fb7090dcce9707691060';
 
 /// サムネイル未生成のローカル画像に対してオンデマンドで軽量サムネイルを生成・提供するプロバイダー
 

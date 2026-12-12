@@ -6,12 +6,27 @@
 
 ## 必要なもの
 
-- Flutter **3.47.9** と同梱Dart。`pubspec.yaml` の `environment.flutter` が正本です。任意の場所にインストールし、その `bin` をPATHに追加してください。
+- Flutter **3.47.9** と同梱Dart。`pubspec.yaml` の `environment.flutter` が正本です。任意の場所にインストールし、その `bin` をPATHに追加してください。手元の版が違う場合は、[固定版Flutter SDKの用意](#固定版flutter-sdkの用意)を使います。
 - Android: JDK 17、Android SDK、platform-tools。必要なcompile SDKは `android/app/build.gradle.kts` を確認してください。SDKパスはAndroid StudioまたはFlutterで設定します。ローカルの `android/local.properties` はコミットしません。
 - iOSシミュレーター: macOS、Xcode、必要なシミュレーターruntime、Xcode Command Line Tools。Xcodeの初回設定は本人が行い、`flutter doctor -v` の指摘を解消してください。
 - 準備スクリプト・検証用のPython 3.11以降、Git、Bash。
 
 ビルド前に実行中のビルド、メモリ、空きディスクを確認してください。Gradleの上限は3072 MB・2 workersです。同時に複数のビルドを起動しないでください。
+
+## 固定版Flutter SDKの用意
+
+macOS・Linuxでは、固定した版の専用SDKを1回のコマンドで用意できます。共有のFlutter SDKや、Mac全体のFlutter・JDK設定は変更しません。
+
+```sh
+bash scripts/install_flutter_sdk.sh
+```
+
+- 版は `pubspec.yaml` の `environment.flutter` から読みます。公式リポジトリの同じ版のタグを取得し、`scripts/maintenance/check_flutter_version.sh` で版を確認します。用意済みの場合は確認だけ行います。
+- 置き場所は、引数、環境変数 `CHARMSHELF_FLUTTER_SDK_DIR`、`.toolchains/flutter-<版>`（Git管理外）の順に決まります。`build/` は `flutter clean` で消えるため使いません。リポジトリ外の場所も指定できます。
+- そのタグを含むFlutterのcloneが手元にある場合は、`CHARMSHELF_FLUTTER_REPOSITORY` にそのパスを指定すると、そこから取得します。Dart SDKなどの実行ファイルは別途ダウンロードします。
+- 最後に表示される `FLUTTER_BIN=...` を、署名ビルドなどFlutterの場所を指定する設定に渡します。通常の開発では、その `bin` をPATHの先頭に追加します。
+
+版を上げるときの注意: Flutter 3.50.1では `package:flutter/material.dart` と `package:flutter/cupertino.dart` が非推奨となり、このソースの `flutter analyze` は失敗します（2026-12-12確認、473件）。版を上げる作業は、`material_ui`・`cupertino_ui` への移行と [`android/flutter_gradle`](../android/flutter_gradle/README.patch.md) の再検証を含めて、別に行ってください。
 
 ## 初回準備
 
@@ -113,6 +128,6 @@ bash scripts/quiet_check.sh flutter analyze
 
 ## Optional isolated local settings (macOS/Linux)
 
-If a machine has stale global Flutter/JDK settings, use `python3 scripts/flutter_local.py build apk --debug` instead of changing shared configuration. It uses a locally provisioned SDK in `build/toolchains/flutter-3.47.9` when available, otherwise Flutter from PATH; on macOS it can select an installed JDK 17. An inherited JAVA_HOME is used only if its Java binary can execute; an unusable inherited value falls back to the system JDK without changing the parent environment. You may pass `--java-home /path/to/jdk` or `--android-sdk /path/to/sdk` before the Flutter command. Configuration exists only in a temporary process directory. If a legacy home `.flutter_settings` file prevents isolation, the wrapper stops without modifying it. SDKs and generated local settings are not committed.
+If a machine has stale global Flutter/JDK settings, use `python3 scripts/flutter_local.py build apk --debug` instead of changing shared configuration. It uses the SDK for the pinned version from `CHARMSHELF_FLUTTER_SDK_DIR`, `.toolchains/`, or the former `build/toolchains/` location, otherwise Flutter from PATH; on macOS it can select an installed JDK 17. An inherited JAVA_HOME is used only if its Java binary can execute; an unusable inherited value falls back to the system JDK without changing the parent environment. You may pass `--java-home /path/to/jdk` or `--android-sdk /path/to/sdk` before the Flutter command. Configuration exists only in a temporary process directory. If a legacy home `.flutter_settings` file prevents isolation, the wrapper stops without modifying it. SDKs and generated local settings are not committed.
 
 The optional Python regression suite for the distribution wrappers requires `zsh` (on Ubuntu: install the `zsh` package). Public CI installs it explicitly. This is not a signing credential and normal Flutter app development does not run distribution wrappers.

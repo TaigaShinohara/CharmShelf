@@ -42,4 +42,32 @@ class LocalJdkSelectionTests(unittest.TestCase):
             self.assertEqual(launcher.select_java_home(None,working),str(Path(working).resolve()))
         discover.assert_not_called()
 
+@unittest.skipUnless(os.name=="posix","The optional launcher targets macOS/Linux")
+class PinnedSdkSelectionTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary=tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root=Path(self.temporary.name).resolve()
+        (self.root/"pubspec.yaml").write_text("environment:\n  sdk: ^3.0.0\n  # comment\n  flutter: 9.8.7\ndependencies:\n  flutter:\n    sdk: flutter\n")
+        patcher=patch.object(launcher,"ROOT",self.root);patcher.start();self.addCleanup(patcher.stop)
+
+    def sdk(self,folder):
+        binary=self.root/folder/"bin/flutter";binary.parent.mkdir(parents=True);binary.touch()
+        return str(binary)
+
+    def test_version_comes_from_pubspec(self):
+        self.assertEqual(launcher.pinned_flutter_version(),"9.8.7")
+
+    def test_sdk_outside_build_is_preferred_over_the_old_location(self):
+        old=self.sdk("build/toolchains/flutter-9.8.7")
+        self.assertEqual(launcher.provisioned_flutter("9.8.7",None),old)
+        current=self.sdk(".toolchains/flutter-9.8.7")
+        self.assertEqual(launcher.provisioned_flutter("9.8.7",None),current)
+
+    def test_configured_directory_is_used_or_rejected_without_fallback(self):
+        self.sdk(".toolchains/flutter-9.8.7")
+        configured=self.sdk("elsewhere")
+        self.assertEqual(launcher.provisioned_flutter("9.8.7",str(self.root/"elsewhere")),configured)
+        with self.assertRaises(SystemExit):launcher.provisioned_flutter("9.8.7",str(self.root/"missing"))
+
 if __name__=="__main__":unittest.main()

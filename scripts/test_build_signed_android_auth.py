@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class SigningEntrypointTests(unittest.TestCase):
-    def run_entry(self, kind, *, local_fingerprint=None):
+    def run_entry(self, kind, *, local_fingerprint=None, java_home=None):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
             scripts = folder / 'scripts'
@@ -31,7 +31,7 @@ class SigningEntrypointTests(unittest.TestCase):
             data = {'service': 'fixture', 'environment': 'development', 'local_auth': {'mode': 'desktop', 'account': 'account-a'}, 'secret_references': {'KEYSTORE_BASE64': 'op://fixture/item/field'}}
             profile.write_text(json.dumps(data))
             flutter = folder / 'flutter'
-            flutter.write_text('#!/bin/sh\nif [ "$1" = "--version" ]; then printf \'{"frameworkVersion":"3.47.5"}\\n\'; else echo BUILD_STUB_REACHED; exit 91; fi\n')
+            flutter.write_text('#!/bin/sh\nif [ "$1" = "--version" ]; then printf \'{"frameworkVersion":"3.47.5"}\\n\'; else echo "BUILD_STUB_REACHED JAVA_HOME=${JAVA_HOME:-}"; exit 91; fi\n')
             flutter.chmod(0o700)
             python = folder / 'python3'
             python.write_text('#!' + sys.executable + '\nimport json,os,sys\n'
@@ -44,6 +44,8 @@ class SigningEntrypointTests(unittest.TestCase):
                 local_certificate = folder / 'Local upload certificate.sha256'
                 local_certificate.write_text(local_fingerprint)
                 env['CHARMSHELF_ANDROID_UPLOAD_CERTIFICATE'] = str(local_certificate)
+            if java_home is not None:
+                env['JAVA_HOME'] = java_home
             material = folder / 'key.properties'
             material.touch()
             if kind != 'absent':
@@ -84,6 +86,17 @@ class SigningEntrypointTests(unittest.TestCase):
         self.assertEqual(result.returncode, 91, result.stderr)
         self.assertIn('BUILD_STUB_REACHED', result.stdout)
         self.assertNotIn('SIGNING_DISPATCH=', result.stdout)
+
+    @unittest.skipUnless(
+        Path('/usr/libexec/java_home').is_file()
+        and subprocess.run(['/usr/libexec/java_home', '-v', '17'], env={}, capture_output=True).returncode == 0,
+        'macOS with a registered JDK 17 only')
+    def test_unusable_inherited_jdk_is_replaced_for_the_build(self):
+        result = self.run_entry('matching', java_home='/nonexistent/jdk')
+        self.assertEqual(result.returncode, 91, result.stderr)
+        line = next(x for x in result.stdout.splitlines() if x.startswith('BUILD_STUB_REACHED'))
+        self.assertNotIn('/nonexistent/jdk', line)
+        self.assertTrue(Path(line.partition('JAVA_HOME=')[2], 'bin/java').is_file(), line)
 
     def test_local_certificate_is_validated_instead_of_repository_default(self):
         configured = self.run_entry('unconfigured', local_fingerprint=':'.join(['CD'] * 32))

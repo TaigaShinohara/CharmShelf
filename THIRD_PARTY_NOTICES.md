@@ -22,7 +22,6 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | app_links_web | 1.0.5 | dart | [source](https://pub.dev/packages/app_links_web/versions/1.0.5) |
 | archive | 4.5.2 | dart | [source](https://pub.dev/packages/archive/versions/4.5.2) |
 | args | 2.7.0 | dart | [source](https://pub.dev/packages/args/versions/2.7.0) |
-| asn1lib | 1.6.5 | dart | [source](https://pub.dev/packages/asn1lib/versions/1.6.5) |
 | async | 2.13.1 | dart | [source](https://pub.dev/packages/async/versions/2.13.1) |
 | audio_service | 0.18.19 | dart | [source](https://pub.dev/packages/audio_service/versions/0.18.19) |
 | audio_service_platform_interface | 0.1.3 | dart | [source](https://pub.dev/packages/audio_service_platform_interface/versions/0.1.3) |
@@ -60,7 +59,6 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | device_info_plus_platform_interface | 8.1.0 | dart | [source](https://pub.dev/packages/device_info_plus_platform_interface/versions/8.1.0) |
 | diacritic | 0.1.6 | dart | [source](https://pub.dev/packages/diacritic/versions/0.1.6) |
 | downloadsfolder | 2.0.0-pre.1 | dart | [source](https://pub.dev/packages/downloadsfolder/versions/2.0.0-pre.1) |
-| encrypt | 5.0.3 | dart | [source](https://pub.dev/packages/encrypt/versions/5.0.3) |
 | equatable | 3.0.0 | dart | [source](https://pub.dev/packages/equatable/versions/3.0.0) |
 | fake_async | 1.3.3 | dart | [source](https://pub.dev/packages/fake_async/versions/1.3.3) |
 | ffi | 2.2.0 | dart | [source](https://pub.dev/packages/ffi/versions/2.2.0) |
@@ -77,7 +75,6 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | file_selector_windows | 0.9.3+6 | dart | [source](https://pub.dev/packages/file_selector_windows/versions/0.9.3+6) |
 | fixnum | 1.1.1 | dart | [source](https://pub.dev/packages/fixnum/versions/1.1.1) |
 | flutter | Flutter 3.47.9 | dart | [source](https://github.com/flutter/flutter/tree/3.47.9) |
-| flutter_animate | 4.5.2 | dart | [source](https://pub.dev/packages/flutter_animate/versions/4.5.2) |
 | flutter_cache_manager | 3.4.5 | dart | [source](https://pub.dev/packages/flutter_cache_manager/versions/3.4.5) |
 | flutter_driver | Flutter 3.47.9 | dart | [source](https://github.com/flutter/flutter/tree/3.47.9) |
 | flutter_image_compress | 2.5.1 | dart | [source](https://pub.dev/packages/flutter_image_compress/versions/2.5.1) |
@@ -103,8 +100,6 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | flutter_secure_storage_platform_interface | 2.1.1 | dart | [source](https://pub.dev/packages/flutter_secure_storage_platform_interface/versions/2.1.1) |
 | flutter_secure_storage_web | 2.1.1 | dart | [source](https://pub.dev/packages/flutter_secure_storage_web/versions/2.1.1) |
 | flutter_secure_storage_windows | 4.2.2 | dart | [source](https://pub.dev/packages/flutter_secure_storage_windows/versions/4.2.2) |
-| flutter_shaders | 0.1.5 | dart | [source](https://pub.dev/packages/flutter_shaders/versions/0.1.5) |
-| flutter_slidable | 4.0.3 | dart | [source](https://pub.dev/packages/flutter_slidable/versions/4.0.3) |
 | flutter_svg | 2.3.2 | dart | [source](https://pub.dev/packages/flutter_svg/versions/2.3.2) |
 | flutter_test | Flutter 3.47.9 | dart | [source](https://github.com/flutter/flutter/tree/3.47.9) |
 | flutter_timezone | 5.1.1 | dart | [source](https://pub.dev/packages/flutter_timezone/versions/5.1.1) |
@@ -207,7 +202,6 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | petitparser | 7.1.0 | dart | [source](https://pub.dev/packages/petitparser/versions/7.1.0) |
 | platform | 3.2.0 | dart | [source](https://pub.dev/packages/platform/versions/3.2.0) |
 | plugin_platform_interface | 2.1.8 | dart | [source](https://pub.dev/packages/plugin_platform_interface/versions/2.1.8) |
-| pointycastle | 3.9.1 | dart | [source](https://pub.dev/packages/pointycastle/versions/3.9.1) |
 | pool | 1.5.3 | dart | [source](https://pub.dev/packages/pool/versions/1.5.3) |
 | posix | 6.5.2 | dart | [source](https://pub.dev/packages/posix/versions/6.5.2) |
 | process | 5.0.6 | dart | [source](https://pub.dev/packages/process/versions/5.0.6) |
