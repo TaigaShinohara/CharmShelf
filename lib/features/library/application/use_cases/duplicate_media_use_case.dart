@@ -3,6 +3,8 @@ import 'package:path/path.dart' as p;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:uuid/uuid.dart';
 import 'package:private_shelf/core/services/file_service.dart';
+import 'package:private_shelf/core/logger/app_logger.dart';
+import 'package:private_shelf/core/logger/log_tag.dart';
 import 'package:private_shelf/core/services/operation_journal_service.dart';
 
 import '../../../../core/error/app_error.dart';
@@ -236,9 +238,16 @@ class DuplicateMediaUseCase {
         newThumbnailPath,
       );
       if (thumbnailCopy.isFailure) {
-        return Result.failure(thumbnailCopy.errorOrNull!);
+        // サムネイルは作り直せるキャッシュなので、欠けていても本体の複製は止めない。
+        AppLogger.w(
+          LogTag.storage,
+          'サムネイルを複製できなかったため、サムネイルなしで複製します',
+          thumbnailCopy.errorOrNull,
+        );
+        newThumbnailPath = null;
+      } else {
+        createdThumbnailPaths.add(newThumbnailPath);
       }
-      createdThumbnailPaths.add(newThumbnailPath);
     }
 
     // MediaItem の複製
