@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:private_shelf/core/error/app_error.dart';
 import 'package:private_shelf/core/error/error_boundary.dart';
