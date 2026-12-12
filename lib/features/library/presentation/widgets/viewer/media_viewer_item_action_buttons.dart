@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/models/viewer_source_context.dart';

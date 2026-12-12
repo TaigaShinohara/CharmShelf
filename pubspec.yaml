@@ -21,7 +21,7 @@ version: 1.0.12+108
 environment:
   sdk: ^3.13.0
   # CIとローカルReleaseの単一のFlutter SDK正本。
-  flutter: 3.47.9
+  flutter: 3.50.3
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -117,7 +117,7 @@ dependencies:
   crypto: ^3.0.8
   open_file: ^4.0.0
   video_player: ^2.14.1
-  chewie: ^1.17.4
+  chewie: ^1.18.1
   skeletonizer: ^3.0.0
   downloadsfolder:
     path: patches/downloadsfolder
@@ -126,8 +126,10 @@ dependencies:
   audio_session: ^0.2.4
   flutter_markdown_plus: ^1.0.6
   pdfrx: 2.11.0
-  # PDF menus use the extracted Material localization/theme types.
-  material_ui: 1.9.0
+  # Flutter 3.50で非推奨になったflutter/material・cupertinoの後継。
+  # 1.12以降はダイアログ背景の既定色が変わるため、chewieの下限に固定する。
+  material_ui: 1.11.1
+  cupertino_ui: 1.1.7
   collection: ^1.19.1
   just_audio_platform_interface: ^4.6.0
 

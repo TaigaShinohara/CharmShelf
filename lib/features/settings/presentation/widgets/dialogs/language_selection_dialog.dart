@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:private_shelf/features/settings/presentation/providers/locale_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';

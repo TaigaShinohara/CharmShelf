@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:private_shelf/core/providers/path_provider.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';

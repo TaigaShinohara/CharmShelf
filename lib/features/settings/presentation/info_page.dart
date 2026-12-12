@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -7,6 +7,7 @@ import '../../../core/logger/log_tag.dart';
 import '../../../core/utils/clipboard_utils.dart';
 import '../../../gen_l10n/app_localizations.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../../shared/widgets/text/markdown_style.dart';
 
 /// 規約やヘルプなどの情報を表示するための汎用ページ
 class InfoPage extends StatelessWidget {
@@ -28,7 +29,7 @@ class InfoPage extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    final markdownStyleSheet = MarkdownStyleSheet.fromTheme(theme).copyWith(
+    final markdownStyleSheet = markdownStyleSheetFromTheme(theme).copyWith(
       p: theme.textTheme.bodyMedium?.copyWith(
         color: colorScheme.onSurface,
         height: 1.6,

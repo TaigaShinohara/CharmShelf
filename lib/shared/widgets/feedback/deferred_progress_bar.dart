@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Keep the layout stable and avoid flashing a spinner for fast local work.
 class DeferredProgressBar extends StatefulWidget {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/shared/icons/library_action_icons.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:private_shelf/features/library/domain/models/media_filter.dart';

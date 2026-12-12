@@ -4,7 +4,7 @@ import '../features/onboarding/data/fresh_start_service.dart';
 import 'dart:async';
 import '../features/samples/presentation/sample_preview_screen.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../features/library/presentation/screens/legacy_migration_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:private_shelf/core/feedback/snackbar_service.dart';
 import 'package:private_shelf/features/permission/data/repositories/permission_repository_impl.dart';

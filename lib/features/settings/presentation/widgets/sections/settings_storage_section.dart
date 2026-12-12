@@ -1,6 +1,6 @@
 import 'package:private_shelf/features/library/presentation/providers/reference_migration_provider.dart';
 import 'package:private_shelf/features/library/presentation/screens/reference_migration_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:private_shelf/core/feedback/snackbar_service.dart';

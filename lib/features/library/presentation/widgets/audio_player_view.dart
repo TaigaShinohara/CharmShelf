@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:just_audio/just_audio.dart' as ja;
 import 'viewer/content_ready.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:private_shelf/gen_l10n/app_localizations.dart';

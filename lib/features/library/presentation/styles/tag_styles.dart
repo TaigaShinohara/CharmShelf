@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/features/library/domain/models/tag.dart';
 import 'package:private_shelf/features/library/domain/models/tag_facet.dart';
 

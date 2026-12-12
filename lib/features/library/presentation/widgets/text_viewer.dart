@@ -2,8 +2,7 @@ import 'dart:convert';
 import 'viewer/content_ready.dart';
 import 'dart:io';
 import 'dart:isolate';
-import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show ScrollCacheExtent;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:open_file/open_file.dart';
@@ -15,6 +14,7 @@ import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/presentation/providers/external_file_preview_provider.dart';
 import 'package:private_shelf/features/library/presentation/widgets/viewer_state_panel.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
+import 'package:private_shelf/shared/widgets/text/markdown_style.dart';
 
 /// テキスト・Markdownファイルのプレビュー表示ウィジェット
 class TextViewer extends ConsumerWidget {
@@ -274,7 +274,7 @@ class _TextFileViewState extends State<_TextFileView> {
                 ),
                 selectable: true,
                 padding: padding,
-                styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context))
+                styleSheet: markdownStyleSheetFromTheme(Theme.of(context))
                     .copyWith(
                       p: TextStyle(
                         color: colorScheme.onSurface,

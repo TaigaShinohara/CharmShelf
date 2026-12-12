@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../gen_l10n/app_localizations.dart';
 import '../../../shared/widgets/icon/charm_icon.dart';
+import '../../../shared/widgets/text/markdown_style.dart';
 
 /// ヘルプの見出しごとに短いカードへ分けて表示する。
 class HelpPage extends StatelessWidget {
@@ -32,7 +33,7 @@ class HelpPage extends StatelessWidget {
         body: part.substring(newline + 1).trim(),
       );
     }).toList();
-    final markdownStyle = MarkdownStyleSheet.fromTheme(theme).copyWith(
+    final markdownStyle = markdownStyleSheetFromTheme(theme).copyWith(
       p: theme.textTheme.bodyMedium?.copyWith(
         color: colors.onSurface,
         height: 1.55,

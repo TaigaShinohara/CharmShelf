@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_tokens.dart';
 import 'feedback/app_menu_action_feedback.dart';

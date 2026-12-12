@@ -1,6 +1,6 @@
 # Development scripts
 
-Start with [the setup guide](../docs/SETUP_GUIDE.md). Use Flutter 3.47.9 and its bundled Dart SDK. Normal development does not use a secret manager or store credentials.
+Start with [the setup guide](../docs/SETUP_GUIDE.md). Use Flutter 3.50.3 and its bundled Dart SDK. Normal development does not use a secret manager or store credentials.
 
 | Command | Purpose |
 | --- | --- |

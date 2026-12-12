@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/core/feedback/feedback_providers.dart';
 import 'package:private_shelf/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

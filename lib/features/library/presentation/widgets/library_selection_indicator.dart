@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// ライブラリのリスト／グリッドで共通利用する丸型の選択マーク。
 class LibrarySelectionIndicator extends StatelessWidget {

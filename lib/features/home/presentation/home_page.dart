@@ -9,7 +9,7 @@ import '../../library/domain/models/recently_opened_file.dart';
 import '../../library/presentation/providers/viewing_history_provider.dart';
 import '../../samples/presentation/sample_preview_screen.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:path/path.dart' as p;

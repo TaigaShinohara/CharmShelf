@@ -13,7 +13,7 @@ two pages of English text, an external annotation targeting the reserved
 variant uses PDF Standard security revision 2 with the public fixture password
 `qa-reader`; it is test data, not a credential or recommended encryption format.
 
-Use Flutter 3.47.9 and the normal setup guide. Create a **dedicated, empty iOS
+Use the Flutter version pinned in `pubspec.yaml` and the normal setup guide. Create a **dedicated, empty iOS
 Simulator or Android emulator** and check its ID before running the command.
 Do not run this harness over an everyday app installation. The test does not
 start `app.main`, open the library database, import files, or confirm URL launch.

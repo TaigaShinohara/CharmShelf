@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 私有ストレージの安全確認など、必須の起動処理に失敗した際のフェイルクローズUI。
 class StartupFailureApp extends StatefulWidget {

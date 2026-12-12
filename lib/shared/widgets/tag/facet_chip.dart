@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/core/feedback/haptics_service.dart';
 
 /// 分類（Facet）の選択・フィルタリングに特化した共通UIチップ

@@ -29,7 +29,7 @@ CharmShelf は、画像・動画・音声・PDFを端末内で整理し、楽し
 
 ## 開発を始める
 
-Flutter **3.47.9** と、そのSDKに同梱されたDartを使います。AndroidにはAndroid SDKとJDK、iOSシミュレーターにはmacOSとXcodeが必要です。
+Flutter **3.50.3** と、そのSDKに同梱されたDartを使います。AndroidにはAndroid SDKとJDK、iOSシミュレーターにはmacOSとXcodeが必要です。
 
 リポジトリのルートで実行します。
 

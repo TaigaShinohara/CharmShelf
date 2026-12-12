@@ -36,13 +36,13 @@ queries remain synchronous.
 
 ## Compatibility checks
 
-From the repository root, using the fixed Flutter 3.47.8 SDK:
+From the repository root, using the fixed Flutter 3.50.3 SDK:
 
 ```sh
-bash scripts/quiet_check.sh python3 scripts/maintenance/check_local_auth_swift_compatibility.py --flutter-sdk build/toolchains/flutter-3.47.8 --mode compile-ios --swift-version 5
-bash scripts/quiet_check.sh python3 scripts/maintenance/check_local_auth_swift_compatibility.py --flutter-sdk build/toolchains/flutter-3.47.8 --mode compile-ios --swift-version 6
-bash scripts/quiet_check.sh python3 scripts/maintenance/check_local_auth_swift_compatibility.py --flutter-sdk build/toolchains/flutter-3.47.8 --mode test-macos --swift-version 5
-bash scripts/quiet_check.sh python3 scripts/maintenance/check_local_auth_swift_compatibility.py --flutter-sdk build/toolchains/flutter-3.47.8 --mode test-macos --swift-version 6
+bash scripts/quiet_check.sh python3 scripts/maintenance/check_local_auth_swift_compatibility.py --flutter-sdk .toolchains/flutter-3.50.3 --mode compile-ios --swift-version 5
+bash scripts/quiet_check.sh python3 scripts/maintenance/check_local_auth_swift_compatibility.py --flutter-sdk .toolchains/flutter-3.50.3 --mode compile-ios --swift-version 6
+bash scripts/quiet_check.sh python3 scripts/maintenance/check_local_auth_swift_compatibility.py --flutter-sdk .toolchains/flutter-3.50.3 --mode test-macos --swift-version 5
+bash scripts/quiet_check.sh python3 scripts/maintenance/check_local_auth_swift_compatibility.py --flutter-sdk .toolchains/flutter-3.50.3 --mode test-macos --swift-version 6
 bash scripts/quiet_check.sh python3 scripts/maintenance/check_path_override_upstream.py
 ```
 

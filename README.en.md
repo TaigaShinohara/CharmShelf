@@ -29,7 +29,7 @@ Library backups are not encrypted and include hidden, archived, and trashed item
 
 ## Get started
 
-Use Flutter **3.47.9** and its bundled Dart SDK. Android development requires the Android SDK and a JDK; the iOS simulator requires macOS and Xcode.
+Use Flutter **3.50.3** and its bundled Dart SDK. Android development requires the Android SDK and a JDK; the iOS simulator requires macOS and Xcode.
 
 From the repository root:
 

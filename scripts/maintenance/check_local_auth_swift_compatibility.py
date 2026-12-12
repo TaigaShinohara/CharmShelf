@@ -136,8 +136,8 @@ def validate_flutter(sdk: Path) -> None:
     if not version_file.is_file():
         raise RuntimeError("Flutter cache metadata is missing; prepare the fixed SDK first")
     version = json.loads(version_file.read_text()).get("frameworkVersion")
-    if version != "3.47.8":
-        raise RuntimeError(f"Expected Flutter 3.47.8, found {version!r}")
+    if version != "3.50.3":
+        raise RuntimeError(f"Expected Flutter 3.50.3, found {version!r}")
     output(f"Flutter framework: {version}")
 
 

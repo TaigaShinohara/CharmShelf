@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:private_shelf/features/library/presentation/widgets/retained_library_list.dart';
 import 'package:private_shelf/shared/widgets/feedback/deferred_progress_bar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/core/feedback/feedback_providers.dart';
 import 'package:private_shelf/core/feedback/snackbar_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

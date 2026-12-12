@@ -34,7 +34,7 @@ file_pickerは公式13.3.0のfederated実装を採用します。未使用の旧
 
 ## 更新時の確認
 
-- Flutterは `pubspec.yaml` で固定した3.47.9を使用し、変更する依存と必要な推移依存だけを更新します。
+- Flutterは `pubspec.yaml` で固定した3.50.3を使用し、変更する依存と必要な推移依存だけを更新します。
 - 上流の版、差分、取得元、hash、ライセンス・著作権表示を保持します。適用条件と対応platformを各パッチへ記録してください。
 - モデル生成・静的解析・関連テスト・対象platformのビルドを確認します。hostで検証した結果と実OS・実端末での結果を区別してください。
 - iOSのSwiftPM構成と権限を変更する際は、manifest、Info.plist、FlutterFrameworkのリンク構成をまとめて確認します。
@@ -49,9 +49,19 @@ python3 scripts/maintenance/check_isar_codegen_compatibility.py
 
 [第三者ライセンス一覧](../THIRD_PARTY_NOTICES.md)とアプリ内の完全なnotice snapshotも更新してください。[native由来情報](NATIVE_PROVENANCE.md)にはIsar・PDFiumの取得元とnotice再生成手順を記載しています。Isar Androidバイナリ固有の変更は[16KB対応の記録](../patches/isar_flutter_libs/ANDROID_16KB_BUILD.md)を確認してください。
 
+## material_ui・cupertino_ui
+
+Flutter 3.50で `package:flutter/material.dart` と `cupertino.dart` が非推奨になったため、アプリは `material_ui`・`cupertino_ui` を使います。
+
+| 項目 | 内容 | 見直す条件 |
+|---|---|---|
+| material_ui 1.11.1 / cupertino_ui 1.1.7 | 版を固定。chewie 1.18.1が求める下限で、1.12.0以降はダイアログ・ボトムシート・Drawer背景の既定色が54%黒から32%の `scrim` へ変わる | 背景色の変更を受け入れるか、テーマで指定してから上げる |
+| `MaterialUiCompatibilityBridge`（`lib/app/app.dart`） | 旧ライブラリを使う依存へテーマと旧 `MaterialLocalizations` を渡す。ないとMarkdown本文の文字選択が `No MaterialLocalizations found` で失敗する（`test/app/legacy_material_bridge_test.dart`） | 旧ライブラリを使う依存がなくなったら削除する |
+| `markdownStyleSheetFromTheme` | flutter_markdown_plusの `fromTheme` が旧 `ThemeData` しか受け取らないため、同じ既定値を組み立てる | flutter_markdown_plusがmaterial_uiへ対応したら `fromTheme` に戻す |
+
 ## Flutter Gradleプラグイン
 
-`android/flutter_gradle/` はConfiguration Cacheを明示指定した場合の専用パッチです。通常のビルドはSDKのプラグインを使います。[パッチの説明](../android/flutter_gradle/README.patch.md)と同ディレクトリのLICENSEを保持し、SDK更新時は元ソースhash・最低SDK検査・APKコピー・cache保存と再利用を確認してください。共有Flutter SDKは変更しません。
+`android/flutter_gradle/` はConfiguration Cacheを明示指定した場合の専用パッチです。通常のビルドはSDKのプラグインを使います。Flutter 3.50.3でもSDKのプラグインだけではConfiguration Cacheが失敗するため、タスク系の4ファイルを差し替えています。[パッチの説明](../android/flutter_gradle/README.patch.md)と同ディレクトリのLICENSEを保持し、SDK更新時は元ソースhash・APKコピー・cache保存と再利用を確認してください。共有Flutter SDKは変更しません。
 
 ## Public PDF reader
 
