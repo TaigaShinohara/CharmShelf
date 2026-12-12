@@ -36,6 +36,9 @@ migrate_working_dir/
 /build/
 /coverage/
 
+# 固定版Flutter SDK（scripts/install_flutter_sdk.shの既定の置き場所）
+/.toolchains/
+
 # Symbolication related
 app.*.symbols
 

@@ -4,6 +4,7 @@ Start with [the setup guide](../docs/SETUP_GUIDE.md). Use Flutter 3.47.9 and its
 
 | Command | Purpose |
 | --- | --- |
+| `bash scripts/install_flutter_sdk.sh [DIR]` | Provision the pubspec-pinned Flutter SDK without changing a shared SDK or global settings |
 | `bash scripts/setup_dev.sh` | Resolve the lockfile, prepare host Isar, and generate app sources |
 | `dart run scripts/update_config.dart` | Generate AppConfig from template_config.yaml; this does not create an application |
 | `dart run scripts/check_l10n_consistency.dart` | Check language keys and placeholder consistency |

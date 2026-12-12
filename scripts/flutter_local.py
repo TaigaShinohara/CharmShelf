@@ -27,15 +27,33 @@ def select_java_home(explicit,inherited):
     discovered=system_java_home()
     return str(Path(discovered).resolve()) if discovered and java_is_usable(discovered) else None
 
+def pinned_flutter_version():
+    in_environment=False
+    for line in (ROOT/"pubspec.yaml").read_text(encoding="utf-8").splitlines():
+        if line=="environment:": in_environment=True
+        elif in_environment and line and not line[0].isspace(): break
+        elif in_environment and line.split()[:1]==["flutter:"]: return line.split()[1]
+    raise SystemExit("pubspec.yaml has no environment.flutter")
+
+def provisioned_flutter(version,configured):
+    if configured:
+        binary=Path(configured)/"bin/flutter"
+        if not binary.is_file(): raise SystemExit("CHARMSHELF_FLUTTER_SDK_DIR has no bin/flutter; run scripts/install_flutter_sdk.sh")
+        return str(binary.resolve())
+    for folder in (".toolchains","build/toolchains"):
+        binary=ROOT/folder/f"flutter-{version}"/"bin/flutter"
+        if binary.is_file(): return str(binary)
+    return None
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
     parser.add_argument("--java-home")
     parser.add_argument("--android-sdk")
     args,command=parser.parse_known_args()
     if not command: parser.error("provide a Flutter command, e.g. build apk --debug")
-    local=ROOT/"build/toolchains/flutter-3.47.9/bin/flutter"
-    executable=str(local) if local.is_file() else shutil.which("flutter")
-    if not executable: raise SystemExit("Install Flutter 3.47.9 and add its bin directory to PATH")
+    version=pinned_flutter_version()
+    executable=provisioned_flutter(version,os.environ.get("CHARMSHELF_FLUTTER_SDK_DIR")) or shutil.which("flutter")
+    if not executable: raise SystemExit(f"Install Flutter {version} with scripts/install_flutter_sdk.sh or add it to PATH")
     if platform.system() not in {"Darwin","Linux"}:
         raise SystemExit("This optional isolated wrapper supports macOS/Linux; use Flutter directly on other hosts")
     if (Path.home()/".flutter_settings").is_file():
