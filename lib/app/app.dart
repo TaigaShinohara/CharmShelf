@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 
 import '../features/tip/presentation/providers/tip_purchase_provider.dart';
 
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 
@@ -68,9 +67,7 @@ class MyApp extends ConsumerWidget {
       locale: locale,
       localizationsDelegates: const [
         AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: AppConfig.supportedLocales,
       showPerformanceOverlay: dip.showPerformanceOverlay,
@@ -112,13 +109,19 @@ class MyApp extends ConsumerWidget {
         }
 
         final theme = Theme.of(context);
-        return AppSnackBarOverlayHost(
-          child: AnnotatedRegion<SystemUiOverlayStyle>(
-            value: SystemUIService.overlayStyleFor(
-              theme.brightness,
-              navigationBarColor: theme.colorScheme.surface,
+        // 旧flutter/materialを使う依存ウィジェット（flutter_markdown_plusの
+        // 文字選択など）へ、テーマと旧MaterialLocalizationsを渡す。
+        // 移行期間用のためdeprecated。依存がmaterial_uiへ揃ったら削除する。
+        // ignore: deprecated_member_use
+        return MaterialUiCompatibilityBridge(
+          child: AppSnackBarOverlayHost(
+            child: AnnotatedRegion<SystemUiOverlayStyle>(
+              value: SystemUIService.overlayStyleFor(
+                theme.brightness,
+                navigationBarColor: theme.colorScheme.surface,
+              ),
+              child: AppSkeletonizerConfig(child: content),
             ),
-            child: AppSkeletonizerConfig(child: content),
           ),
         );
       },

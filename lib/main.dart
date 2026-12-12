@@ -1,11 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:just_audio_background/just_audio_background.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app/app.dart';
 import 'app/initialization_flow.dart';
@@ -239,9 +238,7 @@ class _StartupBootstrapState extends State<_StartupBootstrap> {
     themeMode: ThemeMode.system,
     localizationsDelegates: const [
       AppLocalizations.delegate,
-      GlobalMaterialLocalizations.delegate,
-      GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
+      ...GlobalMaterialLocalizations.delegates,
     ],
     supportedLocales: AppConfig.supportedLocales,
     home: Builder(

@@ -1,6 +1,6 @@
 import '../../finders.dart' as shared_find;
 import 'package:private_shelf/core/feedback/snackbar_config.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:private_shelf/shared/widgets/feedback/app_snackbar.dart';
 

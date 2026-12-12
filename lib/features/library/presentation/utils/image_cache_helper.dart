@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// ディスプレイサイズとDPRから最適化されたキャッシュ解像度の制限値(px)を算出します
 int calculateTargetImageLimit(BuildContext context) {

@@ -1,5 +1,5 @@
 import 'package:private_shelf/core/performance/interaction_trace.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:private_shelf/core/error/error_display_service.dart';

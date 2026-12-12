@@ -7,7 +7,7 @@ import 'package:private_shelf/features/library/application/use_cases/advanced_im
 import 'package:private_shelf/features/library/presentation/providers/internal_import_service_provider.dart';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;

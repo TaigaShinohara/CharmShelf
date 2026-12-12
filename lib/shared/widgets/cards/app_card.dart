@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/core/feedback/haptics_service.dart';
 import 'package:private_shelf/core/theme/app_theme.dart';
 import 'package:private_shelf/core/theme/app_tokens.dart';

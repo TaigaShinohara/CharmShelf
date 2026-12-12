@@ -1,5 +1,5 @@
 import 'dart:ui';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// アプリ全体で統一されたプレミアムな AppBar（PreferredSizeWidget版）
 ///

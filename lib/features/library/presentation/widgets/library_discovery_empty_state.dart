@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../gen_l10n/app_localizations.dart';
 import '../../../../shared/widgets/states/empty_state_widget.dart';

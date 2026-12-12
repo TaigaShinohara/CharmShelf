@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 
 /// One document load's password requests. Keep no password between requests.

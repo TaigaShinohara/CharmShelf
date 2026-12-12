@@ -1,7 +1,7 @@
 import '../../domain/models/import_preview_source.dart';
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:private_shelf/core/error/user_safe_error_message.dart';

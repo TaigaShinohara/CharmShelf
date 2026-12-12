@@ -6,7 +6,7 @@ import 'package:private_shelf/features/settings/presentation/providers/app_mode_
 import 'package:private_shelf/features/library/presentation/providers/catalog_viewer_items_provider.dart';
 import 'package:private_shelf/features/library/presentation/widgets/viewer/media_viewer_bottom_overlay.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';

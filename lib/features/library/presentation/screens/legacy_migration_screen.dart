@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:private_shelf/core/services/storage_operation_gate.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:private_shelf/features/library/data/repositories/media_repository_provider.dart';
 import 'package:private_shelf/core/logger/app_logger.dart';

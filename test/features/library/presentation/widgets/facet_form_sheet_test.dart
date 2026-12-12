@@ -1,7 +1,7 @@
 import 'dart:ui' as ui;
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:private_shelf/features/library/presentation/widgets/facet_form_sheet.dart';
 import 'package:private_shelf/features/library/presentation/providers/tag_facet_view_model.dart';

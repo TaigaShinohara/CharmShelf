@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 export '../widgets/icon/catalogize_icon.dart';
 export '../widgets/icon/charm_icon.dart';

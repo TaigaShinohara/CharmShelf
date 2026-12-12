@@ -3,10 +3,9 @@ import 'dart:io';
 
 import 'viewer/content_ready.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
-import 'package:material_ui/material_ui.dart' as mui;
 import 'package:pdfrx/pdfrx.dart' as pdfrx;
 
 import 'package:private_shelf/core/error/user_safe_error_message.dart';
@@ -340,7 +339,7 @@ class _PdfViewerState extends ConsumerState<PdfViewer> {
     final passwordPrompt = _passwordPromptForFile(file.path);
     // The file renderer owns its document handle. The existing preview provider
     // owns external copies; do not create another PDF copy or delete the source.
-    final viewer = pdfrx.PdfViewer(
+    return pdfrx.PdfViewer(
       pdfrx.PdfDocumentRefFile(
         file.path,
         // A cached reference must never borrow another viewer's UI callback.
@@ -414,21 +413,6 @@ class _PdfViewerState extends ConsumerState<PdfViewer> {
             }
           },
         ),
-      ),
-    );
-    // pdfrx uses the extracted Material UI types. Supply these locally so its
-    // selection menus follow the app's Japanese/English locale and brightness.
-    return Localizations.override(
-      context: context,
-      delegates: const [mui.GlobalMaterialLocalizations.delegate],
-      child: mui.Theme(
-        data: mui.ThemeData(
-          colorScheme: mui.ColorScheme.fromSeed(
-            seedColor: theme.colorScheme.primary,
-            brightness: theme.brightness,
-          ),
-        ),
-        child: viewer,
       ),
     );
   }

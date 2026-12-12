@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// バリデーション付きの標準フォームフィールド
 class AppFormField extends StatelessWidget {
