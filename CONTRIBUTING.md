@@ -8,7 +8,7 @@ For a substantial feature or dependency replacement, open an issue describing th
 
 ## Local development
 
-Follow the [setup guide](docs/SETUP_GUIDE.md). Flutter **3.47.9** is required. A fresh Debug checkout uses no owner account, API key, 1Password setup, or store signing credential.
+Follow the [setup guide](docs/SETUP_GUIDE.md). Flutter **3.50.3** is required. A fresh Debug checkout uses no owner account, API key, 1Password setup, or store signing credential.
 
 ```sh
 bash scripts/setup_dev.sh

@@ -6,7 +6,7 @@
 
 ## 必要なもの
 
-- Flutter **3.47.9** と同梱Dart。`pubspec.yaml` の `environment.flutter` が正本です。任意の場所にインストールし、その `bin` をPATHに追加してください。手元の版が違う場合は、[固定版Flutter SDKの用意](#固定版flutter-sdkの用意)を使います。
+- Flutter **3.50.3** と同梱Dart。`pubspec.yaml` の `environment.flutter` が正本です。任意の場所にインストールし、その `bin` をPATHに追加してください。手元の版が違う場合は、[固定版Flutter SDKの用意](#固定版flutter-sdkの用意)を使います。
 - Android: JDK 17、Android SDK、platform-tools。必要なcompile SDKは `android/app/build.gradle.kts` を確認してください。SDKパスはAndroid StudioまたはFlutterで設定します。ローカルの `android/local.properties` はコミットしません。
 - iOSシミュレーター: macOS、Xcode、必要なシミュレーターruntime、Xcode Command Line Tools。Xcodeの初回設定は本人が行い、`flutter doctor -v` の指摘を解消してください。
 - 準備スクリプト・検証用のPython 3.11以降、Git、Bash。
@@ -26,7 +26,7 @@ bash scripts/install_flutter_sdk.sh
 - そのタグを含むFlutterのcloneが手元にある場合は、`CHARMSHELF_FLUTTER_REPOSITORY` にそのパスを指定すると、そこから取得します。Dart SDKなどの実行ファイルは別途ダウンロードします。
 - 最後に表示される `FLUTTER_BIN=...` を、署名ビルドなどFlutterの場所を指定する設定に渡します。通常の開発では、その `bin` をPATHの先頭に追加します。
 
-版を上げるときの注意: Flutter 3.50.1では `package:flutter/material.dart` と `package:flutter/cupertino.dart` が非推奨となり、このソースの `flutter analyze` は失敗します（2026-12-12確認、473件）。版を上げる作業は、`material_ui`・`cupertino_ui` への移行と [`android/flutter_gradle`](../android/flutter_gradle/README.patch.md) の再検証を含めて、別に行ってください。
+版を上げるときの注意: UIは `material_ui`・`cupertino_ui` を使います（`package:flutter/material.dart`・`cupertino.dart` はimportしません）。版を上げる作業では、旧ライブラリを使う依存向けの橋渡し（[依存パッチ監査台帳](DEPENDENCY_OVERRIDES.md#material_uicupertino_ui)）、`flutter test --tags golden`、[`android/flutter_gradle`](../android/flutter_gradle/README.patch.md) の再検証を含めてください。
 
 ## 初回準備
 

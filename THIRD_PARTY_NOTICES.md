@@ -38,7 +38,7 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | built_value | 8.13.0 | dart | [source](https://pub.dev/packages/built_value/versions/8.13.0) |
 | characters | 1.4.1 | dart | [source](https://pub.dev/packages/characters/versions/1.4.1) |
 | checked_yaml | 2.0.4 | dart | [source](https://pub.dev/packages/checked_yaml/versions/2.0.4) |
-| chewie | 1.17.4 | dart | [source](https://pub.dev/packages/chewie/versions/1.17.4) |
+| chewie | 1.18.1 | dart | [source](https://pub.dev/packages/chewie/versions/1.18.1) |
 | cli_util | 0.4.2 | dart | [source](https://pub.dev/packages/cli_util/versions/0.4.2) |
 | clock | 1.1.3 | dart | [source](https://pub.dev/packages/clock/versions/1.1.3) |
 | code_assets | 2.1.0 | dart | [source](https://pub.dev/packages/code_assets/versions/2.1.0) |
@@ -51,7 +51,7 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | crypto | 3.0.8 | dart | [source](https://pub.dev/packages/crypto/versions/3.0.8) |
 | csslib | 1.0.2 | dart | [source](https://pub.dev/packages/csslib/versions/1.0.2) |
 | cupertino_icons | 1.0.9 | dart | [source](https://pub.dev/packages/cupertino_icons/versions/1.0.9) |
-| cupertino_ui | 1.1.4 | dart | [source](https://pub.dev/packages/cupertino_ui/versions/1.1.4) |
+| cupertino_ui | 1.1.7 | dart | [source](https://pub.dev/packages/cupertino_ui/versions/1.1.7) |
 | dart_style | 3.1.14 | dart | [source](https://pub.dev/packages/dart_style/versions/3.1.14) |
 | dartx | 1.2.0 | dart | [source](https://pub.dev/packages/dartx/versions/1.2.0) |
 | dbus | 0.8.0 | dart | [source](https://pub.dev/packages/dbus/versions/0.8.0) |
@@ -74,9 +74,9 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | file_selector_platform_interface | 2.7.0 | dart | [source](https://pub.dev/packages/file_selector_platform_interface/versions/2.7.0) |
 | file_selector_windows | 0.9.3+6 | dart | [source](https://pub.dev/packages/file_selector_windows/versions/0.9.3+6) |
 | fixnum | 1.1.1 | dart | [source](https://pub.dev/packages/fixnum/versions/1.1.1) |
-| flutter | Flutter 3.47.9 | dart | [source](https://github.com/flutter/flutter/tree/3.47.9) |
+| flutter | Flutter 3.50.3 | dart | [source](https://github.com/flutter/flutter/tree/3.50.3) |
 | flutter_cache_manager | 3.4.5 | dart | [source](https://pub.dev/packages/flutter_cache_manager/versions/3.4.5) |
-| flutter_driver | Flutter 3.47.9 | dart | [source](https://github.com/flutter/flutter/tree/3.47.9) |
+| flutter_driver | Flutter 3.50.3 | dart | [source](https://github.com/flutter/flutter/tree/3.50.3) |
 | flutter_image_compress | 2.5.1 | dart | [source](https://pub.dev/packages/flutter_image_compress/versions/2.5.1) |
 | flutter_image_compress_common | 1.1.1 | dart | [source](https://pub.dev/packages/flutter_image_compress_common/versions/1.1.1) |
 | flutter_image_compress_macos | 1.1.0 | dart | [source](https://pub.dev/packages/flutter_image_compress_macos/versions/1.1.0) |
@@ -90,7 +90,7 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | flutter_local_notifications_platform_interface | 12.2.0 | dart | [source](https://pub.dev/packages/flutter_local_notifications_platform_interface/versions/12.2.0) |
 | flutter_local_notifications_web | 1.0.0 | dart | [source](https://pub.dev/packages/flutter_local_notifications_web/versions/1.0.0) |
 | flutter_local_notifications_windows | 3.1.1 | dart | [source](https://pub.dev/packages/flutter_local_notifications_windows/versions/3.1.1) |
-| flutter_localizations | Flutter 3.47.9 | dart | [source](https://github.com/flutter/flutter/tree/3.47.9) |
+| flutter_localizations | Flutter 3.50.3 | dart | [source](https://github.com/flutter/flutter/tree/3.50.3) |
 | flutter_markdown_plus | 1.0.12 | dart | [source](https://pub.dev/packages/flutter_markdown_plus/versions/1.0.12) |
 | flutter_plugin_android_lifecycle | 2.0.35 | dart | [source](https://pub.dev/packages/flutter_plugin_android_lifecycle/versions/2.0.35) |
 | flutter_riverpod | 3.4.3 | dart | [source](https://pub.dev/packages/flutter_riverpod/versions/3.4.3) |
@@ -101,12 +101,12 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | flutter_secure_storage_web | 2.1.1 | dart | [source](https://pub.dev/packages/flutter_secure_storage_web/versions/2.1.1) |
 | flutter_secure_storage_windows | 4.2.2 | dart | [source](https://pub.dev/packages/flutter_secure_storage_windows/versions/4.2.2) |
 | flutter_svg | 2.3.2 | dart | [source](https://pub.dev/packages/flutter_svg/versions/2.3.2) |
-| flutter_test | Flutter 3.47.9 | dart | [source](https://github.com/flutter/flutter/tree/3.47.9) |
+| flutter_test | Flutter 3.50.3 | dart | [source](https://github.com/flutter/flutter/tree/3.50.3) |
 | flutter_timezone | 5.1.1 | dart | [source](https://pub.dev/packages/flutter_timezone/versions/5.1.1) |
-| flutter_web_plugins | Flutter 3.47.9 | dart | [source](https://github.com/flutter/flutter/tree/3.47.9) |
+| flutter_web_plugins | Flutter 3.50.3 | dart | [source](https://github.com/flutter/flutter/tree/3.50.3) |
 | freezed | 4.0.3 | dart | [source](https://pub.dev/packages/freezed/versions/4.0.3) |
 | freezed_annotation | 3.1.0 | dart | [source](https://pub.dev/packages/freezed_annotation/versions/3.1.0) |
-| fuchsia_remote_debug_protocol | Flutter 3.47.9 | dart | [source](https://github.com/flutter/flutter/tree/3.47.9) |
+| fuchsia_remote_debug_protocol | Flutter 3.50.3 | dart | [source](https://github.com/flutter/flutter/tree/3.50.3) |
 | glob | 2.2.0 | dart | [source](https://pub.dev/packages/glob/versions/2.2.0) |
 | go_router | 18.1.2 | dart | [source](https://pub.dev/packages/go_router/versions/18.1.2) |
 | go_router_builder | 4.5.3 | dart | [source](https://pub.dev/packages/go_router_builder/versions/4.5.3) |
@@ -131,7 +131,7 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | in_app_purchase_storekit | 0.4.17 | dart | [source](https://pub.dev/packages/in_app_purchase_storekit/versions/0.4.17) |
 | in_app_review | 2.0.12 | dart | [source](https://pub.dev/packages/in_app_review/versions/2.0.12) |
 | in_app_review_platform_interface | 2.0.5 | dart | [source](https://pub.dev/packages/in_app_review_platform_interface/versions/2.0.5) |
-| integration_test | Flutter 3.47.9 | dart | [source](https://github.com/flutter/flutter/tree/3.47.9) |
+| integration_test | Flutter 3.50.3 | dart | [source](https://github.com/flutter/flutter/tree/3.50.3) |
 | intl | 0.20.3 | dart | [source](https://pub.dev/packages/intl/versions/0.20.3) |
 | io | 1.1.0 | dart | [source](https://pub.dev/packages/io/versions/1.1.0) |
 | isar | 3.1.0+1 | dart | [source](https://pub.dev/packages/isar/versions/3.1.0+1) |
@@ -161,7 +161,7 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | markdown | 7.3.1 | dart | [source](https://pub.dev/packages/markdown/versions/7.3.1) |
 | matcher | 0.12.20 | dart | [source](https://pub.dev/packages/matcher/versions/0.12.20) |
 | material_color_utilities | 0.13.0 | dart | [source](https://pub.dev/packages/material_color_utilities/versions/0.13.0) |
-| material_ui | 1.9.0 | dart | [source](https://pub.dev/packages/material_ui/versions/1.9.0) |
+| material_ui | 1.11.1 | dart | [source](https://pub.dev/packages/material_ui/versions/1.11.1) |
 | meta | 1.19.0 | dart | [source](https://pub.dev/packages/meta/versions/1.19.0) |
 | mime | 2.1.0 | dart | [source](https://pub.dev/packages/mime/versions/2.1.0) |
 | mockito | 5.8.1 | dart | [source](https://pub.dev/packages/mockito/versions/5.8.1) |
@@ -228,7 +228,7 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | shelf | 1.4.3 | dart | [source](https://pub.dev/packages/shelf/versions/1.4.3) |
 | shelf_web_socket | 3.0.0 | dart | [source](https://pub.dev/packages/shelf_web_socket/versions/3.0.0) |
 | skeletonizer | 3.0.0 | dart | [source](https://pub.dev/packages/skeletonizer/versions/3.0.0) |
-| sky_engine | Flutter 3.47.9 | dart | [source](https://github.com/flutter/flutter/tree/3.47.9) |
+| sky_engine | Flutter 3.50.3 | dart | [source](https://github.com/flutter/flutter/tree/3.50.3) |
 | source_gen | 4.3.1 | dart | [source](https://pub.dev/packages/source_gen/versions/4.3.1) |
 | source_helper | 1.4.0 | dart | [source](https://pub.dev/packages/source_helper/versions/1.4.0) |
 | source_span | 1.10.2 | dart | [source](https://pub.dev/packages/source_span/versions/1.10.2) |
@@ -245,7 +245,7 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | sync_http | 0.3.1 | dart | [source](https://pub.dev/packages/sync_http/versions/0.3.1) |
 | synchronized | 3.5.0 | dart | [source](https://pub.dev/packages/synchronized/versions/3.5.0) |
 | term_glyph | 1.2.2 | dart | [source](https://pub.dev/packages/term_glyph/versions/1.2.2) |
-| test_api | 0.7.12 | dart | [source](https://pub.dev/packages/test_api/versions/0.7.12) |
+| test_api | 0.7.14 | dart | [source](https://pub.dev/packages/test_api/versions/0.7.14) |
 | time | 2.1.6 | dart | [source](https://pub.dev/packages/time/versions/2.1.6) |
 | timezone | 0.11.2 | dart | [source](https://pub.dev/packages/timezone/versions/0.11.2) |
 | typed_data | 1.4.0 | dart | [source](https://pub.dev/packages/typed_data/versions/1.4.0) |
