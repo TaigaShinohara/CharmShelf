@@ -67,7 +67,7 @@ void main() {
     final document = await LibraryBackupDatabase(isar).snapshot();
 
     final shelves = {
-      for (final record in (document['collections'] as List).cast<Map>())
+      for (final record in (document['collections'] as List).cast<Map<String, dynamic>>())
         record['uid']: record['itemUids'],
     };
     expect(shelves['linked-shelf'], ['linked']);
