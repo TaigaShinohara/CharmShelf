@@ -11,6 +11,18 @@ python3 scripts/check_distribution_config.py android --android-upload-certificat
 tagshelf_expected_fingerprint="$(tr -d '[:space:]' < "${tagshelf_expected_fingerprint_path}")"
 FLUTTER_BIN="${tagshelf_flutter_bin}" bash scripts/maintenance/check_flutter_version.sh
 
+# An inherited JAVA_HOME that cannot run here (for example an Intel JDK on Apple
+# silicon) stops Gradle and jarsigner. Use JDK 17 for this process only.
+if [[ -n "${JAVA_HOME:-}" ]] && ! "${JAVA_HOME}/bin/java" -version >/dev/null 2>&1; then
+  if ! tagshelf_java_home="$(env -u JAVA_HOME /usr/libexec/java_home -v 17 2>/dev/null)"; then
+    print -u2 -- "JAVA_HOMEを実行できず、代わりのJDK 17も見つかりません: ${JAVA_HOME}"
+    exit 1
+  fi
+  print -u2 -- "JAVA_HOMEを実行できないため、このビルドに限りJDK 17を使います: ${tagshelf_java_home}"
+  export JAVA_HOME="${tagshelf_java_home}"
+  export PATH="${JAVA_HOME}/bin:${PATH}"
+fi
+
 # Re-enter under the project-specific 1Password profile. The shared runner
 # removes temporary signing files after this process and its checks finish.
 if ! python3 scripts/project_auth.py --check-signing auth/android-signing.local.json android; then

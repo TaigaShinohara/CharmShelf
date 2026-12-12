@@ -23,6 +23,8 @@ The Android release helper expects the distributor's own signing-certificate fin
 
 For a local Android build, set `CHARMSHELF_ANDROID_UPLOAD_CERTIFICATE` to a file containing the distributor's SHA-256 upload certificate fingerprint. The build helper validates the file before resolving signing credentials and checks the signed AAB against the fingerprint. With no local file specified, it reads `android/upload_certificate.sha256`. To run the same validation without building, use `python3 scripts/check_distribution_config.py android --android-upload-certificate <file>`.
 
+The Android release helper also needs the pubspec-pinned Flutter SDK: pass it as `FLUTTER_BIN`, or put it first on PATH. `bash scripts/install_flutter_sdk.sh` provisions one and prints the value. If an inherited `JAVA_HOME` cannot run on this machine, the helper uses the registered JDK 17 for that build only; it does not change shell or system settings.
+
 For a local iOS export, pass `--export-options <plist>` to `scripts/build_ios_release_candidate.zsh` with `--export`. Keep the configured plist outside tracked files. Add `--installed-signing` if the matching Apple Distribution identity and App Store profile are already installed on this Mac. The script checks the configured identity before building and uses the same plist to export and verify the IPA. The default signing path uses the optional 1Password launcher.
 
 Signing checks, local build checks, upload permission, and actual publication are distinct results. Never publish, grant permissions, purchase services, or remove credentials merely as part of setting up a Debug build.
