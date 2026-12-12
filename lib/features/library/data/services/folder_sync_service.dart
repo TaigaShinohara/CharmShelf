@@ -118,9 +118,13 @@ class FolderSyncService {
 
       onProgress?.call(const SyncProgress(status: SyncStatus.scanning));
 
-      // 1. メタデータファイルが存在すればインポート
+      // 1. メタデータファイルが存在すればインポートする。DBにない棚だけを補い、
+      // 既存の記録はDBを正とする。サイドカーは編集のたびには書き出されないため、
+      // 上書きするとアプリ内の編集が前回の同期の時点に戻ってしまう。
       if (importMetadata) {
-        final importResult = await _sidecarService.importMetadata();
+        final importResult = await _sidecarService.importMetadata(
+          keepExistingRecords: true,
+        );
         if (importResult.isFailure) {
           return Result.failure(importResult.errorOrNull!);
         }
@@ -239,6 +243,8 @@ class FolderSyncService {
       // 4. フォルダ（MediaCollection / 表示用 MediaItem）の同期準備
       final collectionsToPut = <MediaCollection>[];
       final itemsToPut = <MediaItem>[];
+      // この同期で新しく登録した項目。サイドカーの状態はこれらにだけ反映する。
+      final newItemPaths = <String>{};
       final scannedPaths = <String>{};
       for (final dir in foundDirs) {
         final relPath = p.relative(dir.path, from: rootDir.path);
@@ -280,6 +286,7 @@ class FolderSyncService {
             ..updatedAt = dirStat.modified;
           itemsToPut.add(folderItem);
           itemByPath[relPath] = folderItem;
+          newItemPaths.add(relPath);
           addedCount++;
         } else {
           var modified = false;
@@ -360,6 +367,7 @@ class FolderSyncService {
 
           itemsToPut.add(item);
           itemByPath[relPath] = item;
+          newItemPaths.add(relPath);
           if (parentRelPath != null) {
             newItemsWithParent.add((item: item, parentRelPath: parentRelPath));
           }
@@ -467,8 +475,12 @@ class FolderSyncService {
 
       // 9. ファイルレコード作成後にアイテム単位の非表示・アーカイブを再適用。
       // 初回インポート時にDBレコードが未作成でも復元を取りこぼさない。
+      // 既存の項目は、アプリ内の編集を戻さないよう対象にしない。
       if (importMetadata) {
-        final itemMetadataResult = await _sidecarService.importMetadata();
+        final itemMetadataResult = await _sidecarService.importMetadata(
+          keepExistingRecords: true,
+          restoreItemPaths: newItemPaths,
+        );
         if (itemMetadataResult.isFailure) {
           return Result.failure(itemMetadataResult.errorOrNull!);
         }

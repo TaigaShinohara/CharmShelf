@@ -460,7 +460,10 @@ void main() {
     test('サイドカー読み込み失敗時はスキャンとDB更新を行わない', () async {
       final failingSidecar = _MockSidecarMetadataService();
       when(
-        () => failingSidecar.importMetadata(),
+        () => failingSidecar.importMetadata(
+          keepExistingRecords: any(named: 'keepExistingRecords'),
+          restoreItemPaths: any(named: 'restoreItemPaths'),
+        ),
       ).thenAnswer((_) async => Result.failure(AppError.file('import failed')));
       final service = FolderSyncService(
         isar,
@@ -476,14 +479,19 @@ void main() {
 
       expect(result.isFailure, isTrue);
       expect(await isar.mediaItems.count(), 0);
-      verify(() => failingSidecar.importMetadata()).called(1);
+      verify(
+        () => failingSidecar.importMetadata(keepExistingRecords: true),
+      ).called(1);
       verifyNever(() => failingSidecar.exportMetadata());
     });
 
     test('サイドカー書き込み失敗を同期成功として返さない', () async {
       final failingSidecar = _MockSidecarMetadataService();
       when(
-        () => failingSidecar.importMetadata(),
+        () => failingSidecar.importMetadata(
+          keepExistingRecords: any(named: 'keepExistingRecords'),
+          restoreItemPaths: any(named: 'restoreItemPaths'),
+        ),
       ).thenAnswer((_) async => Result.success(0));
       when(
         () => failingSidecar.exportMetadata(),
@@ -502,8 +510,143 @@ void main() {
 
       expect(result.isFailure, isTrue);
       expect(await isar.mediaItems.count(), 1);
-      verify(() => failingSidecar.importMetadata()).called(2);
+      verify(
+        () => failingSidecar.importMetadata(keepExistingRecords: true),
+      ).called(1);
+      verify(
+        () => failingSidecar.importMetadata(
+          keepExistingRecords: true,
+          restoreItemPaths: {'library/photo.jpg'},
+        ),
+      ).called(1);
       verify(() => failingSidecar.exportMetadata()).called(1);
+    });
+  });
+
+  group('通常の同期はアプリ内の編集をサイドカーで巻き戻さない', () {
+    const shelfPath = 'library/Shelf';
+    const photoPath = 'library/Shelf/photo.jpg';
+
+    Future<MediaCollection> collectionAt(String path) async {
+      final collection = await isar.mediaCollections
+          .filter()
+          .pathEqualTo(path)
+          .findFirst();
+      expect(collection, isNotNull, reason: path);
+      await collection!.tags.load();
+      return collection;
+    }
+
+    Future<MediaItem> itemAt(String path) async {
+      final item = await isar.mediaItems.filter().pathEqualTo(path).findFirst();
+      expect(item, isNotNull, reason: path);
+      return item!;
+    }
+
+    Tag newTag(String name, {Tag? parent}) => Tag()
+      ..key = Tag.buildKey(1, name)
+      ..name = name
+      ..facetId = 1
+      ..parentId = parent?.id
+      ..ancestorIds = parent == null ? [] : [...parent.ancestorIds, parent.id];
+
+    Future<void> createShelfWithPhoto() async {
+      final folder = Directory(p.join(tempDir.path, shelfPath))
+        ..createSync(recursive: true);
+      File(p.join(folder.path, 'photo.jpg')).writeAsBytesSync([1, 2, 3]);
+      expect((await folderSyncService.syncAll()).isSuccess, isTrue);
+    }
+
+    test('同期後に編集した棚・タグ・項目の状態が、次の同期で元に戻らない', () async {
+      await createShelfWithPhoto();
+
+      // 1回目の同期の時点の状態を、同期の最後にサイドカーへ書き出させる。
+      final oldTag = newTag('old');
+      await isar.writeTxn(() async {
+        await isar.tags.put(oldTag);
+        final shelf = await collectionAt(shelfPath);
+        shelf
+          ..alias = '旧名'
+          ..isFavorite = false;
+        shelf.tags.add(oldTag);
+        await isar.mediaCollections.put(shelf);
+        await shelf.tags.save();
+        await isar.mediaItems.put((await itemAt(photoPath))..isFavorite = true);
+      });
+      expect((await folderSyncService.syncAll()).isSuccess, isTrue);
+
+      // アプリ内での編集。サイドカーはまだ古いまま。
+      final replacement = newTag('new');
+      await isar.writeTxn(() async {
+        await isar.tags.put(replacement);
+        final shelf = await collectionAt(shelfPath);
+        shelf
+          ..alias = '新しい名前'
+          ..isFavorite = true
+          ..isHidden = true;
+        shelf.tags
+          ..clear()
+          ..add(replacement);
+        await isar.mediaCollections.put(shelf);
+        await shelf.tags.save();
+        await isar.tags.delete(oldTag.id);
+        await isar.mediaItems.put(
+          (await itemAt(photoPath))..isFavorite = false,
+        );
+      });
+
+      // 引っ張って更新と同じ、既定の引数での同期。
+      expect((await folderSyncService.syncAll()).isSuccess, isTrue);
+
+      final shelf = await collectionAt(shelfPath);
+      expect(shelf.alias, '新しい名前');
+      expect(shelf.isFavorite, isTrue);
+      expect(shelf.isHidden, isTrue);
+      expect(shelf.tags.map((tag) => tag.key), [replacement.key]);
+      expect(
+        await isar.tags.where().keyEqualTo(oldTag.key).findFirst(),
+        isNull,
+        reason: 'アプリで削除したタグを作り直さない',
+      );
+      expect((await itemAt(photoPath)).isFavorite, isFalse);
+    });
+
+    test('DBの記録を失ったときは、サイドカーから棚・タグ・項目の状態を復元する', () async {
+      await createShelfWithPhoto();
+
+      final parent = newTag('parent');
+      late Tag child;
+      await isar.writeTxn(() async {
+        await isar.tags.put(parent);
+        child = newTag('child', parent: parent);
+        await isar.tags.put(child);
+        final shelf = await collectionAt(shelfPath);
+        shelf
+          ..alias = '別名'
+          ..isFavorite = true;
+        shelf.tags.add(child);
+        await isar.mediaCollections.put(shelf);
+        await shelf.tags.save();
+        await isar.mediaItems.put((await itemAt(photoPath))..isHidden = true);
+      });
+      expect((await folderSyncService.syncAll()).isSuccess, isTrue);
+
+      await isar.writeTxn(() => isar.clear());
+      expect((await folderSyncService.syncAll()).isSuccess, isTrue);
+
+      final shelf = await collectionAt(shelfPath);
+      expect(shelf.alias, '別名');
+      expect(shelf.isFavorite, isTrue);
+      expect(shelf.tags.map((tag) => tag.key), [child.key]);
+      final restoredChild = shelf.tags.single;
+      final restoredParent = await isar.tags
+          .where()
+          .keyEqualTo(parent.key)
+          .findFirst();
+      expect(restoredParent, isNotNull);
+      expect(restoredChild.parentId, restoredParent!.id);
+      expect(restoredChild.ancestorIds, [restoredParent.id]);
+      expect((await itemAt(photoPath)).isHidden, isTrue);
     });
   });
 }

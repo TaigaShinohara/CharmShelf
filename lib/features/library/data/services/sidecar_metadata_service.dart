@@ -257,10 +257,23 @@ class SidecarMetadataService {
     }
   }
 
+  /// サイドカーの内容をDBへ取り込む。
+  ///
+  /// 既定では、既存のタグ・コレクション・項目の属性もサイドカーの値で上書きする。
+  /// これはデータ復元や旧形式の移行など、明示的な復元のための動作である。
+  ///
+  /// [keepExistingRecords] が true のときはDBを正とし、既存のタグとコレクションを
+  /// 変更しない。サイドカーはアプリ内で編集するたびには書き出されないため、通常の
+  /// 同期で上書きすると、付けたタグやお気に入り・ごみ箱の状態が前回の同期の時点に
+  /// 戻ってしまう。このときはDBにないコレクションだけを作り、タグはそれらが使う
+  /// もの（親を含む）だけを作り直す。アプリで削除したタグを復活させないためである。
+  /// 項目の状態は [restoreItemPaths] に含まれるパスにだけ反映する。
   Future<Result<int, AppError>> importMetadata({
     bool preserveExistingTags = false,
     bool includeLegacy = false,
     File? recoveryMetadata,
+    bool keepExistingRecords = false,
+    Set<String> restoreItemPaths = const {},
   }) async {
     try {
       final metaFile = await _storageManager.getMetadataFile();
@@ -363,6 +376,9 @@ class SidecarMetadataService {
         // -------------------------------------------------------------
         final keyToTag = <String, Tag>{};
         final preservedKeys = <String>{};
+        // keepExistingRecords のとき、DBにないタグはここでは作らない。
+        // 新しく復元するコレクションが使う場合だけ、後で親から順に作る。
+        final deferredTags = <String, Map<String, dynamic>>{};
         for (final raw in rawTags) {
           if (raw is! Map<String, dynamic>) continue;
           final key = raw['key'] as String? ?? '';
@@ -370,20 +386,15 @@ class SidecarMetadataService {
 
           var tag = await _isar.tags.where().keyEqualTo(key).findFirst();
           if (tag == null) {
-            tag = Tag()
-              ..key = key
-              ..name = raw['name'] as String? ?? ''
-              ..facetId = raw['facetId'] as int?
-              ..level = raw['level'] as int? ?? 100
-              ..colorValue = raw['colorValue'] as int?
-              ..isHidden = raw['isHidden'] as bool? ?? false
-              ..createdAt =
-                  DateTime.tryParse(raw['createdAt'] as String? ?? '') ??
-                  DateTime.now();
+            if (keepExistingRecords) {
+              deferredTags[key] = raw;
+              continue;
+            }
+            tag = _tagFromMetadata(key, raw);
             await _isar.tags.put(tag);
             restoredCount++;
           } else {
-            if (preserveExistingTags) {
+            if (preserveExistingTags || keepExistingRecords) {
               keyToTag[key] = tag;
               preservedKeys.add(key);
               continue;
@@ -428,6 +439,35 @@ class SidecarMetadataService {
             }
           }
           await _isar.tags.put(tag);
+        }
+
+        Future<Tag?> restoreDeferredTag(
+          String key,
+          Set<String> visiting,
+        ) async {
+          final known =
+              keyToTag[key] ??
+              await _isar.tags.where().keyEqualTo(key).findFirst();
+          if (known != null) return known;
+          final raw = deferredTags[key];
+          if (raw == null || !visiting.add(key)) return null;
+
+          final tag = _tagFromMetadata(key, raw);
+          final parentKey = raw['parentKey'] as String?;
+          Tag? parent;
+          if (parentKey != null) {
+            parent = await restoreDeferredTag(parentKey, visiting);
+          } else if (version == 1 && raw['parentId'] is int) {
+            parent = await _isar.tags.get(raw['parentId'] as int);
+          }
+          if (parent != null) {
+            tag.parentId = parent.id;
+            tag.ancestorIds = [...parent.ancestorIds, parent.id];
+          }
+          await _isar.tags.put(tag);
+          restoredCount++;
+          keyToTag[key] = tag;
+          return tag;
         }
 
         // -------------------------------------------------------------
@@ -525,12 +565,16 @@ class SidecarMetadataService {
             for (final tk in tagKeys) {
               final tag =
                   keyToTag[tk] ??
-                  await _isar.tags.where().keyEqualTo(tk).findFirst();
+                  await _isar.tags.where().keyEqualTo(tk).findFirst() ??
+                  await restoreDeferredTag(tk, <String>{});
               if (tag != null) {
                 newCol.tags.add(tag);
               }
             }
             await newCol.tags.save();
+          } else if (keepExistingRecords) {
+            // 通常の同期ではDBを正とし、アプリ内の編集をサイドカーで戻さない。
+            continue;
           } else {
             // Prepared legacy imports use isolated paths, including folders
             // already registered by the preceding file sync.
@@ -619,6 +663,9 @@ class SidecarMetadataService {
           if (raw is! Map<String, dynamic>) continue;
           final relPath = raw['relativePath'] as String? ?? '';
           if (relPath.isEmpty) continue;
+          if (keepExistingRecords && !restoreItemPaths.contains(relPath)) {
+            continue;
+          }
 
           final item = await _isar.mediaItems
               .where()
@@ -848,4 +895,14 @@ class SidecarMetadataService {
     }
     return !allowedRoots.contains(segments.first);
   }
+
+  Tag _tagFromMetadata(String key, Map<String, dynamic> raw) => Tag()
+    ..key = key
+    ..name = raw['name'] as String? ?? ''
+    ..facetId = raw['facetId'] as int?
+    ..level = raw['level'] as int? ?? 100
+    ..colorValue = raw['colorValue'] as int?
+    ..isHidden = raw['isHidden'] as bool? ?? false
+    ..createdAt =
+        DateTime.tryParse(raw['createdAt'] as String? ?? '') ?? DateTime.now();
 }
