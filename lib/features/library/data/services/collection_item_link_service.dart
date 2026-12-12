@@ -48,12 +48,12 @@ class CollectionItemLinkService {
   Future<void> linkItemInTransaction(MediaItem item) async {
     if (item.path.isEmpty) return;
     final exact = await _isar.mediaCollections
-        .filter()
+        .where()
         .pathEqualTo(item.path)
         .findFirst();
     final parent = item.parentPath?.isNotEmpty == true
         ? await _isar.mediaCollections
-              .filter()
+              .where()
               .pathEqualTo(item.parentPath!)
               .findFirst()
         : null;
@@ -72,16 +72,16 @@ class CollectionItemLinkService {
   /// direct children; existing specific/custom owners are not overwritten.
   Future<void> linkCollectionInTransaction(MediaCollection collection) async {
     if (collection.path.isEmpty) return;
+    // 索引で path / parentPath の候補だけを読み、子は未所属のものに絞る。
     final items = await _isar.mediaItems
+        .where()
+        .pathEqualTo(collection.path)
+        .or()
+        .parentPathEqualTo(collection.path)
         .filter()
         .group(
-          (query) => query
-              .pathEqualTo(collection.path)
-              .or()
-              .group(
-                (query) =>
-                    query.parentPathEqualTo(collection.path).collectionIsNull(),
-              ),
+          (query) =>
+              query.pathEqualTo(collection.path).or().collectionIsNull(),
         )
         .findAll();
     for (final item in items) {

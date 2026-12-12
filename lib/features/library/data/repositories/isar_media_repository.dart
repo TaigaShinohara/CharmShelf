@@ -37,7 +37,7 @@ class IsarMediaRepository implements MediaRepository {
     if (labels.tags.isEmpty && labels.catalog.isEmpty) return;
     final col =
         (await _isar.mediaCollections
-            .filter()
+            .where()
             .pathEqualTo(item.path)
             .findFirst()) ??
         (MediaCollection()
@@ -129,8 +129,9 @@ class IsarMediaRepository implements MediaRepository {
     final locator = item.path;
     final normalized = _normalizeLocator(locator);
     final existing = await _isar.storageRefs
-        .filter()
+        .where()
         .ownerUidEqualTo(uid)
+        .filter()
         .ownerTypeEqualTo(StorageOwnerType.item)
         .isPrimaryEqualTo(true)
         .findFirst();
@@ -164,8 +165,9 @@ class IsarMediaRepository implements MediaRepository {
     final locator = collection.path;
     final normalized = _normalizeLocator(locator);
     final existing = await _isar.storageRefs
-        .filter()
+        .where()
         .ownerUidEqualTo(uid)
+        .filter()
         .ownerTypeEqualTo(StorageOwnerType.collection)
         .isPrimaryEqualTo(true)
         .findFirst();
@@ -1481,8 +1483,9 @@ class IsarMediaRepository implements MediaRepository {
           final uid = item?.uid;
           if (uid != null && uid.isNotEmpty) {
             await _isar.storageRefs
-                .filter()
+                .where()
                 .ownerUidEqualTo(uid)
+                .filter()
                 .ownerTypeEqualTo(StorageOwnerType.item)
                 .deleteAll();
           }
@@ -1507,9 +1510,10 @@ class IsarMediaRepository implements MediaRepository {
       await _isar.writeTxn(() async {
         if (ownerUids.isNotEmpty) {
           await _isar.storageRefs
+              .where()
+              .anyOf(ownerUids, (q, uid) => q.ownerUidEqualTo(uid))
               .filter()
               .ownerTypeEqualTo(StorageOwnerType.item)
-              .anyOf(ownerUids, (q, uid) => q.ownerUidEqualTo(uid))
               .deleteAll();
         }
         await _isar.mediaItems.deleteAll(ids);
@@ -1546,16 +1550,18 @@ class IsarMediaRepository implements MediaRepository {
         }
         if (itemUids.isNotEmpty) {
           await _isar.storageRefs
+              .where()
+              .anyOf(itemUids, (q, uid) => q.ownerUidEqualTo(uid))
               .filter()
               .ownerTypeEqualTo(StorageOwnerType.item)
-              .anyOf(itemUids, (q, uid) => q.ownerUidEqualTo(uid))
               .deleteAll();
         }
         if (collectionUids.isNotEmpty) {
           await _isar.storageRefs
+              .where()
+              .anyOf(collectionUids, (q, uid) => q.ownerUidEqualTo(uid))
               .filter()
               .ownerTypeEqualTo(StorageOwnerType.collection)
-              .anyOf(collectionUids, (q, uid) => q.ownerUidEqualTo(uid))
               .deleteAll();
         }
         await _isar.mediaItems.deleteAll(itemIds);
@@ -1629,9 +1635,10 @@ class IsarMediaRepository implements MediaRepository {
   Future<Result<List<MediaItem>, AppError>> getTrashedItems(String rootPath) {
     return _safeRun(() async {
       return _isar.mediaItems
+          .where()
+          .trashRootPathEqualTo(rootPath)
           .filter()
           .isTrashedEqualTo(true)
-          .trashRootPathEqualTo(rootPath)
           .findAll();
     }, 'GetTrashedItems');
   }
@@ -1642,9 +1649,10 @@ class IsarMediaRepository implements MediaRepository {
   ) {
     return _safeRun(() async {
       return _isar.mediaCollections
+          .where()
+          .trashRootPathEqualTo(rootPath)
           .filter()
           .isTrashedEqualTo(true)
-          .trashRootPathEqualTo(rootPath)
           .findAll();
     }, 'GetTrashedCollections');
   }
@@ -1655,14 +1663,16 @@ class IsarMediaRepository implements MediaRepository {
   ) {
     return _safeRun(() async {
       final trashedItems = await _isar.mediaItems
+          .where()
+          .trashRootPathEqualTo(rootPath)
           .filter()
           .isTrashedEqualTo(true)
-          .trashRootPathEqualTo(rootPath)
           .findAll();
       final trashedCollections = await _isar.mediaCollections
+          .where()
+          .trashRootPathEqualTo(rootPath)
           .filter()
           .isTrashedEqualTo(true)
-          .trashRootPathEqualTo(rootPath)
           .findAll();
       final itemPaths = trashedItems.map((item) => item.path).toSet();
       final collectionPaths = trashedCollections
@@ -1671,17 +1681,19 @@ class IsarMediaRepository implements MediaRepository {
       final conflicts = <String>{};
       if (itemPaths.isNotEmpty) {
         final activeItems = await _isar.mediaItems
+            .where()
+            .anyOf(itemPaths, (query, path) => query.pathEqualTo(path))
             .filter()
             .isTrashedEqualTo(false)
-            .anyOf(itemPaths, (query, path) => query.pathEqualTo(path))
             .findAll();
         conflicts.addAll(activeItems.map((item) => item.path));
       }
       if (collectionPaths.isNotEmpty) {
         final activeCollections = await _isar.mediaCollections
+            .where()
+            .anyOf(collectionPaths, (query, path) => query.pathEqualTo(path))
             .filter()
             .isTrashedEqualTo(false)
-            .anyOf(collectionPaths, (query, path) => query.pathEqualTo(path))
             .findAll();
         conflicts.addAll(
           activeCollections.map((collection) => collection.path),
@@ -1732,18 +1744,25 @@ class IsarMediaRepository implements MediaRepository {
           ...collections.map((collection) => mapPath(collection.path)),
         };
         // 事前確認とDBコミットの間に別のアイテムが作成された場合も上書きしない。
+        // 同じパスのごみ箱内レコードが先に見つかっても有効な項目を隠さないよう、
+        // パスが一致するレコードをすべて確認する。
         for (final path in targets) {
-          final activeItem = await _isar.mediaItems
-              .filter()
+          final samePathItems = await _isar.mediaItems
+              .where()
               .pathEqualTo(path)
-              .findFirst();
-          final activeCollection = await _isar.mediaCollections
-              .filter()
+              .findAll();
+          final samePathCollections = await _isar.mediaCollections
+              .where()
               .pathEqualTo(path)
-              .findFirst();
-          if ((activeItem != null && !itemIds.contains(activeItem.id)) ||
-              (activeCollection != null &&
-                  !collectionIds.contains(activeCollection.id))) {
+              .findAll();
+          // カタログの path は一意索引（replace）なので、グラフ外のものは
+          // ごみ箱内でも保存時に置き換わってしまうため競合として扱う。
+          if (samePathItems.any(
+                (item) => !item.isTrashed && !itemIds.contains(item.id),
+              ) ||
+              samePathCollections.any(
+                (collection) => !collectionIds.contains(collection.id),
+              )) {
             throw StateError('復元先に使用中のアイテムがあります');
           }
         }
@@ -2254,10 +2273,9 @@ class IsarMediaRepository implements MediaRepository {
                 .findFirst();
             if (storageReference != null &&
                 storageReference.ownerUid.isNotEmpty) {
-              collection = await _isar.mediaCollections
-                  .filter()
-                  .uidEqualTo(storageReference.ownerUid)
-                  .findFirst();
+              collection = await _isar.mediaCollections.getByUid(
+                storageReference.ownerUid,
+              );
             }
           }
           if (collection == null) return;
@@ -2418,10 +2436,7 @@ class IsarMediaRepository implements MediaRepository {
           )
           .findFirst();
       if (ref == null || ref.ownerUid.isEmpty) return null;
-      final byUid = await _isar.mediaCollections
-          .filter()
-          .uidEqualTo(ref.ownerUid)
-          .findFirst();
+      final byUid = await _isar.mediaCollections.getByUid(ref.ownerUid);
       if (byUid == null || (!includeTrashed && byUid.isTrashed)) return null;
       if (byUid.uid != null && byUid.uid!.isNotEmpty) return byUid;
       byUid.uid = _ensureUid(byUid.uid);
@@ -2577,8 +2592,9 @@ class IsarMediaRepository implements MediaRepository {
           // 2. StorageRefを削除
           if (collection.uid != null && collection.uid!.isNotEmpty) {
             await _isar.storageRefs
-                .filter()
+                .where()
                 .ownerUidEqualTo(collection.uid!)
+                .filter()
                 .ownerTypeEqualTo(StorageOwnerType.collection)
                 .deleteAll();
           }
@@ -2605,7 +2621,7 @@ class IsarMediaRepository implements MediaRepository {
   @override
   Future<Result<StorageRef?, AppError>> getStorageRefByUid(String uid) {
     return _safeRun(() async {
-      return _isar.storageRefs.filter().uidEqualTo(uid).findFirst();
+      return _isar.storageRefs.getByUid(uid);
     }, 'GetStorageRefByUid');
   }
 
@@ -2616,8 +2632,9 @@ class IsarMediaRepository implements MediaRepository {
   ) {
     return _safeRun(() async {
       return _isar.storageRefs
-          .filter()
+          .where()
           .ownerUidEqualTo(ownerUid)
+          .filter()
           .ownerTypeEqualTo(ownerType)
           .findAll();
     }, 'GetStorageRefsByOwner');
