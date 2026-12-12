@@ -6,7 +6,7 @@ import 'app_error.dart';
 ///
 /// エラー発生時の再試行戦略を定義します。
 class RetryPolicy {
-  /// 最大試行回数
+  /// 最大試行回数（1未満を指定しても、操作は必ず1回実行される）
   final int maxAttempts;
 
   /// 初回の遅延時間
@@ -48,20 +48,39 @@ class RetryPolicy {
   /// リトライなし
   static const RetryPolicy none = RetryPolicy(maxAttempts: 1);
 
+  /// 実際に実行する試行回数（最低1回）
+  int get effectiveMaxAttempts => max(1, maxAttempts);
+
   /// 指定された試行回数に対する遅延時間を計算（指数バックオフ）
   ///
-  /// [attemptNumber] 試行回数（1から開始）
+  /// [attemptNumber] 試行回数（1から開始。1未満は1として扱う）
+  ///
+  /// 試行回数や倍率が大きく、計算値が [maxDelay] を超える場合や
+  /// 有限値で表せない場合でも、例外を投げずに [maxDelay] を返す。
   Duration getDelay(int attemptNumber) {
-    final delay = initialDelay * pow(backoffMultiplier, attemptNumber - 1);
-    return delay > maxDelay ? maxDelay : delay;
+    final upperBound = maxDelay.isNegative ? Duration.zero : maxDelay;
+    final base = initialDelay.isNegative ? Duration.zero : initialDelay;
+    if (base == Duration.zero) return Duration.zero;
+
+    final exponent = max(0, attemptNumber - 1);
+    final factor = pow(backoffMultiplier, exponent).toDouble();
+    final micros = base.inMicroseconds * factor;
+    if (micros.isNaN || micros < 0) {
+      return base > upperBound ? upperBound : base;
+    }
+    if (micros.isInfinite || micros >= upperBound.inMicroseconds) {
+      return upperBound;
+    }
+    return Duration(microseconds: micros.round());
   }
 
   /// エラーがリトライ可能かどうかを判定
   ///
   /// [error] 判定対象のエラー
   bool canRetry(AppError error) {
-    if (shouldRetry != null) {
-      return shouldRetry!(error);
+    final custom = shouldRetry;
+    if (custom != null) {
+      return custom(error);
     }
 
     // デフォルト: ネットワークエラーとデータベースエラーはリトライ可能

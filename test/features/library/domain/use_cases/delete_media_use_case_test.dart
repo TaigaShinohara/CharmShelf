@@ -112,6 +112,53 @@ void main() {
     verifyNever(() => files.deleteFile(item.thumbnailPath!));
   });
 
+  test('退避前の失敗ではジャーナルを消し、DBを変更しない', () async {
+    final item = localItem();
+    when(() => files.stageDeletion(any(), any())).thenAnswer(
+      (_) async => Result.failure(
+        AppError.file('denied').withAdditionalData({'moveStarted': false}),
+      ),
+    );
+
+    final result = await useCase.invoke(item);
+
+    expect(result.isFailure, isTrue);
+    verify(() => journal.remove(any())).called(1);
+    verifyNever(
+      () => repository.moveGraphToTrash(
+        any(),
+        any(),
+        rootItemId: any(named: 'rootItemId'),
+        trashPath: any(named: 'trashPath'),
+        trashedAt: any(named: 'trashedAt'),
+      ),
+    );
+  });
+
+  test('部分退避の失敗ではごみ箱側の複製を守るためジャーナルを残す', () async {
+    final item = localItem();
+    when(() => files.stageDeletion(any(), any())).thenAnswer(
+      (_) async => Result.failure(
+        AppError.file('source cleanup failed')
+            .withAdditionalData({'moveStarted': true}),
+      ),
+    );
+
+    final result = await useCase.invoke(item);
+
+    expect(result.isFailure, isTrue);
+    verifyNever(() => journal.remove(any()));
+    verifyNever(
+      () => repository.moveGraphToTrash(
+        any(),
+        any(),
+        rootItemId: any(named: 'rootItemId'),
+        trashPath: any(named: 'trashPath'),
+        trashedAt: any(named: 'trashedAt'),
+      ),
+    );
+  });
+
   test('正常なごみ箱移動はコミット済みジャーナルを復元用に保持する', () async {
     final item = localItem();
 

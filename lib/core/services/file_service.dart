@@ -5,6 +5,8 @@ import 'package:mime/mime.dart';
 import 'package:path/path.dart' as p;
 import 'package:private_shelf/core/error/app_error.dart';
 import 'package:private_shelf/core/error/result.dart';
+import 'package:private_shelf/core/logger/app_logger.dart';
+import 'package:private_shelf/core/logger/log_tag.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:uuid/uuid.dart';
 import 'package:video_thumbnail/video_thumbnail.dart' as vt;
@@ -656,6 +658,14 @@ class FileService {
         return Result.failure(AppError.file('Unsupported file system entity'));
       }
       return Result.success(null);
+    } on _MoveFailure catch (failure) {
+      return Result.failure(
+        _operationError(
+          'Failed to stage file',
+          failure.cause,
+          failure.stackTrace,
+        ).withAdditionalData({'moveStarted': failure.moveStarted}),
+      );
     } catch (e, st) {
       return Result.failure(_operationError('Failed to stage file', e, st));
     }
@@ -693,7 +703,9 @@ class FileService {
       if (FileSystemEntity.typeSync(newFullPath) !=
           FileSystemEntityType.notFound) {
         return Result.failure(
-          AppError.validation('Destination already exists: $newRelativePath'),
+          AppError.validation(
+            'Destination already exists: $newRelativePath',
+          ).withAdditionalData({'moveStarted': false}),
         );
       }
 
@@ -710,32 +722,89 @@ class FileService {
       }
 
       return Result.success(null);
+    } on _MoveFailure catch (failure) {
+      return Result.failure(
+        _operationError(
+          'Failed to move entity',
+          failure.cause,
+          failure.stackTrace,
+        ).withAdditionalData({'moveStarted': failure.moveStarted}),
+      );
     } catch (e, st) {
       return Result.failure(_operationError('Failed to move entity', e, st));
     }
   }
 
+  /// rename が別ボリューム間（EXDEV）で失敗したかどうか
+  static bool _isCrossDeviceFailure(FileSystemException error) {
+    final code = error.osError?.errorCode;
+    if (code == null) return false;
+    // POSIX(Android/iOS/macOS/Linux) の EXDEV は 18、Windows の
+    // ERROR_NOT_SAME_DEVICE は 17。
+    return Platform.isWindows ? code == 17 : code == 18;
+  }
+
   /// クロスデバイス移動（EXDEV）にも安全に対応したファイル移動
-  Future<void> _safeMoveFile(File source, String destinationPath) async {
-    try {
-      await source.rename(destinationPath);
-    } on FileSystemException {
-      // 別ボリュームや一時ディレクトリ等で EXDEV (Cross-device link) が発生した場合のフォールバック
-      await source.copy(destinationPath);
-      await source.delete();
-    }
+  Future<void> _safeMoveFile(File source, String destinationPath) {
+    return _safeMove(
+      source,
+      destinationPath,
+      copy: (temporary) => source.copy(temporary),
+      deleteSource: () => source.delete(),
+    );
   }
 
   /// クロスデバイス移動（EXDEV）にも安全に対応したディレクトリ移動
-  Future<void> _safeMoveDirectory(
-    Directory source,
-    String destinationPath,
-  ) async {
+  Future<void> _safeMoveDirectory(Directory source, String destinationPath) {
+    return _safeMove(
+      source,
+      destinationPath,
+      copy: (temporary) => _copyDirectory(source, Directory(temporary)),
+      deleteSource: () =>
+          source.delete(recursive: true), // audit: allow-file-io
+    );
+  }
+
+  /// rename で移動し、別ボリューム間のときだけコピー＋削除で代替する。
+  ///
+  /// rename は原子的なので、EXDEV 以外の失敗（容量不足・権限など）では
+  /// 何も変わっていない。そのまま `moveStarted: false` として返し、
+  /// コピー＋削除で中途半端な二重化や部分削除を作らない。
+  /// 代替時は一時名へコピーしてから公開し、元の削除を始めた後の失敗だけを
+  /// `moveStarted: true` として返す（呼び出し側は回復の意図を残す）。
+  Future<void> _safeMove(
+    FileSystemEntity source,
+    String destinationPath, {
+    required Future<void> Function(String temporaryPath) copy,
+    required Future<void> Function() deleteSource,
+  }) async {
     try {
       await source.rename(destinationPath);
-    } on FileSystemException {
-      await _copyDirectory(source, Directory(destinationPath));
-      await source.delete(recursive: true); // audit: allow-file-io
+      return;
+    } on FileSystemException catch (error, stackTrace) {
+      if (!_isCrossDeviceFailure(error)) {
+        throw _MoveFailure(error, stackTrace, moveStarted: false);
+      }
+    }
+
+    final temporary = '$destinationPath.moving-${_uuid.v4()}';
+    try {
+      await copy(temporary);
+      final copied = FileSystemEntity.typeSync(temporary, followLinks: false);
+      final published = copied == FileSystemEntityType.directory
+          ? Directory(temporary)
+          : File(temporary);
+      await published.rename(destinationPath);
+    } catch (error, stackTrace) {
+      await _discardPartialCopy(temporary);
+      throw _MoveFailure(error, stackTrace, moveStarted: false);
+    }
+
+    try {
+      await deleteSource();
+    } catch (error, stackTrace) {
+      // 移動先は完全だが、元が一部だけ消えている可能性がある。
+      throw _MoveFailure(error, stackTrace, moveStarted: true);
     }
   }
 
@@ -781,15 +850,36 @@ class FileService {
         await newDir.create(recursive: true);
       }
 
-      if (entity == FileSystemEntityType.file) {
-        await File(oldFullPath).copy(newFullPath);
-      } else if (entity == FileSystemEntityType.directory) {
-        await _copyDirectory(Directory(oldFullPath), Directory(newFullPath));
+      // コピー先が存在しないことは確認済み。ここから先に作ったものは
+      // このコピーの所有物なので、失敗時は部分コピーを残さず消す。
+      try {
+        if (entity == FileSystemEntityType.file) {
+          await File(oldFullPath).copy(newFullPath);
+        } else if (entity == FileSystemEntityType.directory) {
+          await _copyDirectory(Directory(oldFullPath), Directory(newFullPath));
+        }
+      } catch (_) {
+        await _discardPartialCopy(newFullPath);
+        rethrow;
       }
 
       return Result.success(null);
     } catch (e, st) {
       return Result.failure(_operationError('Failed to copy entity', e, st));
+    }
+  }
+
+  Future<void> _discardPartialCopy(String fullPath) async {
+    try {
+      final type = FileSystemEntity.typeSync(fullPath, followLinks: false);
+      if (type == FileSystemEntityType.directory) {
+        await Directory(fullPath)
+            .delete(recursive: true); // audit: allow-file-io
+      } else if (type != FileSystemEntityType.notFound) {
+        await File(fullPath).delete();
+      }
+    } catch (error, stackTrace) {
+      AppLogger.e(LogTag.storage, '部分コピーを削除できませんでした', error, stackTrace);
     }
   }
 
@@ -808,4 +898,16 @@ class FileService {
       }
     }
   }
+}
+
+/// 移動の失敗と、元を変更し始めていたかどうか
+class _MoveFailure implements Exception {
+  _MoveFailure(this.cause, this.stackTrace, {required this.moveStarted});
+
+  final Object cause;
+  final StackTrace stackTrace;
+  final bool moveStarted;
+
+  @override
+  String toString() => 'Move failed (moveStarted: $moveStarted): $cause';
 }

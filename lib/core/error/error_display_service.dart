@@ -43,8 +43,13 @@ class ErrorDisplayService {
         break;
     }
 
-    // ログに記録
-    AppLogger.e(
+    // 重大度に応じたレベルでログに記録（info の入力エラーを ERROR 扱いしない）
+    final log = switch (error.severity) {
+      ErrorSeverity.critical => AppLogger.e,
+      ErrorSeverity.warning => AppLogger.w,
+      ErrorSeverity.info => AppLogger.i,
+    };
+    log(
       LogTag.app,
       'Error displayed: ${error.category.name}',
       error.originalError ?? error,

@@ -87,6 +87,101 @@ void main() {
     },
   );
 
+  test(
+    'copyEntity removes its own partial copy when a nested file cannot be read',
+    () async {
+      final source = Directory(p.join(documents.path, 'library', 'source'));
+      await Directory(p.join(source.path, 'a')).create(recursive: true);
+      await File(p.join(source.path, 'a', 'ok.txt')).writeAsString('ok');
+      final unreadable = File(p.join(source.path, 'z_locked.txt'));
+      await unreadable.writeAsString('secret');
+      await Process.run('chmod', ['000', unreadable.path]);
+      addTearDown(() => Process.run('chmod', ['644', unreadable.path]));
+
+      final result = await service.copyEntity(
+        'library/source',
+        'library/source_copy',
+      );
+
+      expect(result.isFailure, isTrue);
+      // 失敗したコピーは跡形もなく消え、再試行を "already exists" で塞がない
+      expect(
+        Directory(p.join(documents.path, 'library', 'source_copy'))
+            .existsSync(),
+        isFalse,
+      );
+      // 元は一切変更しない
+      expect(
+        await File(p.join(source.path, 'a', 'ok.txt')).readAsString(),
+        'ok',
+      );
+    },
+    skip: Platform.isWindows ? 'POSIX permissions are required' : false,
+  );
+
+  test('moveEntity does not duplicate a folder when rename fails for a same-volume reason', () async {
+    // 親が書き込み不可だと rename で取り出せない（EACCES）。以前はここで
+    // コピー＋削除へ切り替わり、移動先に複製を作ったまま失敗していた。
+    final parent = Directory(p.join(documents.path, 'library', 'locked'));
+    final source = Directory(p.join(parent.path, 'src'));
+    await source.create(recursive: true);
+    await File(p.join(source.path, 'a.txt')).writeAsString('a');
+    await Process.run('chmod', ['555', parent.path]);
+    addTearDown(() => Process.run('chmod', ['755', parent.path]));
+
+    final result = await service.moveEntity(
+      'library/locked/src',
+      'library/moved',
+    );
+
+    expect(result.isFailure, isTrue);
+    expect(result.errorOrNull?.additionalData?['moveStarted'], isFalse);
+    expect(
+      Directory(p.join(documents.path, 'library', 'moved')).existsSync(),
+      isFalse,
+    );
+    expect(await File(p.join(source.path, 'a.txt')).readAsString(), 'a');
+  }, skip: Platform.isWindows ? 'POSIX permissions are required' : false);
+
+  test(
+    'stageDeletion reports moveStarted false when nothing was moved',
+    () async {
+      final parent = Directory(p.join(documents.path, 'library', 'locked'));
+      final source = File(p.join(parent.path, 'a.txt'));
+      await parent.create(recursive: true);
+      await source.writeAsString('a');
+      await Process.run('chmod', ['555', parent.path]);
+      addTearDown(() => Process.run('chmod', ['755', parent.path]));
+
+      final result = await service.stageDeletion(
+        'library/locked/a.txt',
+        '.trash/op-1/a.txt',
+      );
+
+      expect(result.isFailure, isTrue);
+      expect(result.errorOrNull?.additionalData?['moveStarted'], isFalse);
+      expect(
+        File(p.join(documents.path, '.trash', 'op-1', 'a.txt')).existsSync(),
+        isFalse,
+      );
+      expect(await source.readAsString(), 'a');
+    },
+    skip: Platform.isWindows ? 'POSIX permissions are required' : false,
+  );
+
+  test(
+    'moveEntity reports moveStarted false when the destination exists',
+    () async {
+      await File(p.join(documents.path, 'library', 'a.txt')).writeAsString('a');
+      await File(p.join(documents.path, 'library', 'b.txt')).writeAsString('b');
+
+      final result = await service.moveEntity('library/a.txt', 'library/b.txt');
+
+      expect(result.isFailure, isTrue);
+      expect(result.errorOrNull?.additionalData?['moveStarted'], isFalse);
+    },
+  );
+
   test('importFileは選択後に容量が変わったファイルをコピーしない', () async {
     final source = File(p.join(documents.path, 'source.jpg'));
     await source.writeAsBytes([1, 2, 3, 4]);

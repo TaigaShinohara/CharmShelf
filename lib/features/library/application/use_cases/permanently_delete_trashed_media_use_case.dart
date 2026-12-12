@@ -108,13 +108,26 @@ class PermanentlyDeleteTrashedMediaUseCase {
     );
     if (deleteGraph.isFailure) return deleteGraph;
 
+    // DBグラフは確定済み。OS権限の解放はベストエフォートで、失敗しても
+    // 実体・サムネイルの後片付けを止めない（止めると消せない孤立物が残る）。
+    var permissionCleanupPending = false;
     for (final path in externalPaths) {
       final remaining = await repository.getByPath(path);
       if (remaining.isFailure) {
         return Result.failure(remaining.errorOrNull!);
       }
       if (remaining.dataOrNull == null) {
-        await _releaseExternalAccess(Uri.parse(path));
+        try {
+          await _releaseExternalAccess(Uri.parse(path));
+        } catch (error, stackTrace) {
+          permissionCleanupPending = true;
+          AppLogger.e(
+            LogTag.storage,
+            '完全削除は確定しましたが、外部アクセス権の解放を保留します',
+            error,
+            stackTrace,
+          );
+        }
       }
     }
 
@@ -127,7 +140,8 @@ class PermanentlyDeleteTrashedMediaUseCase {
       final deleteThumbnail = await _files.deleteFile(thumbnail);
       if (deleteThumbnail.isFailure) return deleteThumbnail;
     }
-    if (journalEntry != null) {
+    // 解放を保留した場合はジャーナルを残し、起動時の復旧処理に再試行させる。
+    if (journalEntry != null && !permissionCleanupPending) {
       await _journal.remove(journalEntry.id);
     }
     return Result.success(null);

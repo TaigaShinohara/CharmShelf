@@ -129,7 +129,10 @@ class MoveMediaItemUseCase {
           newRelativePath,
         );
         if (moveResult.isFailure) {
-          await _journal?.remove(operationId);
+          // 部分移動の可能性があるときは、回復処理のために意図を残す。
+          if (moveResult.errorOrNull?.additionalData?['moveStarted'] != true) {
+            await _journal?.remove(operationId);
+          }
           return moveResult;
         }
       }

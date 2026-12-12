@@ -380,6 +380,41 @@ void main() {
       verify(() => mockMediaRepository.saveCollection(collection)).called(2);
     });
 
+    for (final moveStarted in [false, true]) {
+      test('物理移動の失敗 (moveStarted: $moveStarted) では'
+          '${moveStarted ? '回復用にジャーナルを残す' : 'ジャーナルを消す'}', () async {
+        final journal = MockOperationJournal();
+        final journaledUseCase = MoveMediaItemUseCase(
+          Future.value(mockMediaRepository),
+          mockFileService,
+          journal,
+        );
+        final item = MediaItem()
+          ..id = 41
+          ..path = 'library/folder'
+          ..sourceType = MediaSourceType.localCopy
+          ..type = MediaType.folder;
+        when(() => journal.write(any())).thenAnswer((_) async {});
+        when(() => journal.remove(any())).thenAnswer((_) async {});
+        when(() => mockFileService.moveEntity(any(), any())).thenAnswer(
+          (_) async => Result.failure(
+            AppError.file('move failed')
+                .withAdditionalData({'moveStarted': moveStarted}),
+          ),
+        );
+
+        final result = await journaledUseCase.invoke(item, 'target');
+
+        expect(result.isFailure, isTrue);
+        if (moveStarted) {
+          verifyNever(() => journal.remove(any()));
+        } else {
+          verify(() => journal.remove(any())).called(1);
+        }
+        verifyNever(() => mockMediaRepository.save(any()));
+      });
+    }
+
     test('正常完了時は移動ジャーナルをplanned・staged・committedへ進めて削除する', () async {
       final journal = MockOperationJournal();
       final journaledUseCase = MoveMediaItemUseCase(

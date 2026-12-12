@@ -233,6 +233,25 @@ void main() {
       verify(() => mockFileService.importFile(testFile)).called(1);
       // RetryPolicy.database は maxAttempts: 2 なので 2回呼ばれる
       verify(() => mockMediaRepository.save(any<MediaItem>())).called(2);
+      // 保存できなかったコピーは後始末し、再取り込みを塞がない
+      verify(() => mockFileService.deleteFile(testRelativePath)).called(1);
+      expect(result.errorOrNull?.additionalData?['importRetryBlocked'], isNull);
+    });
+
+    test('異常系: DB保存が例外を投げても後始末して再取り込みできる失敗を返すこと', () async {
+      when(() => mockFileService.importFile(any<File>()))
+          .thenAnswer((_) async => Result.success(testRelativePath));
+      when(() => mockMediaRepository.save(any<MediaItem>()))
+          .thenThrow(StateError('repository contract violated'));
+
+      final result = await useCase.invoke(testFile);
+
+      expect(result.isFailure, isTrue);
+      expect(result.errorOrNull?.originalError, isA<StateError>());
+      // 例外は再試行しない（Result の失敗だけが再試行対象）
+      verify(() => mockMediaRepository.save(any<MediaItem>())).called(1);
+      verify(() => mockFileService.deleteFile(testRelativePath)).called(1);
+      expect(result.errorOrNull?.additionalData?['importRetryBlocked'], isNull);
     });
 
     test('正常系: サブフォルダ内でのインポート時にもカタログ登録を指定すればMediaCollectionが作成されること', () async {
