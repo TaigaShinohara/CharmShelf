@@ -21,7 +21,12 @@ const personalImportGuideDismissedKey = 'personal_import_guide_dismissed_v1';
 
 final personalLibraryStateProvider =
     StreamProvider.autoDispose<PersonalLibraryState>((ref) async* {
-      final flow = ref.watch(importFlowNotifierProvider);
+      // 進捗の更新ごとに作り直さないよう、判定に使う値だけを監視する。
+      final (status, hasCommittedFiles) = ref.watch(
+        importFlowNotifierProvider.select(
+          (flow) => (flow.status, flow.importReport?.hasCommittedFiles),
+        ),
+      );
       final prefs = await ref.watch(sharedPreferencesProvider.future);
       if (!ref.mounted) return;
       final isar = await ref.watch(isarProvider.future);
@@ -36,10 +41,8 @@ final personalLibraryStateProvider =
       await for (final _ in query.watchLazy(fireImmediately: true)) {
         var completed = prefs.getBool(personalImportCompletedKey) ?? false;
         // Import transactions may still be rolled back until their final outcome.
-        if (!completed && flow.status != ImportFlowStatus.importing) {
-          completed =
-              flow.importReport?.hasCommittedFiles == true ||
-              await query.count() > 0;
+        if (!completed && status != ImportFlowStatus.importing) {
+          completed = hasCommittedFiles == true || await query.count() > 0;
           if (completed) {
             try {
               await prefs.setBool(personalImportCompletedKey, true);

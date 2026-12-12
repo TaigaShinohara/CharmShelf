@@ -128,6 +128,31 @@ void main() {
     },
   );
 
+  test(
+    'import selection changes do not rebuild the state or recount the library',
+    () async {
+      final updates = <AsyncValue<PersonalLibraryState>>[];
+      final subscription = container.listen(
+        personalLibraryStateProvider,
+        (_, next) => updates.add(next),
+      );
+      addTearDown(subscription.close);
+      await container.read(personalLibraryStateProvider.future);
+      updates.clear();
+
+      // 取り込み先や選択の変更は、判定に使う状態を変えない。
+      setFlow(ImportFlowState(targetParentPath: 'library/elsewhere'));
+      await container.pump();
+      await Future<void>.delayed(Duration.zero);
+      expect(updates, isEmpty);
+
+      // 判定に使う状態が変わったときは作り直す。
+      setFlow(ImportFlowState(status: ImportFlowStatus.importing));
+      await container.pump();
+      expect(updates, isNotEmpty);
+    },
+  );
+
   test('new empty library keeps the first import guide', () async {
     final state = await freshState();
     expect(state.hasImported, isFalse);
