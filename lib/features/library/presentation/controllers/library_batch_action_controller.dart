@@ -22,7 +22,12 @@ import 'package:private_shelf/features/library/presentation/providers/sync_progr
 
 part 'library_batch_action_controller.g.dart';
 
-@riverpod
+/// 状態を持たない命令用のコントローラなので、アプリの寿命の間だけ保持する。
+///
+/// keepAlive の LibraryViewModel や画面は、このコントローラを監視せずに read して
+/// await する。autoDispose のままだと、I/O の途中で破棄されて後続の ref 操作が
+/// UnmountedRefException になり、削除や移動が途中で失敗する。
+@Riverpod(keepAlive: true)
 class LibraryBatchActionController extends _$LibraryBatchActionController {
   @override
   void build() {}

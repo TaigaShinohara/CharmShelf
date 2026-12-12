@@ -8,19 +8,34 @@ part of 'library_import_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// 状態を持たない命令用のコントローラなので、アプリの寿命の間だけ保持する。
+///
+/// keepAlive の LibraryViewModel や画面は、このコントローラを監視せずに read して
+/// await する。autoDispose のままだと、I/O の途中で破棄されて後続の ref 操作が
+/// UnmountedRefException になり、削除や移動が途中で失敗する。
 
 @ProviderFor(LibraryImportController)
 final libraryImportControllerProvider = LibraryImportControllerProvider._();
 
+/// 状態を持たない命令用のコントローラなので、アプリの寿命の間だけ保持する。
+///
+/// keepAlive の LibraryViewModel や画面は、このコントローラを監視せずに read して
+/// await する。autoDispose のままだと、I/O の途中で破棄されて後続の ref 操作が
+/// UnmountedRefException になり、削除や移動が途中で失敗する。
 final class LibraryImportControllerProvider
     extends $NotifierProvider<LibraryImportController, void> {
+  /// 状態を持たない命令用のコントローラなので、アプリの寿命の間だけ保持する。
+  ///
+  /// keepAlive の LibraryViewModel や画面は、このコントローラを監視せずに read して
+  /// await する。autoDispose のままだと、I/O の途中で破棄されて後続の ref 操作が
+  /// UnmountedRefException になり、削除や移動が途中で失敗する。
   LibraryImportControllerProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
         name: r'libraryImportControllerProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -42,7 +57,13 @@ final class LibraryImportControllerProvider
 }
 
 String _$libraryImportControllerHash() =>
-    r'3b485c0063fdad2ae51d93ec46d470103a36d98e';
+    r'c3d558c221516bdf8a5cfe5cb5b803f7454c266c';
+
+/// 状態を持たない命令用のコントローラなので、アプリの寿命の間だけ保持する。
+///
+/// keepAlive の LibraryViewModel や画面は、このコントローラを監視せずに read して
+/// await する。autoDispose のままだと、I/O の途中で破棄されて後続の ref 操作が
+/// UnmountedRefException になり、削除や移動が途中で失敗する。
 
 abstract class _$LibraryImportController extends $Notifier<void> {
   void build();

@@ -121,6 +121,20 @@ class CollectionNotifier extends _$CollectionNotifier {
     return ext.isEmpty ? CollectionType.folder : CollectionType.file;
   }
 
+  /// 更新処理の間だけ、この provider を破棄させない。
+  ///
+  /// 一括カタログ化やビューアは、この notifier を監視せずに read して await する。
+  /// autoDispose の破棄は I/O の途中で走るため、そのままでは後続の ref 操作が
+  /// UnmountedRefException になり、棚だけ作られて更新されないなど中途半端に終わる。
+  Future<T> _keepAliveDuring<T>(Future<T> Function() operation) async {
+    final link = ref.keepAlive();
+    try {
+      return await operation();
+    } finally {
+      link.close();
+    }
+  }
+
   void _invalidateLibraryLists() {
     ref.invalidate(libraryViewModelProvider);
     ref.invalidate(externalFolderListProvider);
@@ -128,7 +142,9 @@ class CollectionNotifier extends _$CollectionNotifier {
     ref.invalidate(externalRootItemsProvider);
   }
 
-  Future<void> togglePin() async {
+  Future<void> togglePin() => _keepAliveDuring(() => _togglePin());
+
+  Future<void> _togglePin() async {
     final repository = await ref.read(mediaRepositoryProvider.future);
     // 最新の状態を取得、なければ作成
     final collection =
@@ -157,7 +173,10 @@ class CollectionNotifier extends _$CollectionNotifier {
     _invalidateLibraryLists();
   }
 
-  Future<void> updateAlias(String? alias) async {
+  Future<void> updateAlias(String? alias) =>
+      _keepAliveDuring(() => _updateAlias(alias));
+
+  Future<void> _updateAlias(String? alias) async {
     final repository = await ref.read(mediaRepositoryProvider.future);
     final collection =
         (await repository.getCollectionByPath(path)).dataOrNull ??
@@ -184,7 +203,9 @@ class CollectionNotifier extends _$CollectionNotifier {
     _invalidateLibraryLists();
   }
 
-  Future<void> toggleFavorite() async {
+  Future<void> toggleFavorite() => _keepAliveDuring(() => _toggleFavorite());
+
+  Future<void> _toggleFavorite() async {
     final repository = await ref.read(mediaRepositoryProvider.future);
     final collection =
         (await repository.getCollectionByPath(path)).dataOrNull ??
@@ -212,7 +233,10 @@ class CollectionNotifier extends _$CollectionNotifier {
     _invalidateLibraryLists();
   }
 
-  Future<void> updateNotes(String? notes) async {
+  Future<void> updateNotes(String? notes) =>
+      _keepAliveDuring(() => _updateNotes(notes));
+
+  Future<void> _updateNotes(String? notes) async {
     final repository = await ref.read(mediaRepositoryProvider.future);
     final collection =
         (await repository.getCollectionByPath(path)).dataOrNull ??
@@ -239,7 +263,10 @@ class CollectionNotifier extends _$CollectionNotifier {
     _invalidateLibraryLists();
   }
 
-  Future<void> updateSplitSpreadView(bool enabled) async {
+  Future<void> updateSplitSpreadView(bool enabled) =>
+      _keepAliveDuring(() => _updateSplitSpreadView(enabled));
+
+  Future<void> _updateSplitSpreadView(bool enabled) async {
     final repository = await ref.read(mediaRepositoryProvider.future);
     final collection =
         (await repository.getCollectionByPath(path)).dataOrNull ??
@@ -264,7 +291,10 @@ class CollectionNotifier extends _$CollectionNotifier {
     );
   }
 
-  Future<void> updateTier(MediaTier tier) async {
+  Future<void> updateTier(MediaTier tier) =>
+      _keepAliveDuring(() => _updateTier(tier));
+
+  Future<void> _updateTier(MediaTier tier) async {
     final repository = await ref.read(mediaRepositoryProvider.future);
     final collection =
         (await repository.getCollectionByPath(path)).dataOrNull ??
@@ -290,7 +320,9 @@ class CollectionNotifier extends _$CollectionNotifier {
     _invalidateLibraryLists();
   }
 
-  Future<void> catalogify() async {
+  Future<void> catalogify() => _keepAliveDuring(() => _catalogify());
+
+  Future<void> _catalogify() async {
     final collection = await _ensureCollection();
     final repository = await ref.read(mediaRepositoryProvider.future);
     collection.isCatalog = true;
@@ -322,7 +354,9 @@ class CollectionNotifier extends _$CollectionNotifier {
     _invalidateLibraryLists();
   }
 
-  Future<void> decatalogify() async {
+  Future<void> decatalogify() => _keepAliveDuring(() => _decatalogify());
+
+  Future<void> _decatalogify() async {
     final repository = await ref.read(mediaRepositoryProvider.future);
     final result = await repository.getCollectionByPath(path);
     if (result.isFailure) throw result.errorOrNull!;
@@ -353,7 +387,9 @@ class CollectionNotifier extends _$CollectionNotifier {
     return null;
   }
 
-  Future<void> delete() async {
+  Future<void> delete() => _keepAliveDuring(() => _delete());
+
+  Future<void> _delete() async {
     final repository = await ref.read(mediaRepositoryProvider.future);
     final current = state.value;
     if (current != null) {

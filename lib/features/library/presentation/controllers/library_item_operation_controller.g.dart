@@ -8,20 +8,35 @@ part of 'library_item_operation_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// 状態を持たない命令用のコントローラなので、アプリの寿命の間だけ保持する。
+///
+/// keepAlive の LibraryViewModel や画面は、このコントローラを監視せずに read して
+/// await する。autoDispose のままだと、I/O の途中で破棄されて後続の ref 操作が
+/// UnmountedRefException になり、削除や移動が途中で失敗する。
 
 @ProviderFor(LibraryItemOperationController)
 final libraryItemOperationControllerProvider =
     LibraryItemOperationControllerProvider._();
 
+/// 状態を持たない命令用のコントローラなので、アプリの寿命の間だけ保持する。
+///
+/// keepAlive の LibraryViewModel や画面は、このコントローラを監視せずに read して
+/// await する。autoDispose のままだと、I/O の途中で破棄されて後続の ref 操作が
+/// UnmountedRefException になり、削除や移動が途中で失敗する。
 final class LibraryItemOperationControllerProvider
     extends $NotifierProvider<LibraryItemOperationController, void> {
+  /// 状態を持たない命令用のコントローラなので、アプリの寿命の間だけ保持する。
+  ///
+  /// keepAlive の LibraryViewModel や画面は、このコントローラを監視せずに read して
+  /// await する。autoDispose のままだと、I/O の途中で破棄されて後続の ref 操作が
+  /// UnmountedRefException になり、削除や移動が途中で失敗する。
   LibraryItemOperationControllerProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
         name: r'libraryItemOperationControllerProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -43,7 +58,13 @@ final class LibraryItemOperationControllerProvider
 }
 
 String _$libraryItemOperationControllerHash() =>
-    r'e0b04e1efc7bf0c51a6a97be87d9cb85bbc365ba';
+    r'9bec332f6ec4770e8fcb07f6c20287ed84251068';
+
+/// 状態を持たない命令用のコントローラなので、アプリの寿命の間だけ保持する。
+///
+/// keepAlive の LibraryViewModel や画面は、このコントローラを監視せずに read して
+/// await する。autoDispose のままだと、I/O の途中で破棄されて後続の ref 操作が
+/// UnmountedRefException になり、削除や移動が途中で失敗する。
 
 abstract class _$LibraryItemOperationController extends $Notifier<void> {
   void build();
