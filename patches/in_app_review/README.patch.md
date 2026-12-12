@@ -17,3 +17,8 @@ The iOS 12 minimum makes the old iOS 10.3 condition in `requestReview` always tr
 The fallback is unconditional within the existing pre-iOS-14 branch. The iOS
 12–13 review API, iOS 14–15 scene API, iOS 16+ AppStore API, scene selection and
 reply order are retained. This does not force a review prompt to appear.
+
+The Android build script uses AGP built-in Kotlin: it no longer applies
+`kotlin-android`, and `kotlinOptions` is replaced by `kotlin.compilerOptions`
+with the same JVM 11 target. Drop this change once an official release does the
+same.
