@@ -38,6 +38,8 @@ void main() {
         fixture.container.read(mediaViewerViewModelProvider).showControls,
         isTrue,
       );
+      // 閲覧日時の保存はデバウンスされる。アニメーションの長さに頼らず消化する。
+      await tester.pump(const Duration(seconds: 1));
     });
 
     testWidgets('PDF取り込みプレビューを明示的な閉じるボタンで戻れる', (tester) async {
