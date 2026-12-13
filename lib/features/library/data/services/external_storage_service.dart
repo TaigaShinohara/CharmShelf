@@ -1,4 +1,5 @@
 import '../../domain/models/reference_migration.dart';
+import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
 import 'package:isar/isar.dart';
@@ -84,6 +85,96 @@ Future<Directory> createUniqueExternalDirectory(
 }
 
 int _externalTempCopySequence = 0;
+
+/// [copying] の完了を待つ。[progress] の値が [stallTimeout] のあいだ変わらない
+/// ときだけ [TimeoutException] で打ち切る。大きなファイルでも、コピーが進んで
+/// いるあいだは待ち続ける。打ち切った後の [copying] の失敗は握りつぶす。
+Future<T> awaitWhileCopyProgresses<T>(
+  Future<T> copying, {
+  required Future<int?> Function() progress,
+  required Duration stallTimeout,
+  Duration pollInterval = const Duration(seconds: 1),
+}) {
+  final result = Completer<T>();
+  var lastProgress = -1;
+  var stalledFor = Duration.zero;
+  var checking = false;
+  final timer = Timer.periodic(pollInterval, (tick) async {
+    if (checking || result.isCompleted) return;
+    checking = true;
+    try {
+      final current = await progress() ?? -1;
+      if (result.isCompleted) return;
+      if (current != lastProgress) {
+        lastProgress = current;
+        stalledFor = Duration.zero;
+        return;
+      }
+      stalledFor += pollInterval;
+      if (stalledFor >= stallTimeout) {
+        tick.cancel();
+        result.completeError(
+          TimeoutException('The copy made no progress', stallTimeout),
+        );
+      }
+    } catch (_) {
+      // 完了時の改名と重なって大きさを読めないことがある。次の確認に任せる。
+    } finally {
+      checking = false;
+    }
+  });
+  copying.then(
+    (value) {
+      timer.cancel();
+      if (!result.isCompleted) result.complete(value);
+    },
+    onError: (Object error, StackTrace stack) {
+      timer.cancel();
+      if (!result.isCompleted) result.completeError(error, stack);
+    },
+  );
+  return result.future;
+}
+
+/// [startCopy] が [partialFile] へ書き込むのを見張る。[stallTimeout] があれば、
+/// 書き込みが進まないまま過ぎたときだけ打ち切る。ネイティブのコピーは途中で
+/// 止められないため、打ち切った後に書かれたファイルはコピーの終了時に消す。
+Future<bool> copyPartialWhileProgressing({
+  required File partialFile,
+  required Future<bool?> Function() startCopy,
+  Duration? stallTimeout,
+  Duration pollInterval = const Duration(seconds: 1),
+}) async {
+  final copying = startCopy();
+  if (stallTimeout == null) return await copying == true;
+  try {
+    final copied = await awaitWhileCopyProgresses(
+      copying,
+      progress: () async =>
+          await partialFile.exists() ? await partialFile.length() : null,
+      stallTimeout: stallTimeout,
+      pollInterval: pollInterval,
+    );
+    return copied == true;
+  } on TimeoutException {
+    unawaited(
+      copying.then<void>((_) {}, onError: (Object _) {}).whenComplete(() async {
+        try {
+          if (await partialFile.exists()) {
+            await partialFile.delete(); // audit: allow-file-io
+          }
+        } catch (error) {
+          AppLogger.w(
+            LogTag.storage,
+            'Could not remove a copy that finished after it was abandoned',
+            error,
+          );
+        }
+      }),
+    );
+    rethrow;
+  }
+}
 
 /// 完成前のファイルを公開せず、一時コピーを原子的に確定する。
 Future<bool> writeAtomicExternalSnapshot({
@@ -911,11 +1002,15 @@ class ExternalStorageService {
   }
 
   /// 一時ライブラリディレクトリにコピーする
+  ///
+  /// [stallTimeout] を渡すと、AndroidのSAFコピーが進まないまま過ぎたときだけ
+  /// 打ち切って null を返す。進んでいるあいだは大きなファイルでも待つ。
   Future<String?> copyToTemp(
     Uri fileUri,
     String fileName, {
     int? expectedBytes,
     int? maxBytes,
+    Duration? stallTimeout,
   }) async {
     try {
       if (maxBytes != null &&
@@ -978,15 +1073,16 @@ class ExternalStorageService {
       if (Platform.isAndroid) {
         copied = await writeAtomicExternalSnapshot(
           destination: tempFile,
-          writePartial: (partialFile) async {
-            final success = await _nativeChannel
-                .invokeMethod<bool>('copyUriToFile', {
+          writePartial: (partialFile) => copyPartialWhileProgressing(
+            partialFile: partialFile,
+            stallTimeout: stallTimeout,
+            startCopy: () =>
+                _nativeChannel.invokeMethod<bool>('copyUriToFile', {
                   'uri': fileUri.toString(),
                   'destPath': partialFile.path,
                   'maxBytes': copyLimit,
-                });
-            return success == true;
-          },
+                }),
+          ),
         );
       } else {
         final bytes = await saf.getDocumentContent(fileUri);

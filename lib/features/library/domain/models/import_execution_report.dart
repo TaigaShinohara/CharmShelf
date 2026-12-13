@@ -96,6 +96,8 @@ class ImportExecutionReport {
   final int totalItems;
   final int processedItems;
   final int failedItems;
+
+  /// 失敗件数の目安。超えても、取り込めた項目は取り消さない。
   final int failureThresholdCount;
   final bool isCancelled;
   final List<ImportFailureDetail> failedEntries;

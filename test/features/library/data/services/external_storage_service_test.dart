@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -337,6 +338,118 @@ void main() {
       expect(copied, isTrue);
       expect(await target.length(), await source.length());
       expect(await target.openRead(0, 4096).first, payload.sublist(0, 4096));
+    });
+  });
+
+  group('取り込みのコピーは、進んでいるあいだは打ち切らない', () {
+    late Directory tempDir;
+
+    setUp(() async {
+      tempDir = await Directory.systemTemp.createTemp('watched_copy_');
+    });
+
+    tearDown(() async {
+      if (await tempDir.exists()) {
+        await tempDir.delete(recursive: true);
+      }
+    });
+
+    Future<void> waitUntil(Future<bool> Function() condition) async {
+      final deadline = DateTime.now().add(const Duration(seconds: 10));
+      while (!await condition()) {
+        if (DateTime.now().isAfter(deadline)) {
+          fail('The condition did not become true in time');
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    }
+
+    test('見張りの時間より長くかかっても、書き込みが進んでいれば最後まで待つ', () async {
+      final destination = File(p.join(tempDir.path, 'large.mp4'));
+      const stallTimeout = Duration(milliseconds: 800);
+      final started = DateTime.now();
+
+      final copied = await writeAtomicExternalSnapshot(
+        destination: destination,
+        writePartial: (partialFile) => copyPartialWhileProgressing(
+          partialFile: partialFile,
+          stallTimeout: stallTimeout,
+          pollInterval: const Duration(milliseconds: 20),
+          startCopy: () async {
+            final sink = partialFile.openWrite();
+            for (var i = 0; i < 40; i++) {
+              sink.add([i]);
+              await sink.flush();
+              await Future<void>.delayed(const Duration(milliseconds: 50));
+            }
+            await sink.close();
+            return true;
+          },
+        ),
+      );
+
+      expect(copied, isTrue);
+      expect(DateTime.now().difference(started), greaterThan(stallTimeout));
+      expect(await destination.length(), 40);
+    });
+
+    test('書き込みが止まったら打ち切り、後から書かれたファイルも残さない', () async {
+      final destination = File(p.join(tempDir.path, 'stalled.mp4'));
+      final partial = File('${destination.path}.part');
+      final nativeCopy = Completer<bool?>();
+
+      await expectLater(
+        writeAtomicExternalSnapshot(
+          destination: destination,
+          writePartial: (partialFile) => copyPartialWhileProgressing(
+            partialFile: partialFile,
+            stallTimeout: const Duration(milliseconds: 200),
+            pollInterval: const Duration(milliseconds: 20),
+            startCopy: () => nativeCopy.future,
+          ),
+        ),
+        throwsA(isA<TimeoutException>()),
+      );
+      expect(await destination.exists(), isFalse);
+
+      // ネイティブのコピーは止められず、待つのをやめた後に書き終わる。
+      await partial.writeAsBytes([1, 2, 3], flush: true);
+      nativeCopy.complete(true);
+
+      await waitUntil(() async => !await partial.exists());
+      expect(await destination.exists(), isFalse);
+    });
+
+    test('打ち切った後にコピーが失敗しても、未処理のエラーにしない', () async {
+      final partial = File(p.join(tempDir.path, 'failed.mp4.part'));
+      final nativeCopy = Completer<bool?>();
+
+      await expectLater(
+        copyPartialWhileProgressing(
+          partialFile: partial,
+          stallTimeout: const Duration(milliseconds: 200),
+          pollInterval: const Duration(milliseconds: 20),
+          startCopy: () => nativeCopy.future,
+        ),
+        throwsA(isA<TimeoutException>()),
+      );
+
+      nativeCopy.completeError(PlatformException(code: 'COPY_FAILED'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+
+    test('見張りを指定しなければ、書き込みがなくてもコピーの結果を待つ', () async {
+      final partial = File(p.join(tempDir.path, 'unwatched.part'));
+
+      final copied = await copyPartialWhileProgressing(
+        partialFile: partial,
+        startCopy: () => Future<bool?>.delayed(
+          const Duration(milliseconds: 300),
+          () => true,
+        ),
+      );
+
+      expect(copied, isTrue);
     });
   });
 

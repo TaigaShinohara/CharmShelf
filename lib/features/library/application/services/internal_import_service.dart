@@ -151,6 +151,10 @@ class InternalImportService {
 
   static const _importNotificationId = 1001;
 
+  /// SAFのフォルダ取り込みで、コピーが進まないまま待つ上限。
+  static const stagingCopyStallTimeout = Duration(seconds: 60);
+
+
   bool _isMediaFile(String path) {
     if (MediaFormatUtils.isIgnoredFile(path)) return false;
     final ext = p.extension(path).toLowerCase();
@@ -586,54 +590,31 @@ class InternalImportService {
 
               final docUri = Uri.parse(fileInfo.uri);
               final expectedBytes = fileInfo.size;
-              final copying = measureCopySizes
-                  ? _storageService.copyToTemp(
+              // 大きな動画でも、コピーが進んでいるあいだは打ち切らない。
+              final stallTimeout = sourceEntries != null
+                  ? null
+                  : stagingCopyStallTimeout;
+              final tempPath = measureCopySizes
+                  ? await _storageService.copyToTemp(
                       docUri,
                       fileName,
                       expectedBytes: expectedBytes,
                       maxBytes: byteLimit - measuredSourceBytes,
+                      stallTimeout: stallTimeout,
                     )
                   : maxBytes != null
-                  ? _storageService.copyToTemp(
+                  ? await _storageService.copyToTemp(
                       docUri,
                       fileName,
                       expectedBytes: expectedBytes,
                       maxBytes: byteLimit,
+                      stallTimeout: stallTimeout,
                     )
-                  : _storageService.copyToTemp(
+                  : await _storageService.copyToTemp(
                       docUri,
                       fileName,
                       expectedBytes: expectedBytes,
-                    );
-              var discardLateCopy = false;
-              final trackedCopy = copying.then<String?>((latePath) async {
-                if (!discardLateCopy ||
-                    latePath == null ||
-                    docUri.scheme != 'content') {
-                  return latePath;
-                }
-                try {
-                  final file = File(latePath);
-                  if (await file.exists()) {
-                    await file.delete(); // audit: allow-file-io
-                  }
-                } catch (error) {
-                  AppLogger.w(
-                    LogTag.storage,
-                    'Could not remove a timed-out import staging file',
-                    error,
-                  );
-                }
-                return null;
-              });
-              final tempPath = sourceEntries != null
-                  ? await trackedCopy
-                  : await trackedCopy.timeout(
-                      const Duration(seconds: 60),
-                      onTimeout: () {
-                        discardLateCopy = true;
-                        throw TimeoutException('Import staging copy timed out');
-                      },
+                      stallTimeout: stallTimeout,
                     );
               if (docUri.scheme == 'content') {
                 ownedStaging = tempPath;
@@ -886,31 +867,7 @@ class InternalImportService {
         failedEntries: failedEntries,
       );
 
-      if (report.exceedsFailureThreshold) {
-        final message =
-            '内部フォルダインポートの失敗件数が閾値に達しました: ${report.failedItems}/${report.totalItems} (閾値: ${report.failureThresholdCount})';
-        onProgress?.call(
-          SyncProgress(status: SyncStatus.error, errorMessage: message),
-        );
-        await rollback();
-        return Result.failure(
-          AppError.file(
-            message,
-            context: 'InternalImportService.importFolder',
-          ).withAdditionalData(
-            report
-                .copyWith(
-                  committedItems: const [],
-                  destinations: const [],
-                  isRolledBack: true,
-                  processedItems: 0,
-                  pendingSourcePaths: const [],
-                )
-                .toMap(),
-          ),
-        );
-      }
-
+      // 失敗が多くても、取り込めた項目は残す。失敗分は再試行できるように返す。
       await notificationService.showNow(
         id: _importNotificationId,
         title: _systemImportText(ja: 'インポート完了', en: 'Import complete'),
@@ -1387,31 +1344,7 @@ class InternalImportService {
         failedEntries: failedEntries,
       );
 
-      if (report.exceedsFailureThreshold) {
-        final message =
-            '内部ファイルインポートの失敗件数が閾値に達しました: ${report.failedItems}/${report.totalItems} (閾値: ${report.failureThresholdCount})';
-        onProgress?.call(
-          SyncProgress(status: SyncStatus.error, errorMessage: message),
-        );
-        await rollback();
-        return Result.failure(
-          AppError.file(
-            message,
-            context: 'InternalImportService.importFiles',
-          ).withAdditionalData(
-            report
-                .copyWith(
-                  committedItems: const [],
-                  destinations: const [],
-                  isRolledBack: true,
-                  processedItems: 0,
-                  pendingSourcePaths: const [],
-                )
-                .toMap(),
-          ),
-        );
-      }
-
+      // 失敗が多くても、取り込めた項目は残す。失敗分は再試行できるように返す。
       return Result.success(report);
     } catch (e, st) {
       try {
