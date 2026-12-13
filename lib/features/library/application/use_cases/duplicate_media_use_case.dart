@@ -30,12 +30,17 @@ class DuplicateMediaUseCase {
   final FileService _fileService;
   final OperationJournalService? _journal;
   final _uuid = const Uuid();
+  final String Function() _copySuffix;
 
+  /// [copySuffix] は複製の名前に付ける短い識別子を作る。テストで固定するときだけ渡す。
   DuplicateMediaUseCase(
     this._mediaRepositoryFuture,
     this._fileService, [
     this._journal,
-  ]);
+    String Function()? copySuffix,
+  ]) : _copySuffix = copySuffix ?? _randomCopySuffix;
+
+  static String _randomCopySuffix() => const Uuid().v4().substring(0, 4);
 
   /// メディア項目を複製する
   /// ※内部モード（localCopy）のみを想定
@@ -79,14 +84,32 @@ class DuplicateMediaUseCase {
       // targetParentPath が指定されていればそれを使用、そうでなければ元の親を使用
       final effectiveParentPath = targetParentPath ?? item.parentPath;
 
-      final newName =
-          '${nameWithoutExt}_copy_${_uuid.v4().substring(0, 4)}$ext';
+      final newName = '${nameWithoutExt}_copy_${_copySuffix()}$ext';
 
       final String newRelativePath;
       if (effectiveParentPath == null || effectiveParentPath.isEmpty) {
         newRelativePath = p.join('library', newName);
       } else {
         newRelativePath = p.join(normalize(effectiveParentPath), newName);
+      }
+
+      // コピーする前に、複製先をごみ箱のカタログが使っていないか確かめる。
+      // カタログの path は一意索引なので、そのまま書き込むとごみ箱の記録が消える。
+      final trashedConflicts = await repo.getTrashedCatalogMoveConflicts(
+        oldPath,
+        newRelativePath,
+      );
+      if (trashedConflicts.isFailure) {
+        return Result.failure(trashedConflicts.errorOrNull!);
+      }
+      final conflictingPaths = trashedConflicts.dataOrNull ?? const <String>[];
+      if (conflictingPaths.isNotEmpty) {
+        return Result.failure(
+          AppError.trashedCatalogConflict(
+            conflictingPaths,
+            context: 'DuplicateMediaUseCase.invoke',
+          ),
+        );
       }
 
       var journalEntry = OperationJournalEntry(
@@ -268,7 +291,11 @@ class DuplicateMediaUseCase {
     if (newItem.id > 0) createdItemIds.add(newItem.id);
 
     // 対応する MediaCollection (カタログ情報) があれば複製
-    final oldCollectionResult = await repo.getCollectionByPath(item.path);
+    // 同じパスに残るごみ箱のカタログは、この項目のものではないので写さない。
+    final oldCollectionResult = await repo.getCollectionByPath(
+      item.path,
+      includeTrashed: false,
+    );
     if (oldCollectionResult.isFailure) {
       return Result.failure(oldCollectionResult.errorOrNull!);
     }

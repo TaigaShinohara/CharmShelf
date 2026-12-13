@@ -41,6 +41,8 @@ void main() {
     when(
       () => repository.deleteGraph(any(), any()),
     ).thenAnswer((_) async => Result.success(null));
+    when(() => repository.getTrashedCatalogMoveConflicts(any(), any()))
+        .thenAnswer((_) async => Result.success(<String>[]));
   });
 
   MediaItem item() => MediaItem()
@@ -110,7 +112,10 @@ void main() {
       () => repository.save(any()),
     ).thenAnswer((_) async => Result.success(null));
     when(
-      () => repository.getCollectionByPath(any()),
+      () => repository.getCollectionByPath(
+        any(),
+        includeTrashed: any(named: 'includeTrashed'),
+      ),
     ).thenAnswer((_) async => Result.success(null));
 
     final result = await journaledUseCase.invoke(item());
@@ -137,7 +142,10 @@ void main() {
       () => repository.save(any()),
     ).thenAnswer((_) async => Result.success(null));
     when(
-      () => repository.getCollectionByPath(any()),
+      () => repository.getCollectionByPath(
+        any(),
+        includeTrashed: any(named: 'includeTrashed'),
+      ),
     ).thenAnswer((_) async => Result.success(null));
 
     final result = await useCase.invoke(source);

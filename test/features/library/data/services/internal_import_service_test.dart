@@ -17,6 +17,11 @@ import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/repositories/media_repository.dart';
 import 'package:private_shelf/features/library/application/use_cases/create_folder_use_case.dart';
 import 'package:private_shelf/features/library/application/use_cases/import_media_use_case.dart';
+import 'package:isar/isar.dart';
+import 'package:private_shelf/features/library/data/repositories/isar_media_repository.dart';
+import 'package:private_shelf/features/library/domain/models/storage_ref.dart';
+import 'package:private_shelf/features/library/domain/models/tag.dart';
+import 'package:private_shelf/features/library/domain/models/tag_facet.dart';
 
 class MockImportMediaUseCase extends Mock implements ImportMediaUseCase {}
 
@@ -94,7 +99,10 @@ void main() {
       () => mockRepository.saveCollection(any()),
     ).thenAnswer((_) async => Result.success(null));
     when(
-      () => mockRepository.getCollectionByPath(any()),
+      () => mockRepository.getCollectionByPath(
+        any(),
+        includeTrashed: any(named: 'includeTrashed'),
+      ),
     ).thenAnswer((_) async => Result.success(null));
     when(() => mockOperationJournal.write(any())).thenAnswer((_) async {});
     when(() => mockOperationJournal.remove(any())).thenAnswer((_) async {});
@@ -1378,6 +1386,228 @@ void main() {
       expect(result.isFailure, isTrue);
       verify(() => mockOperationJournal.write(any())).called(1);
       verifyNever(() => mockOperationJournal.remove(any()));
+    });
+  });
+
+  /// ごみ箱のカタログは元のパスのまま残り、カタログの path は一意索引（replace）。
+  /// 同じパスへ取り込んでも、ごみ箱のカタログを流用・上書き・削除しない。
+  group('ごみ箱のカタログと同じパスへの取り込み（実際のIsar）', () {
+    late Directory directory;
+    late Isar isar;
+    late IsarMediaRepository repository;
+
+    setUp(() async {
+      directory = await Directory.systemTemp.createTemp('import_trashed_');
+      isar = await Isar.open(
+        [
+          MediaCollectionSchema,
+          MediaItemSchema,
+          TagSchema,
+          TagFacetSchema,
+          StorageRefSchema,
+        ],
+        directory: directory.path,
+        name: 'import_trashed_${DateTime.now().microsecondsSinceEpoch}',
+      );
+      repository = IsarMediaRepository(isar);
+      when(() => mockFileService.deleteFile(any()))
+          .thenAnswer((_) async => Result.success(null));
+    });
+
+    tearDown(() async {
+      await isar.close();
+      await directory.delete(recursive: true);
+    });
+
+    Future<MediaCollection> putTrashed(String path, MediaType type) async {
+      final root = MediaItem()
+        ..uid = 'trashed-$path'
+        ..path = path
+        ..type = type
+        ..isTrashed = true
+        ..isTrashRoot = true
+        ..trashRootPath = path
+        ..trashPath = '.trash/op-1/${path.split('/').last}';
+      final catalog = MediaCollection()
+        ..uid = 'trashed-catalog-$path'
+        ..path = path
+        ..title = 'ごみ箱のカタログ'
+        ..notes = '復元したいメモ'
+        ..coverImagePath = '.thumbnails/old-cover.jpg'
+        ..createdAt = DateTime(2020)
+        ..type = type == MediaType.folder
+            ? CollectionType.folder
+            : CollectionType.file
+        ..isCatalog = true
+        ..isTrashed = true
+        ..trashRootPath = path;
+      await isar.writeTxn(() async {
+        await isar.mediaItems.put(root);
+        await isar.mediaCollections.put(catalog);
+      });
+      return catalog;
+    }
+
+    Future<void> expectTrashedCatalogKept(MediaCollection original) async {
+      final atPath = await isar.mediaCollections
+          .where()
+          .pathEqualTo(original.path)
+          .findAll();
+      expect(atPath, hasLength(1));
+      final kept = atPath.single;
+      expect(kept.id, original.id);
+      expect(kept.isTrashed, isTrue);
+      expect(kept.trashRootPath, original.path);
+      expect(kept.title, 'ごみ箱のカタログ');
+      expect(kept.notes, '復元したいメモ');
+      expect(kept.coverImagePath, '.thumbnails/old-cover.jpg');
+      expect(kept.createdAt, DateTime(2020));
+    }
+
+    test('取消のロールバックで、同じパスに残るごみ箱のカタログを消さない', () async {
+      final trashedCatalog = await putTrashed(
+        'library/page1.jpg',
+        MediaType.file,
+      );
+      var isCancelled = false;
+      service = InternalImportService(
+        mockImportUseCase,
+        mockCreateFolderUseCase,
+        mockStorageService,
+        mockFileService,
+        mockOperationJournal,
+        repository,
+        mockNotificationService,
+        isCancelled: () => isCancelled,
+        invalidateCollection: (_) {},
+        invalidateLibrary: () {},
+        fileSize: (_) async => 3,
+      );
+      when(
+        () => mockImportUseCase.invoke(
+          any(),
+          parentPath: any(named: 'parentPath'),
+          isCatalog: any(named: 'isCatalog'),
+          importedAt: any(named: 'importedAt'),
+          expectedFileBytes: any(named: 'expectedFileBytes'),
+        ),
+      ).thenAnswer((_) async {
+        final imported = MediaItem()
+          ..uid = 'imported-page1'
+          ..path = 'library/page1.jpg'
+          ..type = MediaType.file;
+        await repository.save(imported);
+        isCancelled = true;
+        return Result.success(imported);
+      });
+
+      final result = await service.importFiles([
+        File('/source/page1.jpg'),
+        File('/source/page2.jpg'),
+      ]);
+
+      expect(result.isSuccess, isTrue);
+      expect(result.dataOrNull?.isCancelled, isTrue);
+      expect(result.dataOrNull?.isRolledBack, isTrue);
+      await expectTrashedCatalogKept(trashedCatalog);
+      final items = await isar.mediaItems
+          .filter()
+          .pathEqualTo('library/page1.jpg')
+          .findAll();
+      expect(items.map((item) => item.isTrashed), [true]);
+      verify(() => mockFileService.deleteFile('library/page1.jpg')).called(1);
+    });
+
+    test('フォルダのカタログ化で、ごみ箱のカタログを流用・上書きせず、取り込みを取り消して失敗を返す', () async {
+      final trashedCatalog = await putTrashed(
+        'library/Folder',
+        MediaType.folder,
+      );
+      service = InternalImportService(
+        mockImportUseCase,
+        mockCreateFolderUseCase,
+        mockStorageService,
+        mockFileService,
+        mockOperationJournal,
+        repository,
+        mockNotificationService,
+        isCancelled: () => false,
+        invalidateCollection: (_) {},
+        invalidateLibrary: () {},
+        fileSize: (_) async => 3,
+      );
+      final uri = Uri.parse('file:///source/Folder');
+      when(() => mockCreateFolderUseCase.invoke('Folder', parentPath: null))
+          .thenAnswer((_) async {
+            final folder = MediaItem()
+              ..uid = 'new-folder'
+              ..path = 'library/Folder'
+              ..originalPath = 'file:///source/Folder'
+              ..type = MediaType.folder;
+            await repository.save(folder);
+            return Result.success(folder);
+          });
+      when(
+        () => mockStorageService.listFiles(
+          uri,
+          isCancelled: any(named: 'isCancelled'),
+        ),
+      ).thenAnswer(
+        (_) => Stream.fromIterable([
+          ExternalFileInfo(
+            uri: 'file:///source/Folder/keep.jpg',
+            name: 'keep.jpg',
+            relativePath: 'keep.jpg',
+            size: 3,
+            isMedia: true,
+          ),
+        ]),
+      );
+      when(
+        () => mockStorageService.copyToTemp(
+          any(),
+          any(),
+          expectedBytes: any(named: 'expectedBytes'),
+        ),
+      ).thenAnswer((_) async => '/temp/keep.jpg');
+      when(
+        () => mockImportUseCase.invoke(
+          any(),
+          parentPath: any(named: 'parentPath'),
+          sourceFileName: any(named: 'sourceFileName'),
+          importedAt: any(named: 'importedAt'),
+          expectedFileBytes: any(named: 'expectedFileBytes'),
+          isCatalog: any(named: 'isCatalog'),
+        ),
+      ).thenAnswer((_) async {
+        final imported = MediaItem()
+          ..uid = 'imported-keep'
+          ..path = 'library/Folder/keep.jpg'
+          ..parentPath = 'library/Folder'
+          ..type = MediaType.file;
+        await repository.save(imported);
+        return Result.success(imported);
+      });
+
+      final result = await service.importFolder(
+        uri,
+        selectedRelativePaths: {'keep.jpg'},
+        isCatalog: true,
+      );
+
+      expect(result.isFailure, isTrue);
+      final cause = result.errorOrNull!.originalError;
+      expect(cause, isA<AppError>());
+      expect((cause! as AppError).isTrashedCatalogConflict, isTrue);
+      await expectTrashedCatalogKept(trashedCatalog);
+      final active = await isar.mediaItems
+          .filter()
+          .isTrashedEqualTo(false)
+          .findAll();
+      expect(active, isEmpty);
+      verify(() => mockFileService.deleteFile('library/Folder/keep.jpg'))
+          .called(1);
+      verify(() => mockFileService.deleteFile('library/Folder')).called(1);
     });
   });
 }

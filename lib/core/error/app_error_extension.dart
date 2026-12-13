@@ -8,6 +8,7 @@ extension AppErrorLocalization on AppError {
   /// 技術的な詳細メッセージではなく、ユーザーフレンドリーなメッセージを返します。
   /// [l10n] AppLocalizationsのインスタンス
   String localizedMessage(AppLocalizations l10n) {
+    if (isTrashedCatalogConflict) return l10n.errorTrashedCatalogConflict;
     return switch (category) {
       ErrorCategory.network => l10n.errorNetwork,
       ErrorCategory.database => l10n.errorDatabase,

@@ -159,6 +159,31 @@ class AppError {
     );
   }
 
+  /// ごみ箱のカタログと同じ場所へカタログを書き込もうとして、書き込む前に止めたことを
+  /// 示す [additionalData] のキー。競合した場所は `conflictingPaths` に入る。
+  static const trashedCatalogConflictKey = 'trashedCatalogConflict';
+
+  /// ごみ箱のカタログが使っている場所へ、別のカタログを書き込もうとした。
+  ///
+  /// カタログの path は一意索引なので、そのまま保存するとごみ箱の記録が置き換わり、
+  /// 復元してもカタログ情報が戻らない。利用者が場所を変えるか、ごみ箱から完全に
+  /// 削除すれば解消できるため、入力の問題として扱う。
+  factory AppError.trashedCatalogConflict(
+    List<String> paths, {
+    String? context,
+  }) {
+    return AppError.validation(
+      'A catalog in Trash uses the destination path',
+      context: context,
+    ).withAdditionalData({
+      trashedCatalogConflictKey: true,
+      'conflictingPaths': paths,
+    });
+  }
+
+  bool get isTrashedCatalogConflict =>
+      additionalData?[trashedCatalogConflictKey] == true;
+
   factory AppError.unknown(
     String message, {
     ErrorSeverity severity = ErrorSeverity.critical,

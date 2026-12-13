@@ -619,7 +619,10 @@ void main() {
       () => files.managedEntityExists('library/folder/a.jpg'),
     ).thenAnswer((_) async => Result.success(true));
     when(
-      () => repository.getCollectionByPath('library/a.jpg'),
+      () => repository.getCollectionByPath(
+        'library/a.jpg',
+        includeTrashed: false,
+      ),
     ).thenAnswer((_) async => Result.success(null));
     when(
       () => repository.updatePathsForMovedDirectory(any(), any()),
