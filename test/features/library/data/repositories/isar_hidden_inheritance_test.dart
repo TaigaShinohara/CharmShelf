@@ -316,6 +316,12 @@ class _FailingCoverRepository extends Fake implements MediaRepository {
       _inner.getInheritedVisibility(parentPath);
 
   @override
+  Future<Result<List<String>, AppError>> getTrashedCatalogMoveConflicts(
+    String oldPath,
+    String newPath,
+  ) => _inner.getTrashedCatalogMoveConflicts(oldPath, newPath);
+
+  @override
   Future<Result<void, AppError>> save(MediaItem item) => _inner.save(item);
 
   @override

@@ -259,6 +259,7 @@ class RestoreTrashedMediaUseCase {
       );
       if (path != null) candidatePaths.add(path);
     }
+    final catalogTargets = <int, String>{};
     for (final collection
         in trashedCollections.dataOrNull ?? const <MediaCollection>[]) {
       final path = _mapRestorePath(
@@ -266,10 +267,23 @@ class RestoreTrashedMediaUseCase {
         targetRootPath: targetRootPath,
         path: collection.path,
       );
-      if (path != null) candidatePaths.add(path);
+      if (path != null) {
+        candidatePaths.add(path);
+        catalogTargets[collection.id] = path;
+      }
     }
 
     final conflicts = <String>{};
+    // ほかの削除操作のカタログがごみ箱で使っている場所へも戻せない。
+    // カタログの path は一意索引なので、ファイルを戻す前に確かめる。
+    if (catalogTargets.isNotEmpty) {
+      final trashedCatalogConflicts = await repository
+          .getTrashedCatalogConflicts(catalogTargets);
+      if (trashedCatalogConflicts.isFailure) {
+        return Result.failure(trashedCatalogConflicts.errorOrNull!);
+      }
+      conflicts.addAll(trashedCatalogConflicts.dataOrNull ?? const <String>[]);
+    }
     for (final path in candidatePaths) {
       final item = await repository.getByPath(path, includeTrashed: false);
       if (item.isFailure) return Result.failure(item.errorOrNull!);

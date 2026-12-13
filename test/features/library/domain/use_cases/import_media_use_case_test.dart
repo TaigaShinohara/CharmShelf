@@ -48,7 +48,10 @@ void main() {
       (_) async => Result.success((hidden: false, archived: false)),
     );
     when(
-      () => mockMediaRepository.getCollectionByPath(any()),
+      () => mockMediaRepository.getCollectionByPath(
+        any(),
+        includeTrashed: any(named: 'includeTrashed'),
+      ),
     ).thenAnswer((_) async => Result.success(null));
     useCase = ImportMediaUseCase(
       mockFileService,

@@ -696,4 +696,59 @@ void main() {
       expect((await itemAt(photoPath)).isHidden, isTrue);
     });
   });
+
+  test('ごみ箱のカタログと同じ場所のフォルダを見つけても、ごみ箱のカタログを置き換えない', () async {
+    // 削除したフォルダと同じ名前のフォルダを、利用者が外部から作り直した状態。
+    // カタログの path は一意索引（replace）なので、新しいカタログを作ると
+    // ごみ箱のカタログが消え、復元してもタイトルやメモが戻らない。
+    const folderPath = 'library/A/B';
+    await Directory(p.join(tempDir.path, 'library', 'A', 'B'))
+        .create(recursive: true);
+    final trashedRoot = MediaItem()
+      ..uid = 'trashed-folder'
+      ..path = folderPath
+      ..parentPath = 'library/A'
+      ..type = MediaType.folder
+      ..isTrashed = true
+      ..isTrashRoot = true
+      ..trashRootPath = folderPath
+      ..trashPath = '.trash/op-1/B';
+    final trashedCatalog = MediaCollection()
+      ..uid = 'trashed-catalog'
+      ..path = folderPath
+      ..title = 'ごみ箱のカタログ'
+      ..notes = '復元したいメモ'
+      ..type = CollectionType.folder
+      ..isCatalog = true
+      ..isTrashed = true
+      ..trashRootPath = folderPath;
+    await isar.writeTxn(() async {
+      await isar.mediaItems.put(trashedRoot);
+      await isar.mediaCollections.put(trashedCatalog);
+    });
+
+    final result = await folderSyncService.syncAll(
+      importMetadata: false,
+      exportMetadata: false,
+    );
+
+    expect(result.isSuccess, isTrue);
+    final atPath = await isar.mediaCollections
+        .where()
+        .pathEqualTo(folderPath)
+        .findAll();
+    expect(atPath, hasLength(1));
+    final kept = atPath.single;
+    expect(kept.id, trashedCatalog.id);
+    expect(kept.uid, 'trashed-catalog');
+    expect(kept.isTrashed, isTrue);
+    expect(kept.trashRootPath, folderPath);
+    expect(kept.title, 'ごみ箱のカタログ');
+    expect(kept.notes, '復元したいメモ');
+    // 親フォルダは通常どおりカタログとして登録する。
+    expect(
+      await isar.mediaCollections.where().pathEqualTo('library/A').findFirst(),
+      isNotNull,
+    );
+  });
 }

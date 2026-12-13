@@ -495,7 +495,9 @@ class FolderSyncService {
       // 8. 一括DBトランザクション書き込み（短時間コミット）
       await _isar.writeTxn(() async {
         if (collectionsToPut.isNotEmpty) {
-          await _isar.mediaCollections.putAll(collectionsToPut.toList());
+          await _isar.mediaCollections.putAll(
+            await _withoutTrashedCatalogPaths(collectionsToPut),
+          );
         }
         if (itemsToPut.isNotEmpty) {
           await _isar.mediaItems.putAll(itemsToPut);
@@ -691,4 +693,37 @@ class FolderSyncService {
 
   static bool _isManagedRoot(String path) =>
       path == 'library' || path == 'folders';
+
+  /// 新しく作るカタログのうち、ごみ箱のカタログと同じパスのものを除く。
+  ///
+  /// ごみ箱のカタログは元のパスのまま残る。path は一意索引（replace）なので、
+  /// 同じパスに新しいカタログを作ると、ごみ箱の記録が置き換わり、復元しても
+  /// カタログ情報が戻らない。フォルダの項目だけを登録し、カタログは作らない。
+  /// 書き込みと同じトランザクションで確かめ、走査中に削除されたものも守る。
+  Future<List<MediaCollection>> _withoutTrashedCatalogPaths(
+    Iterable<MediaCollection> collections,
+  ) async {
+    final kept = <MediaCollection>[];
+    var skipped = 0;
+    for (final collection in collections) {
+      if (collection.id == Isar.autoIncrement) {
+        final samePath = await _isar.mediaCollections
+            .where()
+            .pathEqualTo(collection.path)
+            .findFirst();
+        if (samePath != null && samePath.isTrashed) {
+          skipped++;
+          continue;
+        }
+      }
+      kept.add(collection);
+    }
+    if (skipped > 0) {
+      AppLogger.i(
+        LogTag.storage,
+        'ごみ箱のカタログと同じ場所のフォルダ$skipped件は、カタログを作らずに登録しました',
+      );
+    }
+    return kept;
+  }
 }

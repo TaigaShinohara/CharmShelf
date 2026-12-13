@@ -206,6 +206,18 @@ class IsarMediaRepository implements MediaRepository {
     try {
       final result = await action();
       return Result.success(result);
+    } on _TrashedCatalogConflict catch (e) {
+      AppLogger.w(
+        LogTag.db,
+        '$operationName stopped before writing: '
+        '${e.paths.length} catalog path(s) are used by Trash',
+      );
+      return Result.failure(
+        AppError.trashedCatalogConflict(
+          e.paths,
+          context: 'IsarMediaRepository.$operationName',
+        ),
+      );
     } catch (e, st) {
       AppLogger.e(LogTag.db, '$operationName failed', e, st);
       return Result.failure(
@@ -217,6 +229,80 @@ class IsarMediaRepository implements MediaRepository {
         ).withAdditionalData(additionalData ?? {}),
       );
     }
+  }
+
+  /// [targetPathById]（書き込むカタログのIDと、書き込み先のパス）のうち、
+  /// 一緒に書き込まないごみ箱のカタログがすでに使っているパスを返す。
+  ///
+  /// ごみ箱のカタログは元のパスのまま残る。path は一意索引（replace）なので、
+  /// 別のカタログを同じパスへ保存すると、ごみ箱の記録が黙って置き換わる。
+  Future<List<String>> _trashedCatalogConflicts(
+    Map<int, String> targetPathById,
+  ) async {
+    final writtenIds = targetPathById.keys.toSet();
+    final conflicts = <String>{};
+    for (final path in targetPathById.values.toSet()) {
+      final samePath = await _isar.mediaCollections
+          .where()
+          .pathEqualTo(path)
+          .findAll();
+      if (samePath.any(
+        (collection) =>
+            collection.isTrashed && !writtenIds.contains(collection.id),
+      )) {
+        conflicts.add(path);
+      }
+    }
+    return conflicts.toList()..sort();
+  }
+
+  /// フォルダを移すとき、中の項目と一緒に移すか。
+  ///
+  /// ごみ箱の項目は、削除操作のルートが移動するフォルダの中にあるときだけ一緒に
+  /// 動かし、ルートも書き換える。復元・完全削除は「ルートとその中」で同じ操作の
+  /// 項目を集めるため、片方だけ書き換えると戻せなくなる。ルートがフォルダの外
+  /// （同じパスにあった別の削除済みフォルダなど）なら、そのグラフには触らない。
+  static bool _movesWithFolder(
+    String oldPath, {
+    required bool isTrashed,
+    required String? trashRootPath,
+    required String path,
+  }) => !isTrashed || p.isWithin(oldPath, trashRootPath ?? path);
+
+  /// [oldPath] を [newPath] へ移すとき、書き込むカタログのIDと移動先のパス。
+  /// フォルダ自体（[oldPath]）の使用中のカタログも含める。
+  Future<Map<int, String>> _plannedCatalogPathsForMove(
+    String oldPath,
+    String newPath,
+  ) async {
+    final planned = <int, String>{};
+    final own = await _isar.mediaCollections
+        .where()
+        .pathEqualTo(oldPath)
+        .filter()
+        .isTrashedEqualTo(false)
+        .findFirst();
+    if (own != null) planned[own.id] = newPath;
+    final candidates = await _isar.mediaCollections
+        .filter()
+        .pathStartsWith(oldPath)
+        .findAll();
+    for (final collection in candidates) {
+      if (!p.isWithin(oldPath, collection.path) ||
+          !_movesWithFolder(
+            oldPath,
+            isTrashed: collection.isTrashed,
+            trashRootPath: collection.trashRootPath,
+            path: collection.path,
+          )) {
+        continue;
+      }
+      planned[collection.id] = p.join(
+        newPath,
+        p.relative(collection.path, from: oldPath),
+      );
+    }
+    return planned;
   }
 
   Future<void> _validateLibraryWrite(MediaItem item) async {
@@ -1705,6 +1791,29 @@ class IsarMediaRepository implements MediaRepository {
   }
 
   @override
+  Future<Result<List<String>, AppError>> getTrashedCatalogConflicts(
+    Map<int, String> targetPathById,
+  ) {
+    return _safeRun(
+      () => _trashedCatalogConflicts(targetPathById),
+      'GetTrashedCatalogConflicts',
+    );
+  }
+
+  @override
+  Future<Result<List<String>, AppError>> getTrashedCatalogMoveConflicts(
+    String oldPath,
+    String newPath,
+  ) {
+    return _safeRun(
+      () async => _trashedCatalogConflicts(
+        await _plannedCatalogPathsForMove(oldPath, newPath),
+      ),
+      'GetTrashedCatalogMoveConflicts',
+    );
+  }
+
+  @override
   Future<Result<void, AppError>> restoreGraphFromTrash(
     String rootPath, {
     String? targetRootPath,
@@ -2204,6 +2313,10 @@ class IsarMediaRepository implements MediaRepository {
       }
       collection.uid = _ensureUid(collection.uid);
       await _isar.writeTxn(() async {
+        final conflicts = await _trashedCatalogConflicts({
+          collection.id: collection.path,
+        });
+        if (conflicts.isNotEmpty) throw _TrashedCatalogConflict(conflicts);
         await _isar.mediaCollections.put(collection);
         await collection.tags.save();
         await CollectionItemLinkService(
@@ -2729,16 +2842,19 @@ class IsarMediaRepository implements MediaRepository {
 
         final updatedItems = <MediaItem>[];
         final updatedCollections = <MediaCollection>[];
+        // パスを書き換えるカタログのIDと、書き換え後のパス。
+        final movedCatalogPaths = <int, String>{};
 
-        // ごみ箱の項目は、削除操作のルートが移動するフォルダの中にあるときだけ一緒に
-        // 動かし、ルートも書き換える。復元・完全削除は「ルートとその中」で同じ操作の
-        // 項目を集めるため、片方だけ書き換えると戻せなくなる。ルートがフォルダの外
-        // （同じパスにあった別の削除済みフォルダなど）なら、そのグラフには触らない。
         bool movesWithFolder(
           bool isTrashed,
           String? trashRootPath,
           String path,
-        ) => !isTrashed || p.isWithin(oldPath, trashRootPath ?? path);
+        ) => _movesWithFolder(
+          oldPath,
+          isTrashed: isTrashed,
+          trashRootPath: trashRootPath,
+          path: path,
+        );
         String moved(String path) =>
             p.join(newPath, p.relative(path, from: oldPath));
 
@@ -2793,6 +2909,7 @@ class IsarMediaRepository implements MediaRepository {
           if (isPathWithin) {
             final relative = p.relative(collection.path, from: oldPath);
             collection.path = p.join(newPath, relative);
+            movedCatalogPaths[collection.id] = collection.path;
           }
 
           if (isCoverWithin) {
@@ -2827,6 +2944,9 @@ class IsarMediaRepository implements MediaRepository {
 
         if (updatedItems.isNotEmpty || updatedCollections.isNotEmpty) {
           await _isar.writeTxn(() async {
+            // 移動先にごみ箱のカタログがあれば、項目も含めて何も書き換えない。
+            final conflicts = await _trashedCatalogConflicts(movedCatalogPaths);
+            if (conflicts.isNotEmpty) throw _TrashedCatalogConflict(conflicts);
             if (updatedItems.isNotEmpty) {
               await _isar.mediaItems.putAll(updatedItems);
               for (final item in updatedItems) {
@@ -3088,4 +3208,15 @@ class IsarMediaRepository implements MediaRepository {
         .watch(fireImmediately: true)
         .map((items) => items.isNotEmpty);
   }
+}
+
+/// ごみ箱のカタログが使っているパスへ、別のカタログを書き込もうとした。
+/// トランザクションを中断し、何も書き込まずに [AppError] へ変換する。
+class _TrashedCatalogConflict implements Exception {
+  const _TrashedCatalogConflict(this.paths);
+
+  final List<String> paths;
+
+  @override
+  String toString() => '_TrashedCatalogConflict(${paths.length})';
 }

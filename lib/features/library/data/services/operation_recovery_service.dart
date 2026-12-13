@@ -406,7 +406,11 @@ class OperationRecoveryService {
 
     if (item.path == newPath) {
       // DBコミット後の停止は前進復旧する。未更新の関連レコードだけが対象になる。
-      final oldCollection = await _repository.getCollectionByPath(oldPath);
+      // 同じパスに残るごみ箱のカタログは、この移動のものではないので動かさない。
+      final oldCollection = await _repository.getCollectionByPath(
+        oldPath,
+        includeTrashed: false,
+      );
       if (oldCollection.isFailure) {
         return Result.failure(oldCollection.errorOrNull!);
       }

@@ -84,7 +84,11 @@ class ImportMediaUseCase {
     MediaRepository repository,
     MediaItem item,
   ) async {
-    final collection = await repository.getCollectionByPath(item.path);
+    // 同じパスに残るごみ箱のカタログは、この取り込みのものではないので消さない。
+    final collection = await repository.getCollectionByPath(
+      item.path,
+      includeTrashed: false,
+    );
     if (collection.isFailure) return Result.failure(collection.errorOrNull!);
     return repository.deleteGraph(
       [item.id],
@@ -303,8 +307,11 @@ class ImportMediaUseCase {
                 (sourceFileName != null && sourceFileName.isNotEmpty)
                 ? p.basenameWithoutExtension(sourceFileName)
                 : p.basenameWithoutExtension(file.path);
+            // ごみ箱のカタログを流用すると、その記録のタイトルや表紙を上書きしてしまう。
+            // 同じパスにごみ箱のカタログがあれば、保存時に競合として止まる。
             final previousCollection = await repo.getCollectionByPath(
               relativePath,
+              includeTrashed: false,
             );
             if (previousCollection.isFailure) {
               throw previousCollection.errorOrNull!;

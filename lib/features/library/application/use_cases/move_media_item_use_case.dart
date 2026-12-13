@@ -106,6 +106,25 @@ class MoveMediaItemUseCase {
         return Result.success(null);
       }
 
+      // 物理ファイルを動かす前に、移動先をごみ箱のカタログが使っていないか確かめる。
+      // カタログの path は一意索引なので、そのまま書き込むとごみ箱の記録が消える。
+      final trashedConflicts = await repo.getTrashedCatalogMoveConflicts(
+        oldPath,
+        newRelativePath,
+      );
+      if (trashedConflicts.isFailure) {
+        return Result.failure(trashedConflicts.errorOrNull!);
+      }
+      final conflictingPaths = trashedConflicts.dataOrNull ?? const <String>[];
+      if (conflictingPaths.isNotEmpty) {
+        return Result.failure(
+          AppError.trashedCatalogConflict(
+            conflictingPaths,
+            context: 'MoveMediaItemUseCase.invoke',
+          ),
+        );
+      }
+
       // 別のフォルダへ移すときは、移動先の非表示・アーカイブを引き継ぐ。
       // 何も変える前に読み、読めなければ移動しない。
       var inherited = (hidden: false, archived: false);
@@ -185,7 +204,12 @@ class MoveMediaItemUseCase {
 
       // 4. 対応するMediaCollectionのパスとタイトルの更新
       // 登録済みのカタログ（フォルダ/ファイル問わず）のメタデータを維持するため
-      final collectionResult = await repo.getCollectionByPath(originalItemPath);
+      // 使用中の項目のカタログだけを動かす。削除後に同じ名前で作り直した項目では、
+      // 同じパスにごみ箱のカタログが残っており、それを動かすと復元できなくなる。
+      final collectionResult = await repo.getCollectionByPath(
+        originalItemPath,
+        includeTrashed: false,
+      );
       if (collectionResult.isFailure) {
         final rollback = await _rollback(
           oldPath: oldPath,

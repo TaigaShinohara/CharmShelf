@@ -61,6 +61,10 @@ void main() {
       () => mockMediaRepository.updateCoverImagePath(any(), any()),
     ).thenAnswer((_) async => Result.success(null));
 
+    // ごみ箱のカタログとの衝突はデフォルトなし
+    when(() => mockMediaRepository.getTrashedCatalogMoveConflicts(any(), any()))
+        .thenAnswer((_) async => Result.success(<String>[]));
+
     registerFallbackValue(MediaItem());
     registerFallbackValue(MediaCollection());
     registerFallbackValue(FakeOperationJournalEntry());
@@ -83,7 +87,10 @@ void main() {
         () => mockMediaRepository.save(any()),
       ).thenAnswer((_) async => Result.success(null));
       when(
-        () => mockMediaRepository.getCollectionByPath('library/folder_a'),
+        () => mockMediaRepository.getCollectionByPath(
+          'library/folder_a',
+          includeTrashed: false,
+        ),
       ).thenAnswer((_) async => Result.success(collection));
       when(
         () => mockMediaRepository.saveCollection(any()),
@@ -147,7 +154,10 @@ void main() {
         () => mockMediaRepository.save(any()),
       ).thenAnswer((_) async => Result.success(null));
       when(
-        () => mockMediaRepository.getCollectionByPath('library/folder_a'),
+        () => mockMediaRepository.getCollectionByPath(
+          'library/folder_a',
+          includeTrashed: false,
+        ),
       ).thenAnswer((_) async => Result.success(collection));
       when(
         () => mockMediaRepository.saveCollection(any()),
@@ -315,7 +325,10 @@ void main() {
         () => mockMediaRepository.save(any()),
       ).thenAnswer((_) async => Result.success(null));
       when(
-        () => mockMediaRepository.getCollectionByPath('library/image.jpg'),
+        () => mockMediaRepository.getCollectionByPath(
+          'library/image.jpg',
+          includeTrashed: false,
+        ),
       ).thenAnswer((_) async => Result.success(collection));
       when(
         () => mockMediaRepository.saveCollection(any()),
@@ -363,7 +376,10 @@ void main() {
         () => mockMediaRepository.save(any()),
       ).thenAnswer((_) async => Result.success(null));
       when(
-        () => mockMediaRepository.getCollectionByPath('library/folder'),
+        () => mockMediaRepository.getCollectionByPath(
+          'library/folder',
+          includeTrashed: false,
+        ),
       ).thenAnswer((_) async => Result.success(collection));
       when(
         () => mockMediaRepository.saveCollection(any()),
@@ -439,7 +455,10 @@ void main() {
         () => mockMediaRepository.save(any()),
       ).thenAnswer((_) async => Result.success(null));
       when(
-        () => mockMediaRepository.getCollectionByPath(any()),
+        () => mockMediaRepository.getCollectionByPath(
+          any(),
+          includeTrashed: any(named: 'includeTrashed'),
+        ),
       ).thenAnswer((_) async => Result.success(null));
       when(
         () => mockMediaRepository.updatePathsForMovedDirectory(any(), any()),
@@ -492,7 +511,10 @@ void main() {
           () => mockMediaRepository.save(any()),
         ).thenAnswer((_) async => Result.success(null));
         when(
-          () => mockMediaRepository.getCollectionByPath(any()),
+          () => mockMediaRepository.getCollectionByPath(
+            any(),
+            includeTrashed: any(named: 'includeTrashed'),
+          ),
         ).thenAnswer((_) async => Result.success(collection));
         when(
           () => mockMediaRepository.updateCoverImagePath(any(), any()),
@@ -571,7 +593,10 @@ void main() {
         () => mockMediaRepository.save(any()),
       ).thenAnswer((_) async => Result.success(null));
       when(
-        () => mockMediaRepository.getCollectionByPath(any()),
+        () => mockMediaRepository.getCollectionByPath(
+          any(),
+          includeTrashed: any(named: 'includeTrashed'),
+        ),
       ).thenAnswer((_) async => Result.success(null));
       when(
         () => mockMediaRepository.updateCoverImagePath(
@@ -633,8 +658,10 @@ void main() {
         () => mockMediaRepository.save(any()),
       ).thenAnswer((_) async => Result.success(null));
       when(
-        () =>
-            mockMediaRepository.getCollectionByPath('library/Welcome_DocBook'),
+        () => mockMediaRepository.getCollectionByPath(
+          'library/Welcome_DocBook',
+          includeTrashed: false,
+        ),
       ).thenAnswer((_) async => Result.success(collection));
       when(
         () => mockMediaRepository.saveCollection(any()),

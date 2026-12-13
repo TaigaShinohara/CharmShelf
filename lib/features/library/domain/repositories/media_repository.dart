@@ -93,6 +93,22 @@ abstract class MediaRepository {
     String rootPath,
   );
 
+  /// [targetPathById]（書き込むカタログのIDと、書き込み先のパス）のうち、
+  /// ほかのごみ箱のカタログがすでに使っているパスを返す。
+  ///
+  /// カタログの path は一意索引なので、そのまま書き込むとごみ箱の記録が置き換わる。
+  /// 物理ファイルを動かす前に確かめるために使う。
+  Future<Result<List<String>, AppError>> getTrashedCatalogConflicts(
+    Map<int, String> targetPathById,
+  );
+
+  /// [oldPath] とその中のカタログを [newPath] 側へ移すとき（移動・改名・複製）、
+  /// 一緒に移らないごみ箱のカタログがすでに使っている移動先のパスを返す。
+  Future<Result<List<String>, AppError>> getTrashedCatalogMoveConflicts(
+    String oldPath,
+    String newPath,
+  );
+
   /// 指定ルート配下のアイテム・カタログをごみ箱状態から復元する。
   Future<Result<void, AppError>> restoreGraphFromTrash(
     String rootPath, {
