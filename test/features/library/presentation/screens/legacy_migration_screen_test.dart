@@ -122,6 +122,48 @@ void main() {
     expect(find.text('再試行'), findsOneWidget);
   });
 
+  testWidgets('a restore before import can be stopped, keeping originals', (
+    tester,
+  ) async {
+    record.phase = LegacyPhase.restoring;
+    when(() => service.abandonRestore()).thenAnswer((_) async {
+      record.phase = LegacyPhase.choice;
+      return record;
+    });
+    await show(tester, onDeferred: () {});
+    expect(find.text('あとで決める'), findsNothing);
+    await tester.ensureVisible(find.text('元を残して中止'));
+    await tester.tap(find.text('元を残して中止'));
+    await tester.pumpAndSettle();
+    verify(() => service.abandonRestore()).called(1);
+    verifyNever(() => service.execute(restore: false));
+    expect(find.text('元を残して中止'), findsNothing);
+    expect(find.text('あとで決める'), findsOneWidget);
+    expect(find.text('引き継がずに削除する'), findsOneWidget);
+  });
+
+  for (final locale in [const Locale('ja'), const Locale('en')]) {
+    testWidgets('narrow large text stop option $locale', (tester) async {
+      tester.view.physicalSize = const Size(360, 720);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      record.phase = LegacyPhase.restoring;
+      await show(tester, scale: 2, locale: locale, onDeferred: () {});
+      await tester.ensureVisible(find.byType(OutlinedButton).last);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final phase in [LegacyPhase.importing, LegacyPhase.deleting]) {
+    testWidgets('$phase cannot be stopped from the screen', (tester) async {
+      record.phase = phase;
+      await show(tester, onDeferred: () {});
+      expect(find.text('元を残して中止'), findsNothing);
+      expect(find.text('再試行'), findsOneWidget);
+    });
+  }
+
   testWidgets('unreadable record exposes retry without folder or skip', (
     tester,
   ) async {

@@ -13,6 +13,8 @@ class MemoryLegacyStorage implements LegacyStorage {
   int? failDeleteAt;
   bool failScan = false;
   bool failCopy = false;
+  int copyCount = 0;
+  int? failCopyAt;
   bool corruptCopy = false;
   bool leaveDeletedFile = false;
   @override
@@ -32,7 +34,10 @@ class MemoryLegacyStorage implements LegacyStorage {
 
   @override
   Future<void> copy(Uri tree, LegacyEntry entry, File destination) async {
-    if (failCopy) throw StateError('Copy interrupted');
+    if (failCopy || copyCount == failCopyAt) {
+      throw StateError('Copy interrupted');
+    }
+    copyCount++;
     await destination.parent.create(recursive: true);
     await destination.writeAsBytes(corruptCopy ? [0] : files[entry.path]!);
   }
@@ -422,5 +427,134 @@ void main() {
     await create().execute(restore: true);
     expect(storage.deleteCount, 1);
     expect(imports, 0);
+  });
+
+  group('「引き継ぐ」を押した後に抜け出せなくならない', () {
+    String metadata(List<Map<String, dynamic>> mediaItems) => jsonEncode({
+      'version': 2,
+      'tags': [],
+      'collections': [],
+      'mediaItems': mediaItems,
+    });
+
+    for (final (label, content) in [
+      ('読み取れない', 'broken'),
+      (
+        '消えたファイルを参照している',
+        metadata([
+          {'relativePath': 'library/gone.jpg', 'isFavorite': true},
+        ]),
+      ),
+      (
+        '絶対パスを含む',
+        metadata([
+          {'relativePath': '/storage/emulated/0/photo.jpg'},
+        ]),
+      ),
+    ]) {
+      test('旧メタデータが$labelときは、同意を記録する前に知らせる', () async {
+        storage.files.addAll({
+          'library/photo.jpg': [1, 2, 3],
+          '.tagshelf/metadata.json': utf8.encode(content),
+        });
+        await service.inspect(tree);
+        await expectLater(
+          service.execute(restore: true),
+          throwsA(
+            isA<LegacyMigrationException>().having(
+              (error) => error.issue,
+              'issue',
+              LegacyIssue.invalidMetadata,
+            ),
+          ),
+        );
+        final record = (await create().load())!;
+        expect(record.phase, LegacyPhase.choice);
+        expect(record.requiresRecovery, isFalse);
+        expect(StorageOperationGate.recoveryRequired, isFalse);
+        expect(imports, 0);
+        expect(storage.files, hasLength(2));
+        // エラー文が勧めるとおり、復元せずに削除することもできる。
+        final discarded = await create().execute(restore: false);
+        expect(discarded.completedOutcome, LegacyOutcome.deleted);
+        expect(storage.files, isEmpty);
+      });
+    }
+
+    test('ライブラリに取り込む前なら、元を残して中止できる', () async {
+      storage.files.addAll({
+        'library/one.jpg': [1],
+        'library/two.jpg': [2],
+      });
+      final record = await service.inspect(tree);
+      storage.failCopyAt = 1;
+      await expectLater(service.execute(restore: true), throwsStateError);
+      expect((await service.load())!.phase, LegacyPhase.restoring);
+      expect(StorageOperationGate.recoveryRequired, isTrue);
+      final stage = Directory(
+        p.join(root.path, '.tagshelf', 'legacy-${record.id}'),
+      );
+      expect(await stage.exists(), isTrue);
+
+      final abandoned = await create().abandonRestore();
+      expect(abandoned.id, record.id);
+      expect(abandoned.phase, LegacyPhase.choice);
+      expect((await create().load())!.phase, LegacyPhase.choice);
+      expect(StorageOperationGate.recoveryRequired, isFalse);
+      expect(await stage.exists(), isFalse);
+      expect(storage.files, hasLength(2));
+      expect(storage.deleteCount, 0);
+      expect(imports, 0);
+
+      // 中止した後は、改めて選び直せる。
+      storage.failCopyAt = null;
+      final restored = await create().execute(restore: true);
+      expect(restored.completedOutcome, LegacyOutcome.restored);
+      expect(storage.files, isEmpty);
+    });
+
+    test('ライブラリへの取り込みを始めた後は、中止できない', () async {
+      storage.files['library/one.jpg'] = [1];
+      await service.inspect(tree);
+      final failing = LegacyMigrationService(
+        root: root,
+        storage: storage,
+        restorePrepared: (_) async => throw StateError('Import failed'),
+        checkReferences: (_) async {},
+      );
+      await expectLater(failing.execute(restore: true), throwsStateError);
+      expect((await service.load())!.phase, LegacyPhase.importing);
+      await expectLater(create().abandonRestore(), throwsStateError);
+      expect((await service.load())!.phase, LegacyPhase.importing);
+      expect(StorageOperationGate.recoveryRequired, isTrue);
+
+      storage.failDeleteAt = 0;
+      await expectLater(create().execute(restore: true), throwsStateError);
+      expect((await service.load())!.phase, LegacyPhase.deleting);
+      await expectLater(create().abandonRestore(), throwsStateError);
+      expect((await service.load())!.phase, LegacyPhase.deleting);
+    });
+
+    test('再開時の空き容量の確認は、コピー済みの分を差し引く', () async {
+      storage.files.addAll({
+        'library/one.jpg': List.filled(100, 1),
+        'library/two.jpg': List.filled(100, 2),
+      });
+      await service.inspect(tree);
+      final requested = <int>[];
+      LegacyMigrationService measured() => LegacyMigrationService(
+        root: root,
+        storage: storage,
+        restorePrepared: importFiles,
+        checkReferences: (_) async {},
+        ensureCapacity: (_, bytes) async => requested.add(bytes),
+      );
+      storage.failCopyAt = 1;
+      await expectLater(measured().execute(restore: true), throwsStateError);
+      storage.failCopyAt = null;
+      await measured().execute(restore: true);
+      // 元のコピー・整理用のコピー・ライブラリの3つ分。1件目の元のコピーは済んでいる。
+      expect(requested, [600, 500]);
+    });
   });
 }

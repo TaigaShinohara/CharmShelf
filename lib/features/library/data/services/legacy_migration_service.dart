@@ -151,8 +151,10 @@ class LegacyMigrationService {
     required this.checkReferences,
     this.verifyDatabase,
     this.restoredCatalogTitle = 'Restored CharmShelf',
+    this.ensureCapacity = ImportSafetyPolicy.ensureAvailableCapacity,
   });
   final String restoredCatalogTitle;
+  final Future<void> Function(String path, int bytes) ensureCapacity;
   final Directory root;
   final LegacyStorage storage;
   final Future<void> Function(Directory prepared) restorePrepared;
@@ -316,6 +318,31 @@ class LegacyMigrationService {
     );
   });
 
+  /// Leave a restore that has not reached the library yet. Only the private
+  /// working copies are removed; the original files are never touched, and
+  /// the same choices are offered again.
+  Future<LegacyMigrationRecord> abandonRestore() => _exclusive(() async {
+    try {
+      final record = await load();
+      if (record == null ||
+          record.phase != LegacyPhase.restoring ||
+          record.restored) {
+        throw StateError('Only a restore before import can be abandoned');
+      }
+      final stage = _stage(record);
+      if (await stage.exists()) {
+        await stage.delete(recursive: true); // audit: allow-file-io
+      }
+      record.phase = LegacyPhase.choice;
+      await _save(record);
+      return record;
+    } finally {
+      StorageOperationGate.recoveryRequired = true;
+      StorageOperationGate.recoveryRequired =
+          (await load())?.requiresRecovery ?? false;
+    }
+  });
+
   /// restore=false is only called after the destructive confirmation dialog.
   Future<LegacyMigrationRecord> execute({required bool restore}) =>
       _exclusive(() async {
@@ -351,17 +378,19 @@ class LegacyMigrationService {
       allowMissing: record.phase == LegacyPhase.deleting,
     );
     if (record.phase == LegacyPhase.choice) {
-      if (restore) _validateRestorable(record);
+      if (restore) {
+        _validateRestorable(record);
+        // A failure found only after consent would leave no way out, so read
+        // and map the old metadata while the decision is still open.
+        await _validateMetadata(record);
+      }
       record.phase = restore ? LegacyPhase.restoring : LegacyPhase.deleting;
       await _save(record); // Persist consent before copy or delete.
     }
     if (record.phase == LegacyPhase.restoring) {
       final stage = _stage(record);
       await stage.create(recursive: true);
-      await ImportSafetyPolicy.ensureAvailableCapacity(
-        root.path,
-        record.bytes * 3,
-      );
+      await ensureCapacity(root.path, await _remainingRestoreBytes(record));
       for (final entry in record.entries.where((e) => e.directory)) {
         await Directory(
           p.join(stage.path, 'original', entry.path),
@@ -491,8 +520,65 @@ class LegacyMigrationService {
         }
       }
     }
-    // Keep the original metadata as a durable recovery record. Validate the
-    // source BEFORE rewriting paths; legacy path filtering must not hide errors.
+    final document =
+        await _readMetadata(record) ??
+        {'version': 2, 'tags': [], 'collections': [], 'mediaItems': []};
+    final restoredRoot = 'library/Restored-${record.id}';
+    if (await Directory(p.join(prepared.path, restoredRoot)).exists()) {
+      (document['collections'] as List).add({
+        'uid': 'legacy-${record.id}',
+        'relativePath': restoredRoot,
+        'title': restoredCatalogTitle,
+        'alias': restoredCatalogTitle,
+        'isCatalog': true,
+        'tagKeys': <String>[],
+      });
+    }
+    {
+      final target = File(p.join(prepared.path, '.tagshelf', 'metadata.json'));
+      await target.parent.create(recursive: true);
+      await target.writeAsString(jsonEncode(document), flush: true);
+    }
+    return prepared;
+  }
+
+  Future<void> _validateMetadata(LegacyMigrationRecord record) async {
+    final original = Directory(p.join(_stage(record).path, 'original'));
+    for (final entry in record.entries.where(
+      (e) => !e.directory && _metadataFiles.contains(e.path),
+    )) {
+      final copy = File(p.join(original.path, entry.path));
+      if (!await _matches(copy, entry)) {
+        await copy.parent.create(recursive: true);
+        await storage.copy(record.tree, entry, copy);
+      }
+      if (!await _matches(copy, entry)) {
+        throw StateError('Copy verification failed');
+      }
+    }
+    await _readMetadata(record);
+  }
+
+  static const _metadataFiles = {
+    '.tagshelf/metadata.json',
+    '.tagshelf/metadata.json.bak',
+  };
+
+  /// Reads the copied old metadata and maps its paths into the restored
+  /// catalog. Returns null when there is none, and throws when it exists but
+  /// cannot be restored. Validate the source BEFORE rewriting paths; legacy
+  /// path filtering must not hide errors.
+  Future<Map<String, dynamic>?> _readMetadata(
+    LegacyMigrationRecord record,
+  ) async {
+    final original = Directory(p.join(_stage(record).path, 'original'));
+    // Every listed path and its folders, as the copied tree will contain them.
+    final inventory = <String>{
+      for (final entry in record.entries)
+        for (var path = entry.path; path != '.'; path = p.posix.dirname(path))
+          path,
+    };
+    // Keep the original metadata as a durable recovery record.
     final metadata = File(p.join(original.path, '.tagshelf', 'metadata.json'));
     Map<String, dynamic>? document;
     final candidates = [metadata, File('${metadata.path}.bak')];
@@ -620,9 +706,7 @@ class LegacyMigrationService {
             if (relative is! String || relative.isEmpty) {
               throw const FormatException('Missing path');
             }
-            final sourcePath = p.join(original.path, relative);
-            if (await FileSystemEntity.type(sourcePath, followLinks: false) ==
-                FileSystemEntityType.notFound) {
+            if (!inventory.contains(relative)) {
               throw const FormatException('Missing original item');
             }
             raw['uid'] = 'legacy-${record.id}-${raw['relativePath']}';
@@ -648,29 +732,27 @@ class LegacyMigrationService {
     if (found && document == null) {
       throw const LegacyMigrationException(LegacyIssue.invalidMetadata);
     }
-    document ??= {
-      'version': 2,
-      'tags': [],
-      'collections': [],
-      'mediaItems': [],
-    };
-    final restoredRoot = 'library/Restored-${record.id}';
-    if (await Directory(p.join(prepared.path, restoredRoot)).exists()) {
-      (document['collections'] as List).add({
-        'uid': 'legacy-${record.id}',
-        'relativePath': restoredRoot,
-        'title': restoredCatalogTitle,
-        'alias': restoredCatalogTitle,
-        'isCatalog': true,
-        'tagKeys': <String>[],
-      });
+    return document;
+  }
+
+  /// Space still needed for both staged copies and the restored library.
+  /// Copies an earlier attempt already wrote count as done, so a resumed
+  /// restore does not ask for the whole amount again.
+  Future<int> _remainingRestoreBytes(LegacyMigrationRecord record) async {
+    final stage = _stage(record);
+    var remaining = record.bytes * 3;
+    for (final entry in record.entries.where((e) => !e.directory)) {
+      for (final copy in [
+        File(p.join(stage.path, 'original', entry.path)),
+        if (!entry.path.startsWith('.tagshelf/'))
+          File(p.join(stage.path, 'prepared', _mapped(record, entry.path))),
+      ]) {
+        if (await copy.exists() && await copy.length() == entry.size) {
+          remaining -= entry.size;
+        }
+      }
     }
-    {
-      final target = File(p.join(prepared.path, '.tagshelf', 'metadata.json'));
-      await target.parent.create(recursive: true);
-      await target.writeAsString(jsonEncode(document), flush: true);
-    }
-    return prepared;
+    return remaining < 0 ? 0 : remaining;
   }
 
   Future<void> _verifyCopies(LegacyMigrationRecord record) async {
