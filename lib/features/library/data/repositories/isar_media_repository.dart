@@ -2683,10 +2683,23 @@ class IsarMediaRepository implements MediaRepository {
         final updatedItems = <MediaItem>[];
         final updatedCollections = <MediaCollection>[];
 
+        // ごみ箱の項目は、削除操作のルートが移動するフォルダの中にあるときだけ一緒に
+        // 動かし、ルートも書き換える。復元・完全削除は「ルートとその中」で同じ操作の
+        // 項目を集めるため、片方だけ書き換えると戻せなくなる。ルートがフォルダの外
+        // （同じパスにあった別の削除済みフォルダなど）なら、そのグラフには触らない。
+        bool movesWithFolder(
+          bool isTrashed,
+          String? trashRootPath,
+          String path,
+        ) => !isTrashed || p.isWithin(oldPath, trashRootPath ?? path);
+        String moved(String path) =>
+            p.join(newPath, p.relative(path, from: oldPath));
+
         for (final item in items) {
           // p.isWithin は、pathがoldPathの内部にあるかを確認する（サブディレクトリ/ファイル）
           // oldPath自身や、oldPath_suffix のような名前は除外される
-          if (p.isWithin(oldPath, item.path)) {
+          if (p.isWithin(oldPath, item.path) &&
+              movesWithFolder(item.isTrashed, item.trashRootPath, item.path)) {
             // パスの書き換え
             final relative = p.relative(item.path, from: oldPath);
             final newChildPath = p.join(newPath, relative);
@@ -2705,6 +2718,9 @@ class IsarMediaRepository implements MediaRepository {
               );
               item.parentPath = p.join(newPath, parentRelative);
             }
+            if (item.isTrashed && item.trashRootPath != null) {
+              item.trashRootPath = moved(item.trashRootPath!);
+            }
 
             item.updatedAt = DateTime.now();
             updatedItems.add(item);
@@ -2712,6 +2728,13 @@ class IsarMediaRepository implements MediaRepository {
         }
 
         for (final collection in collections) {
+          if (!movesWithFolder(
+            collection.isTrashed,
+            collection.trashRootPath,
+            collection.path,
+          )) {
+            continue;
+          }
           final isPathWithin = p.isWithin(oldPath, collection.path);
           final coverPath = collection.coverImagePath;
           final isCoverWithin =
@@ -2730,6 +2753,9 @@ class IsarMediaRepository implements MediaRepository {
               newPath,
               p.relative(coverPath, from: oldPath),
             );
+          }
+          if (collection.isTrashed && collection.trashRootPath != null) {
+            collection.trashRootPath = moved(collection.trashRootPath!);
           }
 
           collection.updatedAt = DateTime.now();
