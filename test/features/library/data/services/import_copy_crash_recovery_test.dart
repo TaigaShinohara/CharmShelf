@@ -144,6 +144,12 @@ void main() {
     PrivateStorageService.resetForTesting();
     journal = OperationJournalService();
     repository = _Repository();
+    // 移動先・作成先のフォルダは、既定では非表示でもアーカイブでもない。
+    when(
+      () => repository.getInheritedVisibility(any()),
+    ).thenAnswer(
+      (_) async => Result.success((hidden: false, archived: false)),
+    );
     recovery = OperationRecoveryService(journal, FileService(), repository);
     when(
       () => repository.getByPath(any()),

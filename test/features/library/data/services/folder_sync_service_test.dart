@@ -121,6 +121,53 @@ void main() {
     );
   });
 
+  test('非表示のフォルダの中で見つかった新しい項目とフォルダは非表示で登録する', () async {
+    final hiddenDir = Directory(p.join(tempDir.path, 'library', 'H'));
+    await Directory(p.join(hiddenDir.path, 'Sub')).create(recursive: true);
+    await File(p.join(hiddenDir.path, 'new.txt')).writeAsString('new');
+    await File(p.join(hiddenDir.path, 'Sub', 'deep.txt')).writeAsString('deep');
+    await File(
+      p.join(tempDir.path, 'library', 'visible.txt'),
+    ).writeAsString('visible');
+    // 非表示にした時点で、フォルダ項目とカタログの両方に付いている。
+    await isar.writeTxn(() async {
+      await isar.mediaItems.put(
+        MediaItem()
+          ..uid = 'hidden-folder'
+          ..path = 'library/H'
+          ..sourceType = MediaSourceType.localCopy
+          ..type = MediaType.folder
+          ..isHidden = true,
+      );
+      await isar.mediaCollections.put(
+        MediaCollection()
+          ..uid = 'hidden-collection'
+          ..path = 'library/H'
+          ..title = 'H'
+          ..type = CollectionType.folder
+          ..isHidden = true,
+      );
+    });
+
+    final result = await folderSyncService.syncAll(
+      importMetadata: false,
+      exportMetadata: false,
+    );
+
+    expect(result.isSuccess, isTrue);
+    Future<MediaItem?> item(String path) =>
+        isar.mediaItems.where().pathEqualTo(path).findFirst();
+    expect((await item('library/H/new.txt'))!.isHidden, isTrue);
+    expect((await item('library/H/Sub'))!.isHidden, isTrue);
+    expect((await item('library/H/Sub/deep.txt'))!.isHidden, isTrue);
+    expect((await item('library/visible.txt'))!.isHidden, isFalse);
+    final sub = await isar.mediaCollections
+        .where()
+        .pathEqualTo('library/H/Sub')
+        .findFirst();
+    expect(sub!.isHidden, isTrue);
+  });
+
   tearDown(() async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(

@@ -257,6 +257,13 @@ abstract class MediaRepository {
   /// 指定されたパス配下の全てのアイテムを取得 (再帰的)
   Future<Result<List<MediaItem>, AppError>> getDescendants(String path);
 
+  /// [parentPath] のフォルダか、その上のフォルダのどれかが非表示・アーカイブなら
+  /// それぞれ true を返す。後からフォルダに入る項目へ引き継ぐ状態を決めるのに使う。
+  /// 非表示・アーカイブは切り替えた時点で中の項目へ写すため、後から入る項目にも
+  /// 同じ状態を付けないと、通常の一覧や検索に出てしまう。
+  Future<Result<({bool hidden, bool archived}), AppError>>
+  getInheritedVisibility(String? parentPath);
+
   /// 動画の指定位置でサムネイルを更新
   Future<Result<void, AppError>> updateThumbnail(int id, int positionMs);
 
