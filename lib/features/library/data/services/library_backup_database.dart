@@ -304,6 +304,12 @@ class LibraryBackupDatabase {
       }
       final newItemUids = <String>{};
       final contextItems = <String, MediaItem>{};
+      // A record must own its file. If a restored record pointed at a file
+      // that another record uses, moving or deleting either would affect both.
+      final ownedFiles = <String>{
+        for (final item in itemByUid.values)
+          if (!item.isTrashed && !item.isMissing) item.path,
+      };
       for (final record in _records(document, 'items')) {
         final uid = record['uid'] as String;
         final isContext =
@@ -340,6 +346,11 @@ class LibraryBackupDatabase {
           ..trashedAt = LibraryBackupArchive.optionalDate(record, 'trashedAt')
           ..trashPath = _remapOptional(record, 'trashPath', remapPath)
           ..trashRootPath = _remapOptional(record, 'trashRootPath', remapPath);
+        if (!item.isTrashed && !item.isMissing && !ownedFiles.add(item.path)) {
+          throw const FormatException(
+            'A restored item conflicts with existing data',
+          );
+        }
         await isar.mediaItems.put(item);
         if (isContext) {
           contextItems[uid] = item;

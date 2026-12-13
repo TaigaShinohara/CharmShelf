@@ -8,6 +8,7 @@ import 'package:isar/isar.dart';
 import 'package:path/path.dart' as p;
 
 import 'package:private_shelf/features/library/data/services/library_backup_archive.dart';
+import 'package:private_shelf/features/library/data/services/library_backup_database.dart';
 import 'package:private_shelf/features/library/data/services/library_backup_service.dart';
 import 'package:private_shelf/features/library/data/services/library_backup_destination.dart';
 import 'package:private_shelf/features/library/data/services/library_backup_workspace.dart';
@@ -744,4 +745,180 @@ void main() {
       expect(await File(p.join(user.path, 'file.txt')).readAsString(), 'keep');
     },
   );
+
+  group('既存の棚の表紙は、新しく復元する項目のファイルを読み替えない', () {
+    // 棚Cの項目Qは今の端末にもあるが、項目Nはバックアップの後に完全に削除した。
+    Future<void> seedShelf(
+      Isar database,
+      Directory root, {
+      required String cover,
+      required bool includeDeleted,
+    }) async {
+      await content(root, 'library/C/Q.txt', 'Q contents');
+      await content(root, '.thumbnails/Q.png', 'Q thumbnail');
+      if (includeDeleted) {
+        await content(root, 'library/C/N.txt', 'N contents');
+        await content(root, '.thumbnails/N.png', 'N thumbnail');
+      }
+      if (cover.startsWith('covers/')) await content(root, cover, cover);
+      await database.writeTxn(() async {
+        MediaItem child(String name) => MediaItem()
+          ..uid = '$name-uid'
+          ..path = 'library/C/$name.txt'
+          ..parentPath = 'library/C'
+          ..thumbnailPath = '.thumbnails/$name.png'
+          ..addedAt = date
+          ..updatedAt = date;
+        final items = [
+          MediaItem()
+            ..uid = 'folder-c'
+            ..path = 'library/C'
+            ..type = MediaType.folder
+            ..addedAt = date
+            ..updatedAt = date,
+          if (includeDeleted) child('N'),
+          child('Q'),
+        ];
+        await database.mediaItems.putAll(items);
+        final shelf = MediaCollection()
+          ..uid = 'shelf-c'
+          ..path = 'library/C'
+          ..title = 'C'
+          ..type = CollectionType.folder
+          ..isCatalog = true
+          ..coverImagePath = cover
+          ..createdAt = date
+          ..updatedAt = date;
+        await database.mediaCollections.put(shelf);
+        shelf.items.addAll(items);
+        await shelf.items.save();
+      });
+    }
+
+    Future<MediaItem> restoreDeleted({
+      required String backupCover,
+      required String currentCover,
+    }) async {
+      await seedShelf(
+        source,
+        sourceRoot,
+        cover: backupCover,
+        includeDeleted: true,
+      );
+      await seedShelf(
+        target,
+        targetRoot,
+        cover: currentCover,
+        includeDeleted: false,
+      );
+      await importer.restore(
+        await importer.prepareRestore(await exporter.createBackup()),
+      );
+      final current = (await target.mediaCollections
+          .filter()
+          .uidEqualTo('shelf-c')
+          .findFirst())!;
+      expect(current.coverImagePath, currentCover);
+      expect(
+        await File(p.join(targetRoot.path, 'library/C/Q.txt')).readAsString(),
+        'Q contents',
+      );
+      expect(
+        await target.mediaItems.filter().pathEqualTo('library/C/Q.txt').count(),
+        1,
+      );
+      expect(
+        await target.mediaItems
+            .filter()
+            .thumbnailPathEqualTo('.thumbnails/Q.png')
+            .count(),
+        1,
+      );
+      final restored = (await target.mediaItems
+          .filter()
+          .uidEqualTo('N-uid')
+          .findFirst())!;
+      expect(
+        await File(p.join(targetRoot.path, restored.path)).readAsString(),
+        'N contents',
+      );
+      expect(
+        await File(
+          p.join(targetRoot.path, restored.thumbnailPath!),
+        ).readAsString(),
+        'N thumbnail',
+      );
+      return restored;
+    }
+
+    Future<MediaCollection> restoredShelf(MediaItem restored) async =>
+        (await target.mediaCollections
+            .filter()
+            .pathEqualTo(restored.parentPath!)
+            .findFirst())!;
+
+    test('表紙が項目の本体を指すとき', () async {
+      final restored = await restoreDeleted(
+        backupCover: 'library/C/N.txt',
+        currentCover: 'library/C/Q.txt',
+      );
+      expect((await restoredShelf(restored)).coverImagePath, restored.path);
+    });
+
+    test('表紙が項目のサムネイルを指すとき', () async {
+      final restored = await restoreDeleted(
+        backupCover: '.thumbnails/N.png',
+        currentCover: '.thumbnails/Q.png',
+      );
+      expect(
+        (await restoredShelf(restored)).coverImagePath,
+        restored.thumbnailPath,
+      );
+    });
+
+    test('棚専用の表紙ファイルは、これまでどおり複製しない', () async {
+      final restored = await restoreDeleted(
+        backupCover: 'covers/C.png',
+        currentCover: 'covers/current.png',
+      );
+      expect(
+        (await restoredShelf(restored)).coverImagePath,
+        'covers/current.png',
+      );
+      expect(
+        [
+          await for (final entity in Directory(
+            p.join(targetRoot.path, 'covers'),
+          ).list(recursive: true))
+            if (entity is File) p.basename(entity.path),
+        ],
+        isNot(contains('C.png')),
+      );
+    });
+  });
+
+  test('新しく作る項目が既存の項目のファイルを指すときは、何も書き込まない', () async {
+    await seedExisting();
+    final prepared = await importer.prepareRestore(
+      await exporter.createBackup(),
+    );
+    String remap(String path) {
+      if (path == 'library/empty') return 'library/keep.txt';
+      final segments = path.split('/');
+      return [segments.first, 'restored', ...segments.skip(1)].join('/');
+    }
+
+    await expectLater(
+      LibraryBackupDatabase(target).merge(prepared.document, remap),
+      throwsA(
+        isA<FormatException>().having(
+          (error) => error.message,
+          'message',
+          'A restored item conflicts with existing data',
+        ),
+      ),
+    );
+    await prepared.dispose();
+    await expectExistingUnchanged();
+  });
 }
