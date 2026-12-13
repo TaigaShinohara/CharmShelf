@@ -922,6 +922,8 @@
   "legacyDeletedTitle": "Previous data deleted",
   "legacyBackToSettings": "Back to Settings",
   "legacyReconnect": "Grant access to Documents again",
+  "legacyAbandonRestore": "Stop and keep the originals",
+  "legacyAbandonRestoreHint": "Only the partial working copies are removed, and you return to the choice. Your previous data is not deleted.",
   "legacyRecoveryTitle": "A data operation is unfinished",
   "legacyOperationBusy": "Another data operation is running. Try again when it finishes.",
   "legacyRecordFailure": "The operation record could not be read. Operations are paused for safety. Please retry.",

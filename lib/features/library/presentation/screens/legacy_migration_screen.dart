@@ -121,6 +121,13 @@ class _LegacyMigrationScreenState extends ConsumerState<LegacyMigrationScreen> {
     }
   });
 
+  /// Only offered before the library is touched; originals stay in place.
+  Future<void> _abandon() => _run(() async {
+    final service = await ref.read(legacyMigrationServiceProvider.future);
+    _record = await service.abandonRestore();
+    ref.invalidate(legacyMigrationRecordProvider);
+  });
+
   Future<void> _finish() => _run(() async {
     final service = await ref.read(legacyMigrationServiceProvider.future);
     await service.finishCleanup();
@@ -424,6 +431,20 @@ class _LegacyMigrationScreenState extends ConsumerState<LegacyMigrationScreen> {
                         onPressed: _inspect,
                         child: Text(l10n.legacyReconnect),
                       ),
+                      if (record.phase == LegacyPhase.restoring &&
+                          !record.restored) ...[
+                        const SizedBox(height: 16),
+                        OutlinedButton(
+                          onPressed: _abandon,
+                          child: Text(l10n.legacyAbandonRestore),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          l10n.legacyAbandonRestoreHint,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
                     ],
                     if (record == null &&
                         canLeave &&

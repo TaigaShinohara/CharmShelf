@@ -922,6 +922,8 @@
   "legacyDeletedTitle": "以前のデータを削除しました",
   "legacyBackToSettings": "設定に戻る",
   "legacyReconnect": "Documentsへのアクセスを選び直す",
+  "legacyAbandonRestore": "元を残して中止",
+  "legacyAbandonRestoreHint": "コピーの途中で作った作業分だけを片付けて、選ぶ前に戻ります。元のデータは削除しません。",
   "legacyRecoveryTitle": "引き継ぎの処理が途中です",
   "legacyOperationBusy": "別のデータ処理が進行中です。完了してからもう一度お試しください。",
   "legacyRecordFailure": "処理の記録を読み取れませんでした。安全のため操作を止めています。再試行してください。",
