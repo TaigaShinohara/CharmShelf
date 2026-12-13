@@ -129,7 +129,10 @@ class MoveMediaItemUseCase {
           newRelativePath,
         );
         if (moveResult.isFailure) {
-          await _journal?.remove(operationId);
+          // 部分移動の可能性があるときは、回復処理のために意図を残す。
+          if (moveResult.errorOrNull?.additionalData?['moveStarted'] != true) {
+            await _journal?.remove(operationId);
+          }
           return moveResult;
         }
       }
@@ -273,8 +276,21 @@ class MoveMediaItemUseCase {
           if (collection != null) {
             collection.path = originalItemPath;
             collection.title = originalCollectionTitle!;
+            collection.coverImagePath = originalCoverImagePath;
             collection.updatedAt = originalCollectionUpdate!;
-            await repo.saveCollection(collection);
+            final collectionRollback = await repo.saveCollection(collection);
+            if (collectionRollback.isFailure) {
+              return Result.failure(
+                AppError.database(
+                  'Move failed and collection rollback also failed',
+                  context: 'MoveMediaItemUseCase.invoke',
+                ).withAdditionalData({
+                  'collectionId': collection.id,
+                  'oldPath': originalItemPath,
+                  'newPath': newRelativePath,
+                }),
+              );
+            }
           }
           final rollback = await _rollback(
             oldPath: oldPath,
@@ -345,7 +361,18 @@ class MoveMediaItemUseCase {
         );
       }
       if (rollbackCoverPath && originalPath != null) {
-        await repo.updateCoverImagePath(newPath, originalPath);
+        final coverRollback = await repo.updateCoverImagePath(
+          newPath,
+          originalPath,
+        );
+        if (coverRollback.isFailure) {
+          return Result.failure(
+            AppError.database(
+              'Move failed and cover image rollback also failed',
+              context: 'MoveMediaItemUseCase._rollback',
+            ).withAdditionalData({'oldPath': originalPath, 'newPath': newPath}),
+          );
+        }
       }
     }
     return Result.success(null);

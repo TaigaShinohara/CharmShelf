@@ -380,6 +380,41 @@ void main() {
       verify(() => mockMediaRepository.saveCollection(collection)).called(2);
     });
 
+    for (final moveStarted in [false, true]) {
+      test('物理移動の失敗 (moveStarted: $moveStarted) では'
+          '${moveStarted ? '回復用にジャーナルを残す' : 'ジャーナルを消す'}', () async {
+        final journal = MockOperationJournal();
+        final journaledUseCase = MoveMediaItemUseCase(
+          Future.value(mockMediaRepository),
+          mockFileService,
+          journal,
+        );
+        final item = MediaItem()
+          ..id = 41
+          ..path = 'library/folder'
+          ..sourceType = MediaSourceType.localCopy
+          ..type = MediaType.folder;
+        when(() => journal.write(any())).thenAnswer((_) async {});
+        when(() => journal.remove(any())).thenAnswer((_) async {});
+        when(() => mockFileService.moveEntity(any(), any())).thenAnswer(
+          (_) async => Result.failure(
+            AppError.file('move failed')
+                .withAdditionalData({'moveStarted': moveStarted}),
+          ),
+        );
+
+        final result = await journaledUseCase.invoke(item, 'target');
+
+        expect(result.isFailure, isTrue);
+        if (moveStarted) {
+          verifyNever(() => journal.remove(any()));
+        } else {
+          verify(() => journal.remove(any())).called(1);
+        }
+        verifyNever(() => mockMediaRepository.save(any()));
+      });
+    }
+
     test('正常完了時は移動ジャーナルをplanned・staged・committedへ進めて削除する', () async {
       final journal = MockOperationJournal();
       final journaledUseCase = MoveMediaItemUseCase(
@@ -419,6 +454,104 @@ void main() {
       expect(entries.first.payload['oldPath'], 'library/folder');
       expect(entries.first.payload['newPath'], 'library/target/folder');
       verify(() => journal.remove(entries.first.id)).called(1);
+    });
+
+    group('単一ファイル移動でカバー画像の更新に失敗した場合', () {
+      late MockOperationJournal journal;
+      late MoveMediaItemUseCase journaledUseCase;
+      late MediaItem fileItem;
+      late MediaCollection collection;
+
+      setUp(() {
+        journal = MockOperationJournal();
+        when(() => journal.write(any())).thenAnswer((_) async {});
+        when(() => journal.remove(any())).thenAnswer((_) async {});
+        journaledUseCase = MoveMediaItemUseCase(
+          Future.value(mockMediaRepository),
+          mockFileService,
+          journal,
+        );
+        fileItem = MediaItem()
+          ..id = 60
+          ..path = 'library/sample.jpg'
+          ..sourceType = MediaSourceType.localCopy
+          ..type = MediaType.file;
+        collection = MediaCollection()
+          ..id = 61
+          ..title = 'sample'
+          ..path = 'library/sample.jpg'
+          ..coverImagePath = 'library/sample.jpg'
+          ..updatedAt = DateTime(2026);
+        when(
+          () => mockMediaRepository.save(any()),
+        ).thenAnswer((_) async => Result.success(null));
+        when(
+          () => mockMediaRepository.getCollectionByPath(any()),
+        ).thenAnswer((_) async => Result.success(collection));
+        when(
+          () => mockMediaRepository.updateCoverImagePath(any(), any()),
+        ).thenAnswer((_) async => Result.failure(AppError.database('busy')));
+      });
+
+      test('コレクションのパス・題名・カバー画像を元へ戻してから失敗を返す', () async {
+        when(() => mockMediaRepository.updateCoverImagePath(any(), any()))
+            .thenAnswer((invocation) async {
+              // 2回目（巻き戻し）は成功させる
+              return invocation.positionalArguments.first ==
+                      'library/sample.jpg'
+                  ? Result.failure(AppError.database('busy'))
+                  : Result.success(null);
+            });
+        when(
+          () => mockMediaRepository.saveCollection(any()),
+        ).thenAnswer((_) async => Result.success(null));
+
+        final result = await journaledUseCase.invoke(fileItem, 'target');
+
+        expect(result.errorOrNull?.message, 'busy');
+        expect(collection.path, 'library/sample.jpg');
+        expect(collection.title, 'sample');
+        expect(collection.coverImagePath, 'library/sample.jpg');
+        expect(collection.updatedAt, DateTime(2026));
+        verify(
+          () => mockFileService.moveEntity(
+            'library/target/sample.jpg',
+            'library/sample.jpg',
+          ),
+        ).called(1);
+        verify(() => journal.remove(any())).called(1);
+      });
+
+      test('コレクションの巻き戻しに失敗したら回復用にジャーナルを残す', () async {
+        var saves = 0;
+        when(() => mockMediaRepository.saveCollection(any())).thenAnswer(
+          (_) async => ++saves == 1
+              ? Result.success(null)
+              : Result.failure(AppError.database('rollback failed')),
+        );
+
+        final result = await journaledUseCase.invoke(fileItem, 'target');
+
+        expect(
+          result.errorOrNull?.message,
+          'Move failed and collection rollback also failed',
+        );
+        verifyNever(() => journal.remove(any()));
+      });
+
+      test('カバー画像パスの巻き戻しに失敗したら回復用にジャーナルを残す', () async {
+        when(
+          () => mockMediaRepository.saveCollection(any()),
+        ).thenAnswer((_) async => Result.success(null));
+
+        final result = await journaledUseCase.invoke(fileItem, 'target');
+
+        expect(
+          result.errorOrNull?.message,
+          'Move failed and cover image rollback also failed',
+        );
+        verifyNever(() => journal.remove(any()));
+      });
     });
 
     test('単一ファイル移動時にupdateCoverImagePathが呼ばれること', () async {

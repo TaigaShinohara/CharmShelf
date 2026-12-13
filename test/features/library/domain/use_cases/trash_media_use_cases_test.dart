@@ -222,6 +222,77 @@ void main() {
     verifyNever(() => files.deleteFile(any()));
   });
 
+  test('外部アクセス権の解放が例外を投げても後片付けを続け、ジャーナルを再試行用に残す', () async {
+    root
+      ..sourceType = MediaSourceType.externalReference
+      ..path = 'content://external/tree/a'
+      ..trashPath = null
+      ..thumbnailPath = '.thumbnails/a.jpg';
+    final useCase = PermanentlyDeleteTrashedMediaUseCase(
+      files,
+      Future.value(repository),
+      journal,
+      releaseExternalAccess: (_) async =>
+          throw StateError('permission service unavailable'),
+    );
+    when(() => repository.getTrashedItems(root.path))
+        .thenAnswer((_) async => Result.success([]));
+    when(() => repository.getTrashedCollections(root.path))
+        .thenAnswer((_) async => Result.success([]));
+    when(() => repository.deleteGraph([root.id], []))
+        .thenAnswer((_) async => Result.success(null));
+    when(() => repository.getByPath(root.path))
+        .thenAnswer((_) async => Result.success(null));
+    when(() => files.deleteFile(any()))
+        .thenAnswer((_) async => Result.success(null));
+
+    final result = await useCase.invoke(root);
+
+    // DBからは消えているので、利用者には成功として扱う
+    expect(result.isSuccess, isTrue);
+    verify(() => files.deleteFile(root.thumbnailPath!)).called(1);
+    // 復旧処理が権限解放を再試行できるよう、ジャーナルは消さない
+    verifyNever(() => journal.remove(any()));
+  });
+
+  test('ごみ箱を空にする途中で権限解放が失敗しても残りのアイテムを削除し続ける', () async {
+    final second = MediaItem()
+      ..id = 2
+      ..path = 'library/b.jpg'
+      ..sourceType = MediaSourceType.localCopy
+      ..isTrashed = true
+      ..isTrashRoot = true
+      ..trashPath = '.trash/delete-2/b.jpg';
+    root
+      ..sourceType = MediaSourceType.externalReference
+      ..path = 'content://external/tree/a'
+      ..trashPath = null;
+    final delete = PermanentlyDeleteTrashedMediaUseCase(
+      files,
+      Future.value(repository),
+      journal,
+      releaseExternalAccess: (_) async => throw StateError('denied'),
+    );
+    when(() => repository.getTrashedRoots())
+        .thenAnswer((_) async => Result.success([root, second]));
+    when(() => repository.getTrashedItems(any()))
+        .thenAnswer((_) async => Result.success([]));
+    when(() => repository.deleteGraph(any(), any()))
+        .thenAnswer((_) async => Result.success(null));
+    when(() => repository.getByPath(root.path))
+        .thenAnswer((_) async => Result.success(null));
+    when(() => files.deleteFile(any()))
+        .thenAnswer((_) async => Result.success(null));
+
+    final result = await EmptyTrashUseCase(
+      Future.value(repository),
+      delete,
+    ).invoke();
+
+    expect(result.dataOrNull, 2);
+    verify(() => files.deleteFile(second.trashPath!)).called(1);
+  });
+
   test('ジャーナルがない場合でもフォールバックとしてDBグラフと実体削除を実行する', () async {
     final useCase = PermanentlyDeleteTrashedMediaUseCase(
       files,

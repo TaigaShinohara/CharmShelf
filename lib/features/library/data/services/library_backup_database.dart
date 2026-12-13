@@ -82,13 +82,15 @@ class LibraryBackupDatabase {
     }
     // Preserve old shelves whose ownership link was missing but display worked
     // by path. Only an unambiguous exact-path collection is eligible.
+    final recordsByPath = <Object?, List<Map<String, dynamic>>>{};
+    for (final record in collectionRecords) {
+      (recordsByPath[record['path']] ??= []).add(record);
+    }
     for (final item in items) {
       final uid = itemUids[item.id]!;
       if (ownedItems.contains(uid)) continue;
-      final matching = collectionRecords
-          .where((record) => record['path'] == item.path)
-          .toList();
-      if (matching.length == 1) {
+      final matching = recordsByPath[item.path];
+      if (matching != null && matching.length == 1) {
         (matching.single['itemUids'] as List<String>).add(uid);
       }
     }
@@ -405,7 +407,7 @@ class LibraryBackupDatabase {
           ..isHeaderExpanded = record['isHeaderExpanded'] as bool
           ..tier = record['tier'] as int;
         final collision = await isar.mediaCollections
-            .filter()
+            .where()
             .pathEqualTo(collection.path)
             .findFirst();
         if (collision != null) {

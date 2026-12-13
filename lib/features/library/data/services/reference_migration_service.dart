@@ -604,8 +604,9 @@ class ReferenceMigrationService {
     String path,
   ) async {
     final existing = await isar.storageRefs
-        .filter()
+        .where()
         .ownerUidEqualTo(uid)
+        .filter()
         .ownerTypeEqualTo(type)
         .isPrimaryEqualTo(true)
         .findFirst();
@@ -659,16 +660,18 @@ class ReferenceMigrationService {
               .anyOf(itemUids, (q, uid) => q.itemUidEqualTo(uid))
               .deleteAll();
           await isar.storageRefs
+              .where()
+              .anyOf(itemUids, (q, uid) => q.ownerUidEqualTo(uid))
               .filter()
               .ownerTypeEqualTo(StorageOwnerType.item)
-              .anyOf(itemUids, (q, uid) => q.ownerUidEqualTo(uid))
               .deleteAll();
         }
         if (colUids.isNotEmpty) {
           await isar.storageRefs
+              .where()
+              .anyOf(colUids, (q, uid) => q.ownerUidEqualTo(uid))
               .filter()
               .ownerTypeEqualTo(StorageOwnerType.collection)
-              .anyOf(colUids, (q, uid) => q.ownerUidEqualTo(uid))
               .deleteAll();
         }
         await isar.mediaItems.deleteAll(group.items.map((i) => i.id).toList());

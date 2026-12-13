@@ -1,3 +1,4 @@
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../gen_l10n/app_localizations.dart';
@@ -7,15 +8,29 @@ import 'error_handler.dart';
 
 /// エラー境界ウィジェット
 ///
-/// 子ウィジェットツリー内で発生したエラーをキャッチし、
-/// フォールバックUIを表示します。
+/// 子孫から [ErrorBoundary.report] で報告されたエラーを受け取り、
+/// フォールバックUIを表示します。報告されたエラーは常に
+/// [GlobalErrorHandler] へ記録されます。
+///
+/// Flutter はサブツリー単位で build 中の例外を横取りする仕組みを持たないため、
+/// build 中に同期的に投げられた例外はフレームワーク標準の [ErrorWidget] と
+/// [FlutterError.onError]（= [GlobalErrorHandler]）が扱います。
+/// 非同期処理やイベントハンドラで捕捉したエラーを画面単位のフォールバックへ
+/// 切り替えたいときに [ErrorBoundary.report] を使います。
 ///
 /// 使用例:
 /// ```dart
 /// ErrorBoundary(
 ///   child: MyWidget(),
-///   onError: (error) => print('Error occurred: $error'),
+///   onError: (error) => AppLogger.w(LogTag.app, 'Boundary', error),
 /// )
+///
+/// // 子孫の中で
+/// try {
+///   await load();
+/// } catch (e, st) {
+///   if (context.mounted) ErrorBoundary.report(context, e, st);
+/// }
 /// ```
 class ErrorBoundary extends StatefulWidget {
   /// 保護する子ウィジェット
@@ -43,6 +58,27 @@ class ErrorBoundary extends StatefulWidget {
     this.showDefaultErrorUI = true,
   });
 
+  /// [context] から最も近い [ErrorBoundary] へエラーを報告する。
+  ///
+  /// 境界が見つかれば `true` を返し、境界がフォールバックUIへ切り替える。
+  /// 境界が見つからない場合や、非同期処理の後で [context] が既に破棄されて
+  /// いる場合も [GlobalErrorHandler] には記録し、`false` を返す。
+  static bool report(
+    BuildContext context,
+    Object error, [
+    StackTrace? stackTrace,
+  ]) {
+    final scope = context.mounted
+        ? context.getInheritedWidgetOfExactType<_ErrorBoundaryScope>()
+        : null;
+    if (scope == null) {
+      GlobalErrorHandler.reportWidgetError(error, stackTrace);
+      return false;
+    }
+    scope.onError(error, stackTrace);
+    return true;
+  }
+
   @override
   State<ErrorBoundary> createState() => _ErrorBoundaryState();
 }
@@ -52,25 +88,23 @@ class _ErrorBoundaryState extends State<ErrorBoundary> {
 
   @override
   Widget build(BuildContext context) {
-    // エラーが発生している場合
-    if (_error != null) {
-      // カスタムエラービルダーがある場合
-      if (widget.errorBuilder != null) {
-        return widget.errorBuilder!(context, _error!, _retry);
+    final error = _error;
+    if (error != null) {
+      final errorBuilder = widget.errorBuilder;
+      if (errorBuilder != null) {
+        return errorBuilder(context, error, _retry);
       }
 
-      // デフォルトエラーUIを表示
       if (widget.showDefaultErrorUI) {
-        return _DefaultErrorWidget(error: _error!, onRetry: _retry);
+        return _DefaultErrorWidget(error: error, onRetry: _retry);
       }
     }
 
-    // エラーをキャッチするためにErrorWidgetをカスタマイズ
-    return _ErrorCatcher(onError: _handleError, child: widget.child);
+    return _ErrorBoundaryScope(onError: _handleError, child: widget.child);
   }
 
   void _handleError(Object error, StackTrace? stackTrace) {
-    // AppErrorに変換
+    // AppErrorに変換（画面にはカテゴリ別の文言だけを表示し、詳細はログへ）
     final appError = error is AppError
         ? error
         : AppError.ui(
@@ -81,39 +115,42 @@ class _ErrorBoundaryState extends State<ErrorBoundary> {
             context: 'ErrorBoundary',
           );
 
-    setState(() {
-      _error = appError;
-    });
-
-    // コールバックを呼び出し
-    widget.onError?.call(appError);
-
-    // GlobalErrorHandlerに報告
+    // 破棄後の報告でも記録だけは残す
     GlobalErrorHandler.reportWidgetError(
       error,
       stackTrace,
       widgetName: widget.child.runtimeType.toString(),
     );
+    widget.onError?.call(appError);
+
+    if (!mounted) return;
+    // build 中に報告された場合は setState できないため、次フレームへ回す
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _error = appError);
+      });
+      return;
+    }
+    setState(() => _error = appError);
   }
 
   void _retry() {
+    if (!mounted) return;
     setState(() {
       _error = null;
     });
   }
 }
 
-/// エラーをキャッチするための内部ウィジェット
-class _ErrorCatcher extends StatelessWidget {
-  final Widget child;
+/// 子孫から境界へエラーを届けるためのスコープ
+class _ErrorBoundaryScope extends InheritedWidget {
   final void Function(Object error, StackTrace? stackTrace) onError;
 
-  const _ErrorCatcher({required this.child, required this.onError});
+  const _ErrorBoundaryScope({required this.onError, required super.child});
 
   @override
-  Widget build(BuildContext context) {
-    return child;
-  }
+  bool updateShouldNotify(_ErrorBoundaryScope oldWidget) => false;
 }
 
 /// デフォルトエラー表示ウィジェット

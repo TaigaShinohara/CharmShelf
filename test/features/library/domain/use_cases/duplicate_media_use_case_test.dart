@@ -127,4 +127,27 @@ void main() {
     expect(entries.first.kind, OperationKind.duplicate);
     verify(() => journal.remove(entries.first.id)).called(1);
   });
+
+  test('サムネイルが欠けていても本体を複製し、サムネイルなしで保存する', () async {
+    final source = item()..thumbnailPath = '.thumbnails/missing.jpg';
+    when(
+      () => files.copyEntity('.thumbnails/missing.jpg', any()),
+    ).thenAnswer((_) async => Result.failure(AppError.file('not found')));
+    when(
+      () => repository.save(any()),
+    ).thenAnswer((_) async => Result.success(null));
+    when(
+      () => repository.getCollectionByPath(any()),
+    ).thenAnswer((_) async => Result.success(null));
+
+    final result = await useCase.invoke(source);
+
+    expect(result.isSuccess, isTrue);
+    final saved = verify(
+      () => repository.save(captureAny()),
+    ).captured.single as MediaItem;
+    expect(saved.thumbnailPath, isNull);
+    expect(saved.path, startsWith('library/a_copy_'));
+    verifyNever(() => files.deleteFile(any()));
+  });
 }

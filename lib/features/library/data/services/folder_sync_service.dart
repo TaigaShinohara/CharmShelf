@@ -241,7 +241,8 @@ class FolderSyncService {
       };
 
       // 4. フォルダ（MediaCollection / 表示用 MediaItem）の同期準備
-      final collectionsToPut = <MediaCollection>[];
+      // 挿入順を保つ集合。MediaCollection は同一性で比較される。
+      final collectionsToPut = <MediaCollection>{};
       final itemsToPut = <MediaItem>[];
       // この同期で新しく登録した項目。サイドカーの状態はこれらにだけ反映する。
       final newItemPaths = <String>{};
@@ -326,9 +327,7 @@ class FolderSyncService {
               coverFileInRoot.existsSync() || coverFileInDocs.existsSync();
           if (!exists) {
             col.coverImagePath = null;
-            if (!collectionsToPut.contains(col)) {
-              collectionsToPut.add(col);
-            }
+            collectionsToPut.add(col);
           }
         }
       }
@@ -446,9 +445,7 @@ class FolderSyncService {
                 (candidateItem.isImage ? candidateItem.path : null);
             if (candidateCover != null) {
               col.coverImagePath = candidateCover;
-              if (!collectionsToPut.contains(col)) {
-                collectionsToPut.add(col);
-              }
+              collectionsToPut.add(col);
             }
           }
         }
@@ -457,7 +454,7 @@ class FolderSyncService {
       // 8. 一括DBトランザクション書き込み（短時間コミット）
       await _isar.writeTxn(() async {
         if (collectionsToPut.isNotEmpty) {
-          await _isar.mediaCollections.putAll(collectionsToPut);
+          await _isar.mediaCollections.putAll(collectionsToPut.toList());
         }
         if (itemsToPut.isNotEmpty) {
           await _isar.mediaItems.putAll(itemsToPut);

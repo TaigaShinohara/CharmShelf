@@ -134,7 +134,11 @@ class DeleteMediaUseCase {
       if (isLocal) {
         final staged = await _fileService.stageDeletion(item.path, trashPath);
         if (staged.isFailure) {
-          await _journal.remove(operationId);
+          // 部分移動の可能性があるときは、ごみ箱側の唯一の完全な複製を
+          // 孤立物の清掃から守るため、回復の意図（ジャーナル）を残す。
+          if (staged.errorOrNull?.additionalData?['moveStarted'] != true) {
+            await _journal.remove(operationId);
+          }
           return staged;
         }
       }
