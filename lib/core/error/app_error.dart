@@ -184,6 +184,25 @@ class AppError {
   bool get isTrashedCatalogConflict =>
       additionalData?[trashedCatalogConflictKey] == true;
 
+  /// 非表示の項目を、非表示にしていないフォルダの表紙にしようとして止めた
+  /// ことを示す [additionalData] のキー。
+  static const hiddenCoverOnShownFolderKey = 'hiddenCoverOnShownFolder';
+
+  /// 非表示の項目を、非表示にしていないフォルダの表紙にしようとした。
+  ///
+  /// そのフォルダの表紙は通常モードでも見えるため、そのまま保存すると
+  /// 隠した内容が見えてしまう。フォルダも非表示にするか、項目の非表示を
+  /// 解除すれば設定できるので、入力の問題として扱う。
+  factory AppError.hiddenCoverOnShownFolder({String? context}) {
+    return AppError.validation(
+      'A hidden item cannot be the cover of a shown folder',
+      context: context,
+    ).withAdditionalData({hiddenCoverOnShownFolderKey: true});
+  }
+
+  bool get isHiddenCoverOnShownFolder =>
+      additionalData?[hiddenCoverOnShownFolderKey] == true;
+
   factory AppError.unknown(
     String message, {
     ErrorSeverity severity = ErrorSeverity.critical,

@@ -65,8 +65,12 @@ class CollectionNotifier extends _$CollectionNotifier {
       final childrenResult = await repository.getByParentPath(path);
       final children = (childrenResult.dataOrNull ?? []).toList()
         ..sort((a, b) => compareNatural(a.path, b.path));
+      // 表示中のフォルダの表紙は通常モードでも見えるので、非表示の項目は選ばない。
+      final includeHidden = existingItem?.isHidden ?? false;
       final firstCoverItem = children.firstWhereOrNull(
-        (item) => item.thumbnailPath != null || item.isImage,
+        (item) =>
+            (includeHidden || !item.isHidden) &&
+            (item.thumbnailPath != null || item.isImage),
       );
       if (firstCoverItem != null) {
         coverPath =
@@ -332,6 +336,7 @@ class CollectionNotifier extends _$CollectionNotifier {
       collection.coverImagePath = await _resolveFolderCoverPath(
         repository,
         collection.path,
+        includeHidden: collection.isHidden,
       );
     }
     collection.tier = MediaTier.none.value;
@@ -370,15 +375,19 @@ class CollectionNotifier extends _$CollectionNotifier {
     _invalidateLibraryLists();
   }
 
+  /// [includeHidden] が false なら、非表示の項目を表紙に選ばない。
+  /// 表示中のフォルダの表紙は通常モードでも見えるため。
   Future<String?> _resolveFolderCoverPath(
     MediaRepository repository,
-    String folderPath,
-  ) async {
+    String folderPath, {
+    required bool includeHidden,
+  }) async {
     final childrenResult = await repository.getByParentPath(folderPath);
     final children = (childrenResult.dataOrNull ?? const <MediaItem>[]).toList()
       ..sort((a, b) => compareNatural(a.path, b.path));
     for (final item in children) {
       if (item.type != MediaType.file || item.isMissing) continue;
+      if (!includeHidden && item.isHidden) continue;
       if (item.thumbnailPath?.isNotEmpty == true) {
         return item.thumbnailPath;
       }

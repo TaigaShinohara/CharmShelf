@@ -432,6 +432,21 @@ class LibraryItemOperationController extends _$LibraryItemOperationController {
       if (collection?.path != item.parentPath) {
         collection = null;
       }
+      // 非表示にしていないフォルダの表紙は通常モードでも見えるので、
+      // 非表示の項目は表紙にしない。サムネイルを作る前に止める。
+      if (item.isHidden) {
+        var folderHidden = collection?.isHidden;
+        if (folderHidden == null) {
+          final folderResult = await repository.getByPath(item.parentPath!);
+          if (folderResult.isFailure) throw folderResult.errorOrNull!;
+          folderHidden = folderResult.dataOrNull?.isHidden ?? false;
+        }
+        if (!folderHidden) {
+          throw AppError.hiddenCoverOnShownFolder(
+            context: 'LibraryItemOperationController.setAsFolderCover',
+          );
+        }
+      }
       if (collection == null) {
         final ext = p.extension(item.parentPath!);
         final isExternal = item.sourceType == MediaSourceType.externalReference;

@@ -10,6 +10,7 @@ import 'package:private_shelf/features/library/data/repositories/media_repositor
 import 'package:private_shelf/features/library/domain/models/collection.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/presentation/providers/external_thumbnail_provider.dart';
+import 'package:private_shelf/features/library/presentation/providers/secret_mode_provider.dart';
 import 'collection_cover_revision_provider.dart';
 
 part 'collection_cover_thumbnail_provider.g.dart';
@@ -115,33 +116,59 @@ Future<CollectionCoverData?> _resolveCollectionCover(
     }
   }
 
+  // 通常モードでは、非表示の項目を表紙に使わない。カタログの一覧は通常モードでも
+  // 表示されるので、ここで除かないと非表示の画像が表紙として見えてしまう。
+  final includeHidden = ref.watch(secretModeProvider).value ?? false;
+  bool isShown(MediaItem item) => includeHidden || !item.isHidden;
+
   // 1. collection.coverImagePath が設定されており、実体ファイルが存在する場合
-  if (collection.coverImagePath != null &&
-      collection.coverImagePath!.isNotEmpty &&
-      docsPath != null) {
-    final file = File(p.join(docsPath, collection.coverImagePath!));
-    if (await file.exists()) {
-      return FileCoverData(collection.coverImagePath!);
-    }
+  final storedCover = collection.coverImagePath;
+  var hasStoredCover = false;
+  if (storedCover != null && storedCover.isNotEmpty && docsPath != null) {
+    hasStoredCover = await File(p.join(docsPath, storedCover)).exists();
   }
+  if (hasStoredCover && includeHidden) return FileCoverData(storedCover!);
 
   if (isDisposed()) return null;
   final repository = await ref.watch(mediaRepositoryProvider.future);
 
-  // 2. 単体ファイルカタログの場合、または collection.path 自体に該当するアイテムが存在する場合
   final selfItemResult = await repository.getByPath(collection.path);
   if (selfItemResult.isFailure) throw selfItemResult.errorOrNull!;
   final selfItem = selfItemResult.dataOrNull;
-  if (selfItem != null && selfItem.type == MediaType.file) {
+
+  List<MediaItem>? candidates;
+  Future<List<MediaItem>> loadCandidates() async {
+    final loaded = candidates;
+    if (loaded != null) return loaded;
+    final result = await repository.getCoverCandidates(collection.path);
+    if (result.isFailure) throw result.errorOrNull!;
+    return candidates = (result.dataOrNull ?? const <MediaItem>[]).toList();
+  }
+
+  // 保存済みの表紙は、表紙に選べる自身か直下の項目のサムネイルか画像を指す。
+  // その項目が非表示なら、通常モードでは次の候補を探す。
+  if (hasStoredCover) {
+    if (isDisposed()) return null;
+    final owners = [?selfItem, ...await loadCandidates()];
+    final ownedByHiddenItem = owners.any(
+      (item) =>
+          !isShown(item) &&
+          (item.path == storedCover || item.thumbnailPath == storedCover),
+    );
+    if (!ownedByHiddenItem) return FileCoverData(storedCover!);
+  }
+
+  // 2. 単体ファイルカタログの場合、または collection.path 自体に該当するアイテムが存在する場合
+  if (selfItem != null &&
+      selfItem.type == MediaType.file &&
+      isShown(selfItem)) {
     final cover = await _resolveItemCover(ref, selfItem, docsPath, isDisposed);
     if (cover != null) return cover;
   }
 
   // 3. フォルダカタログの場合: 配下のアイテムを自然順（ファイル名昇順）にソートして先頭の画像/サムネイルを解決
   if (isDisposed()) return null;
-  final childrenResult = await repository.getCoverCandidates(collection.path);
-  if (childrenResult.isFailure) throw childrenResult.errorOrNull!;
-  final children = (childrenResult.dataOrNull ?? []).toList();
+  final children = (await loadCandidates()).where(isShown).toList();
   if (children.isNotEmpty) {
     children.sort((a, b) => compareNatural(a.path, b.path));
     for (final child in children) {
@@ -155,11 +182,18 @@ Future<CollectionCoverData?> _resolveCollectionCover(
 
   // 4. collection.items リレーションから検索。
   // リレーションには過去の同期で子孫が含まれる場合があるため、
-  // 表紙候補はこのカタログの直下に限定する。
+  // 表紙候補はこのカタログの直下に限定する。ごみ箱・アーカイブの項目と、
+  // 通常モードでの非表示の項目は、直下の候補と同じく除く。
   if (collection.items.isNotEmpty) {
     final items =
         collection.items
-            .where((item) => item.parentPath == collection.path)
+            .where(
+              (item) =>
+                  item.parentPath == collection.path &&
+                  !item.isTrashed &&
+                  !item.isArchived &&
+                  isShown(item),
+            )
             .toList()
           ..sort((a, b) => compareNatural(a.path, b.path));
     for (final item in items) {

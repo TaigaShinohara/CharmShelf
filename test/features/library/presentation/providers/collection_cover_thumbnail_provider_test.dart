@@ -4,15 +4,28 @@ import 'package:private_shelf/features/library/presentation/providers/collection
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:isar/isar.dart';
 import 'package:private_shelf/core/error/result.dart';
 import 'package:private_shelf/core/providers/path_provider.dart';
 import 'package:private_shelf/features/library/data/repositories/media_repository_provider.dart';
 import 'package:private_shelf/features/library/domain/models/collection.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
+import 'package:private_shelf/features/library/domain/models/storage_ref.dart';
+import 'package:private_shelf/features/library/domain/models/tag.dart';
+import 'package:private_shelf/features/library/domain/models/tag_facet.dart';
 import 'package:private_shelf/features/library/domain/repositories/media_repository.dart';
 import 'package:private_shelf/features/library/presentation/providers/collection_cover_thumbnail_provider.dart';
+import 'package:private_shelf/features/library/presentation/providers/secret_mode_provider.dart';
 
 class MockMediaRepository extends Mock implements MediaRepository {}
+
+/// テストごとに切り替えるシークレット表示（非表示の項目を表示するモード）。
+var _showHidden = false;
+
+class _SecretMode extends SecretMode {
+  @override
+  FutureOr<bool> build() => _showHidden;
+}
 
 void main() {
   late MockMediaRepository mockRepository;
@@ -26,6 +39,7 @@ void main() {
   });
 
   setUp(() async {
+    _showHidden = false;
     mockRepository = MockMediaRepository();
     tempDir = await Directory.systemTemp.createTemp('collection_cover_test');
 
@@ -39,6 +53,7 @@ void main() {
           (ref) => Future.value(mockRepository),
         ),
         appDocumentsPathSyncProvider.overrideWith((ref) => tempDir.path),
+        secretModeProvider.overrideWith(_SecretMode.new),
       ],
     );
   });
@@ -130,6 +145,12 @@ void main() {
       final collection = MediaCollection()
         ..path = 'folder/test'
         ..coverImagePath = 'covers/test.jpg';
+      when(
+        () => mockRepository.getByPath('folder/test'),
+      ).thenAnswer((_) async => Result.success(null));
+      when(
+        () => mockRepository.getCoverCandidates('folder/test'),
+      ).thenAnswer((_) async => Result.success([]));
 
       final result = await container.read(
         collectionCoverThumbnailProvider(collection).future,
@@ -266,6 +287,124 @@ void main() {
       );
 
       expect(result, isNull);
+    });
+  });
+
+  group('非表示の項目を表紙にしない', () {
+    var nextId = 300;
+    Future<MediaItem> image(
+      String name, {
+      bool hidden = false,
+      String parentPath = 'folder/mixed',
+      String? thumbnailPath,
+    }) async {
+      final path = '$parentPath/$name';
+      final file = File('${tempDir.path}/${thumbnailPath ?? path}');
+      await file.parent.create(recursive: true);
+      await file.writeAsString('image $name');
+      return MediaItem()
+        ..id = nextId++
+        ..path = path
+        ..parentPath = parentPath
+        ..thumbnailPath = thumbnailPath
+        ..isHidden = hidden
+        ..sourceType = MediaSourceType.localCopy
+        ..type = MediaType.file;
+    }
+
+    void stubChildren(String path, List<MediaItem> children) {
+      when(
+        () => mockRepository.getByPath(path),
+      ).thenAnswer((_) async => Result.success(null));
+      when(
+        () => mockRepository.getCoverCandidates(path),
+      ).thenAnswer((_) async => Result.success(children));
+    }
+
+    Future<String?> coverOf(MediaCollection collection) async {
+      final cover = await container.read(
+        collectionCoverThumbnailProvider(collection).future,
+      );
+      return (cover as FileCoverData?)?.relativePath;
+    }
+
+    test('通常モードでは非表示の画像を飛ばして次の画像を表紙にする', () async {
+      final hidden = await image('01_hidden.jpg', hidden: true);
+      final shown = await image('02_shown.jpg');
+      stubChildren('folder/mixed', [hidden, shown]);
+
+      final collection = MediaCollection()..path = 'folder/mixed';
+
+      expect(await coverOf(collection), shown.path);
+    });
+
+    test('通常モードでは非表示の画像を指す保存済みの表紙を使わない', () async {
+      final hidden = await image(
+        '01_hidden.mp4',
+        hidden: true,
+        thumbnailPath: '.thumbnails/hidden.jpg',
+      );
+      final shown = await image('02_shown.jpg');
+      stubChildren('folder/mixed', [hidden, shown]);
+
+      final collection = MediaCollection()
+        ..path = 'folder/mixed'
+        ..coverImagePath = '.thumbnails/hidden.jpg';
+
+      expect(await coverOf(collection), shown.path);
+    });
+
+    test('シークレット表示中は非表示の画像も表紙に使う', () async {
+      _showHidden = true;
+      final hidden = await image('01_hidden.jpg', hidden: true);
+      final shown = await image('02_shown.jpg');
+      stubChildren('folder/mixed', [hidden, shown]);
+
+      expect(
+        await coverOf(MediaCollection()..path = 'folder/mixed'),
+        hidden.path,
+      );
+      expect(
+        await coverOf(
+          MediaCollection()
+            ..path = 'folder/mixed'
+            ..coverImagePath = hidden.path,
+        ),
+        hidden.path,
+      );
+    });
+
+    test('リレーションのごみ箱・アーカイブ・非表示の項目を表紙にしない', () async {
+      // リンクは保存したカタログでしか持てないので、実際のDBに置く。
+      final isar = await Isar.open(
+        [
+          MediaCollectionSchema,
+          MediaItemSchema,
+          TagSchema,
+          TagFacetSchema,
+          StorageRefSchema,
+        ],
+        directory: tempDir.path,
+        name: 'cover_links_${DateTime.now().microsecondsSinceEpoch}',
+      );
+      addTearDown(isar.close);
+      final trashed = await image('01_trashed.jpg')
+        ..isTrashed = true;
+      final archived = await image('02_archived.jpg')
+        ..isArchived = true;
+      final hidden = await image('03_hidden.jpg', hidden: true);
+      final shown = await image('04_shown.jpg');
+      final collection = MediaCollection()..path = 'folder/mixed';
+      await isar.writeTxn(() async {
+        await isar.mediaItems.putAll([trashed, archived, hidden, shown]);
+        await isar.mediaCollections.put(collection);
+        collection.items.addAll([trashed, archived, hidden, shown]);
+        await collection.items.save();
+      });
+      expect(collection.items, hasLength(4));
+      stubChildren('folder/mixed', []);
+
+      expect(await coverOf(collection), shown.path);
     });
   });
 }

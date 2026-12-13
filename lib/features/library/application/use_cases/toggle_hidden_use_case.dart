@@ -28,6 +28,16 @@ class ToggleHiddenUseCase {
     required bool isHidden,
   }) async {
     if (collection != null) {
+      // 同じパスを持つMediaItem（フォルダ自身を指すアイテム）
+      final itemResult = await _repository.getByPath(collection.path);
+      final mediaItem = itemResult.dataOrNull;
+      // 単体ファイルのカタログは、親フォルダの表紙になっていることがある。
+      // 先に表紙を外す。外せなければ何も変えず、もう一度試せる状態に残す。
+      if (mediaItem != null && isHidden) {
+        final released = await _releaseParentCover(mediaItem);
+        if (released.isFailure) return released;
+      }
+
       collection.isHidden = isHidden;
 
       await _repository.saveCollection(collection);
@@ -63,8 +73,6 @@ class ToggleHiddenUseCase {
       }
 
       // 同じパスを持つMediaItem（フォルダ自身を指すアイテム）も同期する
-      final itemResult = await _repository.getByPath(collection.path);
-      final mediaItem = itemResult.dataOrNull;
       if (mediaItem != null && mediaItem.isHidden != isHidden) {
         mediaItem.isHidden = isHidden;
         await _repository.save(mediaItem);
@@ -72,6 +80,11 @@ class ToggleHiddenUseCase {
 
       return Result.success(null);
     } else if (item != null) {
+      // 先に表紙を外す。外せなければ非表示にせず、もう一度試せる状態に残す。
+      if (isHidden) {
+        final released = await _releaseParentCover(item);
+        if (released.isFailure) return released;
+      }
       item.isHidden = isHidden;
 
       // アイテムが属するコレクションも同期させる
@@ -92,5 +105,36 @@ class ToggleHiddenUseCase {
         context: 'ToggleHiddenUseCase',
       ),
     );
+  }
+
+  /// 非表示にする項目が親フォルダの表紙なら、表紙を外す。
+  ///
+  /// 表示中のフォルダの表紙は通常モードでも見えるため、非表示の画像を
+  /// 表紙に残すと隠した内容が見えてしまう。表紙を外すと、表示中の別の画像が
+  /// 表紙の候補になる。親も非表示なら、通常モードでは表紙が見えないので残す。
+  Future<Result<void, AppError>> _releaseParentCover(MediaItem item) async {
+    final parentPath = item.parentPath;
+    if (parentPath == null || parentPath.isEmpty) {
+      return Result.success(null);
+    }
+    final parentResult = await _repository.getCollectionByPath(parentPath);
+    if (parentResult.isFailure) {
+      return Result.failure(parentResult.errorOrNull!);
+    }
+    final parent = parentResult.dataOrNull;
+    final cover = parent?.coverImagePath;
+    if (parent == null ||
+        parent.isHidden ||
+        cover == null ||
+        cover.isEmpty ||
+        (cover != item.path && cover != item.thumbnailPath)) {
+      return Result.success(null);
+    }
+    parent
+      ..coverImagePath = null
+      ..updatedAt = DateTime.now();
+    final saved = await _repository.saveCollection(parent);
+    if (saved.isFailure) return Result.failure(saved.errorOrNull!);
+    return Result.success(null);
   }
 }

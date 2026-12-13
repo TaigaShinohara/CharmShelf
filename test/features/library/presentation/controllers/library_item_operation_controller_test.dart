@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:private_shelf/core/error/app_error.dart';
 import 'package:private_shelf/core/error/result.dart';
 import 'package:private_shelf/features/library/data/repositories/media_repository_provider.dart';
 import 'package:private_shelf/features/library/domain/models/collection.dart';
@@ -57,5 +58,91 @@ void main() {
     expect(savedCollections.single.path, item.parentPath);
     expect(savedCollections.single.coverImagePath, item.thumbnailPath);
     expect(ancestor.coverImagePath, 'thumbnails/original.jpg');
+  });
+  group('非表示の項目を表紙にするとき', () {
+    late _MockMediaRepository repository;
+    late ProviderContainer container;
+    late List<MediaCollection> savedCollections;
+
+    MediaItem hiddenImage() => MediaItem()
+      ..path = 'library/folder/hidden.jpg'
+      ..parentPath = 'library/folder'
+      ..thumbnailPath = 'thumbnails/hidden.jpg'
+      ..isHidden = true
+      ..type = MediaType.file
+      ..sourceType = MediaSourceType.localCopy;
+
+    setUp(() {
+      repository = _MockMediaRepository();
+      savedCollections = [];
+      when(() => repository.saveCollection(any())).thenAnswer((
+        invocation,
+      ) async {
+        savedCollections.add(
+          invocation.positionalArguments.first as MediaCollection,
+        );
+        return Result.success(null);
+      });
+      container = ProviderContainer(
+        overrides: [
+          mediaRepositoryProvider.overrideWith((ref) async => repository),
+        ],
+      );
+      addTearDown(container.dispose);
+    });
+
+    Future<void> setCover(MediaItem item) => container
+        .read(libraryItemOperationControllerProvider.notifier)
+        .setAsFolderCover(item);
+
+    final refusedAsHiddenCover = throwsA(
+      isA<AppError>().having(
+        (error) => error.isHiddenCoverOnShownFolder,
+        'isHiddenCoverOnShownFolder',
+        isTrue,
+      ),
+    );
+
+    test('非表示にしていないフォルダの表紙にはしない', () async {
+      final folder = MediaCollection()
+        ..path = 'library/folder'
+        ..coverImagePath = 'thumbnails/shown.jpg';
+      when(
+        () => repository.getCollectionByPath('library/folder'),
+      ).thenAnswer((_) async => Result.success(folder));
+
+      await expectLater(setCover(hiddenImage()), refusedAsHiddenCover);
+      expect(savedCollections, isEmpty);
+      expect(folder.coverImagePath, 'thumbnails/shown.jpg');
+    });
+
+    test('カタログのないフォルダでも、フォルダが非表示でなければ止める', () async {
+      when(
+        () => repository.getCollectionByPath('library/folder'),
+      ).thenAnswer((_) async => Result.success(null));
+      when(() => repository.getByPath('library/folder')).thenAnswer(
+        (_) async => Result.success(
+          MediaItem()
+            ..path = 'library/folder'
+            ..type = MediaType.folder,
+        ),
+      );
+
+      await expectLater(setCover(hiddenImage()), refusedAsHiddenCover);
+      expect(savedCollections, isEmpty);
+    });
+
+    test('フォルダも非表示なら表紙にする', () async {
+      final folder = MediaCollection()
+        ..path = 'library/folder'
+        ..isHidden = true;
+      when(
+        () => repository.getCollectionByPath('library/folder'),
+      ).thenAnswer((_) async => Result.success(folder));
+
+      await setCover(hiddenImage());
+
+      expect(savedCollections.single.coverImagePath, 'thumbnails/hidden.jpg');
+    });
   });
 }
