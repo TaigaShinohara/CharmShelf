@@ -58,7 +58,7 @@ final class LibraryItemOperationControllerProvider
 }
 
 String _$libraryItemOperationControllerHash() =>
-    r'9bec332f6ec4770e8fcb07f6c20287ed84251068';
+    r'1ca63b24149eeb010129fcb6e4684e0087e5d347';
 
 /// 状態を持たない命令用のコントローラなので、アプリの寿命の間だけ保持する。
 ///

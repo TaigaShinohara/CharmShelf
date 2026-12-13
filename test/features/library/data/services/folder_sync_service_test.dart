@@ -168,6 +168,120 @@ void main() {
     expect(sub!.isHidden, isTrue);
   });
 
+  group('表紙に非表示の画像を使わない', () {
+    /// [folder] に画像を置き、[hidden] の画像は非表示の項目として登録しておく。
+    Future<void> prepare(
+      String folder, {
+      required List<String> shown,
+      required List<String> hidden,
+      bool folderHidden = false,
+      String? cover,
+    }) async {
+      final dir = Directory(p.join(tempDir.path, 'library', folder))
+        ..createSync(recursive: true);
+      for (final name in [...shown, ...hidden]) {
+        File(p.join(dir.path, name)).writeAsBytesSync([0, 1, 2]);
+      }
+      await isar.writeTxn(() async {
+        await isar.mediaItems.putAll([
+          MediaItem()
+            ..uid = 'folder-$folder'
+            ..path = 'library/$folder'
+            ..sourceType = MediaSourceType.localCopy
+            ..type = MediaType.folder
+            ..isHidden = folderHidden,
+          for (final name in hidden)
+            MediaItem()
+              ..uid = 'hidden-$folder-$name'
+              ..path = 'library/$folder/$name'
+              ..parentPath = 'library/$folder'
+              ..sourceType = MediaSourceType.localCopy
+              ..type = MediaType.file
+              ..isHidden = true,
+        ]);
+        await isar.mediaCollections.put(
+          MediaCollection()
+            ..uid = 'collection-$folder'
+            ..path = 'library/$folder'
+            ..title = folder
+            ..type = CollectionType.folder
+            ..isHidden = folderHidden
+            ..coverImagePath = cover,
+        );
+      });
+    }
+
+    Future<String?> coverOf(String folder) async => (await isar
+            .mediaCollections
+            .where()
+            .pathEqualTo('library/$folder')
+            .findFirst())!
+        .coverImagePath;
+
+    Future<void> sync() async {
+      final result = await folderSyncService.syncAll(
+        importMetadata: false,
+        exportMetadata: false,
+      );
+      expect(result.isSuccess, isTrue);
+    }
+
+    test('表示中のフォルダの表紙を選ぶとき、非表示の画像を飛ばす', () async {
+      await prepare('F', shown: ['02_shown.jpg'], hidden: ['01_hidden.jpg']);
+
+      await sync();
+
+      expect(await coverOf('F'), 'library/F/02_shown.jpg');
+    });
+
+    test('非表示の画像が表紙のままの表示中のフォルダは、表示中の画像に替える', () async {
+      await prepare(
+        'F',
+        shown: ['02_shown.jpg'],
+        hidden: ['01_hidden.jpg'],
+        cover: 'library/F/01_hidden.jpg',
+      );
+      await prepare(
+        'G',
+        shown: const [],
+        hidden: ['only.jpg'],
+        cover: 'library/G/only.jpg',
+      );
+
+      await sync();
+
+      expect(await coverOf('F'), 'library/F/02_shown.jpg');
+      // 表示中の画像がなければ、非表示の画像を見せないよう表紙を外す。
+      expect(await coverOf('G'), isNull);
+    });
+
+    test('非表示のフォルダでは、非表示の画像も表紙にする', () async {
+      await prepare(
+        'H',
+        shown: const [],
+        hidden: ['01.jpg'],
+        folderHidden: true,
+      );
+
+      await sync();
+
+      expect(await coverOf('H'), 'library/H/01.jpg');
+    });
+
+    test('表示中の画像を選んだ表紙は、同期で替えない', () async {
+      await prepare(
+        'F',
+        shown: ['01_shown.jpg', '02_shown.jpg'],
+        hidden: ['00_hidden.jpg'],
+        cover: 'library/F/02_shown.jpg',
+      );
+
+      await sync();
+
+      expect(await coverOf('F'), 'library/F/02_shown.jpg');
+    });
+  });
+
   tearDown(() async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(

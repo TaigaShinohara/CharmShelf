@@ -56,6 +56,7 @@
   "errorUi": "画面の表示に失敗しました",
   "errorUnknown": "予期せぬエラーが発生しました",
   "errorTrashedCatalogConflict": "同じ場所にあったカタログがごみ箱に残っています。別の名前にするか、ごみ箱から完全に削除してから、もう一度お試しください。",
+  "errorHiddenCoverOnShownFolder": "非表示の項目は、非表示にしていないフォルダの表紙にできません。フォルダも非表示にするか、項目の非表示を解除してください。",
   "commonComingSoon": "近日公開",
   "commonClose": "閉じる",
   "commonSave": "保存",

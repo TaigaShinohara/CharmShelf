@@ -430,30 +430,54 @@ class FolderSyncService {
       }
 
       // 7. コレクションのカバー画像を解決・補完（coverImagePath が未設定の場合、配下の先頭画像またはサムネイルを設定）
+      // 表示中のフォルダの表紙は通常モードでも見えるので、非表示の項目は選ばない。
+      // 以前に非表示の項目が表紙になったままのフォルダも、ここで表示中の画像に替える。
       final firstCoverByParent = <String, MediaItem>{};
-      for (final item in itemByPath.values) {
-        final parentPath = item.parentPath;
-        if (parentPath == null ||
-            (item.thumbnailPath == null && !item.isImage)) {
-          continue;
-        }
-        final current = firstCoverByParent[parentPath];
+      final firstShownCoverByParent = <String, MediaItem>{};
+      final hiddenCoversByParent = <String, Set<String>>{};
+      void keepFirst(Map<String, MediaItem> map, String key, MediaItem item) {
+        final current = map[key];
         if (current == null || compareNatural(item.path, current.path) < 0) {
-          firstCoverByParent[parentPath] = item;
+          map[key] = item;
         }
       }
+
+      for (final item in itemByPath.values) {
+        final parentPath = item.parentPath;
+        if (parentPath == null) continue;
+        if (item.isHidden) {
+          final covers = hiddenCoversByParent.putIfAbsent(
+            parentPath,
+            () => <String>{},
+          );
+          covers.add(item.path);
+          final thumbnail = item.thumbnailPath;
+          if (thumbnail != null) covers.add(thumbnail);
+        }
+        if (item.thumbnailPath == null && !item.isImage) continue;
+        keepFirst(firstCoverByParent, parentPath, item);
+        if (!item.isHidden) keepFirst(firstShownCoverByParent, parentPath, item);
+      }
       for (final col in collectionByPath.values) {
-        if (col.coverImagePath == null || col.coverImagePath!.isEmpty) {
-          final candidateItem = firstCoverByParent[col.path];
-          if (candidateItem != null) {
-            final candidateCover =
-                candidateItem.thumbnailPath ??
-                (candidateItem.isImage ? candidateItem.path : null);
-            if (candidateCover != null) {
-              col.coverImagePath = candidateCover;
-              collectionsToPut.add(col);
-            }
-          }
+        final cover = col.coverImagePath;
+        final hasCover = cover != null && cover.isNotEmpty;
+        final showsHiddenItem =
+            hasCover &&
+            !col.isHidden &&
+            (hiddenCoversByParent[col.path]?.contains(cover) ?? false);
+        if (hasCover && !showsHiddenItem) continue;
+        final candidateItem = col.isHidden
+            ? firstCoverByParent[col.path]
+            : firstShownCoverByParent[col.path];
+        final candidateCover =
+            candidateItem?.thumbnailPath ??
+            (candidateItem?.isImage == true ? candidateItem!.path : null);
+        if (candidateCover != null) {
+          col.coverImagePath = candidateCover;
+          collectionsToPut.add(col);
+        } else if (showsHiddenItem) {
+          col.coverImagePath = null;
+          collectionsToPut.add(col);
         }
       }
 

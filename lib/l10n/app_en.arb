@@ -56,6 +56,7 @@
   "errorUi": "Failed to display the screen.",
   "errorUnknown": "An unexpected error occurred.",
   "errorTrashedCatalogConflict": "A catalog from this location is still in Trash. Use a different name, or permanently delete it from Trash and try again.",
+  "errorHiddenCoverOnShownFolder": "A hidden item can't be the cover of a folder that isn't hidden. Hide the folder too, or unhide the item.",
   "commonComingSoon": "Coming soon",
   "commonClose": "Close",
   "commonSave": "Save",
