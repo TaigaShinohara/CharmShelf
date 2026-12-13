@@ -339,4 +339,74 @@ void main() {
       expect(await target.openRead(0, 4096).first, payload.sublist(0, 4096));
     });
   });
+
+  group('iOSの書き出し先は、選んだフォルダにある既存のものを上書きしない', () {
+    late Directory folder;
+
+    setUp(() async {
+      folder = await Directory.systemTemp.createTemp('export_no_overwrite_');
+    });
+
+    tearDown(() async {
+      if (await folder.exists()) await folder.delete(recursive: true);
+    });
+
+    test('空いていれば、指定した名前でファイルを作る', () async {
+      final created = await createUniqueExternalFile(folder.path, 'photo.jpg');
+
+      expect(created.path, p.join(folder.path, 'photo.jpg'));
+      expect(await created.length(), 0);
+    });
+
+    test('同じ名前のファイルがあれば、番号を付けた名前で新しく作る', () async {
+      final existing = File(p.join(folder.path, 'photo.jpg'));
+      await existing.writeAsBytes([1, 2, 3], flush: true);
+
+      final created = await createUniqueExternalFile(folder.path, 'photo.jpg');
+
+      expect(p.basename(created.path), 'photo (1).jpg');
+      expect(await created.length(), 0);
+      expect(await existing.readAsBytes(), [1, 2, 3]);
+    });
+
+    test('同じ名前のフォルダがあれば、ファイルはその名前を使わない', () async {
+      await Directory(p.join(folder.path, 'photo.jpg')).create();
+
+      final created = await createUniqueExternalFile(folder.path, 'photo.jpg');
+
+      expect(p.basename(created.path), 'photo (1).jpg');
+    });
+
+    test('同じ名前のフォルダやファイルがあれば、番号を付けたフォルダを作る', () async {
+      final existing = Directory(p.join(folder.path, 'Album'));
+      await File(p.join(existing.path, 'photo.jpg')).create(recursive: true);
+      final note = File(p.join(folder.path, 'Album (1)'));
+      await note.writeAsString('note', flush: true);
+
+      final created = await createUniqueExternalDirectory(
+        folder.path,
+        'Album',
+      );
+
+      expect(p.basename(created.path), 'Album (2)');
+      expect(await created.list().isEmpty, isTrue);
+      expect(await existing.list().length, 1);
+      expect(await note.readAsString(), 'note');
+    });
+
+    test('中身のある既存ファイルへはコピーせず、失敗としても消さない', () async {
+      setupMockSharedPreferences();
+      final prefs = await SharedPreferences.getInstance();
+      final service = ExternalStorageService(prefs);
+      final source = File(p.join(folder.path, 'source.bin'));
+      await source.writeAsBytes([9, 9, 9, 9], flush: true);
+      final existing = File(p.join(folder.path, 'photo.jpg'));
+      await existing.writeAsBytes([1, 2, 3], flush: true);
+
+      final copied = await service.copyFileToUri(source, existing.uri);
+
+      expect(copied, isFalse);
+      expect(await existing.readAsBytes(), [1, 2, 3]);
+    });
+  });
 }
