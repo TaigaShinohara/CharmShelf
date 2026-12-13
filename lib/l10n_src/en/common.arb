@@ -55,6 +55,7 @@
   "errorSystem": "A system error occurred in the app.",
   "errorUi": "Failed to display the screen.",
   "errorUnknown": "An unexpected error occurred.",
+  "errorTrashedCatalogConflict": "A catalog from this location is still in Trash. Use a different name, or permanently delete it from Trash and try again.",
   "commonComingSoon": "Coming soon",
   "commonClose": "Close",
   "commonSave": "Save",

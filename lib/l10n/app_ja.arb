@@ -55,6 +55,7 @@
   "errorSystem": "アプリ内でエラーが発生しました",
   "errorUi": "画面の表示に失敗しました",
   "errorUnknown": "予期せぬエラーが発生しました",
+  "errorTrashedCatalogConflict": "同じ場所にあったカタログがごみ箱に残っています。別の名前にするか、ごみ箱から完全に削除してから、もう一度お試しください。",
   "commonComingSoon": "近日公開",
   "commonClose": "閉じる",
   "commonSave": "保存",

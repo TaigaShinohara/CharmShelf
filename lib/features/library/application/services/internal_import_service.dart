@@ -806,7 +806,12 @@ class InternalImportService {
                     (directFirstItem.isImage ? directFirstItem.path : null))
               : null;
 
-          final existingCatalog = await repo.getCollectionByPath(folderPath);
+          // ごみ箱のカタログを流用すると、その記録を上書きし、ロールバックでは
+          // 消してしまう。同じパスにあれば、保存時に競合として止まる。
+          final existingCatalog = await repo.getCollectionByPath(
+            folderPath,
+            includeTrashed: false,
+          );
           if (existingCatalog.isFailure) throw existingCatalog.errorOrNull!;
           final collection = (existingCatalog.dataOrNull ?? MediaCollection())
             ..title = folderName
@@ -1598,7 +1603,11 @@ class InternalImportService {
       final item = itemResult.dataOrNull;
       if (item == null) continue;
       if (item.path.isEmpty) continue;
-      final catalog = await _repository.getCollectionByPath(item.path);
+      // 同じパスに残るごみ箱のカタログは、この取り込みのものではないので消さない。
+      final catalog = await _repository.getCollectionByPath(
+        item.path,
+        includeTrashed: false,
+      );
       if (catalog.isFailure) throw catalog.errorOrNull!;
       final catalogId = catalog.dataOrNull?.id;
       if (catalogId != null && !validCollectionIds.contains(catalogId)) {
