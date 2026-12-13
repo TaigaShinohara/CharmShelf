@@ -46,6 +46,43 @@ Future<String> selectUniqueDestinationPath(
   }
 }
 
+Future<bool> _isPathTaken(String path) async =>
+    await FileSystemEntity.type(path, followLinks: false) !=
+    FileSystemEntityType.notFound;
+
+/// 外部フォルダに、既存のファイルやフォルダと重ならない名前で空のファイルを作る。
+///
+/// 同じ名前があれば `name (1).ext` のように番号を付ける（Androidの保存先と同じ）。
+/// 既存のものを開いたり上書きしたりしないので、書き出しに失敗して出力を消しても、
+/// 利用者のファイルは残る。
+Future<File> createUniqueExternalFile(String parentPath, String name) async {
+  var attempts = 0;
+  while (true) {
+    final path = await selectUniqueDestinationPath(
+      p.join(parentPath, name),
+      _isPathTaken,
+    );
+    try {
+      return await File(path).create(recursive: true, exclusive: true);
+    } on FileSystemException {
+      // 名前を選んだ後に同じ名前が作られたときだけ、選び直す。
+      if (++attempts >= 3 || !await _isPathTaken(path)) rethrow;
+    }
+  }
+}
+
+/// 外部フォルダに、既存のファイルやフォルダと重ならない名前で新しいフォルダを作る。
+Future<Directory> createUniqueExternalDirectory(
+  String parentPath,
+  String name,
+) async {
+  final path = await selectUniqueDestinationPath(
+    p.join(parentPath, name),
+    _isPathTaken,
+  );
+  return Directory(path).create(recursive: true);
+}
+
 int _externalTempCopySequence = 0;
 
 /// 完成前のファイルを公開せず、一時コピーを原子的に確定する。
@@ -711,13 +748,12 @@ class ExternalStorageService {
         );
         return newFile?.uri;
       } else if (Platform.isIOS) {
-        final parentPath = parentUri.toFilePath();
-        final filePath = p.join(parentPath, name);
-        final file = File(filePath);
-        if (!await file.exists()) {
-          await file.create(recursive: true);
-        }
-        return Uri.file(filePath);
+        // 既存のファイルは書き出し先にしない（上書きと、失敗時の削除を防ぐ）。
+        final file = await createUniqueExternalFile(
+          parentUri.toFilePath(),
+          name,
+        );
+        return Uri.file(file.path);
       }
       return null;
     } catch (e, st) {
@@ -734,13 +770,12 @@ class ExternalStorageService {
         final newDir = await doc?.createDirectory(name);
         return newDir?.uri;
       } else if (Platform.isIOS) {
-        final parentPath = parentUri.toFilePath();
-        final dirPath = p.join(parentPath, name);
-        final dir = Directory(dirPath);
-        if (!await dir.exists()) {
-          await dir.create(recursive: true);
-        }
-        return Uri.file(dirPath);
+        // 既存のフォルダに混ぜず、Androidと同じく別のフォルダへ書き出す。
+        final dir = await createUniqueExternalDirectory(
+          parentUri.toFilePath(),
+          name,
+        );
+        return Uri.file(dir.path);
       }
       return null;
     } catch (e, st) {
@@ -769,7 +804,13 @@ class ExternalStorageService {
   /// ファイル全体をDartヒープに読み込まず、ストリームで外部URIへ複製する。
   ///
   /// 失敗時は作成途中の出力を削除し、破損ファイルを成功結果として残さない。
+  /// 出力先は [createFile] が作った空のファイルに限り、内容のある既存ファイルへは
+  /// 書き込まず、消しもしない。
   Future<bool> copyFileToUri(File sourceFile, Uri targetUri) async {
+    if (!Platform.isAndroid && await _holdsExistingContent(targetUri)) {
+      AppLogger.w(LogTag.storage, '内容のある既存ファイルへの書き出しを中止');
+      return false;
+    }
     try {
       if (!await sourceFile.exists()) return false;
       final copied = Platform.isAndroid
@@ -787,6 +828,19 @@ class ExternalStorageService {
       AppLogger.e(LogTag.storage, '外部URIへのストリームコピーに失敗', e, st);
       await _deleteExternalTarget(targetUri);
       return false;
+    }
+  }
+
+  Future<bool> _holdsExistingContent(Uri targetUri) async {
+    if (!targetUri.isScheme('file')) return false;
+    try {
+      final target = File(targetUri.toFilePath());
+      final type = await FileSystemEntity.type(target.path, followLinks: false);
+      if (type == FileSystemEntityType.notFound) return false;
+      return type != FileSystemEntityType.file || await target.length() > 0;
+    } catch (e, st) {
+      AppLogger.w(LogTag.storage, '書き出し先の確認に失敗', e, st);
+      return true;
     }
   }
 
