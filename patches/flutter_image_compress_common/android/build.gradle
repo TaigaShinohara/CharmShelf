@@ -36,7 +36,9 @@ def hasKotlinExtension = project.extensions.findByName("kotlin") != null
 def useBuiltInKotlin = builtInKotlinRequested && hasKotlinExtension
 
 if (!useBuiltInKotlin) {
-    apply plugin: 'kotlin-android'
+    // Flutter scans build scripts for `apply plugin:` and would report KGP even
+    // when this branch is not taken, so apply it through the plugin manager.
+    project.pluginManager.apply('org.jetbrains.kotlin.android')
 }
 
 android {

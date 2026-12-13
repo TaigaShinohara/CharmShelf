@@ -631,6 +631,11 @@
       "macos/in_app_review.podspec": "6a59086eb34eaf4270c8a08b3dfced1b7c7a1c89f19c86b451a23b545d30331b"
     },
     "patched_files": {
+      "android/build.gradle": {
+        "upstream_sha256": "fd8590d6a241faae5c3961d1ef41e7fb59e3e75fd271d5971224157e23c701e2",
+        "patched_sha256": "27ff2d55d5268b2fc2f5478b75d27cc072a189da3e0a6ef55178d8eaeb5a86be",
+        "reason": "Migrate to AGP built-in Kotlin: stop applying KGP and replace kotlinOptions with kotlin.compilerOptions, keeping JVM target 11."
+      },
       "ios/in_app_review.podspec": {
         "upstream_sha256": "7f7cb46befc1bb3fe9c1dfc751f09236a7144604966cb568b0ea8e0dfa25e073",
         "patched_sha256": "d8b528feea5c1212201e5443c30aa68dc578fbe085885a377a5677c4a227c7fb",
