@@ -44,7 +44,11 @@ class RemoveExternalFolderReferenceUseCase {
     }
 
     try {
-      final descendantsResult = await _repository.getDescendants(folder.path);
+      // 参照を外すと、ごみ箱にある配下の記録も戻し先がなくなるので一緒に消す。
+      final descendantsResult = await _repository.getDescendants(
+        folder.path,
+        includeTrashed: true,
+      );
       if (descendantsResult.isFailure) {
         return Result.failure(descendantsResult.errorOrNull!);
       }
@@ -61,6 +65,7 @@ class RemoveExternalFolderReferenceUseCase {
 
       final collectionsResult = await _repository.getDescendantCollections(
         folder.path,
+        includeTrashed: true,
       );
       if (collectionsResult.isFailure) {
         return Result.failure(collectionsResult.errorOrNull!);

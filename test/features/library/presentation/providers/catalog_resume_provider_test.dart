@@ -85,7 +85,12 @@ class _Fixture {
         itemsById[invocation.positionalArguments.first as int],
       ),
     );
-    when(() => repository.getByPath(any(), includeTrashed: true)).thenAnswer(
+    when(
+      () => repository.getByPath(
+        any(),
+        includeTrashed: any(named: 'includeTrashed'),
+      ),
+    ).thenAnswer(
       (invocation) async => Result.success(
         itemsByPath[invocation.positionalArguments.first as String],
       ),
@@ -551,7 +556,10 @@ void main() {
               ).thenAnswer((_) async => Result.failure(error));
             case 'parent':
               when(
-                () => fixture.repository.getByPath(any(), includeTrashed: true),
+                () => fixture.repository.getByPath(
+                  any(),
+                  includeTrashed: any(named: 'includeTrashed'),
+                ),
               ).thenAnswer((_) async => Result.failure(error));
             case 'metadata':
               when(

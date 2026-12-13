@@ -327,7 +327,7 @@ class _FailingCoverRepository extends Fake implements MediaRepository {
   @override
   Future<Result<MediaCollection?, AppError>> getCollectionByPath(
     String path, {
-    bool includeTrashed = true,
+    bool includeTrashed = false,
   }) => _inner.getCollectionByPath(path, includeTrashed: includeTrashed);
 
   @override

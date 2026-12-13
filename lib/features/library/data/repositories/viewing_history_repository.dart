@@ -91,19 +91,38 @@ class ViewingHistoryRepository {
     var path = item.path;
     final visited = <String>{};
     while (path.isNotEmpty && path != '.' && visited.add(path)) {
-      final collection = await _isar.mediaCollections
+      // ごみ箱の記録は元のパスのまま残る。同じパスに使用中の項目があれば、
+      // 作り直したフォルダなので、使用中の項目で判断し、前のフォルダのカタログは
+      // 見ない。使用中の項目がなければ、ごみ箱の記録で隠す。
+      final MediaItem? parentItem;
+      if (path == item.path) {
+        parentItem = item;
+      } else {
+        final atPath = await _isar.mediaItems
+            .where()
+            .pathEqualTo(path)
+            .findAll();
+        parentItem =
+            atPath.where((candidate) => !candidate.isTrashed).firstOrNull ??
+            atPath.firstOrNull;
+      }
+      final atCollection = await _isar.mediaCollections
           .where()
           .pathEqualTo(path)
           .findFirst();
+      final collection =
+          atCollection != null &&
+              atCollection.isTrashed &&
+              parentItem != null &&
+              !parentItem.isTrashed
+          ? null
+          : atCollection;
       if (collection != null && !_visible(collection, includeHidden)) {
         return null;
       }
       if (catalog == null && collection?.isCatalog == true) {
         catalog = collection;
       }
-      final parentItem = path == item.path
-          ? item
-          : await _isar.mediaItems.where().pathEqualTo(path).findFirst();
       if (parentItem != null &&
           !identical(parentItem, item) &&
           (parentItem.isTrashed ||
