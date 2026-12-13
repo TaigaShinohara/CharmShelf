@@ -67,7 +67,9 @@ class DeleteMediaUseCase {
           );
         }
         if (root.type == MediaType.folder) {
-          final childrenResult = await repo.getByParentPath(root.path);
+          // 表示用の一覧はアーカイブ済みの項目を除くので使わない。漏れた子は
+          // 実体だけがごみ箱へ移り、記録は元のパスを指したまま残る。
+          final childrenResult = await repo.getGraphChildren(root.path);
           if (childrenResult.isFailure) {
             return Result.failure(
               (childrenResult as Failure<dynamic, AppError>).error,
@@ -86,6 +88,19 @@ class DeleteMediaUseCase {
       AppLogger.d(LogTag.storage, '削除対象の収集開始: ${item.path}');
       final fetchResult = await fetchChildren(item);
       if (fetchResult.isFailure) return fetchResult;
+
+      final isLocal = item.sourceType == MediaSourceType.localCopy;
+      if (isLocal && item.type == MediaType.folder) {
+        // ローカルのフォルダは、パスの下の実体をまとめてごみ箱へ移す。
+        // 親フォルダの記録が食い違っていて辿れなかった項目も、記録を一緒に移す。
+        final descendantsResult = await repo.getDescendants(item.path);
+        if (descendantsResult.isFailure) {
+          return Result.failure(descendantsResult.errorOrNull!);
+        }
+        for (final descendant in descendantsResult.dataOrNull!) {
+          if (visitedIds.add(descendant.id)) itemsToDelete.add(descendant);
+        }
+      }
 
       final total = itemsToDelete.length;
       var processed = 0;
@@ -114,7 +129,6 @@ class DeleteMediaUseCase {
       }
 
       final operationId = _uuid.v4();
-      final isLocal = item.sourceType == MediaSourceType.localCopy;
       final trashPath = isLocal
           ? '.trash/$operationId/${p.basename(item.path)}'
           : '';

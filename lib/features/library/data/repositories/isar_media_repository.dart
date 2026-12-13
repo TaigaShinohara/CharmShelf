@@ -1992,6 +1992,23 @@ class IsarMediaRepository implements MediaRepository {
   }
 
   @override
+  Future<Result<List<MediaItem>, AppError>> getGraphChildren(
+    String parentPath,
+  ) {
+    return _safeRun(
+      () => _isar.mediaItems
+          .where()
+          .parentPathEqualTo(parentPath)
+          .filter()
+          .isTrashedEqualTo(false)
+          .sortByPath()
+          .findAll(),
+      'GetGraphChildren',
+      additionalData: {'parentPath': parentPath},
+    );
+  }
+
+  @override
   Future<Result<MediaItem?, AppError>> getByPath(
     String path, {
     bool includeTrashed = false,

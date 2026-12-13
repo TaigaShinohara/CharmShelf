@@ -35,7 +35,10 @@ void main() {
     useCase = DeleteMediaUseCase(files, Future.value(repository), journal);
 
     when(
-      () => repository.getByParentPath(any()),
+      () => repository.getGraphChildren(any()),
+    ).thenAnswer((_) async => Result.success([]));
+    when(
+      () => repository.getDescendants(any()),
     ).thenAnswer((_) async => Result.success([]));
     when(
       () => repository.getCollectionByPath(any()),
@@ -210,7 +213,7 @@ void main() {
       ..sourceType = MediaSourceType.localCopy
       ..type = MediaType.file;
     when(
-      () => repository.getByParentPath(folder.path),
+      () => repository.getGraphChildren(folder.path),
     ).thenAnswer((_) async => Result.success([child]));
 
     final result = await useCase.invoke(folder);
