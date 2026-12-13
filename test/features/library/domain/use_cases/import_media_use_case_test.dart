@@ -41,6 +41,12 @@ void main() {
   setUp(() {
     mockFileService = MockFileService();
     mockMediaRepository = MockMediaRepository();
+    // 移動先・作成先のフォルダは、既定では非表示でもアーカイブでもない。
+    when(
+      () => mockMediaRepository.getInheritedVisibility(any()),
+    ).thenAnswer(
+      (_) async => Result.success((hidden: false, archived: false)),
+    );
     when(
       () => mockMediaRepository.getCollectionByPath(
         any(),

@@ -69,6 +69,12 @@ class CreateFolderUseCase {
         await _journal?.write(journalEntry!);
       }
 
+      // 非表示・アーカイブのフォルダの中に作るフォルダは、その状態を引き継ぐ。
+      // 何も作る前に読み、読めなければ作らない。
+      final repo = await _mediaRepositoryFuture;
+      final inherited = await repo.getInheritedVisibility(normalizedParent);
+      if (inherited.isFailure) return Result.failure(inherited.errorOrNull!);
+
       final createResult = await _fileService.createUniqueDirectory(
         parentRelativePath: normalizedParent,
         name: folderName,
@@ -95,9 +101,10 @@ class CreateFolderUseCase {
         ..addedAt = DateTime.now()
         ..updatedAt = DateTime.now()
         ..type = MediaType.folder
-        ..parentPath = normalizedParent == 'library' ? null : normalizedParent;
+        ..parentPath = normalizedParent == 'library' ? null : normalizedParent
+        ..isHidden = inherited.dataOrNull!.hidden
+        ..isArchived = inherited.dataOrNull!.archived;
 
-      final repo = await _mediaRepositoryFuture;
       final saveResult = await repo.save(item);
 
       if (saveResult is Failure<void, AppError>) {

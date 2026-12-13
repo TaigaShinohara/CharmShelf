@@ -247,6 +247,7 @@ class FolderSyncService {
       // 4. フォルダ（MediaCollection / 表示用 MediaItem）の同期準備
       // 挿入順を保つ集合。MediaCollection は同一性で比較される。
       final collectionsToPut = <MediaCollection>{};
+      final newCollections = <MediaCollection>{};
       final itemsToPut = <MediaItem>[];
       // この同期で新しく登録した項目。サイドカーの状態はこれらにだけ反映する。
       final newItemPaths = <String>{};
@@ -273,6 +274,7 @@ class FolderSyncService {
             ..createdAt = dirStat.changed
             ..updatedAt = dirStat.modified;
           collectionsToPut.add(col);
+          newCollections.add(col);
           collectionByPath[relPath] = col;
         }
 
@@ -453,6 +455,45 @@ class FolderSyncService {
             }
           }
         }
+      }
+
+      // 非表示・アーカイブのフォルダの中で見つかった新しい項目とフォルダは、
+      // その状態を引き継ぐ。切り替えた時点で中へ写す方式なので、後から入った
+      // ものにも付けないと通常の一覧や検索に出てしまう。
+      ({bool hidden, bool archived}) inheritedFor(String path) {
+        var hidden = false;
+        var archived = false;
+        var current = p.dirname(path);
+        while (current.isNotEmpty && current != '.') {
+          final col = collectionByPath[current];
+          if (col != null) {
+            hidden = hidden || col.isHidden;
+            archived = archived || col.isArchived;
+          }
+          final folder = itemByPath[current];
+          if (folder != null &&
+              folder.type == MediaType.folder &&
+              !folder.isTrashed) {
+            hidden = hidden || folder.isHidden;
+            archived = archived || folder.isArchived;
+          }
+          final parent = p.dirname(current);
+          if (parent == current) break;
+          current = parent;
+        }
+        return (hidden: hidden, archived: archived);
+      }
+
+      for (final item in itemsToPut) {
+        if (!newItemPaths.contains(item.path)) continue;
+        final inherited = inheritedFor(item.path);
+        if (inherited.hidden) item.isHidden = true;
+        if (inherited.archived) item.isArchived = true;
+      }
+      for (final col in newCollections) {
+        final inherited = inheritedFor(col.path);
+        if (inherited.hidden) col.isHidden = true;
+        if (inherited.archived) col.isArchived = true;
       }
 
       // 8. 一括DBトランザクション書き込み（短時間コミット）
