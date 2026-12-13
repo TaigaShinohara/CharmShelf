@@ -175,7 +175,28 @@ class LibraryBackupService {
     final sourceItemsByPath = {
       for (final record in records) record['path']: record,
     };
+    // Files owned by records restored under a new identity. Each needs its
+    // own staged copy, so a path override must never redirect one of them to
+    // a file the device already has: the new record would share another
+    // record's file, and its own copy would be deleted below.
+    final newItemFiles = <String>{
+      for (final record in records)
+        if (!existingItems.containsKey(record['uid'])) ...[
+          if (record['isMissing'] != true)
+            record['isTrashed'] == true
+                ? LibraryBackupArchive.trashLocation(record, sourceItemsByPath)
+                : record['path'] as String,
+          if (record['thumbnailPath'] is String)
+            record['thumbnailPath'] as String,
+        ],
+    };
     final pathOverrides = <String, String>{};
+    void reuseExistingFile(String backupPath, String devicePath) {
+      if (!newItemFiles.contains(backupPath)) {
+        pathOverrides[backupPath] = devicePath;
+      }
+    }
+
     for (final record in records) {
       final existing = existingItems[record['uid']];
       if (existing != null && existing.type == MediaType.file) {
@@ -184,7 +205,7 @@ class LibraryBackupService {
             'External references must be copied into the library before restore',
           );
         }
-        pathOverrides[record['path'] as String] = existing.path;
+        reuseExistingFile(record['path'] as String, existing.path);
         if (record['isTrashed'] == true) {
           final sourceRoot = sourceItemsByPath[record['trashRootPath']];
           final sourceTrash = sourceRoot?['trashPath'] as String?;
@@ -194,16 +215,18 @@ class LibraryBackupService {
             final suffix = originalPath == rootPath
                 ? ''
                 : originalPath.substring(rootPath.length + 1);
-            pathOverrides[suffix.isEmpty
-                    ? sourceTrash
-                    : '$sourceTrash/$suffix'] =
-                existing.trashPath ?? existing.path;
+            reuseExistingFile(
+              suffix.isEmpty ? sourceTrash : '$sourceTrash/$suffix',
+              existing.trashPath ?? existing.path,
+            );
           }
         }
         if (record['thumbnailPath'] is String &&
             existing.thumbnailPath != null) {
-          pathOverrides[record['thumbnailPath'] as String] =
-              existing.thumbnailPath!;
+          reuseExistingFile(
+            record['thumbnailPath'] as String,
+            existing.thumbnailPath!,
+          );
         }
       }
       if (existing == null) {
@@ -222,17 +245,26 @@ class LibraryBackupService {
         }
       }
     }
-    for (final record
-        in (prepared.document['collections'] as List)
-            .cast<Map<String, dynamic>>()) {
-      final existing = existingCollections[record['uid']];
-      if (existing != null &&
-          record['coverImagePath'] is String &&
-          existing.coverImagePath != null) {
-        pathOverrides.putIfAbsent(
+    final collectionRecords = (prepared.document['collections'] as List)
+        .cast<Map<String, dynamic>>();
+    // A cover is only a reference, so an existing shelf's current cover may
+    // stand in for the backup's copy only while no record restored as new
+    // needs that file: an item's file or thumbnail, or a new shelf's cover.
+    final newCovers = {
+      for (final record in collectionRecords)
+        if (!existingCollections.containsKey(record['uid']) &&
+            record['coverImagePath'] is String)
           record['coverImagePath'] as String,
-          () => existing.coverImagePath!,
-        );
+    };
+    for (final record in collectionRecords) {
+      final existing = existingCollections[record['uid']];
+      final cover = record['coverImagePath'];
+      if (existing != null &&
+          cover is String &&
+          existing.coverImagePath != null &&
+          !newItemFiles.contains(cover) &&
+          !newCovers.contains(cover)) {
+        pathOverrides.putIfAbsent(cover, () => existing.coverImagePath!);
       }
       if (existing == null &&
           record['type'] == 'folder' &&
