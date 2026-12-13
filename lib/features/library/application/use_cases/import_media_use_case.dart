@@ -127,6 +127,19 @@ class ImportMediaUseCase {
       }
 
       try {
+        // 非表示・アーカイブのフォルダへ取り込む項目は、その状態を引き継ぐ。
+        // 何もコピーする前に読み、読めなければ取り込まない。
+        final visibility = await (await _mediaRepositoryFuture)
+            .getInheritedVisibility(
+              parentPath == null || parentPath.isEmpty
+                  ? null
+                  : parentPath == 'library' || parentPath.startsWith('library/')
+                  ? parentPath
+                  : 'library/$parentPath',
+            );
+        if (visibility.isFailure) return failed(visibility.errorOrNull!);
+        final inherited = visibility.dataOrNull!;
+
         Future<void> prepareJournal(String relativePath) async {
           copyArtifacts = ImportCopyArtifacts(
             operationId: operationId,
@@ -263,7 +276,9 @@ class ImportMediaUseCase {
           ..size = await file.length()
           ..type = MediaType.file
           ..thumbnailPath = thumbnailPath
-          ..parentPath = parentPath;
+          ..parentPath = parentPath
+          ..isHidden = inherited.hidden
+          ..isArchived = inherited.archived;
 
         // 4. DB保存（リトライ付き）
         final repo = await _mediaRepositoryFuture;
@@ -311,6 +326,8 @@ class ImportMediaUseCase {
                   ..updatedAt = now
                   ..coverImagePath =
                       thumbnailPath ?? (item.isImage ? relativePath : null);
+            if (inherited.hidden) collection.isHidden = true;
+            if (inherited.archived) collection.isArchived = true;
             // Persist the owning side; assigning item.collection only changes
             // the in-memory backlink and makes normal metadata search miss it.
             collection.items.add(item);

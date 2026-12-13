@@ -112,6 +112,19 @@ class DuplicateMediaUseCase {
         );
       }
 
+      // 別のフォルダへ複製するときは、複製先の非表示・アーカイブを引き継ぐ。
+      // 何も作る前に読み、読めなければ複製しない。
+      var inherited = (hidden: false, archived: false);
+      if (p.dirname(oldPath) != p.dirname(newRelativePath)) {
+        final visibility = await repo.getInheritedVisibility(
+          p.dirname(newRelativePath),
+        );
+        if (visibility.isFailure) {
+          return Result.failure(visibility.errorOrNull!);
+        }
+        inherited = visibility.dataOrNull!;
+      }
+
       var journalEntry = OperationJournalEntry(
         id: operationId,
         kind: OperationKind.duplicate,
@@ -142,6 +155,7 @@ class DuplicateMediaUseCase {
         createdItemIds,
         createdCollectionIds,
         createdThumbnailPaths,
+        inherited,
       );
       if (rootResult.isFailure) {
         return await _rollbackDuplicate(
@@ -200,6 +214,7 @@ class DuplicateMediaUseCase {
             createdItemIds,
             createdCollectionIds,
             createdThumbnailPaths,
+            inherited,
           );
           if (childResult.isFailure) {
             return await _rollbackDuplicate(
@@ -250,6 +265,7 @@ class DuplicateMediaUseCase {
     List<int> createdItemIds,
     List<int> createdCollectionIds,
     List<String> createdThumbnailPaths,
+    ({bool hidden, bool archived}) inherited,
   ) async {
     // サムネイルの複製
     String? newThumbnailPath;
@@ -284,7 +300,10 @@ class DuplicateMediaUseCase {
       ..addedAt = DateTime.now()
       ..updatedAt = DateTime.now()
       ..parentPath = newParentPath
-      ..thumbnailPath = newThumbnailPath;
+      ..thumbnailPath = newThumbnailPath
+      // 元の非表示・アーカイブを保ち、複製先のフォルダの状態も引き継ぐ。
+      ..isHidden = item.isHidden || inherited.hidden
+      ..isArchived = item.isArchived || inherited.archived;
 
     final saveResult = await repo.save(newItem);
     if (saveResult.isFailure) return Result.failure(saveResult.errorOrNull!);
@@ -315,8 +334,8 @@ class DuplicateMediaUseCase {
         ..isFavorite = oldColl.isFavorite
         ..notes = oldColl.notes
         ..isPinned = oldColl.isPinned
-        ..isArchived = oldColl.isArchived
-        ..isHidden = oldColl.isHidden
+        ..isArchived = oldColl.isArchived || inherited.archived
+        ..isHidden = oldColl.isHidden || inherited.hidden
         ..defaultSortOrder = oldColl.defaultSortOrder
         ..defaultViewMode = oldColl.defaultViewMode
         ..splitSpreadView = oldColl.splitSpreadView

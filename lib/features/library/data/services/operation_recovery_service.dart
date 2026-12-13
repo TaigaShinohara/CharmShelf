@@ -416,6 +416,17 @@ class OperationRecoveryService {
       }
       final collection = oldCollection.dataOrNull;
       if (collection != null) {
+        // 別のフォルダへ移した場合は、移動先の非表示・アーカイブを引き継ぐ。
+        if (p.dirname(oldPath) != p.dirname(newPath)) {
+          final inherited = await _repository.getInheritedVisibility(
+            p.dirname(newPath),
+          );
+          if (inherited.isFailure) {
+            return Result.failure(inherited.errorOrNull!);
+          }
+          if (inherited.dataOrNull!.hidden) collection.isHidden = true;
+          if (inherited.dataOrNull!.archived) collection.isArchived = true;
+        }
         collection
           ..path = newPath
           ..updatedAt = DateTime.now();

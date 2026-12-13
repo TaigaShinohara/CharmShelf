@@ -125,6 +125,19 @@ class MoveMediaItemUseCase {
         );
       }
 
+      // 別のフォルダへ移すときは、移動先の非表示・アーカイブを引き継ぐ。
+      // 何も変える前に読み、読めなければ移動しない。
+      var inherited = (hidden: false, archived: false);
+      if (p.dirname(oldPath) != p.dirname(newRelativePath)) {
+        final visibility = await repo.getInheritedVisibility(
+          p.dirname(newRelativePath),
+        );
+        if (visibility.isFailure) {
+          return Result.failure(visibility.errorOrNull!);
+        }
+        inherited = visibility.dataOrNull!;
+      }
+
       operationId = _uuid.v4();
       var journalEntry = OperationJournalEntry(
         id: operationId,
@@ -162,10 +175,14 @@ class MoveMediaItemUseCase {
       final originalItemPath = normalize(item.path);
       final originalParentPath = item.parentPath;
       final originalUpdatedAt = item.updatedAt;
+      final originalHidden = item.isHidden;
+      final originalArchived = item.isArchived;
 
       item.path = newRelativePath;
       item.parentPath = normalizedParentPath;
       item.updatedAt = DateTime.now();
+      if (inherited.hidden) item.isHidden = true;
+      if (inherited.archived) item.isArchived = true;
 
       final saveResult = await repo.save(item);
       if (saveResult.isFailure) {
@@ -177,6 +194,8 @@ class MoveMediaItemUseCase {
           originalPath: originalItemPath,
           originalParent: originalParentPath,
           originalUpdate: originalUpdatedAt,
+          originalHidden: originalHidden,
+          originalArchived: originalArchived,
         );
         if (rollback.isFailure) return rollback;
         await _journal?.remove(operationId);
@@ -200,6 +219,8 @@ class MoveMediaItemUseCase {
           originalPath: originalItemPath,
           originalParent: originalParentPath,
           originalUpdate: originalUpdatedAt,
+          originalHidden: originalHidden,
+          originalArchived: originalArchived,
         );
         if (rollback.isFailure) return rollback;
         await _journal?.remove(operationId);
@@ -209,14 +230,20 @@ class MoveMediaItemUseCase {
       DateTime? originalCollectionUpdate;
       String? originalCollectionTitle;
       String? originalCoverImagePath;
+      var originalCollectionHidden = false;
+      var originalCollectionArchived = false;
 
       if (collectionResult.isSuccess && collectionResult.dataOrNull != null) {
         collection = collectionResult.dataOrNull!;
         originalCollectionUpdate = collection.updatedAt;
         originalCollectionTitle = collection.title;
         originalCoverImagePath = collection.coverImagePath;
+        originalCollectionHidden = collection.isHidden;
+        originalCollectionArchived = collection.isArchived;
 
         collection.path = newRelativePath;
+        if (inherited.hidden) collection.isHidden = true;
+        if (inherited.archived) collection.isArchived = true;
         if (newName != null && newName.trim().isNotEmpty) {
           collection.title = newName.trim();
         }
@@ -242,6 +269,8 @@ class MoveMediaItemUseCase {
             originalPath: originalItemPath,
             originalParent: originalParentPath,
             originalUpdate: originalUpdatedAt,
+            originalHidden: originalHidden,
+            originalArchived: originalArchived,
           );
           if (rollback.isFailure) return rollback;
           await _journal?.remove(operationId);
@@ -262,6 +291,8 @@ class MoveMediaItemUseCase {
             collection.title = originalCollectionTitle!;
             collection.coverImagePath = originalCoverImagePath;
             collection.updatedAt = originalCollectionUpdate!;
+            collection.isHidden = originalCollectionHidden;
+            collection.isArchived = originalCollectionArchived;
             final collectionRollback = await repo.saveCollection(collection);
             if (collectionRollback.isFailure) {
               return Result.failure(
@@ -285,6 +316,8 @@ class MoveMediaItemUseCase {
             originalPath: originalItemPath,
             originalParent: originalParentPath,
             originalUpdate: originalUpdatedAt,
+            originalHidden: originalHidden,
+            originalArchived: originalArchived,
           );
           if (rollback.isFailure) return rollback;
           await _journal?.remove(operationId);
@@ -302,6 +335,8 @@ class MoveMediaItemUseCase {
             collection.title = originalCollectionTitle!;
             collection.coverImagePath = originalCoverImagePath;
             collection.updatedAt = originalCollectionUpdate!;
+            collection.isHidden = originalCollectionHidden;
+            collection.isArchived = originalCollectionArchived;
             final collectionRollback = await repo.saveCollection(collection);
             if (collectionRollback.isFailure) {
               return Result.failure(
@@ -324,6 +359,8 @@ class MoveMediaItemUseCase {
             originalPath: originalItemPath,
             originalParent: originalParentPath,
             originalUpdate: originalUpdatedAt,
+            originalHidden: originalHidden,
+            originalArchived: originalArchived,
             rollbackCoverPath: true,
           );
           if (rollback.isFailure) return rollback;
@@ -352,6 +389,8 @@ class MoveMediaItemUseCase {
     String? originalPath,
     String? originalParent,
     DateTime? originalUpdate,
+    bool? originalHidden,
+    bool? originalArchived,
     bool rollbackCoverPath = false,
   }) async {
     // 先にインメモリ状態を戻し、補償処理自体が失敗しても誤状態を残さない。
@@ -359,6 +398,8 @@ class MoveMediaItemUseCase {
       item.path = originalPath!;
       item.parentPath = originalParent;
       item.updatedAt = originalUpdate!;
+      if (originalHidden != null) item.isHidden = originalHidden;
+      if (originalArchived != null) item.isArchived = originalArchived;
     }
 
     if (movePhysical) {

@@ -1875,7 +1875,12 @@ class IsarMediaRepository implements MediaRepository {
             throw StateError('復元先に使用中のアイテムがあります');
           }
         }
+        // 戻した先のフォルダが非表示・アーカイブなら、その状態を引き継ぐ。
+        // ごみ箱に入れた後でフォルダを隠した場合も、元の場所へ戻した項目が表に出ない。
+        final inherited = await _inheritedVisibility(p.dirname(target));
         for (final item in items) {
+          if (inherited.hidden) item.isHidden = true;
+          if (inherited.archived) item.isArchived = true;
           final wasRoot = item.isTrashRoot;
           final parent = item.parentPath;
           item.path = mapPath(item.path);
@@ -1896,6 +1901,8 @@ class IsarMediaRepository implements MediaRepository {
             ..updatedAt = DateTime.now();
         }
         for (final collection in collections) {
+          if (inherited.hidden) collection.isHidden = true;
+          if (inherited.archived) collection.isArchived = true;
           collection.path = mapPath(collection.path);
           final cover = collection.coverImagePath;
           if (cover != null &&
@@ -2763,6 +2770,46 @@ class IsarMediaRepository implements MediaRepository {
   }
 
   @override
+  Future<Result<({bool hidden, bool archived}), AppError>>
+  getInheritedVisibility(String? parentPath) {
+    return _safeRun(
+      () => _inheritedVisibility(parentPath),
+      'GetInheritedVisibility',
+      additionalData: {'parentPath': parentPath},
+    );
+  }
+
+  /// [parentPath] とその上のフォルダ（カタログとフォルダ項目）の状態を集める。
+  /// 書き込みトランザクションの中からも呼べるよう、読み取りだけを行う。
+  Future<({bool hidden, bool archived})> _inheritedVisibility(
+    String? parentPath,
+  ) async {
+    var hidden = false;
+    var archived = false;
+    var path = parentPath;
+    while (path != null && path.isNotEmpty && path != '.') {
+      final collection = await _isar.mediaCollections
+          .where()
+          .pathEqualTo(path)
+          .findFirst();
+      if (collection != null && !collection.isTrashed) {
+        hidden = hidden || collection.isHidden;
+        archived = archived || collection.isArchived;
+      }
+      final folders = await _isar.mediaItems.where().pathEqualTo(path).findAll();
+      for (final folder in folders) {
+        if (folder.isTrashed || folder.type != MediaType.folder) continue;
+        hidden = hidden || folder.isHidden;
+        archived = archived || folder.isArchived;
+      }
+      if (hidden && archived) break;
+      final parent = p.dirname(path);
+      path = parent == path ? null : parent;
+    }
+    return (hidden: hidden, archived: archived);
+  }
+
+  @override
   Future<Result<void, AppError>> updatePathsForMovedDirectory(
     String oldPath,
     String newPath,
@@ -2877,6 +2924,22 @@ class IsarMediaRepository implements MediaRepository {
 
           collection.updatedAt = DateTime.now();
           updatedCollections.add(collection);
+        }
+
+        // 別のフォルダへ移したときは、移動先の上のフォルダの非表示・アーカイブを
+        // 中の項目にも引き継ぐ（同じフォルダ内の改名では変えない）。
+        if (p.dirname(oldPath) != p.dirname(newPath)) {
+          final inherited = await _inheritedVisibility(p.dirname(newPath));
+          for (final item in updatedItems) {
+            if (inherited.hidden) item.isHidden = true;
+            if (inherited.archived) item.isArchived = true;
+          }
+          for (final collection in updatedCollections) {
+            // パスは書き換え済み。表紙だけが中を指す外のカタログは変えない。
+            if (!p.isWithin(newPath, collection.path)) continue;
+            if (inherited.hidden) collection.isHidden = true;
+            if (inherited.archived) collection.isArchived = true;
+          }
         }
 
         if (updatedItems.isNotEmpty || updatedCollections.isNotEmpty) {
