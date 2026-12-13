@@ -164,7 +164,7 @@ void main() {
       () => repository.getById(1),
     ).thenAnswer((_) async => Result.success(item));
     expect(await resolveImportedItem(repository, reference), same(item));
-    verifyNever(() => repository.getByPath(any(), includeTrashed: true));
+    verifyNever(() => repository.getByPath(any()));
   });
 
   test('hidden ancestor prevents exposing a committed filename', () async {
@@ -180,7 +180,7 @@ void main() {
       () => repository.getById(1),
     ).thenAnswer((_) async => Result.success(item));
     when(
-      () => repository.getByPath('library/private', includeTrashed: true),
+      () => repository.getByPath('library/private'),
     ).thenAnswer((_) async => Result.success(parent));
     expect(await resolveImportedItem(repository, reference), isNull);
   });
@@ -310,7 +310,7 @@ void main() {
         return Result.success(outcome == 'missing' ? null : item);
       });
       when(
-        () => repository.getByPath('library/private', includeTrashed: true),
+        () => repository.getByPath('library/private'),
       ).thenAnswer(
         (_) async => Result.success(
           MediaItem()

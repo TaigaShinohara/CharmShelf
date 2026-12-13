@@ -201,7 +201,7 @@ void main() {
       () => repository.deleteGraph([root.id], []),
     ).thenAnswer((_) async => Result.success(null));
     when(
-      () => repository.getByPath(root.path),
+      () => repository.getByPath(root.path, includeTrashed: true),
     ).thenAnswer((_) async => Result.success(null));
     when(() => journal.readAll()).thenAnswer(
       (_) async => [
@@ -241,7 +241,7 @@ void main() {
         .thenAnswer((_) async => Result.success([]));
     when(() => repository.deleteGraph([root.id], []))
         .thenAnswer((_) async => Result.success(null));
-    when(() => repository.getByPath(root.path))
+    when(() => repository.getByPath(root.path, includeTrashed: true))
         .thenAnswer((_) async => Result.success(null));
     when(() => files.deleteFile(any()))
         .thenAnswer((_) async => Result.success(null));
@@ -279,7 +279,7 @@ void main() {
         .thenAnswer((_) async => Result.success([]));
     when(() => repository.deleteGraph(any(), any()))
         .thenAnswer((_) async => Result.success(null));
-    when(() => repository.getByPath(root.path))
+    when(() => repository.getByPath(root.path, includeTrashed: true))
         .thenAnswer((_) async => Result.success(null));
     when(() => files.deleteFile(any()))
         .thenAnswer((_) async => Result.success(null));

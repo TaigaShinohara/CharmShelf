@@ -60,7 +60,7 @@ Future<MediaItem?> resolveImportedItem(
       }
       break;
     }
-    final ancestor = await repository.getByPath(parent, includeTrashed: true);
+    final ancestor = await repository.getByPath(parent);
     if (ancestor.isFailure) throw ancestor.errorOrNull!;
     current = ancestor.dataOrNull;
     if (current == null) return null;

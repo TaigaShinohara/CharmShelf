@@ -82,8 +82,14 @@ Future<CatalogResumeTarget?> resolveCatalogResumeTarget(
         ? 'library'
         : parentPath;
     if (!visited.add(ancestorPath)) return null;
+    // 仮想ルート `library` は、ごみ箱に入った記録でも再開を止める。ほかの祖先は
+    // 使用中の項目だけを見て、同じパスに作り直したフォルダをごみ箱の記録と
+    // 取り違えない（ごみ箱にしかなければ、次の「祖先がない」で止まる）。
     final parent = _read(
-      await repository.getByPath(ancestorPath, includeTrashed: true),
+      await repository.getByPath(
+        ancestorPath,
+        includeTrashed: ancestorPath == 'library',
+      ),
     );
     // `library` can be a virtual root. Every ordinary ancestor must exist.
     if (parent == null && ancestorPath != 'library') return null;

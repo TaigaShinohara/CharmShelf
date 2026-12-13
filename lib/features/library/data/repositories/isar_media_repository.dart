@@ -35,11 +35,21 @@ class IsarMediaRepository implements MediaRepository {
     item.isFavorite = labels.favorite;
     await _isar.mediaItems.put(item);
     if (labels.tags.isEmpty && labels.catalog.isEmpty) return;
+    final existing = await _isar.mediaCollections
+        .where()
+        .pathEqualTo(item.path)
+        .findFirst();
+    if (existing != null && existing.isTrashed) {
+      // カタログの path は一意索引なので、ここに書くとごみ箱のカタログが消える。
+      // ごみ箱のカタログを流用もしない。タグとカタログ名は付けずに残す。
+      AppLogger.w(
+        LogTag.storage,
+        'ごみ箱のカタログと同じ場所のため、旧ラベルのタグとカタログ名を付けませんでした',
+      );
+      return;
+    }
     final col =
-        (await _isar.mediaCollections
-            .where()
-            .pathEqualTo(item.path)
-            .findFirst()) ??
+        existing ??
         (MediaCollection()
           ..uid = _uuid.v4()
           ..path = item.path
@@ -935,6 +945,8 @@ class IsarMediaRepository implements MediaRepository {
       final pinnedPaths = await _isar.mediaCollections
           .where()
           .isPinnedEqualTo(true)
+          .filter()
+          .isTrashedEqualTo(false)
           .pathProperty()
           .findAll();
       if (pinnedPaths.isNotEmpty) {
@@ -1151,6 +1163,8 @@ class IsarMediaRepository implements MediaRepository {
       final pinnedPaths = await _isar.mediaCollections
           .where()
           .isPinnedEqualTo(true)
+          .filter()
+          .isTrashedEqualTo(false)
           .pathProperty()
           .findAll();
       if (pinnedPaths.isNotEmpty) {
@@ -1198,6 +1212,7 @@ class IsarMediaRepository implements MediaRepository {
     final catalogPaths = await _isar.mediaCollections
         .filter()
         .isCatalogEqualTo(true)
+        .isTrashedEqualTo(false)
         .pathProperty()
         .findAll();
     final ordinary = catalogPaths.isEmpty
@@ -1386,12 +1401,16 @@ class IsarMediaRepository implements MediaRepository {
         }
       }
       if (allRelevantPaths.isNotEmpty) {
+        // 一覧の項目は使用中のものだけ。同じパスに残るごみ箱のカタログの
+        // 題名・表紙・ピン留めを付けない。
         final collections = await _isar.mediaCollections
             .where()
             .anyOf(
               allRelevantPaths.toList(growable: false),
               (q, String path) => q.pathEqualTo(path),
             )
+            .filter()
+            .isTrashedEqualTo(false)
             .findAll();
         for (final col in collections) {
           collectionMap[col.path] = col;
@@ -1968,7 +1987,7 @@ class IsarMediaRepository implements MediaRepository {
   @override
   Future<Result<MediaItem?, AppError>> getByPath(
     String path, {
-    bool includeTrashed = true,
+    bool includeTrashed = false,
   }) {
     return _safeRun(() async {
       if (includeTrashed) {
@@ -2367,9 +2386,13 @@ class IsarMediaRepository implements MediaRepository {
         }
         var updated = false;
         await _isar.writeTxn(() async {
+          // ごみ箱のカタログは元のパスのまま残る。同じパスに作り直したフォルダの
+          // 閲覧を、ごみ箱のカタログに記録しない。
           var collection = await _isar.mediaCollections
               .where()
               .pathEqualTo(path)
+              .filter()
+              .isTrashedEqualTo(false)
               .findFirst();
           if (collection == null) {
             final normalized = _normalizeLocator(path);
@@ -2391,7 +2414,7 @@ class IsarMediaRepository implements MediaRepository {
               );
             }
           }
-          if (collection == null) return;
+          if (collection == null || collection.isTrashed) return;
           await collection.items.load();
           final item = await _isar.mediaItems.get(itemId);
           if (item == null ||
@@ -2515,7 +2538,7 @@ class IsarMediaRepository implements MediaRepository {
   @override
   Future<Result<MediaCollection?, AppError>> getCollectionByPath(
     String path, {
-    bool includeTrashed = true,
+    bool includeTrashed = false,
   }) {
     return _safeRun(() async {
       final collection = includeTrashed
@@ -2938,8 +2961,9 @@ class IsarMediaRepository implements MediaRepository {
 
   @override
   Future<Result<List<MediaCollection>, AppError>> getDescendantCollections(
-    String path,
-  ) {
+    String path, {
+    bool includeTrashed = false,
+  }) {
     return _safeRun(() async {
       final collections = await _isar.mediaCollections
           .filter()
@@ -2948,6 +2972,7 @@ class IsarMediaRepository implements MediaRepository {
 
       final descendants = <MediaCollection>[];
       for (final collection in collections) {
+        if (!includeTrashed && collection.isTrashed) continue;
         if (p.isWithin(path, collection.path)) {
           descendants.add(collection);
         }
@@ -2957,7 +2982,10 @@ class IsarMediaRepository implements MediaRepository {
   }
 
   @override
-  Future<Result<List<MediaItem>, AppError>> getDescendants(String path) {
+  Future<Result<List<MediaItem>, AppError>> getDescendants(
+    String path, {
+    bool includeTrashed = false,
+  }) {
     return _safeRun(() async {
       final items = await _isar.mediaItems
           .filter()
@@ -2966,6 +2994,7 @@ class IsarMediaRepository implements MediaRepository {
 
       final descendants = <MediaItem>[];
       for (final item in items) {
+        if (!includeTrashed && item.isTrashed) continue;
         if (p.isWithin(path, item.path)) {
           descendants.add(item);
         }

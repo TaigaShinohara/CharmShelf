@@ -209,9 +209,13 @@ class FolderSyncService {
         for (final c in existingCollections) c.path: c,
       };
 
+      // ごみ箱の項目は元のパスのまま残るが、実体は .trash にある。突き合わせに
+      // 含めると、同じ名前で作り直したフォルダやファイルが登録されず、
+      // ごみ箱の項目に「見つからない」の印が付く。
       final existingLocalItems = await _isar.mediaItems
           .filter()
           .sourceTypeEqualTo(MediaSourceType.localCopy)
+          .isTrashedEqualTo(false)
           .findAll();
 
       // 過去に誤登録されたシステムファイルや旧クラッシュログのDBレコードをパージ

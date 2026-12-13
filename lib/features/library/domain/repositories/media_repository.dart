@@ -125,9 +125,14 @@ abstract class MediaRepository {
   );
 
   /// パスで取得
+  ///
+  /// 既定では使用中の項目だけを返す。ごみ箱の項目は元のパスのまま残るので、
+  /// 同じパスに作り直した項目と取り違えないようにする。ごみ箱の項目も
+  /// 必要なとき（外部のアクセス権を解放してよいかの確認など）だけ
+  /// [includeTrashed] を true にする。
   Future<Result<MediaItem?, AppError>> getByPath(
     String path, {
-    bool includeTrashed = true,
+    bool includeTrashed = false,
   });
 
   /// ピン留めされたコレクションを取得
@@ -225,9 +230,12 @@ abstract class MediaRepository {
   Future<Result<MediaCollection?, AppError>> getCollectionByUid(String uid);
 
   /// パスでコレクションを取得
+  ///
+  /// 既定では使用中のカタログだけを返す。ごみ箱のカタログは元のパスのまま
+  /// 残るので、同じパスに作り直したフォルダの操作がそちらに効かないようにする。
   Future<Result<MediaCollection?, AppError>> getCollectionByPath(
     String path, {
-    bool includeTrashed = true,
+    bool includeTrashed = false,
   });
 
   /// 外部参照コレクション一覧を取得
@@ -265,13 +273,22 @@ abstract class MediaRepository {
     String newPath,
   );
 
-  /// 指定されたパス配下の全てのコレクションを取得 (再帰的)
+  /// 指定されたパス配下のコレクションを取得 (再帰的)
+  ///
+  /// 既定では使用中のものだけを返す。同じパスに作り直したフォルダの下には、
+  /// 前のフォルダのごみ箱の記録が残っていることがある。
   Future<Result<List<MediaCollection>, AppError>> getDescendantCollections(
-    String path,
-  );
+    String path, {
+    bool includeTrashed = false,
+  });
 
-  /// 指定されたパス配下の全てのアイテムを取得 (再帰的)
-  Future<Result<List<MediaItem>, AppError>> getDescendants(String path);
+  /// 指定されたパス配下のアイテムを取得 (再帰的)
+  ///
+  /// 既定では使用中のものだけを返す（[getDescendantCollections] と同じ）。
+  Future<Result<List<MediaItem>, AppError>> getDescendants(
+    String path, {
+    bool includeTrashed = false,
+  });
 
   /// 動画の指定位置でサムネイルを更新
   Future<Result<void, AppError>> updateThumbnail(int id, int positionMs);

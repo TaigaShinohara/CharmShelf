@@ -32,9 +32,11 @@ class ToggleHiddenUseCase {
 
       await _repository.saveCollection(collection);
 
-      // コレクション内のすべてのアイテム（再帰的）を同期する
+      // コレクション内のすべてのアイテム（再帰的）を同期する。ごみ箱にある
+      // 子孫も、復元すればこの中に戻るので同じ状態にそろえる。
       final descendantsResult = await _repository.getDescendants(
         collection.path,
+        includeTrashed: true,
       );
       if (descendantsResult is Success<List<MediaItem>, AppError>) {
         final items = descendantsResult.data;
@@ -48,7 +50,7 @@ class ToggleHiddenUseCase {
 
       // サブコレクション（再帰的）も同期する
       final descendantCollectionsResult = await _repository
-          .getDescendantCollections(collection.path);
+          .getDescendantCollections(collection.path, includeTrashed: true);
       if (descendantCollectionsResult
           is Success<List<MediaCollection>, AppError>) {
         final childCollections = descendantCollectionsResult.data;

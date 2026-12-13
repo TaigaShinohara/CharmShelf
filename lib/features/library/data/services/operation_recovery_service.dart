@@ -171,7 +171,11 @@ class OperationRecoveryService {
           }
         }
         if (!isLocal) {
-          final remaining = await _repository.getByPath(originalPath);
+          // ごみ箱に残る別の記録も、復元するときにアクセス権が要る。
+          final remaining = await _repository.getByPath(
+            originalPath,
+            includeTrashed: true,
+          );
           if (remaining.isFailure) {
             return Result.failure(remaining.errorOrNull!);
           }

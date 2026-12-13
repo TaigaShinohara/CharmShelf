@@ -207,7 +207,7 @@ void main() {
       () => repository.getById(8),
     ).thenAnswer((_) async => Result.success(null));
     when(
-      () => repository.getByPath(sourceUri),
+      () => repository.getByPath(sourceUri, includeTrashed: true),
     ).thenAnswer((_) async => Result.success(null));
 
     final result = await service.recover();
@@ -242,7 +242,7 @@ void main() {
       () => repository.getById(9),
     ).thenAnswer((_) async => Result.success(null));
     when(
-      () => repository.getByPath(sourceUri),
+      () => repository.getByPath(sourceUri, includeTrashed: true),
     ).thenAnswer((_) async => Result.success(null));
 
     final result = await service.recover();

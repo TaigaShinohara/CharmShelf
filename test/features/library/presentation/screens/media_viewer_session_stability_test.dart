@@ -176,7 +176,12 @@ void main() {
         ),
       );
     });
-    when(() => repository.getByPath(any(), includeTrashed: true)).thenAnswer(
+    when(
+      () => repository.getByPath(
+        any(),
+        includeTrashed: any(named: 'includeTrashed'),
+      ),
+    ).thenAnswer(
       (invocation) async => Result.success(
         invocation.positionalArguments.single == folderPath ? folder : null,
       ),

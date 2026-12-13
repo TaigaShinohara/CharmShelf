@@ -112,7 +112,8 @@ class PermanentlyDeleteTrashedMediaUseCase {
     // 実体・サムネイルの後片付けを止めない（止めると消せない孤立物が残る）。
     var permissionCleanupPending = false;
     for (final path in externalPaths) {
-      final remaining = await repository.getByPath(path);
+      // ごみ箱に残る別の記録も、復元するときにアクセス権が要る。
+      final remaining = await repository.getByPath(path, includeTrashed: true);
       if (remaining.isFailure) {
         return Result.failure(remaining.errorOrNull!);
       }

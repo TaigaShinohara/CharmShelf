@@ -704,4 +704,52 @@ void main() {
       isNotNull,
     );
   });
+
+  test('ごみ箱と同じ名前で作り直したフォルダとファイルを登録し、ごみ箱の項目に印を付けない', () async {
+    // 削除したフォルダ（実体は .trash にある）と同じ名前のフォルダを、
+    // 利用者が外部から作り直し、新しいファイルを置いた状態。
+    const folderPath = 'library/A';
+    final folderDir = Directory(p.join(tempDir.path, 'library', 'A'));
+    await folderDir.create(recursive: true);
+    await File(p.join(folderDir.path, 'new.txt')).writeAsString('new');
+    final trashedFolder = MediaItem()
+      ..uid = 'trashed-folder'
+      ..path = folderPath
+      ..type = MediaType.folder
+      ..isTrashed = true
+      ..isTrashRoot = true
+      ..trashRootPath = folderPath
+      ..trashPath = '.trash/op-1/A';
+    final trashedFile = MediaItem()
+      ..uid = 'trashed-file'
+      ..path = '$folderPath/old.txt'
+      ..parentPath = folderPath
+      ..type = MediaType.file
+      ..isTrashed = true
+      ..trashRootPath = folderPath;
+    await isar.writeTxn(() async {
+      await isar.mediaItems.putAll([trashedFolder, trashedFile]);
+    });
+
+    final result = await folderSyncService.syncAll(
+      importMetadata: false,
+      exportMetadata: false,
+    );
+
+    expect(result.isSuccess, isTrue);
+    final active = await isar.mediaItems
+        .filter()
+        .isTrashedEqualTo(false)
+        .findAll();
+    expect(
+      active.map((item) => item.path),
+      containsAll([folderPath, '$folderPath/new.txt']),
+    );
+    for (final original in [trashedFolder, trashedFile]) {
+      final kept = (await isar.mediaItems.get(original.id))!;
+      expect(kept.isTrashed, isTrue);
+      expect(kept.trashRootPath, folderPath);
+      expect(kept.isMissing, isFalse, reason: '${kept.path} に印が付いた');
+    }
+  });
 }

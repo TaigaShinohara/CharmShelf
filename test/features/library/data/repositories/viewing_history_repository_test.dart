@@ -359,6 +359,54 @@ void main() {
     expect(await latest(includeHidden: true), isNull);
   });
 
+  test(
+    'a trashed catalog left at a recreated folder path does not hide its files',
+    () async {
+      // 隠したフォルダをごみ箱に入れ、同じ名前のフォルダを作り直した状態。
+      // ごみ箱のカタログとフォルダの記録は元のパスのまま残る。
+      final trashedFolder = file('old-folder', path: 'library/parent')
+        ..type = MediaType.folder
+        ..isHidden = true
+        ..isTrashed = true
+        ..isTrashRoot = true
+        ..trashRootPath = 'library/parent';
+      final trashedCatalog = MediaCollection()
+        ..uid = 'old-catalog'
+        ..path = 'library/parent'
+        ..isCatalog = true
+        ..isHidden = true
+        ..isTrashed = true
+        ..trashRootPath = 'library/parent';
+      await save(trashedFolder);
+      await isar.writeTxn(
+        () async => isar.mediaCollections.put(trashedCatalog),
+      );
+      final folder = file('new-folder', path: 'library/parent')
+        ..type = MediaType.folder;
+      final child = file(
+        'child',
+        path: 'library/parent/child.txt',
+        parentPath: folder.path,
+      );
+      await save(folder);
+      await save(child);
+      await recordFixtureHistory(child);
+
+      final recent = await repository.recent(
+        sourceType: MediaSourceType.localCopy,
+        includeHidden: false,
+      );
+      expect(recent.map((entry) => entry.item.uid), [child.uid]);
+      expect(recent.single.catalog, isNull);
+
+      // 作り直したフォルダを隠せば、通常どおり隠れる。
+      folder.isHidden = true;
+      await save(folder);
+      expect(await latest(), isNull);
+      expect((await latest(includeHidden: true))?.uid, child.uid);
+    },
+  );
+
   test('a hidden parent folder hides ordinary descendants', () async {
     final parent = file('parent', path: 'library/parent')
       ..type = MediaType.folder

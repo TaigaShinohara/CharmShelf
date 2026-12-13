@@ -73,12 +73,17 @@ void main() {
     Result<List<MediaCollection>, AppError>? collections,
   }) {
     when(
-      () => repository.getDescendants(folder.path),
+      () => repository.getDescendants(folder.path, includeTrashed: true),
     ).thenAnswer((_) async => descendants ?? Result.success(<MediaItem>[]));
     when(
       () => repository.getAll(filter: any(named: 'filter')),
     ).thenAnswer((_) async => directItems ?? Result.success(<MediaItem>[]));
-    when(() => repository.getDescendantCollections(folder.path)).thenAnswer(
+    when(
+      () => repository.getDescendantCollections(
+        folder.path,
+        includeTrashed: true,
+      ),
+    ).thenAnswer(
       (_) async => collections ?? Result.success(<MediaCollection>[]),
     );
   }

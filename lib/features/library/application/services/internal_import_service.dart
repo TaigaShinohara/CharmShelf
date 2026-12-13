@@ -239,10 +239,7 @@ class InternalImportService {
           }
           final parent = ancestor.parentPath;
           if (parent == null || parent.isEmpty || parent == 'library') break;
-          final parentResult = await _repository.getByPath(
-            parent,
-            includeTrashed: true,
-          );
+          final parentResult = await _repository.getByPath(parent);
           if (parentResult.isFailure) throw parentResult.errorOrNull!;
           ancestor = parentResult.dataOrNull;
           if (ancestor == null) {
