@@ -119,6 +119,13 @@ abstract class MediaRepository {
   /// 親フォルダパスで取得（階層表示用）
   Future<Result<List<MediaItem>, AppError>> getByParentPath(String? parentPath);
 
+  /// 削除など、フォルダの中身をまとめて扱う操作の対象にする直下の子を取得する。
+  ///
+  /// 表示用の [getByParentPath] はアーカイブ済みの項目を除くので、操作には
+  /// 使わない。ここではアーカイブ・非表示・見つからない項目も含め、
+  /// ごみ箱の項目だけを除く。並びはパス順で、カタログやタグは読み込まない。
+  Future<Result<List<MediaItem>, AppError>> getGraphChildren(String parentPath);
+
   /// Direct file candidates only; no collection/tag hydration or display sort.
   Future<Result<List<MediaItem>, AppError>> getCoverCandidates(
     String parentPath,
