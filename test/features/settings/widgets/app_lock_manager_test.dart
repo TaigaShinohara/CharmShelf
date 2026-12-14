@@ -79,9 +79,10 @@ void main() {
     required bool protected,
     AutoLockTimeout timeout = AutoLockTimeout.oneMinute,
     DateTime Function()? now,
+    bool lockEnabled = true,
   }) async {
     final settings = PrivacySettings(
-      isAppLockEnabled: true,
+      isAppLockEnabled: lockEnabled,
       hideContentInMultitasking: protected,
       autoLockTimeout: timeout,
     );
@@ -233,5 +234,33 @@ void main() {
       // 単調時計ではほとんど経っていないので、設定の時間以内として扱う。
       expect(controller.value.locked, isFalse);
     });
+  });
+
+  testWidgets('ロックが無効のあいだに裏へ回った記録で、有効にした直後にロックしない', (tester) async {
+    final controller = await mountLock(
+      tester,
+      protected: false,
+      timeout: AutoLockTimeout.immediately,
+      lockEnabled: false,
+    );
+    await roundTrip(tester);
+    expect(controller.value.locked, isFalse);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(AppLockManager)),
+    );
+    final notifier = container.read(privacySettingsNotifierProvider.notifier);
+    await notifier.updateSettings(
+      container
+          .read(privacySettingsNotifierProvider)
+          .requireValue
+          .copyWith(isAppLockEnabled: true),
+    );
+    await tester.pump();
+    expect(controller.value.locked, isFalse);
+
+    // 有効にした後の離席は、設定どおりにロックする。
+    await roundTrip(tester);
+    expect(controller.value.locked, isTrue);
   });
 }

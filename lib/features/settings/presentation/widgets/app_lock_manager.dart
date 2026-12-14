@@ -84,6 +84,9 @@ class _AppLockManagerState extends ConsumerState<AppLockManager>
       // unlock()でlocked状態を解除（open()はsecured状態の解除なので不適切）
       secureController.unlock();
       AppLogger.d(LogTag.ui, 'アプリロック無効: SecureApplicationを解除');
+      // ロックが無効のあいだに裏へ回った記録は、あとでロックを有効にしたときに
+      // 使わない。残すと、有効にした直後にロック画面が出てしまう。
+      _clearBackgroundRecord();
       return;
     }
 
@@ -110,7 +113,10 @@ class _AppLockManagerState extends ConsumerState<AppLockManager>
       AppLogger.d(LogTag.ui, 'タイムアウト超過: SecureApplicationをロック');
     }
 
-    // リセット
+    _clearBackgroundRecord();
+  }
+
+  void _clearBackgroundRecord() {
     _backgroundStopwatch = null;
     _backgroundStartedAt = null;
     _wasLockedBeforeBackground = null;
