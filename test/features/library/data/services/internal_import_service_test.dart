@@ -177,6 +177,71 @@ void main() {
     },
   );
 
+  test('取り込みの通知に元のファイル名やフォルダ名を出さず、件数だけを出す', () async {
+    final directory = await Directory.systemTemp.createTemp(
+      'tagshelf_notification_test_',
+    );
+    addTearDown(() => directory.delete(recursive: true));
+    final staged = File('${directory.path}/staged.jpg');
+    await staged.writeAsBytes([1, 2, 3]);
+    final uri = Uri.parse('content://provider/tree/root/document/file');
+    when(
+      () => mockStorageService.copyToTemp(
+        uri,
+        'private-name.jpg',
+        expectedBytes: 3,
+        maxBytes: any(named: 'maxBytes'),
+      ),
+    ).thenAnswer((_) async => staged.path);
+    when(
+      () => mockImportUseCase.invoke(
+        any(),
+        parentPath: null,
+        sourceFileName: 'private-name.jpg',
+        isCatalog: false,
+        expectedFileBytes: 3,
+      ),
+    ).thenAnswer(
+      (_) async => Result.success(
+        MediaItem()
+          ..id = 8
+          ..path = 'library/private-name.jpg',
+      ),
+    );
+
+    final result = await service.importContentFile(
+      uri,
+      'private-name.jpg',
+      'Private Folder/private-name.jpg',
+      expectedBytes: 3,
+    );
+    expect(result.isSuccess, isTrue);
+
+    final progress = verify(
+      () => mockNotificationService.showProgress(
+        id: any(named: 'id'),
+        title: captureAny(named: 'title'),
+        body: captureAny(named: 'body'),
+        maxProgress: any(named: 'maxProgress'),
+        currentProgress: any(named: 'currentProgress'),
+        indeterminate: any(named: 'indeterminate'),
+      ),
+    ).captured.cast<String>();
+    final completion = verify(
+      () => mockNotificationService.showNow(
+        id: any(named: 'id'),
+        title: captureAny(named: 'title'),
+        body: captureAny(named: 'body'),
+      ),
+    ).captured.cast<String>();
+
+    for (final text in [...progress, ...completion]) {
+      expect(text, isNot(contains('private-name')));
+      expect(text, isNot(contains('Private Folder')));
+    }
+    expect(progress.last, matches(RegExp(r'^0 / 1 (件|files)$')));
+  });
+
   test(
     'failed content staging reports an explicit retryable item without a destination write',
     () async {
