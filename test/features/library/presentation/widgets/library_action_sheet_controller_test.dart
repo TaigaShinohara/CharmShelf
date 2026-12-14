@@ -24,6 +24,7 @@ import 'package:private_shelf/features/library/presentation/providers/media_filt
 import 'package:private_shelf/features/library/presentation/widgets/action_sheet/controllers/library_action_sheet_controller.dart';
 import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
+import 'package:private_shelf/shared/widgets/feedback/app_snackbar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockSecurityRepository extends Mock implements SecurityRepository {}
@@ -40,6 +41,9 @@ class _EmptyCollection extends CollectionNotifier {
 
 class _RecordingLibraryViewModel extends LibraryViewModel {
   int setAsFolderCoverCallCount = 0;
+  final moves = <String?>[];
+  final duplicates = <String?>[];
+  Object? undoError;
 
   @override
   FutureOr<List<MediaItem>> build() => [];
@@ -47,6 +51,18 @@ class _RecordingLibraryViewModel extends LibraryViewModel {
   @override
   Future<void> setAsFolderCover(MediaItem item) async {
     setAsFolderCoverCallCount++;
+  }
+
+  @override
+  Future<void> moveItem(MediaItem item, String? newParentPath) async {
+    moves.add(newParentPath);
+    final error = undoError;
+    if (moves.length > 1 && error != null) throw error;
+  }
+
+  @override
+  Future<void> duplicateItem(MediaItem item, {String? targetParentPath}) async {
+    duplicates.add(targetParentPath);
   }
 }
 
@@ -346,6 +362,84 @@ void main() {
     expect(find.text('参照を解除しました。端末側の後片付けは後で自動的に行います'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
   });
+  group('閉じたメニューの後でも、SnackBarのボタンが動く', () {
+    late AppLocalizations l10n;
+
+    setUp(() async {
+      l10n = await AppLocalizations.delegate.load(const Locale('ja'));
+    });
+
+    Future<void> chooseRoot(WidgetTester tester, String confirm) async {
+      await tester.tap(find.text('メニューを開く'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('実行'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.libraryRoot));
+      await tester.pump();
+      await tester.tap(find.text(confirm));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('action-menu')), findsNothing);
+    }
+
+    testWidgets('移動の「元に戻す」で、元のフォルダへ戻す', (tester) async {
+      final viewModel = _RecordingLibraryViewModel();
+      await tester.pumpWidget(
+        _testApp(action: _Action.move, viewModel: viewModel),
+      );
+      await chooseRoot(tester, l10n.libraryMoveHere);
+      expect(find.text(l10n.settingsFileMoveSuccess), findsOneWidget);
+
+      await tester.tap(find.text(l10n.commonUndo));
+      await tester.pumpAndSettle();
+
+      expect(viewModel.moves, [null, 'folder']);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('移動の取り消しに失敗したら、そのことを表示する', (tester) async {
+      final viewModel = _RecordingLibraryViewModel()
+        ..undoError = StateError('rollback failed');
+      await tester.pumpWidget(
+        _testApp(action: _Action.move, viewModel: viewModel),
+      );
+      await chooseRoot(tester, l10n.libraryMoveHere);
+
+      await tester.tap(find.text(l10n.commonUndo));
+      await tester.pumpAndSettle();
+
+      expect(viewModel.moves, [null, 'folder']);
+      expect(find.text(l10n.errorUnknown), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('複製の「表示」で、複製先のフォルダを開く', (tester) async {
+      final viewModel = _RecordingLibraryViewModel();
+      await tester.pumpWidget(
+        _testApp(action: _Action.duplicate, viewModel: viewModel),
+      );
+      await chooseRoot(tester, l10n.libraryCopyHere);
+      expect(viewModel.duplicates, ['']);
+
+      // 別のフォルダへ移ってから「表示」を押す。
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(Scaffold).first),
+      );
+      container
+          .read(mediaFilterNotifierProvider(AppMode.internal).notifier)
+          .updateParentPath('folder');
+      await tester.tap(find.text(l10n.settingsFileActionShow));
+      await tester.pumpAndSettle();
+
+      expect(
+        container
+            .read(mediaFilterNotifierProvider(AppMode.internal))
+            .parentPath,
+        isNull,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
 }
 
 enum _Action {
@@ -356,6 +450,8 @@ enum _Action {
   unhide,
   archive,
   unarchive,
+  move,
+  duplicate,
 }
 
 MediaItem _actionItem() {
@@ -406,6 +502,8 @@ Widget _testApp({
         ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
+      // アプリと同じく、SnackBarを最前面のOverlayに出す。
+      builder: (context, child) => AppSnackBarOverlayHost(child: child!),
       home: Scaffold(
         body: Builder(
           builder: (context) => Center(
@@ -442,6 +540,13 @@ Widget _testApp({
                                 controller.toggleArchive(
                                   context,
                                   item: targetItem,
+                                );
+                              case _Action.move:
+                                controller.showMoveDialog(context, targetItem);
+                              case _Action.duplicate:
+                                controller.handleDuplicate(
+                                  context,
+                                  targetItem,
                                 );
                             }
                           },
