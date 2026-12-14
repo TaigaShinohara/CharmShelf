@@ -52,6 +52,7 @@ jobs:
           python3 scripts/maintenance/check_public_snapshot.py
           python3 scripts/maintenance/check_secrets.py
           dart run scripts/maintenance/check_architecture_boundaries.dart
+          dart run scripts/maintenance/check_audit_patterns.dart
       - name: Analyze
         run: flutter analyze
       - name: Test

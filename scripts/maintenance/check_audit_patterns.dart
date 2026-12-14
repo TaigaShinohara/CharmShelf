@@ -184,7 +184,14 @@ final _requiredFilePatterns = <({String path, RegExp pattern, String message})>[
   ),
   (
     path: 'scripts/build_ios_release_candidate.zsh',
-    pattern: RegExp(r'python3 scripts/check_distribution_config\.py ios'),
+    pattern: RegExp(r'signing_check=\(ios --ios-export-options '),
+    message: '未設定のiOS exportは署名やビルドの前に停止してください',
+  ),
+  (
+    path: 'scripts/build_ios_release_candidate.zsh',
+    pattern: RegExp(
+      r'python3 scripts/check_distribution_config\.py "\$\{signing_check\[@\]\}"',
+    ),
     message: '未設定のiOS exportは署名やビルドの前に停止してください',
   ),
 ];
