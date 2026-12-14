@@ -31,7 +31,7 @@ The iOS static libraries and the macOS `libisar.dylib` are byte-for-byte the fil
 | `ios/isar_flutter_libs/isar.xcframework/ios-arm64_x86_64-simulator/libisar.a` | arm64, x86_64 | `23911a6fc2986055a098c2716fe23eb9fd39685bceebc2cf949894b80188e42d` |
 | `macos/libisar.dylib` | arm64, x86_64 | `b9a8e8321f0072a2114b628bb3b20c12457a1241353ec5689d0a422fd4e31f60` |
 
-They retain upstream build-environment location strings; checks for the maintainer's home and workspace markers were negative. They were not stripped or rebuilt. Matching the upstream file records where a binary came from; it does not show how upstream built it, and macOS runtime behavior remains unverified.
+They retain upstream build-environment location strings; checks for the maintainer's home and workspace markers were negative. They were not stripped or rebuilt. Matching the upstream file records where a binary came from; it does not show how upstream built it.
 
 Every binary shipped in this package, including the rebuilt Android libraries, is listed in [native_binary_provenance.json](../assets/licenses/native_binary_provenance.json). `python3 scripts/maintenance/check_patch_records.py` compares that record with the committed files.
 
