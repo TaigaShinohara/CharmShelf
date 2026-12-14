@@ -160,7 +160,7 @@ dev_dependencies:
   path_provider_platform_interface: ^2.1.2
   plugin_platform_interface: ^2.1.8
   # Native picker regression tests use the official federated implementations.
-  file_picker_linux: ^2.0.2
+  file_picker_linux: ^2.1.0
   windows_file_picker: ^2.0.1
 
   # Direct test imports share the pinned Riverpod runtime.
