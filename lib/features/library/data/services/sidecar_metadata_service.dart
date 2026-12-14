@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:isar/isar.dart' hide Collection;
 import 'package:path/path.dart' as p;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:uuid/uuid.dart';
 
 import 'package:private_shelf/core/error/app_error.dart';
 import 'package:private_shelf/core/error/result.dart';
@@ -515,7 +516,7 @@ class SidecarMetadataService {
             }
 
             final newCol = MediaCollection()
-              ..uid = raw['uid'] as String?
+              ..uid = await _unusedCollectionUid(raw['uid'] as String?)
               ..title = raw['title'] as String? ?? p.basename(relPath)
               ..alias = raw['alias'] as String?
               ..path = relPath
@@ -731,6 +732,18 @@ class SidecarMetadataService {
         ),
       );
     }
+  }
+
+  /// uid は `replace: true` の一意索引なので、使用中の値や空の値のまま
+  /// 追加すると、別のコレクションが黙って消える。書き込みトランザクション内で
+  /// 呼び、使えない値は採番し直す。移動や改名をした後の古いサイドカーには、
+  /// 使用中の uid が残っている。
+  Future<String> _unusedCollectionUid(String? uid) async {
+    if (uid != null && uid.isNotEmpty) {
+      final owner = await _isar.mediaCollections.getByUid(uid);
+      if (owner == null) return uid;
+    }
+    return const Uuid().v4();
   }
 
   static int _metadataEntryCount(Map<String, dynamic> decoded) {
