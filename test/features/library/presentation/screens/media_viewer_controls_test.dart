@@ -496,6 +496,92 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     });
 
+    group('プレーヤーが自動で次へ進んだとき', () {
+      MediaItem video(int id) => MediaItem()
+        ..id = id
+        ..path = 'video_$id.mp4'
+        ..type = MediaType.file
+        ..mimeType = 'video/mp4'
+        ..sourceType = MediaSourceType.localCopy;
+
+      final first = video(601);
+      final second = video(602);
+
+      Future<(ProviderContainer, _AdvancingPlayerNotifier)> open(
+        WidgetTester tester,
+      ) async {
+        SharedPreferences.setMockInitialValues({});
+        final player = _AdvancingPlayerNotifier();
+        final container = ProviderContainer(
+          overrides: [
+            appDocumentsPathSyncProvider.overrideWithValue('/tmp'),
+            mediaItemProvider(first.id).overrideWith((ref) => first),
+            mediaItemProvider(second.id).overrideWith((ref) => second),
+            playerNotifierProvider.overrideWith(() => player),
+          ],
+        );
+        addTearDown(container.dispose);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: MediaViewerScreen(
+                initialItem: first,
+                sourceContext: ViewerSourceContext.customList([first, second]),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(player.playedItemIds, [first.id]);
+        return (container, player);
+      }
+
+      Future<void> settle(WidgetTester tester) async {
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+
+      double? page(WidgetTester tester) => tester
+          .widget<PageView>(find.byKey(const Key('media_viewer_page_view')))
+          .controller!
+          .page;
+
+      testWidgets('このビューアが始めた再生なら、次の項目のページへ移る', (tester) async {
+        final (container, player) = await open(tester);
+
+        player.advanceTo(second);
+        await settle(tester);
+
+        expect(page(tester), closeTo(1, 0.01));
+        expect(
+          container.read(mediaViewerViewModelProvider).currentItem?.id,
+          second.id,
+        );
+        // 移った先は再生中の項目なので、読み込み直さない。
+        expect(player.playedItemIds, [first.id]);
+        await tester.pump(const Duration(seconds: 1));
+      });
+
+      testWidgets('別の画面が始めた再生には、ページを合わせない', (tester) async {
+        final (container, player) = await open(tester);
+
+        player.startElsewhere(second);
+        await settle(tester);
+
+        expect(page(tester), closeTo(0, 0.01));
+        expect(
+          container.read(mediaViewerViewModelProvider).currentItem?.id,
+          first.id,
+        );
+        await tester.pump(const Duration(seconds: 1));
+      });
+    });
+
     testWidgets('指定ファイルのページを初期ページとして直接生成する', (tester) async {
       final items = List.generate(
         3,
@@ -558,6 +644,50 @@ class _RecordingPlayerNotifier extends PlayerNotifier {
       showMiniPlayer: showMiniPlayer,
     );
   }
+
+  @override
+  Future<void> stop({Object? owner}) async {}
+}
+
+class _AdvancingPlayerNotifier extends PlayerNotifier {
+  final playedItemIds = <int>[];
+  Object? _owner;
+
+  @override
+  PlayerState build() => PlayerState();
+
+  @override
+  Future<void> play(
+    MediaItem item, {
+    File? file,
+    bool isExpanded = true,
+    bool showMiniPlayer = true,
+    List<MediaItem>? playlist,
+    Object? owner,
+  }) async {
+    playedItemIds.add(item.id);
+    _owner = owner;
+    state = PlayerState(
+      currentItem: item,
+      isExpanded: isExpanded,
+      showMiniPlayer: showMiniPlayer,
+      isInitializing: true,
+    );
+  }
+
+  /// 自動で次の項目へ進む動き。再生を始めた画面はそのまま引き継ぐ。
+  void advanceTo(MediaItem item) {
+    state = state.copyWith(currentItem: item);
+  }
+
+  /// 別の画面が再生を始める動き。
+  void startElsewhere(MediaItem item) {
+    _owner = Object();
+    state = PlayerState(currentItem: item, isInitializing: true);
+  }
+
+  @override
+  bool isPlaybackOwner(Object owner) => identical(owner, _owner);
 
   @override
   Future<void> stop({Object? owner}) async {}

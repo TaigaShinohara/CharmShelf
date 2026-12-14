@@ -312,6 +312,11 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // プレーヤーが自動で次の動画・音声へ進んだら、表示中のページも合わせる。
+    ref.listen<int?>(
+      playerNotifierProvider.select((state) => state.currentItem?.id),
+      (_, itemId) => _followPlayerItem(itemId),
+    );
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) async {
@@ -1326,6 +1331,23 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
       }
       _prepareNearbyFiles(pages, index);
     });
+  }
+
+  /// このビューアが始めた再生が別の項目へ進んだら、そのページへ移る。
+  ///
+  /// オーバーレイのビューアは項目ごとに作り直されるので追わなくてよい。
+  /// 操作中のスワイプは優先し、別の画面が始めた再生には合わせない。
+  void _followPlayerItem(int? itemId) {
+    if (widget.embeddedInOverlay || itemId == null || _isPageScrolling) {
+      return;
+    }
+    if (_currentItem?.id == itemId) return;
+    final notifier = ref.read(playerNotifierProvider.notifier);
+    if (!notifier.isPlaybackOwner(_playbackOwner)) return;
+    final pages = _sessionPages;
+    final index = pages.indexWhere((page) => page.item.id == itemId);
+    if (index < 0) return;
+    _moveToPage(pages, index);
   }
 
   void _moveToPage(List<ViewerPage> pages, int index) {
