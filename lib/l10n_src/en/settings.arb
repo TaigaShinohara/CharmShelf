@@ -587,11 +587,20 @@
   "libraryBackupRestoreExplanation": "Add the restored library to a dedicated folder named by the backup date. Existing data with the same identity is skipped, and current files and edits are preserved. The original backup is unchanged.",
   "libraryBackupRestoreConfirm": "Add this backup to my library",
   "libraryBackupCompleted": "Backup saved",
+  "libraryBackupCompletedWithMissing": "Backup saved. {count} items that could not be found are included as records only.",
+  "@libraryBackupCompletedWithMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "libraryBackupRestoreCompleted": "Restored. Added {added} items; kept {skipped} existing items.",
   "libraryBackupSummary": "{files} files · {tags} charms · {size}",
   "libraryBackupFailed": "Could not finish. Check free space and access to the destination, then try again. Your current library was not overwritten.",
   "libraryBackupInvalid": "Could not verify the backup. Choose a complete backup created by CharmShelf. Your library has not changed.",
   "libraryBackupExternal": "Some files still use external references. Copy them into the app before backing up the whole library.",
+  "libraryBackupInconsistent": "Could not create a backup because the library records do not agree with each other. Nothing was written, and your library was not changed.",
   "libraryBackupCancel": "Cancel operation",
   "libraryBackupCancelPreview": "Return without adding",
   "libraryBackupChooseDestination": "Choose a backup location",

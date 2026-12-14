@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:path/path.dart' as p;
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import 'package:private_shelf/features/library/data/services/library_backup_service.dart';
@@ -154,6 +155,7 @@ void main() {
         () => service.createBackup(
           cancellation: any(named: 'cancellation'),
           onProgress: any(named: 'onProgress'),
+          onMissingRecords: any(named: 'onMissingRecords'),
         ),
       ).thenAnswer((_) => operation.future);
       await pump(tester);
@@ -166,6 +168,7 @@ void main() {
         () => service.createBackup(
           cancellation: any(named: 'cancellation'),
           onProgress: any(named: 'onProgress'),
+          onMissingRecords: any(named: 'onMissingRecords'),
         ),
       ).called(1);
       operation.complete(chosen);
@@ -175,6 +178,82 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  group('記録と実体の食い違い', () {
+    void stubBackup(Future<File> Function(void Function(int)) answer) => when(
+      () => service.createBackup(
+        cancellation: any(named: 'cancellation'),
+        onProgress: any(named: 'onProgress'),
+        onMissingRecords: any(named: 'onMissingRecords'),
+      ),
+    ).thenAnswer(
+      (invocation) => answer(
+        invocation.namedArguments[#onMissingRecords] as void Function(int),
+      ),
+    );
+
+    testWidgets('見つからない項目を記録だけ含めたら、件数を添えて知らせる', (tester) async {
+      final dirs = (await tester.runAsync(
+        () => Future.wait([
+          Directory.systemTemp.createTemp('backup_private_'),
+          Directory.systemTemp.createTemp('backup_destination_'),
+        ]),
+      ))!;
+      addTearDown(
+        () => tester.runAsync(
+          () => Future.wait(dirs.map((d) => d.delete(recursive: true))),
+        ),
+      );
+      final archive = File(p.join(dirs[0].path, 'private.tagshelf'));
+      await tester.runAsync(() => archive.writeAsString('backup'));
+      when(
+        () => picker.getDirectoryPath(dialogTitle: any(named: 'dialogTitle')),
+      ).thenAnswer((_) async => dirs[1].path);
+      stubBackup((onMissing) async {
+        onMissing(2);
+        return archive;
+      });
+      const message =
+          'Backup saved. 2 items that could not be found are included as '
+          'records only.';
+      await pump(tester);
+
+      await tester.ensureVisible(find.text('Save backup'));
+      await tester.tap(find.text('Save backup'));
+      for (var i = 0; i < 50 && find.text(message).evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+
+      expect(find.text(message), findsOneWidget);
+      expect(find.text('Backup saved'), findsNothing);
+    });
+
+    testWidgets('記録どうしの矛盾は、保存先や空き容量のせいにしない', (tester) async {
+      stubBackup(
+        (_) async =>
+            throw const LibraryBackupInconsistent('Invalid file parent'),
+      );
+      await pump(tester);
+
+      await tap(tester, 'Save backup');
+
+      expect(
+        find.text(
+          'Could not create a backup because the library records do not '
+          'agree with each other. Nothing was written, and your library was '
+          'not changed.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Check free space'), findsNothing);
+      verifyNever(
+        () => picker.getDirectoryPath(dialogTitle: any(named: 'dialogTitle')),
+      );
+    });
+  });
 
   testWidgets(
     'restore preview never imports until confirmed; cancellation returns safely',

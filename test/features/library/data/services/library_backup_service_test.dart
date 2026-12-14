@@ -206,6 +206,75 @@ void main() {
     await workspace.delete(recursive: true);
   });
 
+  group('記録と実体が食い違っていても、バックアップを止めない', () {
+    test('実体が見つからない項目は、見つからない記録として含める', () async {
+      // 起動時の「ごみ箱のファイルを確認できません」を続行した後と同じ状態。
+      await File(p.join(sourceRoot.path, '.trash/op/deleted.txt')).delete();
+      await File(p.join(sourceRoot.path, 'library/photo.txt')).delete();
+      int? missing;
+
+      final archive = await exporter.createBackup(
+        onMissingRecords: (count) => missing = count,
+      );
+
+      expect(missing, 2);
+      final source0 = await source.mediaItems
+          .filter()
+          .uidEqualTo('trash-uid')
+          .findFirst();
+      expect(source0!.isMissing, isFalse, reason: '元のライブラリは変えない');
+      final prepared = await importer.prepareRestore(archive);
+      final result = await importer.restore(prepared);
+      await prepared.dispose();
+      expect(result.addedItems, 3);
+      for (final uid in ['trash-uid', 'photo-uid']) {
+        final item = await target.mediaItems
+            .filter()
+            .uidEqualTo(uid)
+            .findFirst();
+        expect(item!.isMissing, isTrue, reason: uid);
+      }
+      final empty = await target.mediaItems
+          .filter()
+          .uidEqualTo('empty-uid')
+          .findFirst();
+      expect(empty!.isMissing, isFalse);
+    });
+
+    test('実体がそろっていれば、知らせない', () async {
+      int? missing;
+      await exporter.createBackup(onMissingRecords: (count) => missing = count);
+      expect(missing, isNull);
+    });
+
+    test('記録どうしの矛盾は、ファイルを書き出す前に知らせる', () async {
+      await source.writeTxn(() async {
+        await source.mediaItems.put(
+          MediaItem()
+            ..uid = 'orphan-uid'
+            ..path = 'library/ghost/orphan.txt'
+            ..parentPath = 'library/ghost'
+            ..addedAt = date
+            ..updatedAt = date,
+        );
+      });
+      await content(sourceRoot, 'library/ghost/orphan.txt', 'orphan');
+      var copied = 0;
+
+      await expectLater(
+        exporter.createBackup(onProgress: (_, _) => copied++),
+        throwsA(isA<LibraryBackupInconsistent>()),
+      );
+
+      expect(copied, 0);
+      final work = Directory(p.join(sourceRoot.path, '.backup-work'));
+      final left = await work.exists()
+          ? (await work.list(recursive: true).toList()).whereType<File>()
+          : const <File>[];
+      expect(left, isEmpty);
+    });
+  });
+
   test(
     'cleanup failure cannot turn committed restoration into failure',
     () async {

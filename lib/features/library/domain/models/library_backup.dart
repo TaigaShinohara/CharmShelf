@@ -38,6 +38,17 @@ class LibraryBackupCancelled implements Exception {
   const LibraryBackupCancelled();
 }
 
+/// The library records contradict each other, so no backup can describe them.
+/// Raised before any file is written; the library is left unchanged.
+class LibraryBackupInconsistent implements Exception {
+  const LibraryBackupInconsistent(this.reason);
+
+  final String reason;
+
+  @override
+  String toString() => 'LibraryBackupInconsistent: $reason';
+}
+
 class LibraryRestoreResult {
   const LibraryRestoreResult({
     required this.addedItems,

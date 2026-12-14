@@ -43,6 +43,7 @@ abstract final class LibraryBackupArchive {
     required Map<String, dynamic> document,
     LibraryBackupCancellation? cancellation,
     void Function(int completed, int total)? onProgress,
+    void Function(int count)? onMissingRecords,
   }) async {
     final files = <Map<String, dynamic>>[];
     var totalBytes = 0;
@@ -85,25 +86,55 @@ abstract final class LibraryBackupArchive {
       }
     }
     files.sort((a, b) => (a['path'] as String).compareTo(b['path'] as String));
+    final present = {for (final file in files) file['path'] as String};
     final itemRecords = (document['items'] as List)
         .cast<Map<String, dynamic>>();
     final itemsByPath = {for (final item in itemRecords) item['path']: item};
+    var missingRecords = 0;
     for (final item in itemRecords) {
-      if (item['type'] != 'folder' || item['isMissing'] == true) continue;
-      final actual = item['isTrashed'] == true
-          ? trashLocation(item, itemsByPath)
-          : item['path'] as String;
-      final directory = Directory(safePath(root, actual));
-      await StorageSandbox.rejectSymbolicLinkAncestors(
-        root.path,
-        directory.path,
-      );
-      if (!await directory.exists()) {
-        throw const FormatException('Backup is missing a library folder');
+      if (item['isMissing'] == true ||
+          (item['type'] != 'file' && item['type'] != 'folder')) {
+        continue;
+      }
+      String? actual;
+      try {
+        actual = item['isTrashed'] == true
+            ? trashLocation(item, itemsByPath)
+            : item['path'] as String;
+      } on FormatException {
+        actual = null;
+      }
+      var exists = false;
+      if (actual != null && item['type'] == 'file') {
+        exists = present.contains(actual);
+      } else if (actual != null) {
+        final directory = Directory(safePath(root, actual));
+        await StorageSandbox.rejectSymbolicLinkAncestors(
+          root.path,
+          directory.path,
+        );
+        exists = await directory.exists();
+      }
+      if (!exists) {
+        // The record says the file is present, but it is gone, such as a
+        // Trash entry whose stored file was lost. Keep the record, marked
+        // missing as the app shows it, so one lost file cannot block the
+        // backup of everything else. The library itself is not changed.
+        item['isMissing'] = true;
+        missingRecords++;
       }
     }
     document['files'] = files;
-    final manifest = await Isolate.run(() => utf8.encode(jsonEncode(document)));
+    // Find contradictions in the records before writing any file, instead of
+    // in the final check after the whole library has been copied.
+    final manifest = await Isolate.run(() {
+      try {
+        validateDocument(document);
+      } on FormatException catch (error) {
+        throw LibraryBackupInconsistent(error.message);
+      }
+      return utf8.encode(jsonEncode(document));
+    });
     if (manifest.length > ImportSafetyPolicy.maxMetadataBytes) {
       throw const FormatException('Backup metadata exceeds the safety limit');
     }
@@ -148,6 +179,7 @@ abstract final class LibraryBackupArchive {
     // Validate the completed private artifact before a user-chosen destination
     // receives it, including changes to source contents while the copy ran.
     await verify(file, cancellation: cancellation);
+    if (missingRecords > 0) onMissingRecords?.call(missingRecords);
     return file;
   }
 

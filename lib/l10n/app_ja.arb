@@ -2539,11 +2539,20 @@
   "libraryBackupRestoreExplanation": "日付付きの専用フォルダへ追加します。同じデータは重複追加せず、現在の編集内容やファイルを上書きしません。元のバックアップは変更しません。",
   "libraryBackupRestoreConfirm": "この内容をライブラリに追加",
   "libraryBackupCompleted": "バックアップを保存しました",
+  "libraryBackupCompletedWithMissing": "バックアップを保存しました。見つからない{count}件は、記録だけを含めています。",
+  "@libraryBackupCompletedWithMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "libraryBackupRestoreCompleted": "復元しました。追加 {added} 件、既存 {skipped} 件。",
   "libraryBackupSummary": "ファイル {files} 件・チャーム {tags} 個・{size}",
   "libraryBackupFailed": "完了できませんでした。空き容量と保存先へのアクセスを確認して、もう一度お試しください。現在のライブラリは上書きしていません。",
   "libraryBackupInvalid": "バックアップを確認できませんでした。CharmShelfで作成した完全なバックアップを選び直してください。ライブラリのデータは変更していません。",
   "libraryBackupExternal": "外部参照のファイルが残っています。先にアプリ内へコピーしてから、ライブラリ全体をバックアップしてください。",
+  "libraryBackupInconsistent": "ライブラリの記録どうしが食い違っているため、バックアップを作れませんでした。何も書き出しておらず、ライブラリも変更していません。",
   "libraryBackupCancel": "処理をキャンセル",
   "libraryBackupCancelPreview": "追加せず戻る",
   "libraryBackupChooseDestination": "バックアップの保存先を選択",
