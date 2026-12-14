@@ -272,16 +272,24 @@ class OperationJournalReadReport {
   const OperationJournalReadReport({
     required this.entries,
     required this.quarantinedOperationIds,
+    this.setAsideOperationIds = const {},
   });
 
   final List<OperationJournalEntry> entries;
   final Set<String> quarantinedOperationIds;
+
+  /// 利用者が脇に置いた操作。復旧はしないが、一時ファイルは清掃から守る。
+  final Set<String> setAsideOperationIds;
 
   bool get hasCorruption => quarantinedOperationIds.isNotEmpty;
 }
 
 class OperationJournalService {
   static const _maxJournalBytes = 1024 * 1024;
+  static const _setAsideFolder = 'set_aside';
+  static final _setAsideName = RegExp(
+    r'^(.+)\.json(?:\.corrupt)?(?:\.[0-9]+)?$',
+  );
   Future<Directory> _directory() async {
     final support = await getApplicationSupportDirectory();
     final directory = Directory(p.join(support.path, 'operation_journal'));
@@ -354,18 +362,61 @@ class OperationJournalService {
     return OperationJournalReadReport(
       entries: entries,
       quarantinedOperationIds: quarantinedOperationIds,
+      setAsideOperationIds: await _setAsideIds(directory),
     );
+  }
+
+  Future<Set<String>> _setAsideIds(Directory directory) async {
+    final setAside = Directory(p.join(directory.path, _setAsideFolder));
+    if (!await setAside.exists()) return const {};
+    final ids = <String>{};
+    await for (final entity in setAside.list(followLinks: false)) {
+      if (entity is! File) continue;
+      final id = _setAsideName.firstMatch(p.basename(entity.path))?.group(1);
+      if (id != null) ids.add(id);
+    }
+    return ids;
+  }
+
+  /// 復旧できない操作の記録を、起動時の復旧から外して脇に置く。
+  ///
+  /// 記録もファイルも消さない。脇に置いた操作の一時ファイルは、
+  /// ごみ箱の清掃から守り続ける。
+  Future<void> setAside(Set<String> ids) async {
+    for (final id in ids) {
+      _validateId(id);
+    }
+    final directory = await _directory();
+    final setAside = Directory(p.join(directory.path, _setAsideFolder));
+    await setAside.create();
+    for (final id in ids) {
+      for (final name in ['$id.json', '$id.json.corrupt']) {
+        final file = File(p.join(directory.path, name));
+        if (!await file.exists()) continue;
+        var target = File(p.join(setAside.path, name));
+        if (await target.exists()) {
+          // 同じ名前の記録が先に脇にあっても、上書きせずに両方を残す。
+          final stamp = DateTime.now().microsecondsSinceEpoch;
+          target = File(p.join(setAside.path, '$name.$stamp'));
+        }
+        await file.rename(target.path);
+      }
+    }
+  }
+
+  static void _validateId(String id) {
+    if (id.isEmpty ||
+        id.length > OperationJournalEntry._maxIdLength ||
+        !OperationJournalEntry._safeIdPattern.hasMatch(id)) {
+      throw const FormatException('Invalid operation journal id');
+    }
   }
 
   Future<List<OperationJournalEntry>> readAll() async =>
       (await readReport()).entries;
 
   Future<void> remove(String id) async {
-    if (id.isEmpty ||
-        id.length > OperationJournalEntry._maxIdLength ||
-        !OperationJournalEntry._safeIdPattern.hasMatch(id)) {
-      throw const FormatException('Invalid operation journal id');
-    }
+    _validateId(id);
     final directory = await _directory();
     final file = File(p.join(directory.path, '$id.json'));
     if (await file.exists()) await file.delete();

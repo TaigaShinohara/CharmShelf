@@ -38,11 +38,13 @@ void main() {
   void stubJournal(
     List<OperationJournalEntry> entries, {
     Set<String> quarantinedOperationIds = const {},
+    Set<String> setAsideOperationIds = const {},
   }) {
     when(() => journal.readReport()).thenAnswer(
       (_) async => OperationJournalReadReport(
         entries: entries,
         quarantinedOperationIds: quarantinedOperationIds,
+        setAsideOperationIds: setAsideOperationIds,
       ),
     );
   }
@@ -450,6 +452,68 @@ void main() {
     );
     expect((await service.recover()).isSuccess, isTrue);
     verifyNever(() => files.deleteFile(any()));
+  });
+
+  group('元に戻せなかった操作を知らせる', () {
+    test('戻せない操作と読めない記録を、種類つきで返す', () async {
+      final entry = move();
+      stubJournal([entry], quarantinedOperationIds: const {'corrupt-1'});
+      when(() => repository.getById(2)).thenAnswer(
+        (_) async => Result.success(
+          MediaItem()
+            ..id = 2
+            ..path = 'library/a.jpg',
+        ),
+      );
+      when(
+        () => files.managedEntityExists(any()),
+      ).thenAnswer((_) async => Result.success(true));
+
+      final result = await service.recover();
+
+      expect(result.isFailure, isTrue);
+      expect({
+        for (final operation in service.blockedOperations)
+          operation.id: operation.kind,
+      }, {'corrupt-1': null, 'move-1': OperationKind.move});
+    });
+
+    test('次の復旧で戻せたら、前回の一覧を残さない', () async {
+      stubJournal(const [], quarantinedOperationIds: const {'corrupt-1'});
+      expect((await service.recover()).isFailure, isTrue);
+      expect(service.blockedOperations, isNotEmpty);
+
+      stubJournal(const []);
+      expect((await service.recover()).isSuccess, isTrue);
+      expect(service.blockedOperations, isEmpty);
+    });
+
+    test('脇に置いた操作の退避物は、孤立清掃から守る', () async {
+      final now = DateTime(2026, 7, 15, 12);
+      service = OperationRecoveryService(
+        journal,
+        files,
+        repository,
+        now: () => now,
+      );
+      stubJournal(const [], setAsideOperationIds: const {'set-aside-1'});
+      final old = now.subtract(const Duration(hours: 25));
+      when(() => files.listTrashStagingEntries()).thenAnswer(
+        (_) async => Result.success([
+          TrashStagingEntry(operationId: 'set-aside-1', modifiedAt: old),
+          TrashStagingEntry(operationId: 'orphan', modifiedAt: old),
+        ]),
+      );
+      when(
+        () => files.deleteFile(any()),
+      ).thenAnswer((_) async => Result.success(null));
+
+      expect((await service.recover()).isSuccess, isTrue);
+
+      expect(service.blockedOperations, isEmpty);
+      verify(() => files.deleteFile('.trash/orphan')).called(1);
+      verifyNever(() => files.deleteFile('.trash/set-aside-1'));
+    });
   });
 
   test('DBとジャーナルから孤立して24時間を超えた退避物を清掃する', () async {

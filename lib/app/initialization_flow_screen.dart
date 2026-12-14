@@ -10,6 +10,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/config/feature_flags.dart';
+import '../core/logger/app_logger.dart';
+import '../core/logger/log_tag.dart';
+import '../core/services/operation_journal_service.dart';
+import '../features/library/data/services/operation_recovery_service.dart';
 import '../core/feedback/feedback_providers.dart';
 import '../core/providers/shared_preferences_provider.dart';
 import '../core/providers/tab_navigation_provider.dart';
@@ -153,6 +157,15 @@ class InitializationFlowScreen extends ConsumerWidget {
           duration: const Duration(milliseconds: 300),
           child: switch (state) {
             InitFlowState.launch => const _InitializationProgress(),
+            InitFlowState.operationsBlocked => StartupOperationsBlocked(
+              operations: ref.watch(blockedOperationsProvider),
+              onRetry: ref
+                  .read(initializationFlowAsyncProvider.notifier)
+                  .retryRecovery,
+              onSetAside: ref
+                  .read(initializationFlowAsyncProvider.notifier)
+                  .setAsideBlockedOperations,
+            ),
             InitFlowState.recoveryWarning => StartupRecoveryWarning(
               count: ref.watch(missingCommittedTrashCountProvider),
               onContinue: ref
@@ -335,6 +348,142 @@ class StartupRecoveryWarning extends StatelessWidget {
             FilledButton(
               onPressed: onContinue,
               child: Text(l10n.startupTrashMissingContinue),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 起動時に元に戻せなかった操作の案内。中身を種類ごとに示し、再試行するか、
+/// 記録とファイルを消さずに脇に置いて続けるかを選べるようにする。
+class StartupOperationsBlocked extends StatefulWidget {
+  const StartupOperationsBlocked({
+    super.key,
+    required this.operations,
+    required this.onRetry,
+    required this.onSetAside,
+  });
+
+  final List<BlockedOperation> operations;
+  final VoidCallback onRetry;
+  final Future<void> Function() onSetAside;
+
+  @override
+  State<StartupOperationsBlocked> createState() =>
+      _StartupOperationsBlockedState();
+}
+
+class _StartupOperationsBlockedState extends State<StartupOperationsBlocked> {
+  // やり直しの読み込み中は一覧が空になる。直前の中身を出し続ける。
+  late List<BlockedOperation> _operations = widget.operations;
+  bool _settingAside = false;
+  bool _failed = false;
+
+  @override
+  void didUpdateWidget(StartupOperationsBlocked oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 起動処理をやり直した結果、まだ残っていれば、もう一度選べるようにする。
+    if (widget.operations.isNotEmpty &&
+        !identical(widget.operations, oldWidget.operations)) {
+      _operations = widget.operations;
+      _settingAside = false;
+    }
+  }
+
+  Future<void> _setAside() async {
+    setState(() {
+      _settingAside = true;
+      _failed = false;
+    });
+    try {
+      await widget.onSetAside();
+    } catch (e, st) {
+      AppLogger.w(LogTag.lifecycle, '操作の記録を脇に置けませんでした', e, st);
+      if (mounted) {
+        setState(() {
+          _settingAside = false;
+          _failed = true;
+        });
+      }
+    }
+  }
+
+  static String _kindLabel(AppLocalizations l10n, OperationKind? kind) =>
+      switch (kind) {
+        OperationKind.delete => l10n.startupOperationKindDelete,
+        OperationKind.import => l10n.startupOperationKindImport,
+        OperationKind.move => l10n.startupOperationKindMove,
+        OperationKind.createFolder => l10n.startupOperationKindCreateFolder,
+        OperationKind.duplicate => l10n.startupOperationKindDuplicate,
+        OperationKind.removeExternalFolderReference =>
+          l10n.startupOperationKindRemoveExternalFolder,
+        null => l10n.startupOperationKindUnreadable,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final counts = <OperationKind?, int>{};
+    for (final operation in _operations) {
+      counts.update(operation.kind, (count) => count + 1, ifAbsent: () => 1);
+    }
+    return Scaffold(
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            Text(
+              l10n.startupOperationsBlockedTitle,
+              style: theme.textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 16),
+            Text(l10n.startupOperationsBlockedMessage(_operations.length)),
+            const SizedBox(height: 16),
+            for (final entry in counts.entries)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    const Icon(Icons.history, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.startupOperationsBlockedEntry(
+                          _kindLabel(l10n, entry.key),
+                          entry.value,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 8),
+            Text(
+              l10n.startupOperationsBlockedSetAsideNote,
+              style: theme.textTheme.bodySmall,
+            ),
+            if (_failed) ...[
+              const SizedBox(height: 16),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  l10n.startupOperationsBlockedSetAsideFailed,
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+              ),
+            ],
+            const SizedBox(height: 24),
+            OutlinedButton(
+              onPressed: _settingAside ? null : widget.onRetry,
+              child: Text(l10n.commonRetry),
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: _settingAside ? null : _setAside,
+              child: Text(l10n.startupOperationsBlockedSetAside),
             ),
           ],
         ),

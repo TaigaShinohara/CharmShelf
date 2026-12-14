@@ -250,6 +250,36 @@
       }
     }
   },
+  "startupOperationsBlockedTitle": "Some interrupted operations can't be undone",
+  "startupOperationsBlockedMessage": "{count} operations stopped partway last time and could not be undone. No files or records were deleted. Try again, or set these operations aside and continue.",
+  "startupOperationsBlockedSetAsideNote": "Setting them aside keeps their records and files. Related items may show as missing.",
+  "startupOperationsBlockedSetAside": "Set aside and continue",
+  "startupOperationsBlockedSetAsideFailed": "Couldn't set them aside. Try again.",
+  "startupOperationsBlockedEntry": "{kind} ({count})",
+  "startupOperationKindDelete": "Delete",
+  "startupOperationKindImport": "Import",
+  "startupOperationKindMove": "Move",
+  "startupOperationKindCreateFolder": "Create folder",
+  "startupOperationKindDuplicate": "Duplicate",
+  "startupOperationKindRemoveExternalFolder": "Remove external folder",
+  "startupOperationKindUnreadable": "Unreadable record",
+  "@startupOperationsBlockedMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@startupOperationsBlockedEntry": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "settingsDipMenuOpen": "Open DIP Menu",
   "settingsDipMenuSubtitle": "Developer debug panel",
   "dipPanelTitle": "DIP - Developer Panel",
