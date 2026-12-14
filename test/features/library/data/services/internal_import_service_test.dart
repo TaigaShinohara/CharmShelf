@@ -64,6 +64,7 @@ void main() {
     );
     registerFallbackValue(File(''));
     registerFallbackValue(Uri());
+    registerFallbackValue(<int>[]);
   });
 
   setUp(() {
@@ -423,6 +424,7 @@ void main() {
             any(),
             expectedBytes: any(named: 'expectedBytes'),
             maxBytes: any(named: 'maxBytes'),
+            stallTimeout: any(named: 'stallTimeout'),
           ),
         );
       },
@@ -492,6 +494,7 @@ void main() {
             'a.jpg',
             expectedBytes: 3,
             maxBytes: 10,
+            stallTimeout: any(named: 'stallTimeout'),
           ),
         ).thenAnswer((_) async => known.path);
         when(
@@ -500,6 +503,7 @@ void main() {
             'b.jpg',
             expectedBytes: null,
             maxBytes: 7,
+            stallTimeout: any(named: 'stallTimeout'),
           ),
         ).thenAnswer((_) async => unknown.path);
         final measuredBytes = <int>[];
@@ -611,6 +615,7 @@ void main() {
             any(),
             expectedBytes: null,
             maxBytes: any(named: 'maxBytes'),
+            stallTimeout: any(named: 'stallTimeout'),
           ),
         ).thenAnswer((call) async {
           remainingBudgets.add(call.namedArguments[#maxBytes] as int);
@@ -699,6 +704,7 @@ void main() {
             original.uri,
             'page.jpg',
             expectedBytes: 3,
+            stallTimeout: any(named: 'stallTimeout'),
           ),
         ).thenAnswer((_) async => original.path);
         when(
@@ -787,6 +793,7 @@ void main() {
           any(),
           any(),
           expectedBytes: any(named: 'expectedBytes'),
+          stallTimeout: any(named: 'stallTimeout'),
         ),
       ).thenAnswer((_) async => '/temp/page1.jpg');
 
@@ -842,6 +849,121 @@ void main() {
       expect(subCol.isCatalog, true);
       expect(subCol.coverImagePath, 'thumbnails/page1.jpg');
     });
+
+    test(
+      '失敗が5件以上あっても、取り込めた項目は取り消さず、失敗分を再試行の対象に返す',
+      () async {
+        final directory = await Directory.systemTemp.createTemp(
+          'tagshelf_partial_folder_',
+        );
+        addTearDown(() => directory.delete(recursive: true));
+        final staged = File('${directory.path}/ok.jpg');
+        await staged.writeAsBytes([1, 2, 3]);
+        final rootUri = Uri.parse('content://provider/tree/Album');
+        final okUri = Uri.parse('content://provider/document/ok');
+        final root = MediaItem()
+          ..id = 1
+          ..path = 'library/Album'
+          ..type = MediaType.folder;
+        final imported = MediaItem()
+          ..id = 2
+          ..size = 3
+          ..path = 'library/Album/ok.jpg';
+        when(
+          () => mockCreateFolderUseCase.invoke('Album', parentPath: null),
+        ).thenAnswer((_) async => Result.success(root));
+        when(
+          () => mockStorageService.listFiles(
+            rootUri,
+            isCancelled: any(named: 'isCancelled'),
+          ),
+        ).thenAnswer(
+          (_) => Stream.fromIterable([
+            ExternalFileInfo(
+              uri: '$okUri',
+              name: 'ok.jpg',
+              relativePath: 'ok.jpg',
+              size: 3,
+              isMedia: true,
+            ),
+            for (var i = 1; i <= 5; i++)
+              ExternalFileInfo(
+                uri: 'content://provider/document/broken$i',
+                name: 'broken$i.jpg',
+                relativePath: 'broken$i.jpg',
+                size: 3,
+                isMedia: true,
+              ),
+          ]),
+        );
+        when(
+          () => mockStorageService.copyToTemp(
+            any(),
+            any(),
+            expectedBytes: any(named: 'expectedBytes'),
+            maxBytes: any(named: 'maxBytes'),
+            stallTimeout: any(named: 'stallTimeout'),
+          ),
+        ).thenAnswer(
+          (call) async =>
+              call.positionalArguments.first == okUri ? staged.path : null,
+        );
+        when(
+          () => mockImportUseCase.invoke(
+            any(),
+            parentPath: 'library/Album',
+            sourceFileName: any(named: 'sourceFileName'),
+            importedAt: any(named: 'importedAt'),
+            expectedFileBytes: any(named: 'expectedFileBytes'),
+            isCatalog: any(named: 'isCatalog'),
+          ),
+        ).thenAnswer((_) async => Result.success(imported));
+        when(
+          () => mockRepository.getById(1),
+        ).thenAnswer((_) async => Result.success(root));
+        when(
+          () => mockRepository.getById(2),
+        ).thenAnswer((_) async => Result.success(imported));
+        when(
+          () => mockRepository.deleteGraph(any(), any()),
+        ).thenAnswer((_) async => Result.success(null));
+        when(
+          () => mockFileService.deleteFile(any()),
+        ).thenAnswer((_) async => Result.success(null));
+
+        final result = await service.importFolder(
+          rootUri,
+          sourceName: 'Album',
+        );
+
+        expect(result.isSuccess, isTrue);
+        final report = result.dataOrNull!;
+        expect(report.isRolledBack, isFalse);
+        expect(report.committedFiles.map((item) => item.id), [2]);
+        expect(report.processedItems, 1);
+        expect(report.failedItems, 5);
+        expect(
+          report.pendingSourcePaths,
+          unorderedEquals([for (var i = 1; i <= 5; i++) 'broken$i.jpg']),
+        );
+        expect(
+          report.failedEntries.map((entry) => entry.reason).toSet(),
+          {ImportFailureReasonCode.temporaryCopy},
+        );
+        verifyNever(() => mockRepository.deleteGraph(any(), any()));
+        verifyNever(() => mockFileService.deleteFile(any()));
+        // SAFのコピーは、進まないときだけ打ち切る。
+        verify(
+          () => mockStorageService.copyToTemp(
+            okUri,
+            'ok.jpg',
+            expectedBytes: 3,
+            maxBytes: any(named: 'maxBytes'),
+            stallTimeout: InternalImportService.stagingCopyStallTimeout,
+          ),
+        ).called(1);
+      },
+    );
   });
 
   test(
@@ -903,6 +1025,7 @@ void main() {
           any(),
           any(),
           expectedBytes: any(named: 'expectedBytes'),
+          stallTimeout: any(named: 'stallTimeout'),
         ),
       ).thenAnswer((call) async {
         final name = call.positionalArguments[1] as String;
@@ -983,6 +1106,7 @@ void main() {
           any(),
           any(),
           expectedBytes: any(named: 'expectedBytes'),
+          stallTimeout: any(named: 'stallTimeout'),
         ),
       );
     },
@@ -1029,6 +1153,7 @@ void main() {
         any(),
         expectedBytes: any(named: 'expectedBytes'),
         maxBytes: any(named: 'maxBytes'),
+        stallTimeout: any(named: 'stallTimeout'),
       ),
     ).thenAnswer((_) async => '/temp/photo.jpg');
     when(
@@ -1077,6 +1202,7 @@ void main() {
         'photo.jpg',
         expectedBytes: 3,
         maxBytes: any(named: 'maxBytes'),
+        stallTimeout: any(named: 'stallTimeout'),
       ),
     ).called(1);
     verifyNever(() => mockFileService.deleteFile(any()));
@@ -1138,6 +1264,7 @@ void main() {
         any(),
         expectedBytes: any(named: 'expectedBytes'),
         maxBytes: any(named: 'maxBytes'),
+        stallTimeout: any(named: 'stallTimeout'),
       ),
     ).thenAnswer((_) async => '/temp/photo.jpg');
     when(
@@ -1186,6 +1313,7 @@ void main() {
         'photo.jpg',
         expectedBytes: 3,
         maxBytes: any(named: 'maxBytes'),
+        stallTimeout: any(named: 'stallTimeout'),
       ),
     ).called(1);
     verifyNever(() => mockFileService.deleteFile(any()));
@@ -1241,6 +1369,50 @@ void main() {
       expect(report.committedFiles.map((item) => item.id), [9]);
       expect(report.processedItems, 1);
       expect(calls, 2);
+      verifyNever(() => mockFileService.deleteFile(any()));
+    });
+
+    test('失敗が5件以上あっても、取り込めたファイルは取り消さず、失敗分を再試行の対象に返す', () async {
+      final saved = MediaItem()
+        ..id = 9
+        ..path = 'library/ok.jpg';
+      when(
+        () => mockImportUseCase.invoke(
+          any(),
+          parentPath: any(named: 'parentPath'),
+          isCatalog: any(named: 'isCatalog'),
+          importedAt: any(named: 'importedAt'),
+          expectedFileBytes: any(named: 'expectedFileBytes'),
+        ),
+      ).thenAnswer((call) async {
+        final file = call.positionalArguments.single as File;
+        return file.path.endsWith('/ok.jpg')
+            ? Result.success(saved)
+            : Result.failure(AppError.file('broken'));
+      });
+      when(
+        () => mockRepository.getById(9),
+      ).thenAnswer((_) async => Result.success(saved));
+      when(
+        () => mockRepository.deleteGraph(any(), any()),
+      ).thenAnswer((_) async => Result.success(null));
+      when(
+        () => mockFileService.deleteFile(any()),
+      ).thenAnswer((_) async => Result.success(null));
+
+      final result = await service.importFiles([
+        File('/source/ok.jpg'),
+        for (var i = 1; i <= 5; i++) File('/source/broken$i.jpg'),
+      ]);
+
+      expect(result.isSuccess, isTrue);
+      final report = result.dataOrNull!;
+      expect(report.isRolledBack, isFalse);
+      expect(report.committedFiles.map((item) => item.id), [9]);
+      expect(report.processedItems, 1);
+      expect(report.failedItems, 5);
+      expect(report.pendingSourcePaths, hasLength(5));
+      verifyNever(() => mockRepository.deleteGraph(any(), any()));
       verifyNever(() => mockFileService.deleteFile(any()));
     });
 
@@ -1568,6 +1740,7 @@ void main() {
           any(),
           any(),
           expectedBytes: any(named: 'expectedBytes'),
+          stallTimeout: any(named: 'stallTimeout'),
         ),
       ).thenAnswer((_) async => '/temp/keep.jpg');
       when(
