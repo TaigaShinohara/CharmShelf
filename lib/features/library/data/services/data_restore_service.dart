@@ -81,6 +81,10 @@ class DataRestoreService {
       }
       final recoveryMetadata = validationResult.dataOrNull;
       metadataStaging = recoveryMetadata?.parent;
+      // 状態の復元は登録の後なので、途中で止まっても表に出ないよう先に控える。
+      if (recoveryMetadata != null) {
+        await _sidecarService.holdRestoreStates(recoveryMetadata);
+      }
 
       // 1. 公開領域に残る旧ファイルを私有領域へ安全にコピーし、
       // 先にDBレコードを作成する。旧メタデータはまだ移動しない。
