@@ -26,6 +26,7 @@
   "commonRetry": "Retry",
   "commonBack": "Back",
   "commonNext": "Next",
+  "commonSelected": "Selected",
   "commonNoPages": "No pages available",
   "commonSelectedLabel": "{label}, selected",
   "@commonSelectedLabel": {
