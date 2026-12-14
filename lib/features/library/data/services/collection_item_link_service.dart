@@ -59,10 +59,19 @@ class CollectionItemLinkService {
         : null;
     final target = _preferredCollection(item, exact, parent);
     if (target == null) return;
-    final owners = await _isar.mediaCollections
-        .filter()
-        .items((query) => query.idEqualTo(item.id))
-        .findAll();
+    // 保存した項目は逆リンクの索引から、持ち主の棚だけを読む。項目ごとに
+    // 全ての棚を走査すると、一括保存や同期が項目数×棚の数になり、書き込みを
+    // 長く止める。逆リンクは1つだけなので、持ち主は多くても1つになる。
+    final List<MediaCollection> owners;
+    if (item.collection.isAttached) {
+      await item.collection.load();
+      owners = [?item.collection.value];
+    } else {
+      owners = await _isar.mediaCollections
+          .filter()
+          .items((query) => query.idEqualTo(item.id))
+          .findAll();
+    }
     final repair = _repairFor(item, target, owners);
     if (repair != null) await applyRepair(repair);
   }
