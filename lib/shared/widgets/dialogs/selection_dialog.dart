@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/feedback/feedback_providers.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../gen_l10n/app_localizations.dart';
 import '../accessibility/semantic_wrapper.dart';
 
 /// 単一選択ダイアログの選択肢定義
@@ -39,6 +40,7 @@ class AppSelectionDialog<T> extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final selectedLabel = AppLocalizations.of(context)?.commonSelected;
 
     return AlertDialog(
       title: Text(title),
@@ -51,7 +53,7 @@ class AppSelectionDialog<T> extends ConsumerWidget {
             return SemanticWrapper(
               isButton: true,
               label: option.title,
-              value: isSelected ? '選択中' : null,
+              value: isSelected ? selectedLabel : null,
               excludeSemantics: true,
               onTap: () {
                 ref.read(feedbackServiceProvider).selection();
