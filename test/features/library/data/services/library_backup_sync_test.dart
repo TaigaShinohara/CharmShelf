@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -415,5 +416,125 @@ void main() {
     expect((await sync.syncAll()).dataOrNull!.added, 0);
     expect(await target.mediaItems.count(), initialCount);
     await sourceBackup.disposeExport(archive);
+  });
+
+  group('書き出した後、確定する前に止まった復元', () {
+    const namespace = 'restored-0123abcd-0000-4000-8000-0123456789ab';
+
+    Future<void> write(String path, String text) async {
+      final file = File(p.join(targetRoot.path, path));
+      await file.parent.create(recursive: true);
+      await file.writeAsString(text);
+    }
+
+    File journal() =>
+        File(p.join(targetRoot.path, '.backup-work', '$namespace.json'));
+
+    FolderSyncService syncService() {
+      final storage = _Storage(targetRoot);
+      return FolderSyncService(
+        target,
+        storage,
+        SidecarMetadataService(target, storage),
+        _Permissions(),
+      );
+    }
+
+    test('同期は取り込まず、回復で書き出したファイルを片付ける', () async {
+      // 中断した時点の状態：ファイルと記録はあるが、DBには何もない。
+      await write('library/$namespace/hidden.jpg', 'hidden photo');
+      await write('.thumbnails/$namespace/hidden.png', 'thumbnail');
+      await journal().parent.create(recursive: true);
+      await journal().writeAsString(jsonEncode({'namespace': namespace}));
+      await write('library/visible.jpg', 'visible photo');
+
+      final backup = LibraryBackupService(target, targetRoot);
+      expect(
+        await LibraryBackupService.uncommittedRestorePaths(target, targetRoot),
+        containsAll(['library/$namespace', '.thumbnails/$namespace']),
+      );
+
+      final sync = syncService();
+      final synchronized = await sync.syncAll();
+      expect(synchronized.isSuccess, isTrue);
+      expect(synchronized.dataOrNull!.added, 1);
+      final paths = [
+        for (final item in await target.mediaItems.where().findAll())
+          item.path,
+      ];
+      expect(paths, ['library/visible.jpg']);
+
+      await backup.recoverInterruptedRestores();
+
+      expect(
+        await Directory(p.join(targetRoot.path, 'library', namespace)).exists(),
+        isFalse,
+      );
+      expect(
+        await Directory(
+          p.join(targetRoot.path, '.thumbnails', namespace),
+        ).exists(),
+        isFalse,
+      );
+      expect(await journal().exists(), isFalse);
+      expect(
+        await File(p.join(targetRoot.path, 'library/visible.jpg')).exists(),
+        isTrue,
+      );
+      expect(
+        await LibraryBackupService.uncommittedRestorePaths(target, targetRoot),
+        isEmpty,
+      );
+      expect((await sync.syncAll()).dataOrNull!.added, 0);
+    });
+
+    test('確定済みの復元は、記録が残っていても同期の対象のまま', () async {
+      final file = File(p.join(sourceRoot.path, 'library/photo.jpg'));
+      await file.parent.create(recursive: true);
+      await file.writeAsString('photo');
+      expect(
+        (await IsarMediaRepository(source).save(
+          MediaItem()
+            ..uid = 'photo'
+            ..path = 'library/photo.jpg'
+            ..addedAt = DateTime(2026, 10, 2)
+            ..updatedAt = DateTime(2026, 10, 2),
+        )).isSuccess,
+        isTrue,
+      );
+      final sourceBackup = LibraryBackupService(source, sourceRoot);
+      final targetBackup = LibraryBackupService(target, targetRoot);
+      final archive = await sourceBackup.createBackup();
+      await targetBackup.restore(await targetBackup.prepareRestore(archive));
+      await sourceBackup.disposeExport(archive);
+      final restored = (await target.mediaItems
+          .filter()
+          .uidEqualTo('photo')
+          .findFirst())!;
+      final restoredNamespace = restored.path.split('/')[1];
+      // 確定の後、記録の削除だけが失敗した状態。
+      final leftover = File(
+        p.join(targetRoot.path, '.backup-work', '$restoredNamespace.json'),
+      );
+      await leftover.writeAsString(
+        jsonEncode({'namespace': restoredNamespace}),
+      );
+
+      expect(
+        await LibraryBackupService.uncommittedRestorePaths(target, targetRoot),
+        isEmpty,
+      );
+      final synchronized = await syncService().syncAll();
+      expect(synchronized.isSuccess, isTrue);
+      expect(synchronized.dataOrNull!.missing, 0);
+      expect(synchronized.dataOrNull!.added, 0);
+
+      await targetBackup.recoverInterruptedRestores();
+      expect(await leftover.exists(), isFalse);
+      expect(
+        await File(p.join(targetRoot.path, restored.path)).readAsString(),
+        'photo',
+      );
+    });
   });
 }

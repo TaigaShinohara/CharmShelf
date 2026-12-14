@@ -506,9 +506,28 @@ class LibraryBackupService {
     }
   }
 
-  Future<void> _recoverInterruptedRestores() async {
+  /// Removes files a restore published before it stopped short of its
+  /// database commit. Startup runs this; backup and restore run it first.
+  Future<void> recoverInterruptedRestores() =>
+      StorageOperationGate.maintenance(_recoverInterruptedRestores);
+
+  /// Paths published by a restore that has not committed. Folder sync must
+  /// not import them: their records, such as the hidden state, do not exist
+  /// yet, so importing would make a half-finished restore permanent.
+  static Future<Set<String>> uncommittedRestorePaths(
+    Isar isar,
+    Directory root,
+  ) async => {
+    for (final journal in await _restoreJournals(isar, root))
+      if (!journal.committed)
+        for (final topLevel in LibraryBackupArchive.roots)
+          p.posix.join(topLevel, journal.namespace),
+  };
+
+  static Future<List<({File file, String namespace, bool committed})>>
+  _restoreJournals(Isar isar, Directory root) async {
     final work = Directory(p.join(root.path, '.backup-work'));
-    if (!await work.exists()) return;
+    if (!await work.exists()) return const [];
     await StorageSandbox.rejectSymbolicLinkAncestors(root.path, work.path);
     final committedPaths = [
       for (final item in await isar.mediaItems.where().findAll()) ...[
@@ -522,6 +541,7 @@ class LibraryBackupService {
         if (collection.coverImagePath != null) collection.coverImagePath!,
       ],
     ];
+    final journals = <({File file, String namespace, bool committed})>[];
     await for (final entity in work.list(followLinks: false)) {
       if (entity is! File ||
           !RegExp(
@@ -530,12 +550,27 @@ class LibraryBackupService {
         continue;
       }
       final namespace = p.basenameWithoutExtension(entity.path);
-      final isCommitted = committedPaths.any(
-        (path) => path.split('/').length > 1 && path.split('/')[1] == namespace,
-      );
-      if (!isCommitted) {
+      journals.add((
+        file: entity,
+        namespace: namespace,
+        committed: committedPaths.any(
+          (path) =>
+              path.split('/').length > 1 && path.split('/')[1] == namespace,
+        ),
+      ));
+    }
+    return journals;
+  }
+
+  Future<void> _recoverInterruptedRestores() async {
+    final work = Directory(p.join(root.path, '.backup-work'));
+    if (!await work.exists()) return;
+    for (final journal in await _restoreJournals(isar, root)) {
+      if (!journal.committed) {
         for (final topLevel in LibraryBackupArchive.roots) {
-          final directory = Directory(p.join(root.path, topLevel, namespace));
+          final directory = Directory(
+            p.join(root.path, topLevel, journal.namespace),
+          );
           await StorageSandbox.rejectSymbolicLinkAncestors(
             root.path,
             directory.path,
@@ -543,11 +578,11 @@ class LibraryBackupService {
           await LibraryBackupWorkspace.removePublished(
             root,
             directory,
-            journal: entity,
+            journal: journal.file,
           );
         }
       }
-      await entity.delete();
+      await journal.file.delete();
     }
     // Abandoned export/preview workspaces contain no published library data.
     final threshold = DateTime.now().subtract(const Duration(days: 1));
