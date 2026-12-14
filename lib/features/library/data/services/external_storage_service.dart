@@ -657,13 +657,15 @@ class ExternalStorageService {
     bool Function()? isCancelled,
   }) {
     if (Platform.isAndroid) {
-      return _listFilesAndroid(folderUri, isCancelled: isCancelled);
+      return listSafFiles(folderUri, isCancelled: isCancelled);
     } else {
       return _listFilesIOS(folderUri, isCancelled: isCancelled);
     }
   }
 
-  Stream<ExternalFileInfo> _listFilesAndroid(
+  /// SAF のフォルダを再帰的に列挙する。[listFiles] の Android 実装。
+  @visibleForTesting
+  Stream<ExternalFileInfo> listSafFiles(
     Uri folderUri, {
     bool Function()? isCancelled,
   }) async* {
@@ -709,8 +711,8 @@ class ExternalStorageService {
         }
       } catch (e, st) {
         AppLogger.e(LogTag.storage, 'SAFスキャンエラー: $e (${directory.uri})', e, st);
-        if (includeRecoveryMetadata || e is FileSystemException) rethrow;
-        continue;
+        // 読めないフォルダを飛ばすと、欠けた一覧が完全なものとして扱われる。
+        rethrow;
       }
 
       for (final doc in docs) {

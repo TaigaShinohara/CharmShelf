@@ -5,7 +5,7 @@
 | パッケージ | 基準バージョン | 主な対象 | fork理由・復帰条件 |
 |---|---:|---|---|
 | isar_flutter_libs | 3.1.0+1 | Android/iOS/Desktop | 現行Flutter・ビルドツール、iOS SwiftPM互換、およびAndroid 16KB page size対応。公式版で同等修正後に復帰 |
-| shared_storage | 0.8.1 | Android | namespace/AGP互換。公式版がAGP 8以降へ対応後に復帰 |
+| shared_storage | 0.8.1 | Android | namespace/AGP互換。`listFiles` はカーソルなし・`EXTRA_ERROR`・例外をストリームのエラーとして返す（黙って空や一部の一覧にしない）。公式版がAGP 8以降へ対応し、同じ失敗通知を確認後に復帰 |
 | audio_service | 0.18.19 | Android/iOS | 現行プラットフォームビルド互換。公式版検証後に復帰 |
 | device_info_plus | 13.3.0 | Android/iOS/Desktop/Web | 現行ビルド設定互換、WindowsのWin32Result/bool/文字列・registry3 API対応。公式版検証後に復帰 |
 | android_file_picker | 2.1.1 | Android | parentは公式file_picker13.3.0を採用。アプリ独自cancelPendingRequestと、キャンセル後の旧ActivityResult・IO完了を新しい選択へ混入させない識別を保持。公式実装が同等契約を持ち合成回帰と実機を検証後に復帰 |

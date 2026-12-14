@@ -182,6 +182,8 @@ class InternalImportService {
     var unsafeChildFailure = false;
     var rollbackAttempted = false;
     var rollbackFailed = false;
+    // 走査だけで失敗した再試行は、取り込み先を変えていないのでやり直せる。
+    var preflighting = false;
     Future<void> rollback() async {
       if (unsafeChildFailure) {
         rollbackFailed = true;
@@ -257,12 +259,14 @@ class InternalImportService {
 
       final repo = _repository;
 
+      preflighting = true;
       await _preflightFolderImport(
         sourceDirUri,
         selectedRelativePaths,
         sourceEntries,
         maxBytes: byteLimit,
       );
+      preflighting = false;
       if (_isCancelled()) {
         onProgress?.call(const SyncProgress(status: SyncStatus.completed));
         return Result.success(
@@ -912,7 +916,9 @@ class InternalImportService {
             failedItems: selectedRelativePaths?.length ?? 0,
             failureThresholdCount: failureThresholdCount,
             isRolledBack: !rollbackFailed,
-            retryBlocked: rollbackFailed || resumeDestinations.isNotEmpty,
+            retryBlocked:
+                rollbackFailed ||
+                (resumeDestinations.isNotEmpty && !preflighting),
             pendingSourcePaths: selectedRelativePaths?.toList() ?? const [],
           ).toMap(),
         ),
