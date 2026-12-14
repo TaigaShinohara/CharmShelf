@@ -33,12 +33,20 @@ jobs:
           sudo apt-get install -y --no-install-recommends zsh
       - name: Prepare development checkout
         run: bash scripts/setup_dev.sh
+      - name: Verify setup left the checkout clean
+        run: bash scripts/maintenance/check_clean_checkout.sh
+      - name: Check formatting of changed Dart files
+        # A pull request is checked out as a merge commit, whose first parent
+        # is the base branch. A push to main may bring several commits.
+        env:
+          BASE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
+        run: python3 scripts/maintenance/check_dart_format.py --base "$BASE"
       - name: Verify reproducible configuration and sources
         run: |
-          git diff --exit-code -- lib pubspec.lock
           python3 -m unittest discover -s test/scripts -p '*_test.py'
           python3 -m unittest discover -s scripts -p 'test_*.py'
           python3 scripts/maintenance/check_path_override_upstream.py
+          python3 scripts/maintenance/check_patch_records.py
           python3 scripts/maintenance/check_isar_codegen_compatibility.py
           python3 scripts/maintenance/check_private_content.py --sources-only
           python3 scripts/maintenance/export_public_notices.py --check
@@ -70,6 +78,8 @@ jobs:
               exit 1
             fi
           done
+      - name: Verify builds left the checkout clean
+        run: bash scripts/maintenance/check_clean_checkout.sh
 
   ios-native-tests:
     # The app calls iOS 27 SDK APIs, so the default macos-latest Xcode
@@ -113,3 +123,5 @@ jobs:
             -derivedDataPath build/ios_unit_tests \
             -only-testing:RunnerTests \
             CODE_SIGNING_ALLOWED=NO
+      - name: Verify builds left the checkout clean
+        run: bash scripts/maintenance/check_clean_checkout.sh
