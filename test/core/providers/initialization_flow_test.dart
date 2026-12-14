@@ -415,6 +415,9 @@ void main() {
             (ref) async => SharedPreferences.getInstance(),
           ),
           storageClearRecoveryEnabledProvider.overrideWithValue(false),
+          interruptedRestoreRecoveryRunnerProvider.overrideWithValue(
+            () async {},
+          ),
           operationRecoveryRunnerProvider.overrideWithValue(() async {
             attempts++;
             if (attempts == 1) {
@@ -453,6 +456,9 @@ void main() {
             order.add('storage-clear');
             return Result.success(null);
           }),
+          interruptedRestoreRecoveryRunnerProvider.overrideWithValue(
+            () async {},
+          ),
           operationRecoveryRunnerProvider.overrideWithValue(() async {
             order.add('operation-recovery');
             return Result.success(null);
@@ -463,6 +469,31 @@ void main() {
       await container.read(initializationFlowAsyncProvider.future);
 
       expect(order, ['storage-clear', 'operation-recovery']);
+    });
+
+    test('操作の復旧の後に、中断した復元を片付ける', () async {
+      final order = <String>[];
+      container = ProviderContainer(
+        retry: (_, _) => null,
+        overrides: [
+          freshStartRecoveryRunnerProvider.overrideWithValue(() async => false),
+          sharedPreferencesProvider.overrideWith(
+            (ref) async => SharedPreferences.getInstance(),
+          ),
+          storageClearRecoveryEnabledProvider.overrideWithValue(false),
+          operationRecoveryRunnerProvider.overrideWithValue(() async {
+            order.add('operation-recovery');
+            return Result.success(null);
+          }),
+          interruptedRestoreRecoveryRunnerProvider.overrideWithValue(
+            () async => order.add('restore-recovery'),
+          ),
+        ],
+      );
+
+      await container.read(initializationFlowAsyncProvider.future);
+
+      expect(order, ['operation-recovery', 'restore-recovery']);
     });
 
     test('ストレージ消去復旧に失敗した場合は通常起動せず再試行できる', () async {
@@ -482,6 +513,9 @@ void main() {
             }
             return Result.success(null);
           }),
+          interruptedRestoreRecoveryRunnerProvider.overrideWithValue(
+            () async {},
+          ),
           operationRecoveryRunnerProvider.overrideWithValue(() async {
             operationRecoveryCalls++;
             return Result.success(null);
@@ -565,6 +599,9 @@ void main() {
             (ref) async => SharedPreferences.getInstance(),
           ),
           storageClearRecoveryEnabledProvider.overrideWithValue(false),
+          interruptedRestoreRecoveryRunnerProvider.overrideWithValue(
+            () async {},
+          ),
           operationRecoveryRunnerProvider.overrideWithValue(() async {
             final result = await recovery.recover();
             container.read(missingCommittedTrashCountProvider.notifier).state =

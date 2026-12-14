@@ -1,6 +1,7 @@
 import 'package:private_shelf/core/services/storage_operation_gate.dart';
 import '../../../../core/services/library_storage_lock.dart';
 import 'reference_migration_service.dart';
+import 'library_backup_service.dart';
 import 'dart:io';
 
 import 'package:collection/collection.dart';
@@ -139,7 +140,12 @@ class FolderSyncService {
           : sourceRootDir;
       AppLogger.i(LogTag.storage, '同期対象の管理ルート: ${rootDir.path}');
 
-      final reserved = await reservedPaths?.call() ?? <String>{};
+      final reserved = {
+        ...await reservedPaths?.call() ?? <String>{},
+        // 書き出した後、確定する前に止まった復元のファイルは取り込まない。
+        // 非表示などの記録がないまま表に出て、途中の復元が確定してしまう。
+        ...await LibraryBackupService.uncommittedRestorePaths(_isar, rootDir),
+      };
 
       // 2. ディレクトリを再帰的に走査
       final foundFiles = <File>[];

@@ -22,6 +22,7 @@ import '../core/services/operation_journal_service.dart';
 import '../features/library/data/repositories/media_repository_provider.dart';
 import '../features/library/data/services/operation_recovery_service.dart';
 import '../features/library/data/services/external_storage_service.dart';
+import '../features/library/data/services/library_backup_service.dart';
 import '../features/settings/data/services/storage_clear_service.dart';
 import '../core/providers/tutorial_providers.dart';
 
@@ -91,6 +92,24 @@ final operationRecoveryRunnerProvider = Provider<OperationRecoveryRunner>((
     return result;
   };
 });
+
+/// 書き出した後、確定する前に止まった復元を片付ける。
+///
+/// 失敗しても起動は止めない。片付けられなかった領域は同期が取り込まず、
+/// 次のバックアップ・復元の前にもう一度片付けて、失敗はそこで示す。
+typedef InterruptedRestoreRecoveryRunner = Future<void> Function();
+
+final interruptedRestoreRecoveryRunnerProvider =
+    Provider<InterruptedRestoreRecoveryRunner>((ref) {
+      return () async {
+        try {
+          final service = await ref.read(libraryBackupServiceProvider.future);
+          await service.recoverInterruptedRestores();
+        } catch (e, st) {
+          AppLogger.w(LogTag.lifecycle, '中断した復元の片付けに失敗しました', e, st);
+        }
+      };
+    });
 
 /// 初期化フローの「状態マシン」
 ///
@@ -257,6 +276,7 @@ class InitializationFlowNotifier extends AsyncNotifier<InitFlowState> {
         AppLogger.e(LogTag.lifecycle, '起動時ジャーナル復旧に失敗しました', e, st);
         rethrow;
       }
+      await ref.read(interruptedRestoreRecoveryRunnerProvider).call();
     }
 
     if (!ref.read(dataRestoreIsAndroidProvider)) {
