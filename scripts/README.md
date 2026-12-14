@@ -14,6 +14,8 @@ Start with [the setup guide](../docs/SETUP_GUIDE.md). Use Flutter 3.50.3 and its
 | `python3 scripts/maintenance/check_private_content.py --sources-only` | Check first-party source for private data without printing values |
 | `python3 scripts/maintenance/check_public_snapshot.py` | Verify the indexed publication boundary and generated asset hashes |
 | `python3 scripts/maintenance/check_secrets.py` | Scan indexed source and all Git history with checksum-pinned Gitleaks |
+| `cd android && ./gradlew -Ptarget-platform=android-arm64 :app:minifyReleaseWithR8` | Run release R8 shrinking only; needs no signing and writes no APK or AAB |
+| `python3 scripts/maintenance/check_r8_output.py --unshrunk DEBUG_APK --shrunk DEX_DIR_OR_APK` | Verify that names looked up at runtime survive R8 and every app keep rule matches a class |
 | `bash scripts/quiet_check.sh COMMAND ARG...` | Save verbose output privately and preserve the command exit code |
 
 `check_secrets.py` downloads Gitleaks 8.30.1 on supported macOS ARM/Linux x64 hosts and verifies a pinned SHA-256 before execution. Other hosts can supply `GITLEAKS_BIN`. Its output contains rule IDs and locations, never matched values. The narrow exceptions in .gitleaks.toml cover reviewed public constants and exact source digests; they do not exclude whole vendor or test trees.

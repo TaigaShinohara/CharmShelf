@@ -54,6 +54,18 @@ jobs:
         run: |
           flutter build apk --debug
           python3 scripts/maintenance/check_android_bundle.py build/app/outputs/flutter-apk/app-debug.apk
+      - name: Verify R8 shrinking without producing a release APK or AAB
+        # Only the minify task runs, so nothing is signed, packaged or uploaded.
+        # The unshrunk debug APK above is the baseline for names looked up at runtime.
+        run: |
+          (cd android && ./gradlew --no-daemon -Ptarget-platform=android-arm64 :app:minifyReleaseWithR8)
+          python3 scripts/maintenance/check_r8_output.py \
+            --unshrunk build/app/outputs/flutter-apk/app-debug.apk \
+            --shrunk build/app/intermediates/dex/release/minifyReleaseWithR8
+          if ls build/app/outputs/apk/release/*.apk build/app/outputs/bundle/release/*.aab > /dev/null 2>&1; then
+            echo "::error::The R8 check must not produce release artifacts"
+            exit 1
+          fi
       - name: Run Android native unit tests
         working-directory: android
         # The app and the patched plugins that carry JVM tests. Each module
