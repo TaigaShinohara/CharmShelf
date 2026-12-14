@@ -327,7 +327,7 @@ class _AudioPlayerViewState extends ConsumerState<AudioPlayerView> {
       kind: ViewerFailureKind.playbackFailed,
       message: AppLocalizations.of(context)!.viewerPlaybackFailed,
       onRetry: () {
-        ref.read(playerNotifierProvider.notifier).play(widget.item);
+        ref.read(playerNotifierProvider.notifier).retry(widget.item);
       },
       onOpenExternal: () => ExternalFileActionHelper.openWithExternalApp(
         context: context,

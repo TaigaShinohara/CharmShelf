@@ -135,6 +135,9 @@ class PlayerNotifier extends _$PlayerNotifier {
   _VideoResumeRecovery? _videoResumeRecovery;
   final _videoSeekTails = Expando<Future<void>>();
   Object? _playbackOwner;
+
+  /// 再生中の項目を読み込んだ元のファイル。再試行で同じファイルを使う。
+  File? _playbackFile;
   SoundService? _soundService;
   Object? _soundPlaybackOwner;
   StreamSubscription<ja.PlayerState>? _audioPlayerStateSubscription;
@@ -266,6 +269,7 @@ class PlayerNotifier extends _$PlayerNotifier {
     }
     _invalidateVideoTransport();
     _playbackOwner = owner;
+    _playbackFile = file;
     final soundOwner = Object();
     _soundPlaybackOwner = soundOwner;
     final soundService = ref.read<SoundService>(soundServiceProvider);
@@ -920,12 +924,29 @@ class PlayerNotifier extends _$PlayerNotifier {
     }
   }
 
+  /// 再生に失敗した [item] を、前回と同じ条件で読み込み直す。
+  ///
+  /// 持ち主・表示の状態・元のファイルを引き継ぐ。持ち主を失うと、画面を
+  /// 閉じたときの停止が効かず、再生が残ってしまう。すでに別の項目を再生して
+  /// いるときは何もしない。
+  Future<void> retry(MediaItem item) async {
+    if (state.currentItem?.id != item.id) return;
+    await play(
+      item,
+      file: _playbackFile,
+      isExpanded: state.isExpanded,
+      showMiniPlayer: state.showMiniPlayer,
+      owner: _playbackOwner,
+    );
+  }
+
   /// 停止とリソース解放
   Future<void> stop({Object? owner}) async {
     // A route may finish disposing after another viewer has started playback.
     if (owner != null && !identical(owner, _playbackOwner)) return;
     _invalidateVideoTransport();
     _playbackOwner = null;
+    _playbackFile = null;
     final soundOwner = _soundPlaybackOwner;
     _soundPlaybackOwner = null;
     _isAutoAdvancingAudio = false;
