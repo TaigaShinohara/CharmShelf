@@ -256,8 +256,11 @@ class LibraryActionSheetController {
       try {
         await vm.moveItem(item, targetPath.isEmpty ? null : targetPath);
         if (context.mounted) {
-          Navigator.pop(context); // シートを閉じる
+          // SnackBarのボタンが押される頃には、シートの ref と context は
+          // 使えない。閉じる前に、アプリ全体のコンテナと表示先を取っておく。
+          final container = ProviderScope.containerOf(context, listen: false);
           final messenger = AppSnackBarMessenger.of(context);
+          Navigator.pop(context); // シートを閉じる
           final currentMode = ref.read(appModeProvider);
           ref
               .read(mediaFilterNotifierProvider(currentMode).notifier)
@@ -272,14 +275,22 @@ class LibraryActionSheetController {
                   messenger.hideCurrentSnackBar();
                   try {
                     final currentItems =
-                        ref.read(libraryViewModelProvider).value ?? [];
+                        container.read(libraryViewModelProvider).value ?? [];
                     final itemToRollback = currentItems.firstWhere(
                       (i) => i.id == originalId,
                       orElse: () => item,
                     );
-                    await vm.moveItem(itemToRollback, originalParent);
+                    await container
+                        .read(libraryViewModelProvider.notifier)
+                        .moveItem(itemToRollback, originalParent);
                   } catch (e, st) {
                     AppLogger.e(LogTag.ui, '移動の取り消し(Undo)に失敗', e, st);
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text(userSafeErrorMessage(e, l10n)),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
                   }
                 },
               ),
@@ -319,20 +330,24 @@ class LibraryActionSheetController {
       try {
         await notifier.duplicateItem(item, targetParentPath: newParentPath);
         if (context.mounted) {
+          // SnackBarのボタンが押される頃には、シートの ref と context は
+          // 使えない。閉じる前に、アプリ全体のコンテナと表示先を取っておく。
+          final container = ProviderScope.containerOf(context, listen: false);
+          final messenger = AppSnackBarMessenger.of(context);
           Navigator.pop(context); // シートを閉じる
           final currentMode = ref.read(appModeProvider);
           ref
               .read(mediaFilterNotifierProvider(currentMode).notifier)
               .updateParentPath(newParentPath);
-          AppSnackBarMessenger.of(context).showSnackBar(
+          messenger.showSnackBar(
             SnackBar(
               content: Text(l10n.settingsFileActionDuplicateSuccess),
               action: SnackBarAction(
                 label: l10n.settingsFileActionShow,
                 onPressed: () {
-                  AppSnackBarMessenger.of(context).hideCurrentSnackBar();
-                  final mode = ref.read(appModeProvider);
-                  ref
+                  messenger.hideCurrentSnackBar();
+                  final mode = container.read(appModeProvider);
+                  container
                       .read(mediaFilterNotifierProvider(mode).notifier)
                       .updateParentPath(newParentPath);
                 },
