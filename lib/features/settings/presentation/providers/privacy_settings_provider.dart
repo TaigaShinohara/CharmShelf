@@ -18,6 +18,10 @@ PrivacyRepository privacyRepository(Ref ref) {
 }
 
 @Riverpod(keepAlive: true)
+PrivacyNativeService privacyNativeService(Ref ref) =>
+    const PrivacyNativeService();
+
+@Riverpod(keepAlive: true)
 Future<bool> hasPasscode(Ref ref) async {
   final result = await ref.watch(securityRepositoryProvider).hasPasscode();
   return result.when(
@@ -29,7 +33,8 @@ Future<bool> hasPasscode(Ref ref) async {
 @Riverpod(keepAlive: true)
 class PrivacySettingsNotifier extends _$PrivacySettingsNotifier {
   late final PrivacyRepository _repository;
-  final PrivacyNativeService _nativeService = const PrivacyNativeService();
+  PrivacyNativeService get _nativeService =>
+      ref.read(privacyNativeServiceProvider);
 
   @override
   Future<PrivacySettings> build() async {
@@ -100,7 +105,26 @@ class PrivacySettingsNotifier extends _$PrivacySettingsNotifier {
       return false;
     }
     ref.invalidate(hasPasscodeProvider);
-    return updateSettings(current.copyWith(isAppLockEnabled: true));
+
+    // ロックを掛けるなら、アプリの切り替え画面やスクリーンショットにも中身を
+    // 出さない。保護を掛けられなかったときはロックだけを有効にし、設定画面の
+    // スイッチはオフのまま見せる。あとから利用者がオフにすることもできる。
+    var next = current.copyWith(isAppLockEnabled: true);
+    var protectedHere = false;
+    if (!current.hideContentInMultitasking) {
+      protectedHere = await _nativeService.applyMultitaskSecure(true);
+      if (protectedHere) {
+        next = next.copyWith(hideContentInMultitasking: true);
+      } else {
+        AppLogger.w(LogTag.auth, 'アプリロックに合わせた画面プレビューの保護を有効にできませんでした');
+      }
+    }
+    final saved = await updateSettings(next);
+    if (!saved && protectedHere) {
+      // 保存できなかった設定と、実際の画面の保護をそろえる。
+      await _nativeService.applyMultitaskSecure(false);
+    }
+    return saved;
   }
 
   Future<bool> disableAppLock() async {
