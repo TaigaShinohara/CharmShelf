@@ -9,7 +9,7 @@ import 'sound_service.dart';
 
 part 'feedback_providers.g.dart';
 
-@riverpod
+@Riverpod(keepAlive: true)
 class HapticsEnabledAsync extends _$HapticsEnabledAsync
     with SettingNotifierMixin<bool> {
   @override
@@ -45,13 +45,10 @@ class HapticsEnabledAsync extends _$HapticsEnabledAsync
   }
 }
 
-@riverpod
+@Riverpod(keepAlive: true)
 bool hapticsEnabled(Ref ref) {
-  final isEnabled =
-      ref.watch(hapticsEnabledAsyncProvider).value ??
-      FeatureFlags.enableHaptics;
-  HapticsService.updateUserEnabled(isEnabled);
-  return isEnabled;
+  // 保存した値を読み終えるまでは振動させない。OFF の利用者を守る。
+  return ref.watch(hapticsEnabledAsyncProvider).value ?? false;
 }
 
 @riverpod
