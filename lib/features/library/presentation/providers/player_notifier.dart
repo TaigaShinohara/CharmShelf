@@ -924,6 +924,9 @@ class PlayerNotifier extends _$PlayerNotifier {
     }
   }
 
+  /// [owner] が、いまの再生を始めた画面かどうか。
+  bool isPlaybackOwner(Object owner) => identical(owner, _playbackOwner);
+
   /// 再生に失敗した [item] を、前回と同じ条件で読み込み直す。
   ///
   /// 持ち主・表示の状態・元のファイルを引き継ぐ。持ち主を失うと、画面を
