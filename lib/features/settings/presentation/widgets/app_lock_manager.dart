@@ -8,9 +8,12 @@ import '../../domain/models/privacy_settings.dart';
 import '../providers/privacy_settings_provider.dart';
 
 class AppLockManager extends ConsumerStatefulWidget {
-  const AppLockManager({super.key, required this.child});
+  const AppLockManager({super.key, required this.child, this.now});
 
   final Widget child;
+
+  /// 壁時計。テストで差し替える。省略すると [DateTime.now] を使う。
+  final DateTime Function()? now;
 
   @override
   ConsumerState<AppLockManager> createState() => _AppLockManagerState();
@@ -19,6 +22,7 @@ class AppLockManager extends ConsumerStatefulWidget {
 class _AppLockManagerState extends ConsumerState<AppLockManager>
     with WidgetsBindingObserver {
   Stopwatch? _backgroundStopwatch;
+  DateTime? _backgroundStartedAt;
   bool? _wasLockedBeforeBackground;
   bool _isResumed = true;
 
@@ -43,6 +47,7 @@ class _AppLockManagerState extends ConsumerState<AppLockManager>
           SecureApplicationProvider.of(context)?.value.locked ?? true;
     } else if (state == AppLifecycleState.paused) {
       _backgroundStopwatch = Stopwatch()..start();
+      _backgroundStartedAt = _now();
     } else if (state == AppLifecycleState.resumed) {
       if (_backgroundStopwatch == null) {
         // 生体認証・システムダイアログだけのinactive往復はロックを変更しない。
@@ -79,6 +84,9 @@ class _AppLockManagerState extends ConsumerState<AppLockManager>
       // unlock()でlocked状態を解除（open()はsecured状態の解除なので不適切）
       secureController.unlock();
       AppLogger.d(LogTag.ui, 'アプリロック無効: SecureApplicationを解除');
+      // ロックが無効のあいだに裏へ回った記録は、あとでロックを有効にしたときに
+      // 使わない。残すと、有効にした直後にロック画面が出てしまう。
+      _clearBackgroundRecord();
       return;
     }
 
@@ -88,7 +96,7 @@ class _AppLockManagerState extends ConsumerState<AppLockManager>
     }
 
     _backgroundStopwatch!.stop();
-    final elapsed = _backgroundStopwatch!.elapsed;
+    final elapsed = _elapsedInBackground();
     final timeoutDuration = _getTimeoutDuration(settings.autoLockTimeout);
 
     if (_wasLockedBeforeBackground == false &&
@@ -105,9 +113,25 @@ class _AppLockManagerState extends ConsumerState<AppLockManager>
       AppLogger.d(LogTag.ui, 'タイムアウト超過: SecureApplicationをロック');
     }
 
-    // リセット
+    _clearBackgroundRecord();
+  }
+
+  void _clearBackgroundRecord() {
     _backgroundStopwatch = null;
+    _backgroundStartedAt = null;
     _wasLockedBeforeBackground = null;
+  }
+
+  DateTime _now() => (widget.now ?? DateTime.now)();
+
+  /// 裏に回っていた時間。単調時計は端末のスリープ中に進まないことがあるので、
+  /// 壁時計の差も見て長い方を使う。壁時計を戻されても、単調時計の分は数える。
+  Duration _elapsedInBackground() {
+    final monotonic = _backgroundStopwatch!.elapsed;
+    final startedAt = _backgroundStartedAt;
+    if (startedAt == null) return monotonic;
+    final wall = _now().difference(startedAt);
+    return wall > monotonic ? wall : monotonic;
   }
 
   Duration _getTimeoutDuration(AutoLockTimeout timeout) {

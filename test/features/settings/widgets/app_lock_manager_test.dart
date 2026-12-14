@@ -78,9 +78,11 @@ void main() {
     WidgetTester tester, {
     required bool protected,
     AutoLockTimeout timeout = AutoLockTimeout.oneMinute,
+    DateTime Function()? now,
+    bool lockEnabled = true,
   }) async {
     final settings = PrivacySettings(
-      isAppLockEnabled: true,
+      isAppLockEnabled: lockEnabled,
       hideContentInMultitasking: protected,
       autoLockTimeout: timeout,
     );
@@ -101,6 +103,7 @@ void main() {
             autoUnlockNative: false,
             child: PrivacySecurityWrapper(
               child: AppLockManager(
+                now: now,
                 child: Builder(
                   builder: (context) {
                     controller = SecureApplicationProvider.of(context)!;
@@ -173,6 +176,91 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
+    expect(controller.value.locked, isTrue);
+  });
+
+  group('端末のスリープ中も、裏にいた時間を数える', () {
+    // 単調時計（Stopwatch）は端末のスリープ中に進まないことがある。
+    // テストでは単調時計はほぼ進めず、壁時計だけを動かして確かめる。
+    late DateTime now;
+
+    setUp(() => now = DateTime(2026, 12, 14, 9));
+
+    Future<void> awayFor(WidgetTester tester, Duration wall) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      now = now.add(wall);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+    }
+
+    testWidgets('壁時計で設定の時間を超えていたら、解除済みでもロックする', (tester) async {
+      final controller = await mountLock(
+        tester,
+        protected: false,
+        now: () => now,
+      );
+      controller.unlock();
+
+      await awayFor(tester, const Duration(hours: 2));
+
+      expect(controller.value.locked, isTrue);
+    });
+
+    testWidgets('壁時計でも設定の時間以内なら、解除済みのまま', (tester) async {
+      final controller = await mountLock(
+        tester,
+        protected: false,
+        now: () => now,
+      );
+      controller.unlock();
+
+      await awayFor(tester, const Duration(seconds: 30));
+
+      expect(controller.value.locked, isFalse);
+    });
+
+    testWidgets('壁時計を戻されても、それだけでロックしたり解除したりしない', (tester) async {
+      final controller = await mountLock(
+        tester,
+        protected: false,
+        now: () => now,
+      );
+      controller.unlock();
+
+      await awayFor(tester, const Duration(hours: -2));
+
+      // 単調時計ではほとんど経っていないので、設定の時間以内として扱う。
+      expect(controller.value.locked, isFalse);
+    });
+  });
+
+  testWidgets('ロックが無効のあいだに裏へ回った記録で、有効にした直後にロックしない', (tester) async {
+    final controller = await mountLock(
+      tester,
+      protected: false,
+      timeout: AutoLockTimeout.immediately,
+      lockEnabled: false,
+    );
+    await roundTrip(tester);
+    expect(controller.value.locked, isFalse);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(AppLockManager)),
+    );
+    final notifier = container.read(privacySettingsNotifierProvider.notifier);
+    await notifier.updateSettings(
+      container
+          .read(privacySettingsNotifierProvider)
+          .requireValue
+          .copyWith(isAppLockEnabled: true),
+    );
+    await tester.pump();
+    expect(controller.value.locked, isFalse);
+
+    // 有効にした後の離席は、設定どおりにロックする。
+    await roundTrip(tester);
     expect(controller.value.locked, isTrue);
   });
 }
