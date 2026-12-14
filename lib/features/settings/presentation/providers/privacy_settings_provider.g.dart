@@ -56,6 +56,54 @@ final class PrivacyRepositoryProvider
 
 String _$privacyRepositoryHash() => r'380ee08ce77b87be29d42be5ffd7e80e1de4f229';
 
+@ProviderFor(privacyNativeService)
+final privacyNativeServiceProvider = PrivacyNativeServiceProvider._();
+
+final class PrivacyNativeServiceProvider
+    extends
+        $FunctionalProvider<
+          PrivacyNativeService,
+          PrivacyNativeService,
+          PrivacyNativeService
+        >
+    with $Provider<PrivacyNativeService> {
+  PrivacyNativeServiceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'privacyNativeServiceProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$privacyNativeServiceHash();
+
+  @$internal
+  @override
+  $ProviderElement<PrivacyNativeService> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  PrivacyNativeService create(Ref ref) {
+    return privacyNativeService(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PrivacyNativeService value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PrivacyNativeService>(value),
+    );
+  }
+}
+
+String _$privacyNativeServiceHash() =>
+    r'14be06c600ec676e2da0620170495a7d5750eeda';
+
 @ProviderFor(hasPasscode)
 final hasPasscodeProvider = HasPasscodeProvider._();
 
@@ -114,7 +162,7 @@ final class PrivacySettingsNotifierProvider
 }
 
 String _$privacySettingsNotifierHash() =>
-    r'ee97b834f800361a85f9f5e33c96f593bee53c66';
+    r'd2a07ea7a48037b70b70ed170e772dac10e2df45';
 
 abstract class _$PrivacySettingsNotifier
     extends $AsyncNotifier<PrivacySettings> {
