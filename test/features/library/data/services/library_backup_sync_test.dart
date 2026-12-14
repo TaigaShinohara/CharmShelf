@@ -546,6 +546,7 @@ void main() {
             ..uid = 'shelved'
             ..path = 'library/shelved.txt'
             ..title = 'shelved'
+            ..type = CollectionType.file
             ..coverImagePath = 'library/cover.txt'
             ..createdAt = DateTime(2026, 10, 2)
             ..updatedAt = DateTime(2026, 10, 2),
