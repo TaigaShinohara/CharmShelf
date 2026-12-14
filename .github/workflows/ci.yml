@@ -39,6 +39,7 @@ jobs:
           python3 -m unittest discover -s test/scripts -p '*_test.py'
           python3 -m unittest discover -s scripts -p 'test_*.py'
           python3 scripts/maintenance/check_path_override_upstream.py
+          python3 scripts/maintenance/check_patch_records.py
           python3 scripts/maintenance/check_isar_codegen_compatibility.py
           python3 scripts/maintenance/check_private_content.py --sources-only
           python3 scripts/maintenance/export_public_notices.py --check

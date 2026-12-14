@@ -7,9 +7,12 @@
 | isar_flutter_libs | 3.1.0+1 | Android/iOS/Desktop | 現行Flutter・ビルドツール、iOS SwiftPM互換、およびAndroid 16KB page size対応。公式版で同等修正後に復帰 |
 | shared_storage | 0.8.1 | Android | namespace/AGP互換。公式版がAGP 8以降へ対応後に復帰 |
 | audio_service | 0.18.19 | Android/iOS | 現行プラットフォームビルド互換。公式版検証後に復帰 |
+| audio_session | 0.2.4 | iOS | 中断通知の `wasSuspended` 取得を、非推奨キーの置換先へOS版ごとに切り替える。ほかのruntime・manifest・マイク権限の扱いは上流と同じ。公式版が同等の扱いになり、iOSのビルドと音声回帰を検証後に復帰 |
+| objective_c | 9.6.2 | iOS/macOS（build hook） | `hook/build.dart` にコンパイル時のpath置換フラグを足し、生成物にビルド機の個人pathを残さない。`lib/`・`src/` は上流と同じ。公式版の生成物がarchive検査を通ることを確認できたら復帰 |
 | device_info_plus | 13.3.0 | Android/iOS/Desktop/Web | 現行ビルド設定互換、WindowsのWin32Result/bool/文字列・registry3 API対応。公式版検証後に復帰 |
 | android_file_picker | 2.1.1 | Android | parentは公式file_picker13.3.0を採用。アプリ独自cancelPendingRequestと、キャンセル後の旧ActivityResult・IO完了を新しい選択へ混入させない識別を保持。公式実装が同等契約を持ち合成回帰と実機を検証後に復帰 |
 | flutter_image_compress_common | 1.1.1 | 共通 | SwiftPMでMantle 2.2.0、SDWebImage 5.21.7、ローカルSDWebImageWebPCoder 0.15.0を固定。公式版で同等構成をRelease検証後に復帰 |
+| SDWebImageWebPCoder | 0.15.0 | iOS/macOS | pubパッケージではなく、flutter_image_compress_commonがSwiftPMのローカル依存として使うsource。SwiftPM manifestを固定し、ICCProfileの非推奨警告を解消。同パッチを公式版へ戻す時点で見直す |
 | flutter_local_notifications | 22.3.3 | Android/iOS/macOS/Linux/Windows/Web | 公式runtimeを保持し、Linux8.0.2へのpathとFlutterFramework単一リンクのmanifest差分を維持。platform_interface12/timezone0.11を同一graphで検証。単一リンク構成を公式版で検証後に復帰 |
 | flutter_local_notifications_linux | 8.0.2 | Linux | DBus0.8の制約は公式対応済み、runtime/pubspecも原版一致。wire-value回帰を保持し、通知parentと同じgraphを候補計算へ渡すためpath参照を維持 |
 | in_app_review | 2.0.12 | Android/iOS | 現行ストアSDK互換。公式版検証後に復帰 |
@@ -45,7 +48,10 @@ file_pickerは公式13.3.0のfederated実装を採用します。未使用の旧
 ```sh
 python3 scripts/maintenance/check_path_override_upstream.py
 python3 scripts/maintenance/check_isar_codegen_compatibility.py
+python3 scripts/maintenance/check_patch_records.py
 ```
+
+`check_patch_records.py` は、`pubspec.yaml` のpath参照と `dependency_overrides` の全パッケージおよび `patches/` の全ディレクトリが上の台帳にあること、各ディレクトリに `README.patch*` があること、`patches/` のネイティブバイナリが[出所の記録](../assets/licenses/native_binary_provenance.json)と一致することを検査します。
 
 [第三者ライセンス一覧](../THIRD_PARTY_NOTICES.md)とアプリ内の完全なnotice snapshotも更新してください。[native由来情報](NATIVE_PROVENANCE.md)にはIsar・PDFiumの取得元とnotice再生成手順を記載しています。Isar Androidバイナリ固有の変更は[16KB対応の記録](../patches/isar_flutter_libs/ANDROID_16KB_BUILD.md)を確認してください。
 
