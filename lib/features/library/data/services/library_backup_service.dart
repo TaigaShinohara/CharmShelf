@@ -47,9 +47,13 @@ class LibraryBackupService {
 
   /// The returned completed private archive belongs to a disposable workspace.
   /// Call [disposeExport] after destination selection/copy, including cancel.
+  ///
+  /// [onMissingRecords] receives how many records were saved without their
+  /// files because the files are gone. The backup still succeeds.
   Future<File> createBackup({
     LibraryBackupCancellation? cancellation,
     void Function(int completed, int total)? onProgress,
+    void Function(int count)? onMissingRecords,
   }) => StorageOperationGate.maintenance(() async {
     await _recoverInterruptedRestores();
     final workspace = await _workspace();
@@ -62,6 +66,7 @@ class LibraryBackupService {
         document: document,
         cancellation: cancellation,
         onProgress: onProgress,
+        onMissingRecords: onMissingRecords,
       );
     } catch (_) {
       await LibraryBackupWorkspace.removeStaging(root, workspace);

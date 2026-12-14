@@ -92,12 +92,14 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
     File? archive;
     Uri? folder;
     ExternalStorageService? external;
+    var missingRecords = 0;
     try {
       final backupService = await ref.read(libraryBackupServiceProvider.future);
       service = backupService;
       final completedArchive = await backupService.createBackup(
         cancellation: cancellation,
         onProgress: _progress,
+        onMissingRecords: (count) => missingRecords = count,
       );
       archive = completedArchive;
       cancellation.check();
@@ -153,7 +155,9 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
       }
       if (mounted) {
         setState(() {
-          _status = l10n.libraryBackupCompleted;
+          _status = missingRecords > 0
+              ? l10n.libraryBackupCompletedWithMissing(missingRecords)
+              : l10n.libraryBackupCompleted;
         });
       }
     } on LibraryBackupCancelled {
@@ -171,11 +175,13 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
       );
       if (mounted) {
         setState(() {
-          _error =
-              error is FormatException &&
-                  error.message.startsWith('External references')
-              ? l10n.libraryBackupExternal
-              : l10n.libraryBackupFailed;
+          _error = switch (error) {
+            LibraryBackupInconsistent() => l10n.libraryBackupInconsistent,
+            FormatException(:final message)
+                when message.startsWith('External references') =>
+              l10n.libraryBackupExternal,
+            _ => l10n.libraryBackupFailed,
+          };
           _status = null;
         });
       }
