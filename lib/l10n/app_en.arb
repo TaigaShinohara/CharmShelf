@@ -2548,6 +2548,14 @@
     }
   },
   "libraryBackupRestoreCompleted": "Restored. Added {added} items; kept {skipped} existing items.",
+  "libraryBackupRestoreUnregistered": "Files without a record ({count}) were kept, but not listed in your library.",
+  "@libraryBackupRestoreUnregistered": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "libraryBackupSummary": "{files} files · {tags} charms · {size}",
   "libraryBackupFailed": "Could not finish. Check free space and access to the destination, then try again. Your current library was not overwritten.",
   "libraryBackupInvalid": "Could not verify the backup. Choose a complete backup created by CharmShelf. Your library has not changed.",

@@ -418,6 +418,159 @@ void main() {
     await sourceBackup.disposeExport(archive);
   });
 
+  group('記録のないファイル', () {
+    Future<void> write(String path, String text) async {
+      final file = File(p.join(sourceRoot.path, path));
+      await file.parent.create(recursive: true);
+      await file.writeAsString(text);
+    }
+
+    MediaItem record(String uid, String path) => MediaItem()
+      ..uid = uid
+      ..path = path
+      ..addedAt = DateTime(2026, 10, 2)
+      ..updatedAt = DateTime(2026, 10, 2);
+
+    /// 中身ごとの、[root] からの相対パス。
+    Future<Map<String, List<String>>> textFiles(Directory root) async {
+      final found = <String, List<String>>{};
+      await for (final entity in root.list(recursive: true)) {
+        if (entity is! File || p.extension(entity.path) != '.txt') continue;
+        final relative = p.relative(entity.path, from: root.path);
+        if (relative.startsWith('.backup-work')) continue;
+        (found[await entity.readAsString()] ??= []).add(relative);
+      }
+      return found;
+    }
+
+    FolderSyncService syncService(Isar database, Directory root) {
+      final storage = _Storage(root);
+      return FolderSyncService(
+        database,
+        storage,
+        SidecarMetadataService(database, storage),
+        _Permissions(),
+      );
+    }
+
+    bool hidden(String path) =>
+        p.split(path).any((segment) => segment.startsWith('.'));
+
+    test('復元後の同期で一覧に出さず、ファイルは残す', () async {
+      await write('library/photo.txt', 'registered');
+      await write('library/leftover.txt', 'loose leftover');
+      await write('library/secret/deleted.txt', 'deleted secret');
+      await write('folders/old.txt', 'old leftover');
+      // ごみ箱の項目の元の場所へ、同じ名前で置かれただけのファイル。
+      await write('library/removed.txt', 'put back by hand');
+      await write('.trash/op/removed.txt', 'trashed');
+      await source.writeTxn(() async {
+        await source.mediaItems.put(record('photo', 'library/photo.txt'));
+        await source.mediaItems.put(
+          record('removed', 'library/removed.txt')
+            ..isTrashed = true
+            ..isTrashRoot = true
+            ..trashRootPath = 'library/removed.txt'
+            ..trashPath = '.trash/op/removed.txt'
+            ..trashedAt = DateTime(2026, 10, 2),
+        );
+      });
+      const loose = [
+        'loose leftover',
+        'deleted secret',
+        'old leftover',
+        'put back by hand',
+      ];
+
+      final sourceBackup = LibraryBackupService(source, sourceRoot);
+      final targetBackup = LibraryBackupService(target, targetRoot);
+      final archive = await sourceBackup.createBackup();
+      final result = await targetBackup.restore(
+        await targetBackup.prepareRestore(archive),
+      );
+      await sourceBackup.disposeExport(archive);
+      expect(result.addedItems, 2);
+
+      final synchronized = await syncService(target, targetRoot).syncAll();
+      expect(synchronized.isSuccess, isTrue);
+      expect(synchronized.dataOrNull!.added, 0);
+      expect(
+        [
+          for (final item in await target.mediaItems.where().findAll())
+            p.basename(item.path),
+        ],
+        isNot(
+          anyElement(
+            isIn(['leftover.txt', 'deleted.txt', 'secret', 'old.txt']),
+          ),
+        ),
+      );
+      final restored = await textFiles(targetRoot);
+      for (final content in loose) {
+        expect(restored[content], hasLength(1), reason: content);
+        expect(hidden(restored[content]!.single), isTrue, reason: content);
+      }
+      expect(hidden(restored['registered']!.single), isFalse);
+      expect(result.unregisteredFiles, loose.length);
+
+      // 次のバックアップにも含まれ、隠しフォルダが入れ子で増えない。
+      final thirdRoot = await Directory(
+        p.join(workspace.path, 'third'),
+      ).create();
+      final third = await openDatabase(thirdRoot, 'backup-third');
+      addTearDown(third.close);
+      final thirdBackup = LibraryBackupService(third, thirdRoot);
+      final again = await targetBackup.createBackup();
+      final repeated = await thirdBackup.restore(
+        await thirdBackup.prepareRestore(again),
+      );
+      await targetBackup.disposeExport(again);
+      expect(repeated.unregisteredFiles, 0);
+      final carried = await textFiles(thirdRoot);
+      for (final content in loose) {
+        expect(carried[content], hasLength(1), reason: content);
+        expect(
+          p.split(carried[content]!.single).where(hidden),
+          hasLength(1),
+          reason: content,
+        );
+      }
+    });
+
+    test('記録のある棚が指すファイルは、場所を変えない', () async {
+      await write('library/shelved.txt', 'shelf without item record');
+      await write('library/cover.txt', 'used as cover');
+      await source.writeTxn(() async {
+        await source.mediaCollections.put(
+          MediaCollection()
+            ..uid = 'shelved'
+            ..path = 'library/shelved.txt'
+            ..title = 'shelved'
+            ..coverImagePath = 'library/cover.txt'
+            ..createdAt = DateTime(2026, 10, 2)
+            ..updatedAt = DateTime(2026, 10, 2),
+        );
+      });
+      final sourceBackup = LibraryBackupService(source, sourceRoot);
+      final targetBackup = LibraryBackupService(target, targetRoot);
+      final archive = await sourceBackup.createBackup();
+
+      final result = await targetBackup.restore(
+        await targetBackup.prepareRestore(archive),
+      );
+      await sourceBackup.disposeExport(archive);
+
+      expect(result.unregisteredFiles, 0);
+      final shelf = (await target.mediaCollections
+          .filter()
+          .uidEqualTo('shelved')
+          .findFirst())!;
+      for (final path in [shelf.path, shelf.coverImagePath!]) {
+        expect(await File(p.join(targetRoot.path, path)).exists(), isTrue);
+      }
+    });
+  });
+
   group('書き出した後、確定する前に止まった復元', () {
     const namespace = 'restored-0123abcd-0000-4000-8000-0123456789ab';
 
