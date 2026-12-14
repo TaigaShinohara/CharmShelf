@@ -108,8 +108,8 @@
     "patched_files": {
       "android/build.gradle": {
         "upstream_sha256": "d5f474adc9bf65def61c328c1ffafa75e6b0e0ef15be20311bd0e842b26c6e09",
-        "patched_sha256": "1653fcad61cc777403519699604e13b677a8b040aff7796cbb3f61c14311339e",
-        "reason": "Apply external KGP when AGP 9 built-in Kotlin is explicitly disabled by the consuming app"
+        "patched_sha256": "a55e0a6a8077294d2df3367249e0ad0920517e3713d1dc82d2a4cc63884d1a76",
+        "reason": "Apply external KGP when AGP 9 built-in Kotlin is explicitly disabled by the consuming app; add the JUnit Platform launcher that Gradle 9 no longer supplies, so the Robolectric unit tests start"
       },
       "lib/src/wakelock_plus_windows_plugin.dart": {
         "upstream_sha256": "bd6a11983c09eefd9cafb12a8b7eb68c3bed165b2cbdaf15a38cb414ff9159d2",
