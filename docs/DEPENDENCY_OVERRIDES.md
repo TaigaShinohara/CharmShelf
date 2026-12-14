@@ -24,7 +24,7 @@
 | video_thumbnail | 0.5.6 | iOS/Android | iOS SwiftPMマニフェスト追加。AndroidはAGP 8.13のAAR metadata検査に合わせcompile SDK 36を使用（min/target SDKとruntimeは維持）。公式版に同等対応が入り、動画サムネイルをReleaseで検証できたら復帰 |
 | share_plus | 13.3.1 | Android/iOS/Desktop/Web | 現行ビルド設定互換、WindowsのRtlGetVersion/NTSTATUS/Arenaと登録分岐をwin32 6対応。公式版検証後に復帰 |
 | pdfium_dart | 0.4.1 | Android/macOS/Windows/host test | ビルドフックが取得するPDFium（chromium/8125）のtgzをSHA-256で照合してから展開し、フックが走るたびに照合済みの書庫から展開し直す。公式版が書庫を照合するようになったら復帰 |
-| wakelock_plus | 1.8.2 | Linux/Windows（他platform原版保持） | DBus 0.8系とpackage_info_plus 10系/win32 6系に統一、Windowsのtyped EXECUTION_STATE対応。公式版で同じ依存graphとInhibit/Close互換を検証後に復帰 |
+| wakelock_plus | 1.8.2 | Linux/Windows（他platform原版保持） | DBus 0.8系とpackage_info_plus 10系/win32 6系に統一、Windowsのtyped EXECUTION_STATE対応。Androidのテストが起動するよう、Gradle 9が自動で入れなくなったJUnit Platformのランチャーをテスト用に追加。公式版で同じ依存graphとInhibit/Close互換を検証後に復帰 |
 | isar_generator | 3.1.0+1 | 開発時コード生成 | analyzer14/build4/source_gen4へ接続する3ファイルのみ移植。Isar3の保存形式・native・14生成テンプレートを維持し、全7モデルの生成トークン一致と合成DBを検証。公式生成器が同等toolchainに対応後に復帰 |
 | flutter_secure_storage | 11.2.0 | Android（他OSは公式実装） | 旧ESP/RSA-AES形式の読取と暗号化journalを用いた再試行可能な移行を追加。データ消去によるエラー回避を禁止。詳細と検証は移行記録を参照 |
 
