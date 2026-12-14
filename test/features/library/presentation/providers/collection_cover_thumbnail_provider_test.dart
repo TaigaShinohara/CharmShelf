@@ -66,6 +66,14 @@ void main() {
     }
   });
 
+  // 画面と同じく購読してから読む。購読せずに読むと、表紙を探している途中で
+  // 自動破棄され、結果が null になることがある。購読は tearDown の dispose で閉じる。
+  Future<CollectionCoverData?> readCover(MediaCollection collection) {
+    final provider = collectionCoverThumbnailProvider(collection);
+    container.listen(provider, (_, _) {});
+    return container.read(provider.future);
+  }
+
   group('collectionCoverThumbnailProvider', () {
     test('表紙なしも再表示で再利用し、変更通知で再探索する', () async {
       final collection = MediaCollection()..path = 'empty';
@@ -152,9 +160,7 @@ void main() {
         () => mockRepository.getCoverCandidates('folder/test'),
       ).thenAnswer((_) async => Result.success([]));
 
-      final result = await container.read(
-        collectionCoverThumbnailProvider(collection).future,
-      );
+      final result = await readCover(collection);
 
       expect(result, isA<FileCoverData>());
       expect((result! as FileCoverData).relativePath, 'covers/test.jpg');
@@ -180,9 +186,7 @@ void main() {
         ..path = 'library/video.mp4'
         ..type = CollectionType.file;
 
-      final result = await container.read(
-        collectionCoverThumbnailProvider(collection).future,
-      );
+      final result = await readCover(collection);
 
       expect(result, isA<FileCoverData>());
       expect(
@@ -226,9 +230,7 @@ void main() {
           ..path = 'folder/test'
           ..type = CollectionType.folder;
 
-        final result = await container.read(
-          collectionCoverThumbnailProvider(collection).future,
-        );
+        final result = await readCover(collection);
 
         expect(result, isA<FileCoverData>());
         expect(
@@ -250,9 +252,7 @@ void main() {
         ..path = 'folder/empty'
         ..type = CollectionType.folder;
 
-      final result = await container.read(
-        collectionCoverThumbnailProvider(collection).future,
-      );
+      final result = await readCover(collection);
 
       expect(result, isNull);
     });
@@ -282,9 +282,7 @@ void main() {
         () => mockRepository.getCoverCandidates(collection.path),
       ).thenAnswer((_) async => Result.success([]));
 
-      final result = await container.read(
-        collectionCoverThumbnailProvider(collection).future,
-      );
+      final result = await readCover(collection);
 
       expect(result, isNull);
     });
@@ -322,9 +320,7 @@ void main() {
     }
 
     Future<String?> coverOf(MediaCollection collection) async {
-      final cover = await container.read(
-        collectionCoverThumbnailProvider(collection).future,
-      );
+      final cover = await readCover(collection);
       return (cover as FileCoverData?)?.relativePath;
     }
 
