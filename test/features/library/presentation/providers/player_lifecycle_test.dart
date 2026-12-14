@@ -83,9 +83,31 @@ class _VideoPlayback {
 }
 
 class _Player extends PlayerNotifier {
+  final playedFiles = <File?>[];
+
   @override
   PlayerState build() => PlayerState();
   void seed(PlayerState value) => state = value;
+
+  @override
+  Future<void> play(
+    MediaItem item, {
+    File? file,
+    bool isExpanded = true,
+    bool showMiniPlayer = true,
+    List<MediaItem>? playlist,
+    Object? owner,
+  }) {
+    playedFiles.add(file);
+    return super.play(
+      item,
+      file: file,
+      isExpanded: isExpanded,
+      showMiniPlayer: showMiniPlayer,
+      playlist: playlist,
+      owner: owner,
+    );
+  }
 }
 
 void main() {
@@ -138,6 +160,53 @@ void main() {
     expect(container.read(playerNotifierProvider).currentItem?.id, 1);
     await player.stop(owner: secondOwner);
     expect(container.read(playerNotifierProvider).currentItem, isNull);
+  });
+
+  group('再生エラーの再試行は、前回と同じ条件で読み込み直す', () {
+    test('持ち主と表示の状態を引き継ぎ、閉じた画面の停止で止まる', () async {
+      final owner = Object();
+      final media = item(1);
+      await player.play(
+        media,
+        owner: owner,
+        isExpanded: false,
+        showMiniPlayer: false,
+      );
+      expect(container.read(playerNotifierProvider).error, isNotNull);
+
+      await player.retry(media);
+
+      final retried = container.read(playerNotifierProvider);
+      expect(retried.currentItem?.id, 1);
+      expect(retried.isExpanded, isFalse);
+      expect(retried.showMiniPlayer, isFalse);
+      await player.stop(owner: owner);
+      expect(container.read(playerNotifierProvider).currentItem, isNull);
+    });
+
+    test('前回渡された元のファイルから読み込み直す', () async {
+      final source = File('${directory.path}/gone/source.mp4');
+      final media = item(1);
+      await player.play(media, file: source);
+      expect(container.read(playerNotifierProvider).error, isNotNull);
+
+      await player.retry(media);
+
+      expect(player.playedFiles, [source, source]);
+    });
+
+    test('別の項目に替わっていたら、古い画面の再試行では何もしない', () async {
+      final first = item(1);
+      await player.play(first, owner: Object());
+      final secondOwner = Object();
+      await player.play(item(2), owner: secondOwner);
+
+      await player.retry(first);
+
+      expect(container.read(playerNotifierProvider).currentItem?.id, 2);
+      await player.stop(owner: secondOwner);
+      expect(container.read(playerNotifierProvider).currentItem, isNull);
+    });
   });
 
   test('初期化完了前の画面破棄後に古い再生状態を書き戻さない', () async {
