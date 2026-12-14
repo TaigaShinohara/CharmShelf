@@ -240,12 +240,12 @@
       "ios/flutter_local_notifications/Package.swift": {
         "upstream_sha256": "203f1fb8a69b53e336f59972e8837a35948f23ee95fc5227c5fea23c75727986",
         "patched_sha256": "4212fdcd5cba084f3043233ca112fc1cd3a2371012f2bb16ba0b0582d3060f35",
-        "reason": "Flutter 3.47.8 supplies the framework once through FlutterGeneratedPluginSwiftPackage; preserve the app-owned single-link integration."
+        "reason": "The pinned Flutter SDK supplies the framework once through FlutterGeneratedPluginSwiftPackage; preserve the app-owned single-link integration."
       },
       "macos/flutter_local_notifications/Package.swift": {
         "upstream_sha256": "77fdd37b68e6b8b3e107aeb99e46c61e5eed165bdc38f4c0a0255c85bd331575",
         "patched_sha256": "d980531750ab1eb0ed63584a4452d7ba5cfb16e97c9f7da39c3c14bbf9697d14",
-        "reason": "Flutter 3.47.8 supplies the framework once through FlutterGeneratedPluginSwiftPackage; preserve the app-owned single-link integration."
+        "reason": "The pinned Flutter SDK supplies the framework once through FlutterGeneratedPluginSwiftPackage; preserve the app-owned single-link integration."
       },
       "ios/flutter_local_notifications/Sources/flutter_local_notifications/FlutterLocalNotificationsPlugin.m": {
         "upstream_sha256": "523bec84eceb13912f26fa1accca76226fbf1d1e33a4670ccb0b81410d4003ef",
