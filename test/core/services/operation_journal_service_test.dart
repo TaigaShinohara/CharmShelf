@@ -189,6 +189,72 @@ void main() {
       expect(report.quarantinedOperationIds, {'delete-mismatch'});
     });
 
+    test('脇に置いた記録は復旧の対象から外し、消さずに残して清掃から守る', () async {
+      const stuck = OperationJournalEntry(
+        id: 'stuck-1',
+        kind: OperationKind.delete,
+        stage: OperationStage.staged,
+        payload: {
+          'rootItemId': 1,
+          'originalPath': 'library/sample.jpg',
+          'trashPath': '.trash/stuck-1/sample.jpg',
+          'isLocal': true,
+        },
+      );
+      await service.write(stuck);
+      final journalDir = Directory('${tempDir.path}/operation_journal');
+      await File(
+        '${journalDir.path}/corrupt-1.json',
+      ).writeAsString('{ invalid json');
+      final before = await service.readReport();
+      expect(before.entries.single.id, 'stuck-1');
+      expect(before.quarantinedOperationIds, {'corrupt-1'});
+
+      await service.setAside({'stuck-1', 'corrupt-1'});
+
+      final after = await service.readReport();
+      expect(after.entries, isEmpty);
+      expect(after.quarantinedOperationIds, isEmpty);
+      expect(after.setAsideOperationIds, {'stuck-1', 'corrupt-1'});
+      final setAside = '${journalDir.path}/set_aside';
+      expect(await File('$setAside/stuck-1.json').exists(), isTrue);
+      expect(await File('$setAside/corrupt-1.json.corrupt').exists(), isTrue);
+
+      // 同じIDをもう一度脇に置いても、先の記録を上書きしない。
+      await service.write(stuck);
+      await service.setAside({'stuck-1'});
+      final names = [
+        await for (final entity in Directory(setAside).list())
+          entity.uri.pathSegments.last,
+      ];
+      expect(
+        names.where((name) => name.startsWith('stuck-1.json')),
+        hasLength(2),
+      );
+      expect(
+        (await service.readReport()).setAsideOperationIds,
+        {'stuck-1', 'corrupt-1'},
+      );
+    });
+
+    test('脇に置くIDが不正なら、何も動かさない', () async {
+      const entry = OperationJournalEntry(
+        id: 'keep-1',
+        kind: OperationKind.import,
+        stage: OperationStage.staged,
+        payload: {'path': 'library/keep.jpg', 'thumbnailPath': null},
+      );
+      await service.write(entry);
+
+      await expectLater(
+        service.setAside({'keep-1', '../outside'}),
+        throwsFormatException,
+      );
+
+      expect((await service.readAll()).single.id, 'keep-1');
+      expect((await service.readReport()).setAsideOperationIds, isEmpty);
+    });
+
     test('破損したジャーナルファイルが存在してもスキップして隔離し、正常なエントリを読み出せる', () async {
       // 1. 正常なエントリ
       const validEntry = OperationJournalEntry(

@@ -443,6 +443,67 @@ void main() {
       expect(attempts, 2);
     });
 
+    test('元に戻せない操作があれば専用の案内に止め、脇に置くとやり直して続ける', () async {
+      var attempts = 0;
+      final setAside = <Set<String>>[];
+      container = ProviderContainer(
+        retry: (_, _) => null,
+        overrides: [
+          freshStartRecoveryRunnerProvider.overrideWithValue(() async => false),
+          sharedPreferencesProvider.overrideWith(
+            (ref) async => SharedPreferences.getInstance(),
+          ),
+          storageClearRecoveryEnabledProvider.overrideWithValue(false),
+          interruptedRestoreRecoveryRunnerProvider.overrideWithValue(
+            () async {},
+          ),
+          operationRecoveryRunnerProvider.overrideWithValue(() async {
+            attempts++;
+            final blocked = setAside.isEmpty
+                ? const [
+                    BlockedOperation(id: 'stuck-1', kind: OperationKind.move),
+                    BlockedOperation(id: 'corrupt-1'),
+                  ]
+                : const <BlockedOperation>[];
+            container.read(blockedOperationsProvider.notifier).state = blocked;
+            return blocked.isEmpty
+                ? Result.success(null)
+                : Result.failure(AppError.file('戻せない'));
+          }),
+          operationSetAsideRunnerProvider.overrideWithValue(
+            (ids) async => setAside.add(ids),
+          ),
+        ],
+      );
+
+      expect(
+        await container.read(initializationFlowAsyncProvider.future),
+        InitFlowState.operationsBlocked,
+      );
+
+      // 再試行しても残っていれば、同じ案内に戻る。
+      container.read(initializationFlowAsyncProvider.notifier).retryRecovery();
+      expect(
+        await container.read(initializationFlowAsyncProvider.future),
+        InitFlowState.operationsBlocked,
+      );
+      expect(attempts, 2);
+      expect(setAside, isEmpty);
+
+      await container
+          .read(initializationFlowAsyncProvider.notifier)
+          .setAsideBlockedOperations();
+
+      expect(setAside, [
+        {'stuck-1', 'corrupt-1'},
+      ]);
+      expect(
+        await container.read(initializationFlowAsyncProvider.future),
+        InitFlowState.onboarding,
+      );
+      expect(attempts, 3);
+    });
+
     test('中断されたストレージ消去を通常の操作復旧より先に完了する', () async {
       final order = <String>[];
       container = ProviderContainer(

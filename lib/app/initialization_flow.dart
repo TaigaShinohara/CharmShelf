@@ -33,6 +33,7 @@ import 'fresh_start_scope.dart';
 
 enum InitFlowState {
   launch,
+  operationsBlocked,
   recoveryWarning,
   restorePrompt,
   welcome,
@@ -44,6 +45,18 @@ const currentStartupMaintenanceVersion = 1;
 final operationRecoveryEnabledProvider = Provider<bool>((ref) => true);
 final storageClearRecoveryEnabledProvider = Provider<bool>((ref) => true);
 final missingCommittedTrashCountProvider = StateProvider<int>((ref) => 0);
+
+/// 起動時に元に戻せなかった操作。空でなければ、汎用のエラーではなく
+/// 中身の確認と再試行・脇に置く選択を示す。
+final blockedOperationsProvider = StateProvider<List<BlockedOperation>>(
+  (ref) => const [],
+);
+
+/// 元に戻せなかった操作の記録を脇に置く。記録もファイルも消さない。
+final operationSetAsideRunnerProvider =
+    Provider<Future<void> Function(Set<String> ids)>((ref) {
+      return (ids) => ref.read(operationJournalServiceProvider).setAside(ids);
+    });
 final freshStartRecoveryRunnerProvider = Provider<Future<bool> Function()>(
   (ref) =>
       () => ref.read(freshStartServiceProvider).recoverPending(),
@@ -69,6 +82,8 @@ final operationRecoveryRunnerProvider = Provider<OperationRecoveryRunner>((
   ref,
 ) {
   return () async {
+    // 前回の結果を残さない。途中で失敗しても、古い一覧を出さないようにする。
+    ref.read(blockedOperationsProvider.notifier).state = const [];
     final repository = await ref.read(mediaRepositoryProvider.future);
     final externalStorage = await ref.read(
       externalStorageServiceProvider.future,
@@ -89,6 +104,8 @@ final operationRecoveryRunnerProvider = Provider<OperationRecoveryRunner>((
     final result = await recovery.recover();
     ref.read(missingCommittedTrashCountProvider.notifier).state =
         result.isSuccess ? recovery.missingCommittedTrashCount : 0;
+    ref.read(blockedOperationsProvider.notifier).state =
+        recovery.blockedOperations;
     return result;
   };
 });
@@ -146,6 +163,10 @@ class InitializationFlowNotifier extends AsyncNotifier<InitFlowState> {
     } catch (e) {
       _initTask = null; // リトライ可能にするためキャッシュをクリア
       rethrow;
+    }
+
+    if (ref.read(blockedOperationsProvider).isNotEmpty) {
+      return InitFlowState.operationsBlocked;
     }
 
     if (!_recoveryWarningAcknowledged &&
@@ -270,6 +291,9 @@ class InitializationFlowNotifier extends AsyncNotifier<InitFlowState> {
             .read(operationRecoveryRunnerProvider)
             .call();
         if (recoveryResult.isFailure) {
+          // 元に戻せない操作が分かっていれば、ここで止めて利用者に選んでもらう。
+          // 残りの起動処理は、再試行か脇に置いた後にもう一度行う。
+          if (ref.read(blockedOperationsProvider).isNotEmpty) return;
           throw recoveryResult.errorOrNull!;
         }
       } catch (e, st) {
@@ -363,6 +387,16 @@ class InitializationFlowNotifier extends AsyncNotifier<InitFlowState> {
     if (state.asData?.value != InitFlowState.recoveryWarning) return;
     _recoveryWarningAcknowledged = true;
     ref.invalidateSelf();
+  }
+
+  /// 元に戻せなかった操作の記録を脇に置き、起動時の処理をやり直す。
+  Future<void> setAsideBlockedOperations() async {
+    if (state.asData?.value != InitFlowState.operationsBlocked) return;
+    final ids = {
+      for (final operation in ref.read(blockedOperationsProvider)) operation.id,
+    };
+    await ref.read(operationSetAsideRunnerProvider).call(ids);
+    retryRecovery();
   }
 
   void retryRecovery() {

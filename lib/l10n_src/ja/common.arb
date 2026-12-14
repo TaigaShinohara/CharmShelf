@@ -249,5 +249,35 @@
         "type": "int"
       }
     }
+  },
+  "startupOperationsBlockedTitle": "途中で止まった操作を元に戻せません",
+  "startupOperationsBlockedMessage": "前回、途中で止まった操作が{count}件あり、元に戻せませんでした。ファイルと管理情報は消していません。もう一度試すか、この操作を脇に置いて続けてください。",
+  "startupOperationsBlockedSetAsideNote": "脇に置いても、記録とファイルは消さずに残します。関係する項目が「見つからない」表示になることがあります。",
+  "startupOperationsBlockedSetAside": "脇に置いて続ける",
+  "startupOperationsBlockedSetAsideFailed": "脇に置けませんでした。もう一度お試しください。",
+  "startupOperationsBlockedEntry": "{kind}（{count}件）",
+  "startupOperationKindDelete": "削除",
+  "startupOperationKindImport": "取り込み",
+  "startupOperationKindMove": "移動",
+  "startupOperationKindCreateFolder": "フォルダの作成",
+  "startupOperationKindDuplicate": "複製",
+  "startupOperationKindRemoveExternalFolder": "外部フォルダの登録解除",
+  "startupOperationKindUnreadable": "読めない記録",
+  "@startupOperationsBlockedMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@startupOperationsBlockedEntry": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

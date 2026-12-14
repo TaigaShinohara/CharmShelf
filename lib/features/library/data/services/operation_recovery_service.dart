@@ -8,6 +8,14 @@ import 'package:private_shelf/features/library/domain/models/collection.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:path/path.dart' as p;
 
+/// 起動時に元に戻せなかった操作。[kind] が null なら、記録を読めなかった。
+class BlockedOperation {
+  const BlockedOperation({required this.id, this.kind});
+
+  final String id;
+  final OperationKind? kind;
+}
+
 class OperationRecoveryService {
   OperationRecoveryService(
     this._journal,
@@ -29,6 +37,12 @@ class OperationRecoveryService {
   final Future<Set<String>> Function()? additionalProtectedTrashIds;
   final Set<int> _missingCommittedTrashIds = {};
   int get missingCommittedTrashCount => _missingCommittedTrashIds.length;
+  final List<BlockedOperation> _blockedOperations = [];
+
+  /// 直前の [recover] で元に戻せなかった操作。利用者が中身を確かめて、
+  /// 再試行するか脇に置くかを選べるようにする。
+  List<BlockedOperation> get blockedOperations =>
+      List.unmodifiable(_blockedOperations);
 
   static const _orphanGracePeriod = Duration(hours: 24);
 
@@ -36,12 +50,17 @@ class OperationRecoveryService {
 
   Future<Result<void, AppError>> recover() async {
     _missingCommittedTrashIds.clear();
+    _blockedOperations.clear();
     try {
       final report = await _journal.readReport();
       final entries = report.entries;
       var firstError = report.hasCorruption
           ? AppError.file('操作の復旧記録を確認できません。データを保持して復旧を停止しました')
           : null;
+      _blockedOperations.addAll([
+        for (final id in report.quarantinedOperationIds)
+          BlockedOperation(id: id),
+      ]);
       for (final entry in entries) {
         try {
           final result = await switch (entry.kind) {
@@ -53,12 +72,20 @@ class OperationRecoveryService {
             OperationKind.removeExternalFolderReference =>
               _recoverExternalFolderReferenceRemoval(entry),
           };
-          if (result.isFailure) firstError ??= result.errorOrNull;
+          if (result.isFailure) {
+            firstError ??= result.errorOrNull;
+            _blockedOperations.add(
+              BlockedOperation(id: entry.id, kind: entry.kind),
+            );
+          }
         } catch (error, stackTrace) {
           firstError ??= AppError.file(
             '操作の復旧に失敗しました',
             original: error,
             stackTrace: stackTrace,
+          );
+          _blockedOperations.add(
+            BlockedOperation(id: entry.id, kind: entry.kind),
           );
         }
       }
@@ -66,7 +93,10 @@ class OperationRecoveryService {
       if (firstError != null) return Result.failure(firstError);
       final orphanCleanup = await _cleanupOrphanedTrash(
         entries,
-        protectedOperationIds: report.quarantinedOperationIds,
+        protectedOperationIds: {
+          ...report.quarantinedOperationIds,
+          ...report.setAsideOperationIds,
+        },
       );
       if (orphanCleanup.isFailure) return orphanCleanup;
       return Result.success(null);
