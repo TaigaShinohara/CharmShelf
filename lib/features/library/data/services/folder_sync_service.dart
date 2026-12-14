@@ -219,12 +219,14 @@ class FolderSyncService {
           .findAll();
 
       // 過去に誤登録されたシステムファイルや旧クラッシュログのDBレコードをパージ
+      // フォルダは走査と同じ判定で見る。`2023.bak` のようなフォルダをファイル用の
+      // 判定で消すと、同期のたびに別のuidで作り直され、タグやお気に入りが消える。
       final invalidItemIds = <Id>[];
       for (final item in existingLocalItems) {
-        final fileName = p.basename(item.path);
-        if (MediaFormatUtils.isIgnoredFile(fileName)) {
-          invalidItemIds.add(item.id);
-        }
+        final ignored = item.type == MediaType.folder
+            ? MediaFormatUtils.isIgnoredDirectory(item.path)
+            : MediaFormatUtils.isIgnoredFile(item.path);
+        if (ignored) invalidItemIds.add(item.id);
       }
       if (invalidItemIds.isNotEmpty) {
         final invalidIdSet = invalidItemIds.toSet();

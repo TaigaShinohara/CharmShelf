@@ -509,6 +509,58 @@ void main() {
       },
     );
 
+    test('名前が .bak や .tmp で終わるフォルダは、同期をくり返しても作り直さない', () async {
+      final libraryDir = Directory(p.join(tempDir.path, 'library'));
+      for (final name in ['2023.bak', 'draft.tmp']) {
+        final folder = Directory(p.join(libraryDir.path, name))
+          ..createSync(recursive: true);
+        File(p.join(folder.path, 'photo.jpg')).writeAsBytesSync([1, 2, 3]);
+      }
+      // 誤って登録されたファイル名の記録は、これまでどおり消す。
+      final legacyBackup = MediaItem()
+        ..uid = 'legacy-backup-file'
+        ..path = 'library/old.bak'
+        ..sourceType = MediaSourceType.localCopy
+        ..type = MediaType.file;
+      await isar.writeTxn(() => isar.mediaItems.put(legacyBackup));
+
+      expect((await folderSyncService.syncAll()).isSuccess, isTrue);
+      final first = <String, MediaItem>{
+        for (final path in ['library/2023.bak', 'library/draft.tmp'])
+          path: (await isar.mediaItems.filter().pathEqualTo(path).findFirst())!,
+      };
+      await isar.writeTxn(() async {
+        for (final item in first.values) {
+          item.isFavorite = true;
+          await isar.mediaItems.put(item);
+        }
+      });
+
+      expect((await folderSyncService.syncAll()).isSuccess, isTrue);
+
+      for (final entry in first.entries) {
+        final again = await isar.mediaItems
+            .filter()
+            .pathEqualTo(entry.key)
+            .findAll();
+        expect(again, hasLength(1), reason: entry.key);
+        expect(again.single.uid, entry.value.uid, reason: entry.key);
+        expect(again.single.isFavorite, isTrue, reason: entry.key);
+        expect(
+          await isar.mediaItems
+              .filter()
+              .pathEqualTo('${entry.key}/photo.jpg')
+              .count(),
+          1,
+          reason: entry.key,
+        );
+      }
+      expect(
+        await isar.mediaItems.filter().uidEqualTo('legacy-backup-file').count(),
+        0,
+      );
+    });
+
     test('Android公開復元のメディアを私有領域へ検証コピーしてから登録する', () async {
       final publicRoot = Directory(p.join(tempDir.path, 'public'));
       final privateRoot = Directory(p.join(tempDir.path, 'private'));
