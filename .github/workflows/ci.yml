@@ -53,3 +53,55 @@ jobs:
         run: |
           flutter build apk --debug
           python3 scripts/maintenance/check_android_bundle.py build/app/outputs/flutter-apk/app-debug.apk
+      - name: Run Android native unit tests
+        working-directory: android
+        # The app and the patched plugins that carry JVM tests. Each module
+        # must produce results, so a test runner that silently finds nothing
+        # fails here instead of passing.
+        run: |
+          modules="app android_file_picker flutter_local_notifications flutter_secure_storage wakelock_plus"
+          tasks=""
+          for module in $modules; do tasks="$tasks :$module:testDebugUnitTest"; done
+          ./gradlew --no-daemon $tasks
+          for module in $modules; do
+            if ! ls "../build/$module/test-results/testDebugUnitTest/"TEST-*.xml > /dev/null 2>&1; then
+              echo "::error::No Android unit tests ran for $module"
+              exit 1
+            fi
+          done
+
+  ios-native-tests:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version-file: pubspec.yaml
+          channel: stable
+          cache: true
+      - name: Prepare development checkout
+        run: bash scripts/setup_dev.sh
+      - name: Run iOS native unit tests
+        run: |
+          flutter build ios --config-only --simulator --debug
+          device=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          runtimes = json.load(sys.stdin)["devices"]
+          print(next(
+              device["udid"]
+              for runtime, devices in sorted(runtimes.items(), reverse=True)
+              if ".iOS-" in runtime
+              for device in devices
+              if device["name"].startswith("iPhone")
+          ))
+          ')
+          xcodebuild test -quiet \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -destination "id=$device" \
+            -derivedDataPath build/ios_unit_tests \
+            -only-testing:RunnerTests \
+            CODE_SIGNING_ALLOWED=NO
