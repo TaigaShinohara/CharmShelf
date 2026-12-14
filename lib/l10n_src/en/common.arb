@@ -129,7 +129,7 @@
     }
   },
   "validationRequired": "Required",
-  "validationMinLength": "Must be at least {min} characters",
+  "validationMinLength": "Must be at least {min, plural, =1{1 character} other{{min} characters}}",
   "@validationMinLength": {
     "placeholders": {
       "min": {
@@ -137,7 +137,7 @@
       }
     }
   },
-  "validationMaxLength": "Must be at most {max} characters",
+  "validationMaxLength": "Must be at most {max, plural, =1{1 character} other{{max} characters}}",
   "@validationMaxLength": {
     "placeholders": {
       "max": {
@@ -222,7 +222,7 @@
   "commonUnarchive": "Unarchive",
   "commonArchiveSuccess": "Archived successfully",
   "commonUnarchiveSuccess": "Unarchived successfully",
-  "commonFailedItemsOthers": "...and {count} others",
+  "commonFailedItemsOthers": "...and {count, plural, =1{1 other} other{{count} others}}",
   "@commonFailedItemsOthers": {
     "placeholders": {
       "count": {
@@ -241,7 +241,7 @@
   "commonDuplicate": "Duplicate in library",
   "commonDuplicateSuccess": "Duplicated successfully",
   "startupTrashMissingTitle": "Some files in Trash are unavailable",
-  "startupTrashMissingMessage": "The stored files for {count} deleted items could not be found. Their records are retained for recovery. You can use other data, but the missing files have not been restored. Keep the app and its data, and check your original files.",
+  "startupTrashMissingMessage": "{count, plural, =1{The stored files for 1 deleted item could not be found. Its record is retained for recovery.} other{The stored files for {count} deleted items could not be found. Their records are retained for recovery.}} You can use other data, but the missing files have not been restored. Keep the app and its data, and check your original files.",
   "startupTrashMissingContinue": "Continue with this warning",
   "@startupTrashMissingMessage": {
     "placeholders": {
@@ -251,7 +251,7 @@
     }
   },
   "startupOperationsBlockedTitle": "Some interrupted operations can't be undone",
-  "startupOperationsBlockedMessage": "{count} operations stopped partway last time and could not be undone. No files or records were deleted. Try again, or set these operations aside and continue.",
+  "startupOperationsBlockedMessage": "{count, plural, =1{1 operation} other{{count} operations}} stopped partway last time and could not be undone. No files or records were deleted. Try again, or set {count, plural, =1{this operation} other{these operations}} aside and continue.",
   "startupOperationsBlockedSetAsideNote": "Setting them aside keeps their records and files. Related items may show as missing.",
   "startupOperationsBlockedSetAside": "Set aside and continue",
   "startupOperationsBlockedSetAsideFailed": "Couldn't set them aside. Try again.",
