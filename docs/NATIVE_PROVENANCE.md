@@ -42,7 +42,9 @@ The public application uses pdfrx/pdfium_dart rather than Syncfusion. The resolv
 
 The Darwin archive does not include standalone notices. Its package declares the same chromium/8125 source revision, so the corresponding upstream PDFium notice set accompanies the Darwin binary too. This notice set includes PDFium's bundled ICU, FreeType, OpenJPEG, JPEG, PNG, zlib, color-management and other third-party components, each retaining its own terms. The original FreeType notice uses a legacy encoding; its decoded text and original byte checksum/encoding are retained in the input snapshot.
 
-If the PDFium release changes, extract the complete notice set from that exact binary release, retain its archive hash, update `assets/licenses/native_inputs/pdfium-android.json`, and regenerate the notices. Rechecking the Dart wrapper's MIT license alone is insufficient for a native binary update.
+The app overrides pdfium_dart with `patches/pdfium_dart`, whose build hook pins the SHA-256 of every chromium/8125 archive it may download and refuses any archive that does not match before extracting it. The Darwin XCFramework is verified by the SwiftPM checksum declared in pdfium_flutter.
+
+If the PDFium release changes, extract the complete notice set from that exact binary release, retain its archive hash, update the pinned hashes in `patches/pdfium_dart/hook/build.dart` and `assets/licenses/native_inputs/pdfium-android.json`, and regenerate the notices. Rechecking the Dart wrapper's MIT license alone is insufficient for a native binary update.
 
 ## iOS native plugins and SwiftPM
 
