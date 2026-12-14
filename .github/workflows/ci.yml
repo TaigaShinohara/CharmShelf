@@ -71,7 +71,9 @@ jobs:
           done
 
   ios-native-tests:
-    runs-on: macos-latest
+    # The app calls iOS 27 SDK APIs, so the default macos-latest Xcode
+    # cannot compile it.
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -82,6 +84,11 @@ jobs:
           flutter-version-file: pubspec.yaml
           channel: stable
           cache: true
+      - name: Select the newest Xcode 27
+        run: |
+          xcode=$(ls -d /Applications/Xcode_27*.app | sort -V | tail -n 1)
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+          echo "Using $xcode"
       - name: Prepare development checkout
         run: bash scripts/setup_dev.sh
       - name: Run iOS native unit tests
