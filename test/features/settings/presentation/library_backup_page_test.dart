@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:path/path.dart' as p;
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:private_shelf/core/error/app_error.dart';
 import 'package:private_shelf/core/error/result.dart';
@@ -82,6 +83,7 @@ void main() {
     registerFallbackValue(preview());
   });
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     service = _Service();
     picker = _Picker();
     security = _Security();
@@ -523,6 +525,68 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  group('復元の競合', () {
+    void stubConflict(List<LibraryRestoreConflictEntry> entries) => when(
+      () => service.restore(
+        any(),
+        cancellation: any(named: 'cancellation'),
+        folderName: any(named: 'folderName'),
+      ),
+    ).thenAnswer((_) async => throw LibraryRestoreConflict(entries));
+
+    Future<void> confirmRestore(WidgetTester tester) async {
+      await pump(tester);
+      await tap(tester, 'Restore from backup');
+      await tap(tester, 'Add this backup to my library');
+    }
+
+    const entries = [
+      LibraryRestoreConflictEntry(name: 'Morning lake'),
+      LibraryRestoreConflictEntry(name: 'Old receipt', isTrashed: true),
+      LibraryRestoreConflictEntry(name: 'Secret diary', isHidden: true),
+    ];
+
+    testWidgets('重なった項目と次の手順を示し、非表示の名前は出さない', (tester) async {
+      stubConflict(entries);
+      await confirmRestore(tester);
+
+      expect(find.textContaining('• Morning lake'), findsOneWidget);
+      expect(find.textContaining('• Old receipt (in Trash)'), findsOneWidget);
+      expect(find.textContaining('• Hidden items: 1'), findsOneWidget);
+      expect(find.textContaining('Delete permanently'), findsOneWidget);
+      expect(find.textContaining('Secret diary'), findsNothing);
+      expect(find.textContaining('Check free space'), findsNothing);
+      // 長い理由の下にあるので、スクロールしてから確かめる。
+      await tester.scrollUntilVisible(
+        find.text('Retry'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Retry'), findsOneWidget);
+    });
+
+    testWidgets('非表示を表示している間は、名前も示す', (tester) async {
+      SharedPreferences.setMockInitialValues({'library_hidden_mode': true});
+      stubConflict(entries);
+      await confirmRestore(tester);
+
+      expect(find.textContaining('• Secret diary'), findsOneWidget);
+      expect(find.textContaining('Hidden items'), findsNothing);
+    });
+
+    testWidgets('多いときは、残りを件数で示す', (tester) async {
+      stubConflict([
+        for (var i = 1; i <= 7; i++)
+          LibraryRestoreConflictEntry(name: 'File $i'),
+      ]);
+      await confirmRestore(tester);
+
+      expect(find.textContaining('• File 5'), findsOneWidget);
+      expect(find.textContaining('File 6'), findsNothing);
+      expect(find.textContaining('• 2 more'), findsOneWidget);
+    });
+  });
 
   testWidgets(
     'committed cleanup warning preserves success and usable actions',

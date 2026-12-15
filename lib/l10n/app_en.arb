@@ -1566,7 +1566,7 @@
   "dataRestoreSelectFolder": "Restore Previous Data",
   "dataRestorePermissionTitle": "Restore Previous Data?",
   "dataRestorePermissionDescription": "If you have used this app before, choose the “CharmShelf” folder you used previously to restore your photos, charms, and other data. Nothing in the folder will be deleted. If this is your first time or you do not need the previous data, choose “Continue.”",
-  "dataRestoreCompletedDescription": "Previous CharmShelf data was found on this device and has been automatically restored.",
+  "dataRestoreCompletedDescription": "The data saved on this device has been restored.",
   "dataRestoreStatMedia": "Media",
   "dataRestoreStatTags": "Charms",
   "dataRestoreStatCollections": "Collections",
@@ -1607,7 +1607,7 @@
   },
   "dataRestoreActionRestore": "Restore Data",
   "dataRestoreActionSkip": "Start Fresh without Restoring",
-  "dataRestoreSkipNote": "* You can also restore your data later anytime from Settings > Storage.",
+  "dataRestoreSkipNote": "If you skip, the data stays on this device. You can bring in your files and collections later from Settings > Manage Storage > Optimize Library.",
   "dataRestoreInProgress": "Restoring data...",
   "dataRestoreSuccess": "Data restored successfully",
   "dataRestoreFailed": "Failed to restore data: {error}",
@@ -2557,6 +2557,46 @@
   "libraryBackupInvalid": "Could not verify the backup. Choose a complete backup created by CharmShelf. Your library has not changed.",
   "libraryBackupExternal": "Some files still use external references. Copy them into the app before backing up the whole library.",
   "libraryBackupInconsistent": "Could not create a backup because the library records do not agree with each other. Nothing was written, and your library was not changed.",
+  "libraryBackupConflict": "Could not restore. For these items, this device has a record (title, notes, charms and so on) at the same file location that differs from the backup.\n{items}\nNothing was added, and your current library was not changed.\n\nTo add them, delete these items on this device, choose \"Delete permanently\" in Trash, then try again. Deleting removes the files and organization on this device. If you want to keep them, do not delete them.",
+  "@libraryBackupConflict": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryBackupConflictItem": "• {name}",
+  "@libraryBackupConflictItem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryBackupConflictTrashedItem": "• {name} (in Trash)",
+  "@libraryBackupConflictTrashedItem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryBackupConflictMore": "• {count} more",
+  "@libraryBackupConflictMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryBackupConflictHidden": "• Hidden items: {count} (turn on Secret Mode and restore again to see their names)",
+  "@libraryBackupConflictHidden": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "libraryBackupCancel": "Cancel operation",
   "libraryBackupCancelPreview": "Return without adding",
   "libraryBackupChooseDestination": "Choose a backup location",
