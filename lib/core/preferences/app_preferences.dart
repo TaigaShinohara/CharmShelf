@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../config/feature_flags.dart';
 import '../providers/shared_preferences_provider.dart';
 
 final appPreferencesProvider = FutureProvider<AppPreferences>((ref) async {
@@ -61,7 +62,8 @@ class AppPreferences {
   Future<void> setHapticsEnabled(bool value) =>
       _prefs.setBool(hapticsEnabledKey, value);
 
-  bool get soundEnabled => _prefs.getBool(soundEnabledKey) ?? true;
+  bool get soundEnabled =>
+      _prefs.getBool(soundEnabledKey) ?? FeatureFlags.enableSound;
   Future<void> setSoundEnabled(bool value) =>
       _prefs.setBool(soundEnabledKey, value);
 

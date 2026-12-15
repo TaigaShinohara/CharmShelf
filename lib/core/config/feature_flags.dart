@@ -33,6 +33,8 @@ class FeatureFlags {
   static bool get enableI18n => AppConfig.features.i18nEnabled;
 
   static bool get enableHaptics => AppConfig.features.hapticsEnabled && !kIsWeb;
+
+  /// 効果音の既定値。利用者は設定画面でいつでも切り替えられる。
   static bool get enableSound => AppConfig.features.soundEnabled;
 
   /// UIアニメーション（テンプレートYAMLでの大枠ON/OFF）
