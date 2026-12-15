@@ -117,7 +117,7 @@
   "tagViewChips": "Chip View",
   "tagViewList": "List View",
   "tagManageFacets": "Manage Categories",
-  "tagPresetsCreated": "Created {count} charms",
+  "tagPresetsCreated": "Created {count, plural, =1{1 charm} other{{count} charms}}",
   "@tagPresetsCreated": {
     "placeholders": {
       "count": {
@@ -148,7 +148,7 @@
     }
   },
   "tagExportSaveDialogTitle": "Choose Where to Save the Charm File",
-  "tagExportCompleted": "Exported {facetCount} categories and {tagCount} charms",
+  "tagExportCompleted": "Exported {facetCount, plural, =1{1 category} other{{facetCount} categories}} and {tagCount, plural, =1{1 charm} other{{tagCount} charms}}",
   "@tagExportCompleted": {
     "placeholders": {
       "facetCount": {

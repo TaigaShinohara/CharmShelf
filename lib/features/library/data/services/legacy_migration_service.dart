@@ -110,7 +110,16 @@ class LegacyMigrationException implements Exception {
 
 enum LegacyOutcome { notFound, restored, deleted }
 
-enum LegacyPhase { choice, restoring, importing, deleting, complete }
+/// [confirmDeletion] means the library holds verified copies and the originals
+/// are untouched. Deleting them is a separate decision.
+enum LegacyPhase {
+  choice,
+  restoring,
+  importing,
+  confirmDeletion,
+  deleting,
+  complete,
+}
 
 class LegacyMigrationRecord {
   LegacyMigrationRecord({
@@ -143,6 +152,7 @@ class LegacyMigrationRecord {
 /// The journal is the completion authority. No old preference is consent.
 /// All operations are serialized, and every destructive resume checks the
 /// original manifest. A partial delete can only continue the same decision.
+/// A restore never deletes the originals on its own.
 class LegacyMigrationService {
   LegacyMigrationService({
     required this.root,
@@ -314,47 +324,75 @@ class LegacyMigrationService {
     _checkUnchanged(
       record,
       await storage.scan(tree),
-      allowMissing: record.phase == LegacyPhase.deleting,
+      allowMissing:
+          record.phase == LegacyPhase.confirmDeletion ||
+          record.phase == LegacyPhase.deleting,
     );
   });
 
   /// Leave a restore that has not reached the library yet. Only the private
   /// working copies are removed; the original files are never touched, and
   /// the same choices are offered again.
-  Future<LegacyMigrationRecord> abandonRestore() => _exclusive(() async {
+  Future<LegacyMigrationRecord> abandonRestore() => _decide(() async {
+    final record = await load();
+    if (record == null ||
+        record.phase != LegacyPhase.restoring ||
+        record.restored) {
+      throw StateError('Only a restore before import can be abandoned');
+    }
+    final stage = _stage(record);
+    if (await stage.exists()) {
+      await stage.delete(recursive: true); // audit: allow-file-io
+    }
+    record.phase = LegacyPhase.choice;
+    await _save(record);
+    return record;
+  });
+
+  /// restore=false is only called after the destructive confirmation dialog.
+  /// restore=true stops at [LegacyPhase.confirmDeletion] with the originals.
+  Future<LegacyMigrationRecord> execute({required bool restore}) =>
+      _decide(() => _execute(restore: restore));
+
+  /// Delete the originals of a verified restore. Only called after the
+  /// destructive confirmation dialog.
+  Future<LegacyMigrationRecord> deleteRestoredOriginals() => _decide(() async {
+    final record = await _awaitingDeletion();
+    await checkReferences(record.tree);
+    await _deleteOriginals(record);
+    return record;
+  });
+
+  /// Finish a verified restore and leave the original files where they are.
+  Future<LegacyMigrationRecord> keepOriginals() => _decide(() async {
+    final record = await _awaitingDeletion();
+    record.phase = LegacyPhase.complete;
+    await _save(record);
+    await _cleanup(record);
+    return record;
+  });
+
+  Future<LegacyMigrationRecord> _awaitingDeletion() async {
+    final record = await load();
+    if (record?.phase != LegacyPhase.confirmDeletion) {
+      throw StateError('No restore is waiting for a deletion decision');
+    }
+    return record!;
+  }
+
+  /// Run a step that can change the phase, then set the gate from the journal.
+  Future<LegacyMigrationRecord> _decide(
+    Future<LegacyMigrationRecord> Function() action,
+  ) => _exclusive(() async {
     try {
-      final record = await load();
-      if (record == null ||
-          record.phase != LegacyPhase.restoring ||
-          record.restored) {
-        throw StateError('Only a restore before import can be abandoned');
-      }
-      final stage = _stage(record);
-      if (await stage.exists()) {
-        await stage.delete(recursive: true); // audit: allow-file-io
-      }
-      record.phase = LegacyPhase.choice;
-      await _save(record);
-      return record;
+      return await action();
     } finally {
+      // An unreadable journal must never unlock normal storage work.
       StorageOperationGate.recoveryRequired = true;
       StorageOperationGate.recoveryRequired =
           (await load())?.requiresRecovery ?? false;
     }
   });
-
-  /// restore=false is only called after the destructive confirmation dialog.
-  Future<LegacyMigrationRecord> execute({required bool restore}) =>
-      _exclusive(() async {
-        try {
-          return await _execute(restore: restore);
-        } finally {
-          // An unreadable journal must never unlock normal storage work.
-          StorageOperationGate.recoveryRequired = true;
-          StorageOperationGate.recoveryRequired =
-              (await load())?.requiresRecovery ?? false;
-        }
-      });
 
   Future<LegacyMigrationRecord> _execute({required bool restore}) async {
     final record = await load();
@@ -370,6 +408,7 @@ class LegacyMigrationService {
                 record.phase == LegacyPhase.importing)) {
       throw StateError('An active migration decision cannot be changed');
     }
+    if (record.phase == LegacyPhase.confirmDeletion) return record;
     await checkReferences(record.tree);
     final current = await storage.scan(record.tree);
     _checkUnchanged(
@@ -419,13 +458,25 @@ class LegacyMigrationService {
       await restorePrepared(prepared);
       await _verifyCopies(record);
       record.restored = true;
-      record.phase = LegacyPhase.deleting;
+      record.phase = LegacyPhase.confirmDeletion;
       await _save(record); // Never repeat metadata import after this point.
+      return record;
     }
+    await _deleteOriginals(record);
+    return record;
+  }
+
+  /// Every check runs before the first delete. A failed check leaves a restore
+  /// in [LegacyPhase.confirmDeletion], where the originals can still be kept.
+  Future<void> _deleteOriginals(LegacyMigrationRecord record) async {
     if (record.restored) await _verifyCopies(record);
     // Recheck the whole inventory before the first destructive operation.
     final remaining = await storage.scan(record.tree);
     _checkUnchanged(record, remaining, allowMissing: true);
+    if (record.phase != LegacyPhase.deleting) {
+      record.phase = LegacyPhase.deleting;
+      await _save(record); // Persist consent before delete.
+    }
     var deleted =
         record.fileCount - remaining.where((e) => !e.directory).length;
     for (final entry in remaining.where((e) => !e.directory)) {
@@ -441,7 +492,6 @@ class LegacyMigrationService {
     await _cleanup(record);
     // Empty source directories are intentionally retained: SAF recursive tree
     // deletion could also remove files added concurrently by another app.
-    return record;
   }
 
   void _checkUnchanged(
