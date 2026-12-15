@@ -243,6 +243,21 @@ void main() {
       verifyNever(() => mockRepository.getDescendants(testPath));
     });
 
+    test('カタログ化は、棚を読めなければ作り直さずに失敗する', () async {
+      when(() => mockRepository.getCollectionByPath(testPath)).thenAnswer(
+        (_) async => Result.failure(AppError.database('read failed')),
+      );
+
+      await expectLater(
+        container
+            .read(collectionNotifierProvider(testPath).notifier)
+            .catalogify(),
+        throwsA(isA<AppError>()),
+      );
+
+      verifyNever(() => mockRepository.saveCollection(any()));
+    });
+
     test('カタログ解除は通常フォルダ状態を保存する', () async {
       final collection = MediaCollection()
         ..id = 42
