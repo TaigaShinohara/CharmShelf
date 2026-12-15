@@ -117,26 +117,68 @@ jobs:
           echo "Using $xcode"
       - name: Prepare development checkout
         run: bash scripts/setup_dev.sh
-      - name: Run iOS native unit tests
+      # The test step used to build, start a cloned simulator and run the tests
+      # in one command. When the simulator was slow (the device service did not
+      # answer for 120 s) tests ran for 15-20 minutes or hung for 45, so the
+      # phases are split and each has its own limit.
+      - name: Build iOS native unit tests
+        timeout-minutes: 25
         run: |
           flutter build ios --config-only --simulator --debug
+          # A plain iPhone: the dual-screen "iPhone Duo" is listed first and
+          # gives no benefit to these tests.
           device=$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
           runtimes = json.load(sys.stdin)["devices"]
-          print(next(
+          candidates = [
+              device["udid"]
+              for runtime, devices in sorted(runtimes.items(), reverse=True)
+              if ".iOS-" in runtime
+              for device in devices
+              if device["name"].startswith("iPhone") and "Duo" not in device["name"]
+          ] or [
               device["udid"]
               for runtime, devices in sorted(runtimes.items(), reverse=True)
               if ".iOS-" in runtime
               for device in devices
               if device["name"].startswith("iPhone")
-          ))
+          ]
+          print(candidates[0])
           ')
-          xcodebuild test -quiet \
+          echo "SIMULATOR_UDID=$device" >> "$GITHUB_ENV"
+          xcodebuild build-for-testing -quiet \
             -workspace ios/Runner.xcworkspace \
             -scheme Runner \
             -destination "id=$device" \
             -derivedDataPath build/ios_unit_tests \
             -only-testing:RunnerTests \
             CODE_SIGNING_ALLOWED=NO
+      - name: Boot the iOS simulator
+        timeout-minutes: 10
+        run: |
+          xcrun simctl list devices | grep "$SIMULATOR_UDID"
+          # Boots the device if needed and waits until it has finished starting.
+          xcrun simctl bootstatus "$SIMULATOR_UDID" -b
+      - name: Run iOS native unit tests
+        timeout-minutes: 15
+        run: |
+          set -o pipefail
+          # No parallel testing: it clones the simulator, and starting the
+          # clone is where the device service timed out. A test that does not
+          # finish fails instead of holding the runner.
+          xcodebuild test-without-building \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -destination "id=$SIMULATOR_UDID" \
+            -derivedDataPath build/ios_unit_tests \
+            -only-testing:RunnerTests \
+            -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 180 \
+            -maximum-test-execution-time-allowance 300 \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios_unit_tests.log
+      - name: Shut down the iOS simulator
+        if: always()
+        run: xcrun simctl shutdown "$SIMULATOR_UDID" || true
       - name: Verify builds left the checkout clean
         run: bash scripts/maintenance/check_clean_checkout.sh

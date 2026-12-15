@@ -59,13 +59,19 @@ class RunnerTests: XCTestCase {
     let (plugin, scene, window) = try securedPlugin()
 
     post(UIScene.willDeactivateNotification, scene)
-    XCTAssertNotNil(window.viewWithTag(SwiftSecureApplicationPlugin.blurViewTag))
+    XCTAssertTrue(
+      waitUntil { window.viewWithTag(SwiftSecureApplicationPlugin.blurViewTag) != nil },
+      "The cover should appear when the scene deactivates")
 
     post(UIScene.didActivateNotification, scene)
-    waitForFade()
-
-    XCTAssertNil(window.viewWithTag(SwiftSecureApplicationPlugin.colorViewTag))
-    XCTAssertNil(window.viewWithTag(SwiftSecureApplicationPlugin.blurViewTag))
+    // The cover fades out and is removed in the animation's completion, so wait
+    // for that instead of a fixed time a loaded simulator can overrun.
+    XCTAssertTrue(
+      waitUntil {
+        window.viewWithTag(SwiftSecureApplicationPlugin.colorViewTag) == nil
+          && window.viewWithTag(SwiftSecureApplicationPlugin.blurViewTag) == nil
+      },
+      "The cover should leave when the scene becomes active")
     withExtendedLifetime(plugin) {}
   }
 
@@ -99,6 +105,19 @@ class RunnerTests: XCTestCase {
     NotificationCenter.default.post(name: name, object: scene)
   }
 
+  // Runs the main run loop, where the fade's completion is delivered, until the
+  // condition holds. The generous limit only matters when a test fails: CI
+  // simulators have stalled the main thread for tens of seconds.
+  private func waitUntil(timeout: TimeInterval = 60, _ condition: () -> Bool) -> Bool {
+    let deadline = Date(timeIntervalSinceNow: timeout)
+    while !condition() && Date() < deadline {
+      RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.05))
+    }
+    return condition()
+  }
+
+  // For asserting that nothing happens: the fade is 0.5 s, so a cover that
+  // would be removed by it is gone after this.
   private func waitForFade() {
     let faded = expectation(description: "fade finished")
     DispatchQueue.main.asyncAfter(deadline: .now() + 1) { faded.fulfill() }
