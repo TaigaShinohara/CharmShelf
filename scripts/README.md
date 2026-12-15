@@ -25,10 +25,6 @@ Start with [the setup guide](../docs/SETUP_GUIDE.md). Use Flutter 3.50.3 and its
 
 The native notices rebuild tool is for dependency maintainers; its exact source inputs are described in [native provenance](../docs/NATIVE_PROVENANCE.md). Normal contributors use the committed native notice snapshot.
 
-## Optional legacy template generator
-
-`dart run scripts/create_app.dart --name my_app` is an advanced template tool, not the normal CharmShelf setup. It writes a separate sibling project and refuses an existing output directory. Platform integrations in generated projects require independent review and testing; this command does not establish compatibility with the complete CharmShelf native bridges. Do not use it to repair this checkout.
-
 ## Optional distribution
 
 Signing/export/Fastlane tools are outside the credential-free development path. The committed distribution settings are placeholders. They fail before authentication or upload until a maintainer explicitly configures their own application. See [auth/README.md](../auth/README.md). Never commit populated signing settings, keys, local reference JSON, or diagnostic logs.
