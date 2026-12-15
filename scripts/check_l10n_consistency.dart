@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:path/path.dart' as p;
 
 void main() async {
@@ -86,6 +87,9 @@ void main() async {
   hasError = _checkMetadata(jaJson, 'JA') || hasError;
   hasError = _checkMetadata(enJson, 'EN') || hasError;
 
+  stdout.writeln('\n--- Checking English plurals ---');
+  hasError = _checkEnglishPlurals(enJson) || hasError;
+
   if (hasError) {
     exit(1);
   }
@@ -138,6 +142,57 @@ bool _checkMetadata(Map<String, dynamic> json, String label) {
     }
   }
   return hasError;
+}
+
+/// 英語は件数で語形が変わる。文字列でないプレースホルダーの後ろに複数形の
+/// 名詞を素のまま置くと「1 items」になるので、ICU の plural を必須にする。
+bool _checkEnglishPlurals(Map<String, dynamic> json) {
+  // `{count} items`、`{count} deleted items` のように、3語先まで調べる。
+  final followedByWords = RegExp(r'\{(\w+)\}((?:\s+[A-Za-z]+){1,3})');
+  final optionalPlural = RegExp(r'\w\(s\)');
+
+  var hasError = false;
+  for (final MapEntry(:key, :value) in json.entries) {
+    if (key.startsWith('@') || value is! String) continue;
+    final metadata = json['@$key'] as Map<String, dynamic>?;
+    final placeholders = metadata?['placeholders'] as Map<String, dynamic>?;
+
+    final needsPlural = followedByWords
+        .allMatches(_removePluralBlocks(value))
+        .any((match) {
+          final placeholder = placeholders?[match.group(1)];
+          if ((placeholder as Map?)?['type'] == 'String') return false;
+          final words = match.group(2)!.trim().split(RegExp(r'\s+'));
+          return words.any((word) => word.endsWith('s'));
+        });
+
+    if (needsPlural || optionalPlural.hasMatch(value)) {
+      hasError = true;
+      stderr.writeln(
+        'Error [EN]: "$key" needs ICU plural syntax '
+        '(e.g. {count, plural, =1{1 item} other{{count} items}}).',
+      );
+    }
+  }
+  return hasError;
+}
+
+/// `{x, plural, ...}` の部分を、入れ子の波括弧ごと取り除く。
+String _removePluralBlocks(String message) {
+  final start = RegExp(r'\{\s*\w+\s*,\s*plural\s*,');
+  var result = message;
+  while (true) {
+    final match = start.firstMatch(result);
+    if (match == null) return result;
+    var depth = 0;
+    var end = match.start;
+    do {
+      if (result[end] == '{') depth++;
+      if (result[end] == '}') depth--;
+      end++;
+    } while (depth > 0 && end < result.length);
+    result = result.replaceRange(match.start, end, '');
+  }
 }
 
 Future<Set<String>> _getArbFiles(String path) async {
