@@ -1073,11 +1073,13 @@ void main() {
     });
 
     final changes = <String, void Function(Map<String, dynamic>)>{
-      '新しい版': (document) => document['version'] = 2,
       '古い版': (document) => document['version'] = 0,
       '文字列の版': (document) => document['version'] = '1',
       '版がない': (document) => document.remove('version'),
       '別の形式': (document) => document['format'] = 'Other library',
+      '別の形式で版が大きい': (document) => document
+        ..['format'] = 'Other library'
+        ..['version'] = 2,
     };
     for (final MapEntry(:key, :value) in changes.entries) {
       test('$keyは、何も書き込まずに断る', () async {
@@ -1091,6 +1093,62 @@ void main() {
       });
     }
 
+    final newer = throwsA(isA<LibraryBackupNewerVersion>());
+
+    test('新しい版は、版の違いとして、何も書き込まずに断る', () async {
+      await seedExisting();
+      final archive = await rewrite(
+        await exporter.createBackup(),
+        // 新しい版では、記録の形も変わりうる。
+        (document) => document
+          ..['version'] = 2
+          ..remove('items'),
+      );
+
+      await expectLater(importer.prepareRestore(archive), newer);
+
+      await expectExistingUnchanged();
+      await expectNoStagedFiles();
+    });
+
+    test('先頭の版番号が新しいコンテナも、版の違いとして断る', () async {
+      await seedExisting();
+      final archive = await exporter.createBackup();
+      final bytes = await archive.readAsBytes();
+      bytes[6] = '2'.codeUnitAt(0);
+      final container = await File(
+        p.join(workspace.path, 'newer-container.tagshelf'),
+      ).writeAsBytes(bytes);
+
+      await expectLater(importer.prepareRestore(container), newer);
+
+      await expectExistingUnchanged();
+      await expectNoStagedFiles();
+    });
+
+    for (final digit in ['0', 'X']) {
+      test('先頭が TSHELF$digit のファイルは、新しい版とは言わない', () async {
+        final archive = await exporter.createBackup();
+        final bytes = await archive.readAsBytes();
+        bytes[6] = digit.codeUnitAt(0);
+        final container = await File(
+          p.join(workspace.path, 'other-container.tagshelf'),
+        ).writeAsBytes(bytes);
+
+        await expectLater(
+          importer.prepareRestore(container),
+          throwsA(
+            isA<FormatException>().having(
+              (error) => error.message,
+              'message',
+              'Not a CharmShelf backup',
+            ),
+          ),
+        );
+        await expectNoStagedFiles();
+      });
+    }
+
     test('準備した後に版が変わっていたら、復元しない', () async {
       await seedExisting();
       final prepared = await importer.prepareRestore(
@@ -1098,7 +1156,7 @@ void main() {
       );
       prepared.document['version'] = 2;
 
-      await expectLater(importer.restore(prepared), rejected);
+      await expectLater(importer.restore(prepared), newer);
 
       await prepared.dispose();
       await expectExistingUnchanged();

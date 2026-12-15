@@ -38,6 +38,16 @@ class LibraryBackupCancelled implements Exception {
   const LibraryBackupCancelled();
 }
 
+/// The backup was made by a newer version of the app, in a format this one
+/// cannot read yet. Kept apart from [FormatException], so that the user is
+/// told to update the app instead of being told the file is unusable.
+class LibraryBackupNewerVersion implements Exception {
+  const LibraryBackupNewerVersion();
+
+  @override
+  String toString() => 'LibraryBackupNewerVersion';
+}
+
 /// The library records contradict each other, so no backup can describe them.
 /// Raised before any file is written; the library is left unchanged.
 class LibraryBackupInconsistent implements Exception {
