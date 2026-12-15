@@ -60,17 +60,53 @@ void main() {
 
   test('iOSの一時エクスポート先は永続化せず、処理後に必ず解放する', () async {
     final target = Uri.file('${tempDirectory.path}/export');
-    when(
-      () => storage.pickFolder(persistAccess: false),
-    ).thenAnswer((_) async => target);
-    when(() => storage.releaseFolder(target)).thenAnswer((_) async {});
+    when(() => storage.pickFolder(persistAccess: false))
+        .thenAnswer((_) async => target);
+    when(() => storage.releaseTemporaryFolder(target)).thenAnswer((_) async {});
 
     final service = InternalExportService(repository, storage, isIOS: true);
     final result = await service.exportMediaItems(const [], null);
 
     expect(result.isSuccess, isTrue);
     verify(() => storage.pickFolder(persistAccess: false)).called(1);
-    verify(() => storage.releaseFolder(target)).called(1);
+    verify(() => storage.releaseTemporaryFolder(target)).called(1);
+  });
+
+  test('iOSの一時エクスポート先は、書き出しに失敗しても解放する', () async {
+    final target = Uri.file('${tempDirectory.path}/export');
+    when(() => storage.pickFolder(persistAccess: false))
+        .thenAnswer((_) async => target);
+    when(() => storage.releaseTemporaryFolder(target)).thenAnswer((_) async {});
+    // 元ファイルが無いので、フォルダ選択の後で書き出しが失敗する。
+    final item = MediaItem()
+      ..path = 'library/missing.bin'
+      ..type = MediaType.file;
+
+    final result = await InternalExportService(
+      repository,
+      storage,
+      isIOS: true,
+    ).exportMediaItems([item], null);
+
+    expect(result.isFailure, isTrue);
+    verify(() => storage.releaseTemporaryFolder(target)).called(1);
+  });
+
+  test('一時エクスポート先の解放に失敗しても、書き出しの結果を変えない', () async {
+    final target = Uri.file('${tempDirectory.path}/export');
+    when(() => storage.pickFolder(persistAccess: false))
+        .thenAnswer((_) async => target);
+    when(() => storage.releaseTemporaryFolder(target))
+        .thenAnswer((_) async => throw StateError('release failed'));
+
+    final result = await InternalExportService(
+      repository,
+      storage,
+      isIOS: true,
+    ).exportMediaItems(const [], null);
+
+    expect(result.isSuccess, isTrue);
+    verify(() => storage.releaseTemporaryFolder(target)).called(1);
   });
 
   test('呼び出し元が渡した永続参照先は自動解放しない', () async {
@@ -83,7 +119,7 @@ void main() {
     verifyNever(
       () => storage.pickFolder(persistAccess: any(named: 'persistAccess')),
     );
-    verifyNever(() => storage.releaseFolder(target));
+    verifyNever(() => storage.releaseTemporaryFolder(target));
   });
 
   test('エクスポートはファイルを一括バイト化せずストリームコピーに渡す', () async {

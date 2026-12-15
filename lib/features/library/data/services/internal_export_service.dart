@@ -109,7 +109,12 @@ class InternalExportService {
     } finally {
       final temporaryTarget = temporaryTargetFolderUri;
       if (temporaryTarget != null) {
-        await _storageService.releaseFolder(temporaryTarget);
+        // 成功・失敗のどちらでも解放する。解放の失敗で書き出し結果を上書きしない。
+        try {
+          await _storageService.releaseTemporaryFolder(temporaryTarget);
+        } catch (e, st) {
+          AppLogger.e(LogTag.storage, '一時的な保存先のアクセス解放に失敗', e, st);
+        }
       }
     }
   }

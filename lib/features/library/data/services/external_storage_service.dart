@@ -1,8 +1,11 @@
 import '../../domain/models/reference_migration.dart';
+
 import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
+
 import 'package:isar/isar.dart';
+
 import '../repositories/import_source_repository.dart';
 import '../../../../core/providers/isar_provider.dart';
 import '../../domain/models/collection.dart';
@@ -248,6 +251,11 @@ class ExternalStorageService {
   final int _maxImportFileCount;
   final int _maxScannedEntryCount;
   final int _maxImportTotalBytes;
+  final bool _isIOS;
+
+  /// 起動時のBookmark復元で、期限切れを作り直して保存できなかった件数。
+  /// 作り直せないBookmarkは、次回以降の起動でアクセスできなくなる。
+  int staleBookmarkFailureCount = 0;
 
   // ネイティブコードとの通信用チャネル（SAFのストリームコピーなど）
   static const _nativeChannel = MethodChannel('com.tsmusic.privateshelf/saf');
@@ -258,7 +266,8 @@ class ExternalStorageService {
     this._maxImportFileCount = ImportSafetyPolicy.maxFileCount,
     this._maxScannedEntryCount = ImportSafetyPolicy.maxScannedEntryCount,
     this._maxImportTotalBytes = ImportSafetyPolicy.maxTotalBytes,
-  });
+    bool? isIOS,
+  }) : _isIOS = isIOS ?? Platform.isIOS;
 
   /// iOS用のBookmarkキーのプレフィックス
   static const _iosBookmarkPrefix = 'ios_bookmarks_';
@@ -277,7 +286,7 @@ class ExternalStorageService {
       AppLogger.w(LogTag.storage, '一時ファイルの自動パージに失敗', e, st);
     });
 
-    if (!Platform.isIOS) return;
+    if (!_isIOS) return;
 
     final secureStorage = _secureStorage;
     if (secureStorage == null) {
@@ -303,16 +312,36 @@ class ExternalStorageService {
         throw StateError('Legacy bookmark migration could not be completed');
       }
     }
+    final refreshed = <String, String>{};
+    var failures = 0;
     for (final entry in bookmarks.entries) {
       try {
-        final resolvedPath = await _iosResource.resolveBookmark(entry.value);
-        if (resolvedPath == null) {
+        final resolved = await _iosResource.resolveBookmarkDetailed(
+          entry.value,
+        );
+        if (resolved == null) {
           AppLogger.w(LogTag.storage, 'Bookmark復元失敗（解決不可）');
+        } else if (resolved.refreshedBookmark case final bookmark?) {
+          refreshed[entry.key] = bookmark;
+        } else if (resolved.refreshFailed) {
+          failures++;
+          AppLogger.w(LogTag.storage, 'Bookmarkが期限切れで、作り直せませんでした');
         }
       } catch (e) {
         AppLogger.e(LogTag.storage, 'Bookmark復元エラー', e);
       }
     }
+    // 期限切れのBookmarkは、作り直したものへ置き換えて保存する。
+    if (refreshed.isNotEmpty) {
+      try {
+        bookmarks.addAll(refreshed);
+        await _writeBookmarks(bookmarks);
+      } catch (e) {
+        failures += refreshed.length;
+        AppLogger.e(LogTag.storage, '作り直したBookmarkの保存に失敗', e);
+      }
+    }
+    staleBookmarkFailureCount = failures;
   }
 
   Future<Map<String, String>> _readBookmarks() async {
@@ -391,12 +420,16 @@ class ExternalStorageService {
     // Security-Scoped Bookmark を作成して保存
     final bookmarkBase64 = await _iosResource.createBookmark(dirPath);
     if (bookmarkBase64 == null) return null;
-    final resolvedPath = await _iosResource.resolveBookmark(bookmarkBase64);
-    if (resolvedPath == null) return null;
+    final resolved = await _resolveSelectedBookmark(
+      bookmarkBase64,
+      persist: persistAccess,
+    );
+    if (resolved == null) return null;
+    final resolvedPath = resolved.path;
 
     if (persistAccess) {
       try {
-        await _saveBookmark(resolvedPath, bookmarkBase64);
+        await _saveBookmark(resolvedPath, resolved.bookmark);
       } catch (_) {
         await _iosResource.stopAccessing(resolvedPath);
         rethrow;
@@ -409,6 +442,32 @@ class ExternalStorageService {
     final uri = Uri.file(resolvedPath);
     AppLogger.d(LogTag.storage, '外部フォルダを選択 (iOS): $uri');
     return uri;
+  }
+
+  /// 選択直後のBookmarkを解決してアクセスを開始する。
+  ///
+  /// 保存する場合に期限切れだったときは、作り直したBookmarkを返す。作り直せない
+  /// ときは、開始したアクセスを解放して例外にし、呼び出し側が失敗として扱えるようにする。
+  Future<({String path, String bookmark})?> _resolveSelectedBookmark(
+    String bookmark, {
+    required bool persist,
+  }) async {
+    final ResolvedBookmark? resolved;
+    try {
+      resolved = await _iosResource.resolveBookmarkDetailed(bookmark);
+    } catch (_) {
+      AppLogger.e(LogTag.storage, 'Bookmark解決に失敗');
+      return null;
+    }
+    if (resolved == null) return null;
+    if (persist && resolved.refreshFailed) {
+      await _iosResource.stopAccessing(resolved.path);
+      throw StateError('Stale bookmark could not be refreshed');
+    }
+    return (
+      path: resolved.path,
+      bookmark: resolved.refreshedBookmark ?? bookmark,
+    );
   }
 
   // ─── ファイル選択 ───
@@ -450,11 +509,15 @@ class ExternalStorageService {
       // Security-Scoped Bookmark を作成して保存
       final bookmarkBase64 = await _iosResource.createBookmark(path);
       if (bookmarkBase64 == null) continue;
-      final resolvedPath = await _iosResource.resolveBookmark(bookmarkBase64);
-      if (resolvedPath == null) continue;
+      final resolved = await _resolveSelectedBookmark(
+        bookmarkBase64,
+        persist: true,
+      );
+      if (resolved == null) continue;
+      final resolvedPath = resolved.path;
 
       try {
-        await _saveBookmark(resolvedPath, bookmarkBase64);
+        await _saveBookmark(resolvedPath, resolved.bookmark);
       } catch (_) {
         await _iosResource.stopAccessing(resolvedPath);
         rethrow;
@@ -490,13 +553,39 @@ class ExternalStorageService {
     }
   }
 
+  /// [pickFolder] を `persistAccess: false` で呼んで得た一時的なフォルダのアクセスを解放する。
+  ///
+  /// 書き出しの成功・失敗にかかわらず、書き出しが終わったら必ず呼ぶ。
+  /// - iOS: 永続Bookmarkに保存していないため、Security-Scopeを直接解放する。
+  ///   解放に失敗したときは例外を投げる。ほかの機能が同じパスを永続Bookmarkとして
+  ///   保持しているときは、そちらのアクセスを奪わないよう解放しない。
+  /// - Android: [releaseFolder] と同じ。
+  Future<void> releaseTemporaryFolder(Uri folder) async {
+    if (Platform.isAndroid) {
+      await releaseFolder(folder);
+      return;
+    }
+    if (!_isIOS) return;
+    final path = folder.toFilePath();
+    var persisted = false;
+    try {
+      persisted = (await _readBookmarks()).containsKey(path);
+    } catch (e) {
+      // 読めなくても解放を優先する。永続側は次回起動時に復元される。
+      AppLogger.w(LogTag.storage, '永続Bookmarkの確認に失敗。一時アクセスを解放する', e);
+    }
+    if (persisted) return;
+    await _iosResource.stopAccessingStrict(path);
+    AppLogger.d(LogTag.storage, '一時的な外部フォルダのアクセスを解放 (iOS)');
+  }
+
   /// DB側の削除ジャーナルと連携し、失敗を呼び出し側へ返す厳密な解放処理。
   Future<void> releasePersistedAccess(Uri uri) async {
     if (Platform.isAndroid) {
       if (activeImportGrants.any((other) => sharesImportGrant(uri, other)) ||
-          ImportSourceRepository(
-            _prefs,
-          ).read().any((s) => sharesImportGrant(uri, s.treeUri)) ||
+          ImportSourceRepository(_prefs)
+              .read()
+              .any((s) => sharesImportGrant(uri, s.treeUri)) ||
           await isAccessInUse?.call(uri) == true) {
         return;
       }
@@ -504,9 +593,9 @@ class ExternalStorageService {
       if (!permissions.any((permission) => permission.uri == uri)) return;
       // A new selection may have adopted this URI while the queries awaited.
       if (activeImportGrants.any((other) => sharesImportGrant(uri, other)) ||
-          ImportSourceRepository(
-            _prefs,
-          ).read().any((source) => sharesImportGrant(uri, source.treeUri))) {
+          ImportSourceRepository(_prefs)
+              .read()
+              .any((source) => sharesImportGrant(uri, source.treeUri))) {
         return;
       }
       await saf.releasePersistableUriPermission(uri);

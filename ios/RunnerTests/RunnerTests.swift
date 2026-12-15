@@ -6,6 +6,39 @@ import XCTest
 
 class RunnerTests: XCTestCase {
 
+  // 期限切れのブックマークは、アクセス開始済みのURLから作り直して保存し直す。
+  func testStaleBookmarkIsRecreatedFromResolvedURL() {
+    let url = URL(fileURLWithPath: "/tmp/charmshelf-export-destination", isDirectory: true)
+    var requested: [URL] = []
+    let outcome = AppDelegate.refreshBookmark(isStale: true, url: url) { target in
+      requested.append(target)
+      return Data([1, 2, 3])
+    }
+    XCTAssertEqual(outcome, .refreshed(Data([1, 2, 3]).base64EncodedString()))
+    XCTAssertEqual(requested, [url])
+  }
+
+  func testFreshBookmarkIsNotRecreated() {
+    let url = URL(fileURLWithPath: "/tmp/charmshelf-export-destination", isDirectory: true)
+    var called = false
+    let outcome = AppDelegate.refreshBookmark(isStale: false, url: url) { _ in
+      called = true
+      return Data()
+    }
+    XCTAssertEqual(outcome, .fresh)
+    XCTAssertFalse(called)
+  }
+
+  // 作り直せない期限切れは、成功と区別して呼び出し側へ伝える。
+  func testStaleBookmarkReportsFailureWhenRecreationFails() {
+    struct RecreateError: Error {}
+    let url = URL(fileURLWithPath: "/tmp/charmshelf-export-destination", isDirectory: true)
+    let outcome = AppDelegate.refreshBookmark(isStale: true, url: url) { _ in
+      throw RecreateError()
+    }
+    XCTAssertEqual(outcome, .failed)
+  }
+
   func testPrivacyWindowSelectionPrefersKeyWindow() {
     let fallback = UIWindow()
     let key = TestKeyWindow()

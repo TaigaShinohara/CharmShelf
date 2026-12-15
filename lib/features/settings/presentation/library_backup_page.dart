@@ -11,7 +11,6 @@ import '../../../core/logger/app_logger.dart';
 import '../../../core/logger/log_tag.dart';
 import '../../../gen_l10n/app_localizations.dart';
 import '../../library/data/services/external_storage_service.dart';
-import '../../library/data/services/ios_security_scoped_resource.dart';
 import '../../library/data/services/library_backup_service.dart';
 import '../../library/data/services/library_backup_destination.dart';
 import '../../library/data/services/library_backup_picker_copies.dart';
@@ -286,11 +285,8 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
       }
     } finally {
       try {
-        if (folder != null && Platform.isIOS) {
-          await IosSecurityScopedResource().stopAccessing(folder.toFilePath());
-        }
-        if (folder != null && Platform.isAndroid) {
-          await external?.releaseFolder(folder);
+        if (folder != null && (Platform.isIOS || Platform.isAndroid)) {
+          await external?.releaseTemporaryFolder(folder);
         }
         if (archive != null) await service?.disposeExport(archive);
       } catch (error, stack) {

@@ -40,6 +40,8 @@ import UIKit
         self.createBookmark(call, result: result)
       case "resolveBookmark":
         self.resolveBookmark(call, result: result)
+      case "resolveBookmarkDetailed":
+        self.resolveBookmark(call, result: result, detailed: true)
       case "stopAccessing":
         self.stopAccessing(call, result: result)
       case "stopAllAccessing":
@@ -286,15 +288,7 @@ import UIKit
     }
     
     do {
-#if os(macOS)
-        let bookmarkData = try url.bookmarkData(options: .securityScopeAllowOnlyReadAccess,
-                                                includingResourceValuesForKeys: nil,
-                                                relativeTo: nil)
-#else
-        let bookmarkData = try url.bookmarkData(options: .minimalBookmark,
-                                                includingResourceValuesForKeys: nil,
-                                                relativeTo: nil)
-#endif
+        let bookmarkData = try AppDelegate.makeBookmarkData(for: url)
         let base64 = bookmarkData.base64EncodedString()
         result(base64)
     } catch {
@@ -302,7 +296,50 @@ import UIKit
     }
   }
 
-  private func resolveBookmark(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+  /// 期限切れ（stale）のブックマークを、アクセス開始済みのURLから作り直した結果。
+  enum BookmarkRefreshOutcome: Equatable {
+    /// 期限切れではないため、作り直しは不要。
+    case fresh
+    /// 期限切れだったため、作り直したBase64データ。
+    case refreshed(String)
+    /// 期限切れだが作り直せなかった。
+    case failed
+  }
+
+  /// 期限切れのときだけ [makeBookmark] でブックマークを作り直す。
+  /// 私有ファイルのURLはログへ出さない。
+  static func refreshBookmark(
+    isStale: Bool,
+    url: URL,
+    makeBookmark: (URL) throws -> Data
+  ) -> BookmarkRefreshOutcome {
+    guard isStale else { return .fresh }
+    do {
+      return .refreshed(try makeBookmark(url).base64EncodedString())
+    } catch {
+      return .failed
+    }
+  }
+
+  private static func makeBookmarkData(for url: URL) throws -> Data {
+#if os(macOS)
+    return try url.bookmarkData(options: .securityScopeAllowOnlyReadAccess,
+                                includingResourceValuesForKeys: nil,
+                                relativeTo: nil)
+#else
+    return try url.bookmarkData(options: .minimalBookmark,
+                                includingResourceValuesForKeys: nil,
+                                relativeTo: nil)
+#endif
+  }
+
+  /// [detailed] が true のときは、パス・期限切れか・作り直したブックマークを返す。
+  /// false のときは従来どおりパスだけを返す。
+  private func resolveBookmark(
+    _ call: FlutterMethodCall,
+    result: @escaping FlutterResult,
+    detailed: Bool = false
+  ) {
     guard let args = call.arguments as? [String: Any],
           let base64 = args["bookmark"] as? String else {
       result(FlutterError(code: "INVALID_ARGUMENT", message: "bookmark data is required", details: nil))
@@ -327,21 +364,37 @@ import UIKit
                           relativeTo: nil,
                           bookmarkDataIsStale: &isStale)
 #endif
-        
-        // 期限切れでも解決できたURLを使用する。私有ファイルのURLはログへ出さない。
+
+        // 期限切れでも解決できたURLは、この実行中のアクセスに使う。
+        // 私有ファイルのURLはログへ出さない。
 
         let standardizedURL = url.resolvingSymlinksInPath().standardizedFileURL
         let accessKey = standardizedURL.path
 
         // 同じURLを複数回解決しても開始回数を増やさない。
-        if activeSecurityScopedURLs[accessKey] != nil {
-            result(standardizedURL.path)
-        } else if standardizedURL.startAccessingSecurityScopedResource() {
+        if activeSecurityScopedURLs[accessKey] == nil {
+            guard standardizedURL.startAccessingSecurityScopedResource() else {
+                result(FlutterError(code: "ACCESS_DENIED", message: "Failed to start accessing security scoped resource", details: nil))
+                return
+            }
             activeSecurityScopedURLs[accessKey] = standardizedURL
-            result(standardizedURL.path)
-        } else {
-            result(FlutterError(code: "ACCESS_DENIED", message: "Failed to start accessing security scoped resource", details: nil))
         }
+
+        guard detailed else {
+            result(standardizedURL.path)
+            return
+        }
+
+        // 作り直しにはアクセス開始済みのURLが必要なため、アクセス開始の後に行う。
+        var response: [String: Any] = ["path": standardizedURL.path, "stale": isStale]
+        if case .refreshed(let refreshed) = AppDelegate.refreshBookmark(
+            isStale: isStale,
+            url: standardizedURL,
+            makeBookmark: AppDelegate.makeBookmarkData(for:)
+        ) {
+            response["refreshedBookmark"] = refreshed
+        }
+        result(response)
     } catch {
         result(FlutterError(code: "RESOLVE_ERROR", message: "Failed to resolve bookmark", details: nil))
     }

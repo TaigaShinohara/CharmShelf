@@ -2,6 +2,27 @@ import 'package:flutter/services.dart';
 import 'package:private_shelf/core/logger/app_logger.dart';
 import 'package:private_shelf/core/logger/log_tag.dart';
 
+/// [IosSecurityScopedResource.resolveBookmarkDetailed] の結果。
+class ResolvedBookmark {
+  const ResolvedBookmark({
+    required this.path,
+    this.isStale = false,
+    this.refreshedBookmark,
+  });
+
+  /// アクセスを開始した、解決後のパス。
+  final String path;
+
+  /// 保存されていたブックマークが期限切れだったか。
+  final bool isStale;
+
+  /// 期限切れのとき、ネイティブ側が作り直したBase64のブックマーク。
+  final String? refreshedBookmark;
+
+  /// 期限切れだったが、作り直せなかった。
+  bool get refreshFailed => isStale && refreshedBookmark == null;
+}
+
 /// iOS Security-Scoped Bookmarks を操作するためのクラス。
 ///
 /// Native 側の `AppDelegate.swift` に実装された MethodChannel を呼び出す。
@@ -38,6 +59,40 @@ class IosSecurityScopedResource {
       AppLogger.e(LogTag.storage, 'Bookmark解決に失敗');
       return null;
     }
+  }
+
+  /// [resolveBookmark] に加えて、期限切れかどうかと、作り直したブックマークを返す。
+  ///
+  /// 失敗時は例外を投げる。呼び出し側が失敗を利用者へ伝えられるようにするため。
+  Future<ResolvedBookmark?> resolveBookmarkDetailed(String base64Data) async {
+    final response = await _channel.invokeMethod<Object?>(
+      'resolveBookmarkDetailed',
+      {'bookmark': base64Data},
+    );
+    if (response == null) return null;
+    // 旧実装との互換: パスだけが返る場合は期限切れではないものとして扱う。
+    if (response is String) return ResolvedBookmark(path: response);
+    if (response is! Map) {
+      throw PlatformException(
+        code: 'INVALID_RESPONSE',
+        message: 'Unexpected bookmark resolution response',
+      );
+    }
+    final path = response['path'];
+    if (path is! String) {
+      throw PlatformException(
+        code: 'INVALID_RESPONSE',
+        message: 'Resolved bookmark has no path',
+      );
+    }
+    final refreshed = response['refreshedBookmark'];
+    return ResolvedBookmark(
+      path: path,
+      isStale: response['stale'] == true,
+      refreshedBookmark: refreshed is String && refreshed.isNotEmpty
+          ? refreshed
+          : null,
+    );
   }
 
   /// 指定されたパスのアクセス権を解放する。
