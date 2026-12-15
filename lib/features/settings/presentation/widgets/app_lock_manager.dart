@@ -4,6 +4,7 @@ import 'package:secure_application/secure_application.dart';
 
 import '../../../../core/logger/app_logger.dart';
 import '../../../../core/logger/log_tag.dart';
+import '../../../library/presentation/providers/secret_mode_provider.dart';
 import '../../domain/models/privacy_settings.dart';
 import '../providers/privacy_settings_provider.dart';
 
@@ -74,6 +75,7 @@ class _AppLockManagerState extends ConsumerState<AppLockManager>
       // 設定の読み込みに失敗した状態で保護済み画面を表示し続けない。
       if (settingsState.hasError) {
         secureController.lock();
+        _resetSecretMode();
         AppLogger.w(LogTag.auth, 'プライバシー設定を読み込めないため安全側でロック');
       }
       return;
@@ -110,10 +112,17 @@ class _AppLockManagerState extends ConsumerState<AppLockManager>
       // SecureApplication の secured は画面保護設定であり、アプリロックとは
       // 独立している。画面保護が OFF でも明示的にロックする。
       secureController.lock();
+      _resetSecretMode();
       AppLogger.d(LogTag.ui, 'タイムアウト超過: SecureApplicationをロック');
     }
 
     _clearBackgroundRecord();
+  }
+
+  /// ロックしたら、非表示項目を見せるシークレットモードもオフに戻す。
+  /// 解除後に、認証なしで非表示項目が見えたままにならないようにする。
+  void _resetSecretMode() {
+    ref.read(secretModeProvider.notifier).reset();
   }
 
   void _clearBackgroundRecord() {
