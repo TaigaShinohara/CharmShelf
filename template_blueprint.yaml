@@ -43,8 +43,6 @@ architecture:
           description: "Success/Failureの2値でエラーハンドリング"
         - id: "app_error"
           description: "エラー種類と重大度の統一管理"
-        - id: "error_snackbar"
-          description: "重大度に応じたUI表示ルールを統一"
         - id: "logger"
           description: "機能別・レベル別・ビルドモード別ログ"
         - id: "global_error_handler"
@@ -53,10 +51,6 @@ architecture:
     - name: "データ層"
       description: "ローカルデータ永続化（クラウド依存なし）"
       components:
-        - id: "isar_service"
-          description: "NoSQLデータベース初期化・管理"
-        - id: "repository_pattern"
-          description: "データアクセスの抽象化（Repository）"
         - id: "app_preferences"
           description: "SharedPreferencesの型安全ラッパー"
 
@@ -69,8 +63,6 @@ architecture:
           description: "設定画面タイル・セクション・ディバイダー"
         - id: "state_widgets"
           description: "Loading/Error/Emptyなどの状態表示"
-        - id: "animations"
-          description: "共通アニメーション（SlideUp等）"
         - id: "bottom_navigation"
           description: "ボトムナビ（タブ切替の基本構造）"
 
