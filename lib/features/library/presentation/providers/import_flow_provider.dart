@@ -398,31 +398,37 @@ class ImportFlowNotifier extends _$ImportFlowNotifier {
       isMedia: true,
     );
 
-    final children = uniquePaths.map((path) {
-      int? size;
-      try {
-        final file = File(path);
-        if (file.existsSync()) {
-          size = file.lengthSync();
+    // UI isolate を止めないよう、ファイルサイズは非同期 API で取得する。
+    // Future.wait は入力順に結果を返すため、一覧の順序は変わらない。
+    final children = await Future.wait(
+      uniquePaths.map((path) async {
+        int? size;
+        try {
+          final stat = await File(path).stat();
+          if (stat.type == FileSystemEntityType.file) {
+            size = stat.size;
+          }
+        } catch (e) {
+          AppLogger.w(LogTag.storage, 'ファイルサイズの取得に失敗: $path, $e');
         }
-      } catch (e) {
-        AppLogger.w(LogTag.storage, 'ファイルサイズの取得に失敗: $path, $e');
-      }
-      return FileTreeNode(
-        name: p.basename(path),
-        uri: Uri.file(path),
-        relativePath: path,
-        isDirectory: false,
-        includeInImport: true,
-        isCatalog: true,
-        isMedia:
-            !MediaFormatUtils.isIgnoredFile(path) &&
-            MediaFormatUtils.allSupportedExtensions.contains(
-              p.extension(path).toLowerCase(),
-            ),
-        size: size,
-      );
-    }).toList();
+        return FileTreeNode(
+          name: p.basename(path),
+          uri: Uri.file(path),
+          relativePath: path,
+          isDirectory: false,
+          includeInImport: true,
+          isCatalog: true,
+          isMedia:
+              !MediaFormatUtils.isIgnoredFile(path) &&
+              MediaFormatUtils.allSupportedExtensions.contains(
+                p.extension(path).toLowerCase(),
+              ),
+          size: size,
+        );
+      }),
+    );
+    // 待機中に別の選択へ切り替わった場合は、古い選択の結果を反映しない。
+    if (generation != _selectionGeneration) return;
 
     state = ImportFlowState(
       status: ImportFlowStatus.confirming,

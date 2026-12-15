@@ -3,6 +3,7 @@ import '../../../../core/services/library_storage_lock.dart';
 import 'reference_migration_service.dart';
 import 'library_backup_service.dart';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:collection/collection.dart';
 import 'package:crypto/crypto.dart';
@@ -344,7 +345,7 @@ class FolderSyncService {
             p.join(docsDir.path, col.coverImagePath!),
           );
           final exists =
-              coverFileInRoot.existsSync() || coverFileInDocs.existsSync();
+              await coverFileInRoot.exists() || await coverFileInDocs.exists();
           if (!exists) {
             col.coverImagePath = null;
             collectionsToPut.add(col);
@@ -729,9 +730,13 @@ class FolderSyncService {
     final firstStat = await first.stat();
     final secondStat = await second.stat();
     if (firstStat.size != secondStat.size) return false;
+    // ハッシュ計算は CPU を使うため、UI isolate ではなく別 isolate で行う。
+    // クロージャが this（Isar などを持つ）を捕まえないよう、パスだけを渡す。
+    final firstPath = first.path;
+    final secondPath = second.path;
     final digests = await Future.wait([
-      sha256.bind(first.openRead()).first,
-      sha256.bind(second.openRead()).first,
+      Isolate.run(() => _sha256OfFile(firstPath)),
+      Isolate.run(() => _sha256OfFile(secondPath)),
     ]);
     return digests[0] == digests[1];
   }
@@ -771,4 +776,12 @@ class FolderSyncService {
     }
     return kept;
   }
+}
+
+/// ファイル内容の SHA-256 を、ストリームで読みながら計算する。
+///
+/// `Isolate.run` から呼ぶため、トップレベル関数にしている。
+Future<String> _sha256OfFile(String path) async {
+  final digest = await sha256.bind(File(path).openRead()).first;
+  return digest.toString();
 }
