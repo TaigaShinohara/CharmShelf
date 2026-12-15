@@ -138,8 +138,10 @@ void main() {
     );
     expect(await savedUsageCount(created.id), 6);
     expect(
-      (await repository.toggleTagOnCollection(second, staleForToggle))
-          .isSuccess,
+      (await repository.toggleTagOnCollection(
+        second,
+        staleForToggle,
+      )).isSuccess,
       isTrue,
     );
     expect(await savedUsageCount(created.id), 7);
