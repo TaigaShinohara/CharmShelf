@@ -3,8 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:secure_application/secure_application.dart';
 
 import 'package:private_shelf/core/feedback/feedback_providers.dart';
-import 'package:private_shelf/features/security/presentation/providers/passcode_provider.dart';
-import 'package:private_shelf/features/security/presentation/screens/passcode_screen.dart';
+import 'package:private_shelf/features/security/presentation/screens/app_unlock_screen.dart';
 import 'package:private_shelf/features/security/presentation/providers/security_guard_provider.dart';
 import 'package:private_shelf/features/settings/presentation/providers/privacy_settings_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
@@ -31,8 +30,7 @@ class LockScreen extends ConsumerWidget {
     // SecureGate paints over the previous screen but leaves its semantics alive.
     // Remove those nodes while locked so assistive services cannot read them.
     return BlockSemantics(
-      child: PasscodeScreen(
-        mode: PasscodeMode.unlock,
+      child: AppUnlockScreen(
         title: l10n.privacyLockedTitle,
         onSuccess: () {
           ref.read(feedbackServiceProvider).lightImpact();

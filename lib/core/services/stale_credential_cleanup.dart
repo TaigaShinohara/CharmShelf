@@ -45,7 +45,9 @@ enum StaleCredentialCleanupOutcome {
 ///
 /// iCloud バックアップからの復元では、印を含む SharedPreferences が復元されるため
 /// 削除しない。Keychain 項目は `first_unlock_this_device` で保存しており、別の端末へは
-/// 移らない。
+/// 移らない。そのためロックの設定だけが戻り、PIN が無い状態になりうる。この状態は
+/// ここでは扱わず、解除画面が PIN の設定し直しに切り替えて回復する
+/// （`AppUnlockScreen`、`AppLockRecoveryScreen`）。
 class StaleCredentialCleanup {
   StaleCredentialCleanup._();
 
