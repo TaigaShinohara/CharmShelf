@@ -567,4 +567,82 @@ void main() {
       expect((await recordLimited.importMetadata()).isFailure, isTrue);
     });
   });
+
+  group('uid の衝突で記録を消さない', () {
+    Future<void> writeSidecar(List<Map<String, dynamic>> collections) async {
+      final metadata = await storageManager.getMetadataFile();
+      await metadata.writeAsString(
+        jsonEncode({
+          'version': SidecarMetadataService.currentSchemaVersion,
+          'tags': const [],
+          'collections': collections,
+          'mediaItems': const [],
+        }),
+      );
+      final root = await storageManager.getPrivateRootDirectory();
+      for (final col in collections) {
+        await Directory(
+          p.join(root.path, col['relativePath'] as String),
+        ).create(recursive: true);
+      }
+    }
+
+    Future<Map<String, String?>> uidsByPath() async => {
+      for (final col in await isar.mediaCollections.where().findAll())
+        col.path: col.uid,
+    };
+
+    test('uid のないカタログが複数あっても、全て復元する', () async {
+      await writeSidecar([
+        {'relativePath': 'folders/a', 'title': 'a'},
+        {'relativePath': 'folders/b', 'uid': '', 'title': 'b'},
+        {'relativePath': 'folders/c', 'title': 'c'},
+      ]);
+
+      final result = await service.importMetadata();
+
+      expect(result.dataOrNull, 3);
+      final uids = await uidsByPath();
+      expect(uids.keys, {'folders/a', 'folders/b', 'folders/c'});
+      expect(uids.values, everyElement(isNotEmpty));
+      expect(uids.values.toSet(), hasLength(3));
+    });
+
+    test('サイドカー内で uid が重複しても、全て復元する', () async {
+      await writeSidecar([
+        {'relativePath': 'folders/a', 'uid': 'same', 'title': 'a'},
+        {'relativePath': 'folders/b', 'uid': 'same', 'title': 'b'},
+      ]);
+
+      final result = await service.importMetadata();
+
+      expect(result.dataOrNull, 2);
+      final uids = await uidsByPath();
+      expect(uids['folders/a'], 'same');
+      expect(uids['folders/b'], isNot(anyOf(isNull, isEmpty, 'same')));
+    });
+
+    test('移動済みカタログの古い uid で、現在の記録を消さない', () async {
+      final moved = MediaCollection()
+        ..uid = 'shelf-uid'
+        ..path = 'folders/new'
+        ..title = 'current'
+        ..notes = 'keep';
+      await isar.writeTxn(() => isar.mediaCollections.put(moved));
+      // サイドカーは移動前のまま。移動前の場所にはフォルダがある。
+      await writeSidecar([
+        {'relativePath': 'folders/old', 'uid': 'shelf-uid', 'title': 'old'},
+      ]);
+
+      final result = await service.importMetadata(keepExistingRecords: true);
+
+      expect(result.isSuccess, isTrue);
+      final kept = await isar.mediaCollections.get(moved.id);
+      expect(kept?.path, 'folders/new');
+      expect(kept?.uid, 'shelf-uid');
+      expect(kept?.notes, 'keep');
+      final uids = await uidsByPath();
+      expect(uids['folders/old'], isNot(anyOf(isNull, 'shelf-uid')));
+    });
+  });
 }
