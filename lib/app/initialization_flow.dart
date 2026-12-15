@@ -22,6 +22,7 @@ import '../core/services/operation_journal_service.dart';
 import '../features/library/data/repositories/media_repository_provider.dart';
 import '../features/library/data/services/operation_recovery_service.dart';
 import '../features/library/data/services/external_storage_service.dart';
+import '../features/library/data/services/library_backup_picker_copies.dart';
 import '../features/library/data/services/library_backup_service.dart';
 import '../features/settings/data/services/storage_clear_service.dart';
 import '../core/providers/tutorial_providers.dart';
@@ -110,7 +111,8 @@ final operationRecoveryRunnerProvider = Provider<OperationRecoveryRunner>((
   };
 });
 
-/// 書き出した後、確定する前に止まった復元を片付ける。
+/// 書き出した後、確定する前に止まった復元と、端末の選択画面が作ったまま残った
+/// バックアップの複製を片付ける。
 ///
 /// 失敗しても起動は止めない。片付けられなかった領域は同期が取り込まず、
 /// 次のバックアップ・復元の前にもう一度片付けて、失敗はそこで示す。
@@ -124,6 +126,14 @@ final interruptedRestoreRecoveryRunnerProvider =
           await service.recoverInterruptedRestores();
         } catch (e, st) {
           AppLogger.w(LogTag.lifecycle, '中断した復元の片付けに失敗しました', e, st);
+        }
+        try {
+          final copies = await ref.read(
+            libraryBackupPickerCopiesProvider.future,
+          );
+          await copies?.removeAll();
+        } catch (e, st) {
+          AppLogger.w(LogTag.lifecycle, 'バックアップの複製の片付けに失敗しました', e, st);
         }
       };
     });
