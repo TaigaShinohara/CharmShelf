@@ -19,6 +19,9 @@
   "storeAgeRetry": "Check again",
   "storeAgeOpenPlayStore": "Open Google Play",
   "appTitle": "CharmShelf",
+  "notificationChannelProgress": "Progress",
+  "notificationChannelGeneral": "General",
+  "notificationChannelScheduled": "Scheduled notifications",
   "commonOk": "OK",
   "commonCancel": "Cancel",
   "commonYes": "Yes",
@@ -1989,7 +1992,7 @@
   "settingsImportNotificationEnabled": "Import notifications enabled",
   "settingsImportNotificationDenied": "Notifications were not allowed. You can continue importing without them.",
   "settingsImportNotificationSettingsFailed": "Could not open system settings",
-  "settingsSound": "Sound",
+  "settingsSound": "Sound effects",
   "settingsBackup": "Backup",
   "settingsBackupCreate": "Back Up Charms and Notes",
   "settingsBackupCreateSubtitle": "Create a password-protected file and save it outside this device",
@@ -2554,6 +2557,46 @@
   "libraryBackupInvalid": "Could not verify the backup. Choose a complete backup created by CharmShelf. Your library has not changed.",
   "libraryBackupExternal": "Some files still use external references. Copy them into the app before backing up the whole library.",
   "libraryBackupInconsistent": "Could not create a backup because the library records do not agree with each other. Nothing was written, and your library was not changed.",
+  "libraryBackupConflict": "Could not restore. For these items, this device has a record (title, notes, charms and so on) at the same file location that differs from the backup.\n{items}\nNothing was added, and your current library was not changed.\n\nTo add them, delete these items on this device, choose \"Delete permanently\" in Trash, then try again. Deleting removes the files and organization on this device. If you want to keep them, do not delete them.",
+  "@libraryBackupConflict": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryBackupConflictItem": "• {name}",
+  "@libraryBackupConflictItem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryBackupConflictTrashedItem": "• {name} (in Trash)",
+  "@libraryBackupConflictTrashedItem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryBackupConflictMore": "• {count} more",
+  "@libraryBackupConflictMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryBackupConflictHidden": "• Hidden items: {count} (turn on Secret Mode and restore again to see their names)",
+  "@libraryBackupConflictHidden": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "libraryBackupCancel": "Cancel operation",
   "libraryBackupCancelPreview": "Return without adding",
   "libraryBackupChooseDestination": "Choose a backup location",

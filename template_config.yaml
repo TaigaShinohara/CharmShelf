@@ -43,7 +43,7 @@ feedback:
   haptics:
     enabled: true
   sound:
-    enabled: false # デフォルトOFF
+    enabled: false # デフォルトOFF（利用者は設定画面で切り替えられる）
     volume: 0.5
 
 # ティア（格付け）設定

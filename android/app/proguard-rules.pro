@@ -1,31 +1,18 @@
-# Flutter specific rules
--keep class io.flutter.app.** { *; }
--keep class io.flutter.plugin.** { *; }
--keep class io.flutter.util.** { *; }
--keep class io.flutter.view.** { *; }
--keep class io.flutter.** { *; }
--keep class io.flutter.plugins.** { *; }
+# ここには、依存やFlutter SDKが持たない規則だけを置く。
+# io.flutter.**は一括でkeepしない。embeddingはJNIから呼ぶ箇所を@Keepで指定し、プラグインは
+# GeneratedPluginRegistrantからの参照とFlutter SDKのflutter_proguard_rules.proで残る。
+# 各規則が実在するクラスに当たることと、名前で参照するクラスの残存は、
+# CIがscripts/maintenance/check_r8_output.pyで確かめる。
 
-# Isar specific rules
--keep class io.isar.** { *; }
--keepnames class io.isar.** { *; }
-
-# Audio (just_audio / audio_service / audioplayers)
+# Audio (just_audio / audio_service)
 -keep class com.ryanheise.just_audio.** { *; }
 -keep class com.ryanheise.audioservice.** { *; }
--keep class xyz.luan.audioplayers.** { *; }
 
 # Secure Storage & Encryption
 -keep class com.it_nomads.fluttersecurestorage.** { *; }
 
-# Shared Storage (SAF)
--keep class io.flutter.plugins.sharedstorage.** { *; }
-
 # Local Notifications
 -keep class com.dexterous.flutterlocalnotifications.** { *; }
-
-# Image Compress
--keep class com.fluttercandies.imagecompress.** { *; }
 
 # Google Play Core & In-App Review
 -keep class com.google.android.play.core.** { *; }

@@ -5,7 +5,7 @@
 | パッケージ | 基準バージョン | 主な対象 | fork理由・復帰条件 |
 |---|---:|---|---|
 | isar_flutter_libs | 3.1.0+1 | Android/iOS/Desktop | 現行Flutter・ビルドツール、iOS SwiftPM互換、およびAndroid 16KB page size対応。公式版で同等修正後に復帰 |
-| shared_storage | 0.8.1 | Android | namespace/AGP互換。公式版がAGP 8以降へ対応後に復帰 |
+| shared_storage | 0.8.1 | Android | namespace/AGP互換。`listFiles` はカーソルなし・`EXTRA_ERROR`・例外をストリームのエラーとして返す（黙って空や一部の一覧にしない）。公式版がAGP 8以降へ対応し、同じ失敗通知を確認後に復帰 |
 | audio_service | 0.18.19 | Android/iOS | 現行プラットフォームビルド互換。公式版検証後に復帰 |
 | audio_session | 0.2.4 | iOS | 中断通知の `wasSuspended` 取得を、非推奨キーの置換先へOS版ごとに切り替える。ほかのruntime・manifest・マイク権限の扱いは上流と同じ。公式版が同等の扱いになり、iOSのビルドと音声回帰を検証後に復帰 |
 | objective_c | 9.6.2 | iOS/macOS（build hook） | `hook/build.dart` にコンパイル時のpath置換フラグを足し、生成物にビルド機の個人pathを残さない。`lib/`・`src/` は上流と同じ。公式版の生成物がarchive検査を通ることを確認できたら復帰 |

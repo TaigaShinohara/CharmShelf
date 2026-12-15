@@ -643,6 +643,15 @@ internal class DocumentFileApi(private val plugin: SharedStoragePlugin) :
                   )
                 }
               }
+            } catch (e: Exception) {
+              // Without this the listing looks complete, or the app crashes.
+              launch(Dispatchers.Main) {
+                eventSink.error(
+                  "LIST_FILES_FAILED",
+                  "Could not list the directory",
+                  e.javaClass.simpleName
+                )
+              }
             } finally {
               launch(Dispatchers.Main) { eventSink.endOfStream() }
             }
