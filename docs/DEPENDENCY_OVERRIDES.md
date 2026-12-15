@@ -18,6 +18,7 @@
 | in_app_review | 2.0.12 | Android/iOS | 現行ストアSDK互換。公式版検証後に復帰 |
 | image_picker_ios | 0.8.13+13 | iOS | 公式Swift/ObjCの2target SwiftPM構成を保持し、non-frozen camera enumの未知値だけrearへfallbackする。既知front/rearと権限・公開APIは維持。上流に同等対応が入ったら復帰 |
 | local_auth_darwin | 2.0.5 | iOS/macOS | 現行Xcode/認証API互換。公式版検証後に復帰 |
+| open_file_android | 1.1.0 | Android | 外部アプリへ渡す権限を、受け取るActivityへの読み取りだけにする（上流は対応する全アプリへ読み書きを付与し取り消さない）。公式版が同じ範囲に限るようになれば復帰 |
 | open_file_ios | 1.1.0 | iOS | 公式runtimeへrebaseし、FlutterFramework単一リンクのSwiftPM構成を維持。公式版で同等構成を検証後に復帰 |
 | permission_handler_apple | 9.6.4 | iOS/macOS | 公式runtimeへrebaseし、SwiftPMのcamera/photos/notificationsのみ許可する既存構成を維持。権限範囲と単一リンクを公式版で検証後に復帰 |
 | shared_preferences_foundation | 2.6.0 | iOS/macOS | アプリ内設定の保存先に合わせてUserDefaultsの理由をCA92.1とする |

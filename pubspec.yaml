@@ -187,6 +187,9 @@ dependency_overrides:
     path: patches/local_auth_darwin
   objective_c:
     path: patches/objective_c
+  # Grants the opened file read-only to the receiving app only.
+  open_file_android:
+    path: patches/open_file_android
   open_file_ios:
     path: patches/open_file_ios
   # Verifies the SHA-256 of the PDFium archive before bundling it.

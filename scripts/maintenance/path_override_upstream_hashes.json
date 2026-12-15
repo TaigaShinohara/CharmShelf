@@ -1013,6 +1013,32 @@
       }
     }
   },
+  "open_file_android": {
+    "version": "1.1.0",
+    "archive_url": "https://pub.dev/api/archives/open_file_android-1.1.0.tar.gz",
+    "archive_sha256": "f48a342b0347bf82bebf68c752f5cfce162965ce8449c5ecdafc406d294aa63d",
+    "implementation_roots": [
+      "android/src/main",
+      "lib"
+    ],
+    "files": {
+      "android/src/main/AndroidManifest.xml": "a5d2e7ba65ea5c134b65d9b667e3fba011217c8f1bb5142c05096f4abe91f7ea",
+      "android/src/main/java/com/crazecoder/openfile/FileProvider.java": "11716f2816b22b6737b73e1d69053f75c29ed0fe11c4f1905d77c2456983e2e5",
+      "android/src/main/java/com/crazecoder/openfile/OpenFilePlugin.java": "cb70ad107162503a93e0fbd6bdd15e534874e3a08a8a7aa1d056d176d490dc21",
+      "android/src/main/java/com/crazecoder/openfile/utils/FileUtil.java": "a2fb491dc5c1b648d3d2cc7e1e077a9d8db7739f39503c273e300ceeae618707",
+      "android/src/main/java/com/crazecoder/openfile/utils/JsonUtil.java": "ec83c1e533d8567c5dd068df247742ee73df1c0292d18db238f6505ef24acd4b",
+      "android/src/main/java/com/crazecoder/openfile/utils/MapUtil.java": "356404564179321d2760e7d881ff8d54e364cc793869177f46e59f63a4976499",
+      "android/src/main/res/xml/filepaths.xml": "990a8a234d60a26cdbf1ad4cfb303d4c4e7a6de0a9ef6111bbd6653034b75ed9",
+      "lib/open_file_android.dart": "4dbac94034013c0fdfb2a06d57ad8833e6bc04f43d2b6aacc852aada7e957355"
+    },
+    "patched_files": {
+      "android/src/main/java/com/crazecoder/openfile/OpenFilePlugin.java": {
+        "upstream_sha256": "cb70ad107162503a93e0fbd6bdd15e534874e3a08a8a7aa1d056d176d490dc21",
+        "patched_sha256": "694fe4db0ee076967f26e3b3e6268dece9531e29207ff2f47319d479aa30a21c",
+        "reason": "Grant the opened file read-only to the receiving activity only; drop the write flag and the never-revoked grants to every resolving app."
+      }
+    }
+  },
   "pdfium_dart": {
     "version": "0.4.1",
     "archive_url": "https://pub.dev/api/archives/pdfium_dart-0.4.1.tar.gz",
