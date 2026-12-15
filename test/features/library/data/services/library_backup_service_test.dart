@@ -990,4 +990,83 @@ void main() {
     await prepared.dispose();
     await expectExistingUnchanged();
   });
+
+  group('対応していない版のバックアップ', () {
+    /// 中身のファイルはそのままに、先頭の情報だけを差し替える。
+    Future<File> rewrite(
+      File archive,
+      void Function(Map<String, dynamic> document) change,
+    ) async {
+      final bytes = await archive.readAsBytes();
+      final oldLength = ByteData.sublistView(bytes, 8, 12).getUint32(0);
+      final document =
+          jsonDecode(utf8.decode(bytes.sublist(44, 44 + oldLength)))
+              as Map<String, dynamic>;
+      change(document);
+      final manifest = utf8.encode(jsonEncode(document));
+      final length = ByteData(4)..setUint32(0, manifest.length);
+      return File(p.join(workspace.path, 'rewritten.tagshelf')).writeAsBytes([
+        ...bytes.sublist(0, 8),
+        ...length.buffer.asUint8List(),
+        ...sha256.convert(manifest).bytes,
+        ...manifest,
+        ...bytes.sublist(44 + oldLength),
+      ]);
+    }
+
+    final rejected = throwsA(
+      isA<FormatException>().having(
+        (error) => error.message,
+        'message',
+        'Unsupported backup version',
+      ),
+    );
+
+    Future<void> expectNoStagedFiles() async {
+      final work = Directory(p.join(targetRoot.path, '.backup-work'));
+      expect(await work.list(recursive: true).toList(), isEmpty);
+    }
+
+    test('版が同じなら、書き直したバックアップも復元の準備ができる', () async {
+      // 下の拒否が、書き直し方ではなく版の違いによることを確かめる。
+      final archive = await rewrite(await exporter.createBackup(), (_) {});
+
+      final prepared = await importer.prepareRestore(archive);
+
+      expect(prepared.document['version'], 1);
+      await prepared.dispose();
+    });
+
+    final changes = <String, void Function(Map<String, dynamic>)>{
+      '新しい版': (document) => document['version'] = 2,
+      '古い版': (document) => document['version'] = 0,
+      '文字列の版': (document) => document['version'] = '1',
+      '版がない': (document) => document.remove('version'),
+      '別の形式': (document) => document['format'] = 'Other library',
+    };
+    for (final MapEntry(:key, :value) in changes.entries) {
+      test('$keyは、何も書き込まずに断る', () async {
+        await seedExisting();
+        final archive = await rewrite(await exporter.createBackup(), value);
+
+        await expectLater(importer.prepareRestore(archive), rejected);
+
+        await expectExistingUnchanged();
+        await expectNoStagedFiles();
+      });
+    }
+
+    test('準備した後に版が変わっていたら、復元しない', () async {
+      await seedExisting();
+      final prepared = await importer.prepareRestore(
+        await exporter.createBackup(),
+      );
+      prepared.document['version'] = 2;
+
+      await expectLater(importer.restore(prepared), rejected);
+
+      await prepared.dispose();
+      await expectExistingUnchanged();
+    });
+  });
 }
