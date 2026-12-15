@@ -223,9 +223,10 @@ void main() {
 
     expect(results.every((result) => result.isSuccess), isTrue);
     expect(results.map((result) => result.dataOrNull).toSet(), hasLength(2));
-    final names = await Directory(
-      p.join(documents.path, 'library'),
-    ).list().map((entity) => p.basename(entity.path)).toList();
+    final names = await Directory(p.join(documents.path, 'library'))
+        .list()
+        .map((entity) => p.basename(entity.path))
+        .toList();
     expect(
       names.where((name) => name.endsWith('.tagshelf-reservation')),
       isEmpty,
@@ -295,5 +296,135 @@ void main() {
     );
     expect(await source.readAsString(), 'original');
     expect(FileService.isImportActive('journal-failure'), isFalse);
+  });
+
+  test('importFileは同じ名前のフォルダを使わず、中身を残して別名へコピーする', () async {
+    final source = File(p.join(documents.path, 'source.jpg'));
+    await source.writeAsBytes([1, 2, 3]);
+    final existing = Directory(p.join(documents.path, 'library', 'photo.jpg'));
+    await existing.create();
+    await File(p.join(existing.path, 'keep.txt')).writeAsString('keep');
+
+    final result = await service.importFile(
+      source,
+      sourceFileName: 'photo.jpg',
+    );
+
+    expect(result.dataOrNull, 'library/photo_2.jpg');
+    expect(
+      await File(p.join(documents.path, 'library', 'photo_2.jpg'))
+          .readAsBytes(),
+      [1, 2, 3],
+    );
+    expect(
+      await File(p.join(existing.path, 'keep.txt')).readAsString(),
+      'keep',
+    );
+    final names = await Directory(p.join(documents.path, 'library'))
+        .list()
+        .map((entity) => p.basename(entity.path))
+        .toList();
+    expect(names, unorderedEquals(['photo.jpg', 'photo_2.jpg']));
+  });
+
+  test('importFileは壊れたリンクの名前も使わない', () async {
+    final source = File(p.join(documents.path, 'source.jpg'));
+    await source.writeAsBytes([1, 2, 3]);
+    final link = Link(p.join(documents.path, 'library', 'photo.jpg'));
+    await link.create(p.join(documents.path, 'missing-target'));
+
+    final result = await service.importFile(
+      source,
+      sourceFileName: 'photo.jpg',
+    );
+
+    expect(result.dataOrNull, 'library/photo_2.jpg');
+    expect(await link.exists(), isTrue);
+    expect(await File(link.path).exists(), isFalse);
+  }, skip: Platform.isWindows);
+
+  test('createUniqueDirectoryは既存のフォルダやファイルと重ならない名前で作る', () async {
+    final folder = Directory(p.join(documents.path, 'library', 'Name'));
+    await folder.create();
+    await File(p.join(folder.path, 'keep.txt')).writeAsString('keep');
+    await File(p.join(documents.path, 'library', 'Name (1)'))
+        .writeAsString('f');
+
+    final result = await service.createUniqueDirectory(
+      parentRelativePath: 'library',
+      name: 'Name',
+    );
+
+    expect(result.dataOrNull, 'library/Name (2)');
+    expect(
+      await Directory(p.join(documents.path, 'library', 'Name (2)')).exists(),
+      isTrue,
+    );
+    expect(await File(p.join(folder.path, 'keep.txt')).readAsString(), 'keep');
+    expect(
+      await File(p.join(documents.path, 'library', 'Name (1)')).readAsString(),
+      'f',
+    );
+  });
+
+  test('createUniqueDirectoryの同時呼び出しは、それぞれ別のフォルダを作る', () async {
+    final prepared = <String>[];
+    Future<void> slowPrepare(String path) async {
+      prepared.add(path);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+
+    final results = await Future.wait([
+      for (var i = 0; i < 4; i++)
+        service.createUniqueDirectory(
+          parentRelativePath: 'library',
+          name: 'Same',
+          onDestinationPrepared: slowPrepare,
+        ),
+    ]);
+
+    expect(results.every((result) => result.isSuccess), isTrue);
+    final paths = results.map((result) => result.dataOrNull!).toList();
+    expect(paths.toSet(), hasLength(4));
+    expect(
+      paths,
+      unorderedEquals([
+        'library/Same',
+        'library/Same (1)',
+        'library/Same (2)',
+        'library/Same (3)',
+      ]),
+    );
+    // 記録した名前は、最終的に作ったフォルダと一致する。
+    expect(prepared.toSet(), containsAll(paths));
+    for (final path in paths) {
+      expect(await Directory(p.join(documents.path, path)).exists(), isTrue);
+    }
+  });
+
+  test('createUniqueDirectoryは記録中に同じ名前が作られたら次の名前を使う', () async {
+    final taken = Directory(p.join(documents.path, 'library', 'Race'));
+    final prepared = <String>[];
+
+    final result = await service.createUniqueDirectory(
+      parentRelativePath: 'library',
+      name: 'Race',
+      onDestinationPrepared: (path) async {
+        prepared.add(path);
+        if (prepared.length == 1) {
+          // 別の処理が、名前を選んだ後で同じ名前を作った。
+          await taken.create();
+          await File(p.join(taken.path, 'keep.txt')).writeAsString('keep');
+        }
+      },
+    );
+
+    expect(prepared, ['library/Race', 'library/Race (1)']);
+    expect(result.dataOrNull, 'library/Race (1)');
+    expect(await File(p.join(taken.path, 'keep.txt')).readAsString(), 'keep');
+    expect(
+      await Directory(p.join(documents.path, 'library', 'Race (1)')).exists(),
+      isTrue,
+    );
   });
 }

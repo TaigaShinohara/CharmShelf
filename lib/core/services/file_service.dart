@@ -38,6 +38,12 @@ class FileService {
   static const _libraryRoots = {'library'};
   static const _managedRoots = {'library', '.thumbnails', '.trash', '.imports'};
   static final _activeImports = <String, int>{};
+  static final _claimedDirectories = <String>{};
+
+  /// ファイル・フォルダ・リンク（壊れたリンクを含む）のいずれかが、その名前を使っているか。
+  static bool _isPathTakenSync(String path) =>
+      FileSystemEntity.typeSync(path, followLinks: false) !=
+      FileSystemEntityType.notFound;
 
   static bool isImportActive(String operationId) =>
       _activeImports.containsKey(operationId);
@@ -216,19 +222,36 @@ class FileService {
       );
       await Directory(parentPath).create(recursive: true);
 
-      var candidateName = name;
-      var suffix = 1;
+      var suffix = 0;
       while (true) {
+        final candidateName = suffix == 0 ? name : '$name ($suffix)';
+        suffix++;
         final candidatePath = p.join(parentPath, candidateName);
-        final entityType = FileSystemEntity.typeSync(candidatePath);
-        if (entityType == FileSystemEntityType.notFound) {
+        // 他の作成処理が選択中の名前も使用済みとして扱う。
+        if (_claimedDirectories.contains(candidatePath) ||
+            _isPathTakenSync(candidatePath)) {
+          continue;
+        }
+        // 名前の選択から作成までの間に await が入る（journal 記録）ため、
+        // 同時に呼ばれた別の作成処理が同じ名前を選ばないよう先に確保する。
+        _claimedDirectories.add(candidatePath);
+        try {
           final relativePath = p.relative(candidatePath, from: docsDir.path);
           await onDestinationPrepared?.call(relativePath);
-          await Directory(candidatePath).create();
+          // Directory.create は既存のフォルダでも成功してしまうため、確認と作成の
+          // 間に await を挟まず、空いている名前にだけ作る。
+          if (_isPathTakenSync(candidatePath)) continue;
+          try {
+            Directory(candidatePath).createSync();
+          } on FileSystemException {
+            // 作成に失敗しても、同じ名前が使われた場合だけ次の名前を試す。
+            if (!_isPathTakenSync(candidatePath)) rethrow;
+            continue;
+          }
           return Result.success(relativePath);
+        } finally {
+          _claimedDirectories.remove(candidatePath);
         }
-        candidateName = '$name ($suffix)';
-        suffix++;
       }
     } catch (e, st) {
       return Result.failure(
@@ -445,9 +468,9 @@ class FileService {
         var suffix = 2;
         late ImportCopyArtifacts artifacts;
         while (true) {
-          final candidate = File(candidatePath);
           final reservation = File('$candidatePath.tagshelf-reservation');
-          if (!candidate.existsSync()) {
+          // ファイルだけでなく、同じ名前のフォルダやリンクも使用済みとして扱う。
+          if (!_isPathTakenSync(candidatePath)) {
             final relativePath = p.relative(candidatePath, from: docsDir.path);
             artifacts = ImportCopyArtifacts(
               operationId: operationId,
@@ -460,8 +483,8 @@ class FileService {
               await reservation.create(exclusive: true);
               reservationFile = reservation;
             } on FileSystemException {
-              // 同時インポートが同じ名前を予約済み。
-              if (!await reservation.exists()) rethrow;
+              // 同時インポートなどが、同じ予約名を先に使っている。
+              if (!_isPathTakenSync(reservation.path)) rethrow;
             }
             if (reservationFile != null) {
               await reservation.writeAsString(
