@@ -352,11 +352,20 @@ class ExternalStorageService {
   // ─── フォルダ選択 ───
 
   /// フォルダ選択ピッカーを表示し、アクセスを取得する。
-  Future<Uri?> pickFolder({bool persistAccess = true}) async {
+  ///
+  /// [readOnly] が true のとき、Androidでは書き込み権限を要求しない。
+  /// 取り込み元のように、フォルダの中身を読むだけの用途で使う。書き出し先の
+  /// ように書き込みが要る用途は、既定の false のままにする。永続権限は
+  /// どちらの場合も取得し、取り込み後に同じフォルダを読み直せるようにする。
+  /// iOSはBookmarkで読み書きを分けないため、[readOnly] は影響しない。
+  Future<Uri?> pickFolder({
+    bool persistAccess = true,
+    bool readOnly = false,
+  }) async {
     if (!isSupported) return null;
     try {
       if (Platform.isAndroid) {
-        return await _pickFolderAndroid();
+        return await pickFolderAndroid(readOnly: readOnly);
       } else {
         return await _pickFolderIOS(persistAccess: persistAccess);
       }
@@ -366,8 +375,9 @@ class ExternalStorageService {
     }
   }
 
-  Future<Uri?> _pickFolderAndroid() async {
-    final uri = await saf.openDocumentTree();
+  @visibleForTesting
+  Future<Uri?> pickFolderAndroid({bool readOnly = false}) async {
+    final uri = await saf.openDocumentTree(grantWritePermission: !readOnly);
     if (uri != null) {
       AppLogger.d(LogTag.storage, '外部フォルダを選択 (Android): $uri');
     }
