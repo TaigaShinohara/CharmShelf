@@ -10,6 +10,7 @@ import '../../domain/models/import_source.dart';
 import '../../domain/models/media_item.dart';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:open_file/open_file.dart';
