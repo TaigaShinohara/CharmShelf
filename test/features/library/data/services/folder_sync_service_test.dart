@@ -707,6 +707,12 @@ void main() {
         ),
       ).thenAnswer((_) async => Result.success(0));
       when(
+        () => failingSidecar.heldRestoreStates(),
+      ).thenAnswer((_) async => (hidden: <String>{}, archived: <String>{}));
+      when(
+        () => failingSidecar.releaseRestoreStates(),
+      ).thenAnswer((_) async {});
+      when(
         () => failingSidecar.exportMetadata(),
       ).thenAnswer((_) async => Result.failure(AppError.file('export failed')));
       final service = FolderSyncService(

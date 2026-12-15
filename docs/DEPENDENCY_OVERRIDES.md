@@ -7,9 +7,12 @@
 | isar_flutter_libs | 3.1.0+1 | Android/iOS/Desktop | 現行Flutter・ビルドツール、iOS SwiftPM互換、およびAndroid 16KB page size対応。公式版で同等修正後に復帰 |
 | shared_storage | 0.8.1 | Android | namespace/AGP互換。公式版がAGP 8以降へ対応後に復帰 |
 | audio_service | 0.18.19 | Android/iOS | 現行プラットフォームビルド互換。公式版検証後に復帰 |
+| audio_session | 0.2.4 | iOS | 中断通知の `wasSuspended` 取得を、非推奨キーの置換先へOS版ごとに切り替える。ほかのruntime・manifest・マイク権限の扱いは上流と同じ。公式版が同等の扱いになり、iOSのビルドと音声回帰を検証後に復帰 |
+| objective_c | 9.6.2 | iOS/macOS（build hook） | `hook/build.dart` にコンパイル時のpath置換フラグを足し、生成物にビルド機の個人pathを残さない。`lib/`・`src/` は上流と同じ。公式版の生成物がarchive検査を通ることを確認できたら復帰 |
 | device_info_plus | 13.3.0 | Android/iOS/Desktop/Web | 現行ビルド設定互換、WindowsのWin32Result/bool/文字列・registry3 API対応。公式版検証後に復帰 |
 | android_file_picker | 2.1.1 | Android | parentは公式file_picker13.3.0を採用。アプリ独自cancelPendingRequestと、キャンセル後の旧ActivityResult・IO完了を新しい選択へ混入させない識別を保持。公式実装が同等契約を持ち合成回帰と実機を検証後に復帰 |
 | flutter_image_compress_common | 1.1.1 | 共通 | SwiftPMでMantle 2.2.0、SDWebImage 5.21.7、ローカルSDWebImageWebPCoder 0.15.0を固定。公式版で同等構成をRelease検証後に復帰 |
+| SDWebImageWebPCoder | 0.15.0 | iOS | pubパッケージではなく、flutter_image_compress_commonがSwiftPMのローカル依存として使うsource。SwiftPM manifestを固定し、ICCProfileの非推奨警告を解消。同パッチを公式版へ戻す時点で見直す |
 | flutter_local_notifications | 22.3.3 | Android/iOS/macOS/Linux/Windows/Web | 公式runtimeを保持し、Linux8.0.2へのpathとFlutterFramework単一リンクのmanifest差分を維持。platform_interface12/timezone0.11を同一graphで検証。単一リンク構成を公式版で検証後に復帰 |
 | flutter_local_notifications_linux | 8.0.2 | Linux | DBus0.8の制約は公式対応済み、runtime/pubspecも原版一致。wire-value回帰を保持し、通知parentと同じgraphを候補計算へ渡すためpath参照を維持 |
 | in_app_review | 2.0.12 | Android/iOS | 現行ストアSDK互換。公式版検証後に復帰 |
@@ -23,7 +26,8 @@
 | secure_application | 4.1.0 | iOS/Android/Web/Windows | iOS SwiftPM化、UISceneごとの非active保護、複数window解除へ移行。AndroidはAGP 8.13のAAR metadata検査に合わせcompile SDK 36を使用（min/target SDKとruntimeは維持）。公式版で同等挙動をSimulator/実機で検証できたら復帰 |
 | video_thumbnail | 0.5.6 | iOS/Android | iOS SwiftPMマニフェスト追加。AndroidはAGP 8.13のAAR metadata検査に合わせcompile SDK 36を使用（min/target SDKとruntimeは維持）。公式版に同等対応が入り、動画サムネイルをReleaseで検証できたら復帰 |
 | share_plus | 13.3.1 | Android/iOS/Desktop/Web | 現行ビルド設定互換、WindowsのRtlGetVersion/NTSTATUS/Arenaと登録分岐をwin32 6対応。公式版検証後に復帰 |
-| wakelock_plus | 1.8.2 | Linux/Windows（他platform原版保持） | DBus 0.8系とpackage_info_plus 10系/win32 6系に統一、Windowsのtyped EXECUTION_STATE対応。公式版で同じ依存graphとInhibit/Close互換を検証後に復帰 |
+| pdfium_dart | 0.4.1 | Android/macOS/Windows/host test | ビルドフックが取得するPDFium（chromium/8125）のtgzをSHA-256で照合してから展開し、フックが走るたびに照合済みの書庫から展開し直す。公式版が書庫を照合するようになったら復帰 |
+| wakelock_plus | 1.8.2 | Linux/Windows（他platform原版保持） | DBus 0.8系とpackage_info_plus 10系/win32 6系に統一、Windowsのtyped EXECUTION_STATE対応。Androidのテストが起動するよう、Gradle 9が自動で入れなくなったJUnit Platformのランチャーをテスト用に追加。公式版で同じ依存graphとInhibit/Close互換を検証後に復帰 |
 | isar_generator | 3.1.0+1 | 開発時コード生成 | analyzer14/build4/source_gen4へ接続する3ファイルのみ移植。Isar3の保存形式・native・14生成テンプレートを維持し、全7モデルの生成トークン一致と合成DBを検証。公式生成器が同等toolchainに対応後に復帰 |
 | flutter_secure_storage | 11.2.0 | Android（他OSは公式実装） | 旧ESP/RSA-AES形式の読取と暗号化journalを用いた再試行可能な移行を追加。データ消去によるエラー回避を禁止。詳細と検証は移行記録を参照 |
 
@@ -45,7 +49,10 @@ file_pickerは公式13.3.0のfederated実装を採用します。未使用の旧
 ```sh
 python3 scripts/maintenance/check_path_override_upstream.py
 python3 scripts/maintenance/check_isar_codegen_compatibility.py
+python3 scripts/maintenance/check_patch_records.py
 ```
+
+`check_patch_records.py` は、`pubspec.yaml` のpath参照と `dependency_overrides` の全パッケージおよび `patches/` の全ディレクトリが上の台帳にあること、各ディレクトリに `README.patch*` があること、`patches/` のネイティブバイナリが[出所の記録](../assets/licenses/native_binary_provenance.json)と一致することを検査します。
 
 [第三者ライセンス一覧](../THIRD_PARTY_NOTICES.md)とアプリ内の完全なnotice snapshotも更新してください。[native由来情報](NATIVE_PROVENANCE.md)にはIsar・PDFiumの取得元とnotice再生成手順を記載しています。Isar Androidバイナリ固有の変更は[16KB対応の記録](../patches/isar_flutter_libs/ANDROID_16KB_BUILD.md)を確認してください。
 
