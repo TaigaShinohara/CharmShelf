@@ -17,6 +17,8 @@
 
 iOSのKeychainはアプリを削除しても残ります。このため初回起動時に[StaleCredentialCleanup](../lib/core/services/stale_credential_cleanup.dart)が、確認済みの印・SharedPreferencesのキー・Isarのデータベースがすべて無い（再インストール直後と判断できる）場合に限り、古い資格情報を削除します。以前から使っている端末では削除しません。判断に失敗したときも削除しません。実機での再インストール検証は未実施です。
 
+iCloudバックアップからの復元や新しい端末への移行では、アプリロックの設定（SharedPreferences）は戻りますが、Keychainのパスコードは `first_unlock_this_device` のため別の端末へ移りません。この状態では入力画面にどの数字を入れても通らないため、[AppUnlockScreen](../lib/features/security/presentation/screens/app_unlock_screen.dart)が解除画面の代わりにパスコードの設定し直し（[AppLockRecoveryScreen](../lib/features/security/presentation/screens/app_lock_recovery_screen.dart)）を出します。ロックは外しません。新しいパスコードを入力と確認で設定できるまで、アプリ本体は隠れたままで、設定後もアプリロックはオンのままです。設定し直しでは、存在しない以前のパスコードは求めません。パスコードの有無を確認できないとき（Keychainの一時障害など）は、既存のパスコードを上書きしないよう通常の入力画面にします。実機での復元検証は未実施です。
+
 診断処理を変える場合は[ロガー](../lib/core/logger/app_logger.dart)と[クラッシュ情報の秘匿処理](../lib/core/error/crash_report_privacy.dart)を確認し、合成データで回帰を確認します。ログ本文に利用者の情報が残らないことを、文字列の見た目だけで判断しないでください。
 
 ## 検証と依存関係

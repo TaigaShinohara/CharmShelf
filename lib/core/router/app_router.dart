@@ -11,6 +11,7 @@ import 'package:private_shelf/features/library/presentation/screens/media_viewer
 import 'package:private_shelf/features/library/presentation/screens/tag_management_screen.dart';
 import 'package:private_shelf/features/library/presentation/screens/archive_screen.dart';
 import 'package:private_shelf/features/library/presentation/screens/trash_screen.dart';
+import 'package:private_shelf/features/security/presentation/screens/app_unlock_screen.dart';
 import 'package:private_shelf/features/security/presentation/screens/passcode_screen.dart';
 import 'package:private_shelf/features/security/presentation/providers/passcode_provider.dart';
 import 'package:private_shelf/features/security/presentation/providers/security_guard_provider.dart';
@@ -217,24 +218,33 @@ class PasscodeRoute extends GoRouteData with $PasscodeRoute {
   Widget build(BuildContext context, GoRouterState state) {
     final args = $extra;
     final mode = args?.mode ?? PasscodeMode.unlock;
+    final onSuccess =
+        args?.onSuccess ??
+        (mode == PasscodeMode.unlock
+            ? () {
+                final container = ProviderScope.containerOf(context);
+                container.read(securityGuardProvider.notifier).unlock();
+                final safeFrom = safePasscodeReturnLocation(from);
+                if (safeFrom != null) {
+                  GoRouter.of(context).go(safeFrom);
+                } else {
+                  GoRouter.of(context).go('/');
+                }
+              }
+            : null);
+    if (mode == PasscodeMode.unlock) {
+      // パスコードだけが端末に無いときは、入力画面の代わりに設定し直しを出す。
+      return AppUnlockScreen(
+        title: args?.title,
+        allowBiometrics: args?.allowBiometrics ?? true,
+        onSuccess: onSuccess,
+      );
+    }
     return PasscodeScreen(
       mode: mode,
       title: args?.title,
       allowBiometrics: args?.allowBiometrics ?? true,
-      onSuccess:
-          args?.onSuccess ??
-          (mode == PasscodeMode.unlock
-              ? () {
-                  final container = ProviderScope.containerOf(context);
-                  container.read(securityGuardProvider.notifier).unlock();
-                  final safeFrom = safePasscodeReturnLocation(from);
-                  if (safeFrom != null) {
-                    GoRouter.of(context).go(safeFrom);
-                  } else {
-                    GoRouter.of(context).go('/');
-                  }
-                }
-              : null),
+      onSuccess: onSuccess,
     );
   }
 }
