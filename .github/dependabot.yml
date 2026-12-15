@@ -16,3 +16,39 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+
+  # android/ のGradle（AGP・Kotlin・Gradle wrapper・アプリの依存）。
+  # android/flutter_gradle は、Flutter SDK の Gradle ソースを SHA-256 で照合して差し替える
+  # 取り込みビルドなので、ここでは監視しない（手動で再検証する）。
+  # patches/*/android も docs/DEPENDENCY_OVERRIDES.md で固定しているため対象外。
+  - package-ecosystem: "gradle"
+    directory: "/android"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    # AGP・Kotlin・Gradle の major は、固定した Flutter SDK の対応範囲、Built-in Kotlin、
+    # patches/ のビルドスクリプトとあわせて確認してから手動で上げる。
+    ignore:
+      - dependency-name: "com.android.application"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "org.jetbrains.kotlin.android"
+        update-types:
+          - "version-update:semver-major"
+      - dependency-name: "gradle-wrapper"
+        update-types:
+          - "version-update:semver-major"
+
+  # Fastlane（Gemfile で版を固定し、scripts/check_fastlane_definition.rb が同じ版か検査する）。
+  - package-ecosystem: "bundler"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+
+  # Swift Package Manager は監視しない。
+  # - 追跡しているPackage.swiftは patches/ 内のみで、exact指定で意図して固定している
+  #   （docs/DEPENDENCY_OVERRIDES.md のSDWebImage・Mantleなど）。
+  # - ios/ の Package.resolved はXcodeがそのmanifestから生成する記録で、
+  #   単独で更新するとmanifestの固定と食い違う。
+  # 版を上げるときは、パッチの更新として台帳と一緒に手動で行う。
