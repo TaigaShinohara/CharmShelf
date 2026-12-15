@@ -165,4 +165,48 @@ void main() {
       ['inner-cat', 'cat-tie', 'cat-file', 'cat-folder', 'variant'],
     );
   });
+
+  test('候補が多いフォルダ内でも、順序とページの切れ目は同じ', () async {
+    // 候補が少ないフォルダ内の一覧とは、カタログの判定の方法が分かれる。
+    final base = DateTime(2026, 2, 1);
+    MediaItem child(String uid, int minutes, {bool isFolder = false}) =>
+        MediaItem()
+          ..uid = uid
+          ..path = 'library/big/$uid'
+          ..parentPath = 'library/big'
+          ..type = isFolder ? MediaType.folder : MediaType.file
+          ..addedAt = base.add(Duration(minutes: minutes));
+    const catalogMinutes = [100, 3000, 4100];
+    await isar.writeTxn(() async {
+      await isar.mediaItems.putAll([
+        child('big-folder', -1, isFolder: true),
+        for (var i = 0; i < 4200; i++) child('c$i', i),
+      ]);
+      await isar.mediaCollections.putAll([
+        for (final i in catalogMinutes)
+          MediaCollection()
+            ..uid = 'collection:big$i'
+            ..path = 'library/big/c$i'
+            ..isCatalog = true,
+      ]);
+    });
+    final expected = [
+      'big-folder',
+      for (final i in catalogMinutes.reversed) 'c$i',
+      for (var i = 4199; i >= 0; i--)
+        if (!catalogMinutes.contains(i)) 'c$i',
+    ];
+    const filter = MediaFilter(parentPath: 'library/big');
+    expect(await all(filter), expected);
+    for (final size in [700, 4300]) {
+      expect(await pages(filter, size), expected, reason: 'size=$size');
+    }
+    for (final limit in [1, 50, 4000]) {
+      expect(
+        await all(filter.copyWith(limit: limit)),
+        expected.take(limit),
+        reason: 'limit=$limit',
+      );
+    }
+  });
 }

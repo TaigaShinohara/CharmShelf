@@ -992,6 +992,13 @@ class IsarMediaRepository implements MediaRepository {
     );
   }
 
+  /// 検索中の範囲は、通常一覧のカタログ表示設定と独立して適用する。
+  bool _restrictsToHierarchy(MediaFilter? filter) {
+    if (filter == null) return false;
+    final searching = filter.searchQuery?.trim().isNotEmpty == true;
+    return searching ? filter.searchWithinParent : !filter.onlyCatalogs;
+  }
+
   /// [atPaths] を渡すと、そのパスの項目だけを path の索引で引いてから
   /// 同じ条件で絞り込む。空のリストは渡さない（全件が対象になる）。
   QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition> _buildMediaQuery(
@@ -999,13 +1006,9 @@ class IsarMediaRepository implements MediaRepository {
     List<String>? atPaths,
   }) {
     assert(atPaths == null || atPaths.isNotEmpty);
-    final searching = filter?.searchQuery?.trim().isNotEmpty == true;
-    // 検索中の範囲は、通常一覧のカタログ表示設定と独立して適用する。
-    final restrictToHierarchy =
-        filter != null &&
-        (searching ? filter.searchWithinParent : !filter.onlyCatalogs);
+    final restrictToHierarchy = _restrictsToHierarchy(filter);
     final indexedParentPath = atPaths == null && restrictToHierarchy
-        ? filter.parentPath
+        ? filter!.parentPath
         : null;
     var query = atPaths != null
         ? _isar.mediaItems
@@ -1227,6 +1230,11 @@ class IsarMediaRepository implements MediaRepository {
     );
   }
 
+  /// この件数以下の候補なら、全カタログのパスとの比較を候補側で行う。
+  /// 候補側の比較は1件あたり索引引きよりずっと安く、実測ではおよそ
+  /// 8000件が損益分岐になる。余裕を見て小さくしている。
+  static const _inlineCatalogMatchLimit = 4096;
+
   /// Each category contributes at most one page. Cutting a single date-sorted
   /// query first would lose older folders/catalogs that precede newer files.
   Future<List<MediaItem>> _executeDefaultCandidates(
@@ -1240,10 +1248,26 @@ class IsarMediaRepository implements MediaRepository {
         .isTrashedEqualTo(false)
         .pathProperty()
         .findAll();
-    final ordinary = _buildMediaQuery(filter);
-    // カタログは path の索引で引く。全項目を全カタログのパスと比べない。
+    final base = _buildMediaQuery(filter);
+    // フォルダ内の一覧は候補が少ない。少なければ、候補側で全カタログの
+    // パスと比べるほうが、カタログ数ぶんの索引引きより速い。
+    final comparesInline =
+        catalogPaths.isNotEmpty &&
+        _restrictsToHierarchy(filter) &&
+        filter?.parentPath != null &&
+        await base.count() <= _inlineCatalogMatchLimit;
+    // それ以外は、カタログの項目を path の索引で引く。全項目を全カタログの
+    // パスと比べない。
+    final ordinary = comparesInline
+        ? base.not().anyOf(
+            catalogPaths,
+            (q, String path) => q.pathEqualTo(path),
+          )
+        : base;
     final catalogs = catalogPaths.isEmpty
         ? null
+        : comparesInline
+        ? base.anyOf(catalogPaths, (q, String path) => q.pathEqualTo(path))
         : _buildMediaQuery(filter, atPaths: catalogPaths);
     final result = <MediaItem>[];
     var skip = offset;
@@ -1283,7 +1307,7 @@ class IsarMediaRepository implements MediaRepository {
 
     Future<void> takeOrdinary(MediaType type) async {
       if (result.length >= limit) return;
-      final excludedIds = catalogs == null
+      final excludedIds = catalogs == null || comparesInline
           ? <Id>[]
           : await catalogs.typeEqualTo(type).idProperty().findAll();
       await takeCategory(
