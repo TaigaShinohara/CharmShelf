@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -19,7 +18,6 @@ class AppPreferences {
   static const legacyWelcomeHandledKey = 'legacy_welcome_handled_v1';
   static const legacyEntryChoiceKey = 'legacy_entry_choice_v1';
   static const restorePromptHandledKey = 'restore_prompt_handled';
-  static const themeModeKey = 'theme_mode';
   static const localeKey = 'locale';
   static const localAuthEnabledKey = 'local_auth_enabled';
   static const hapticsEnabledKey = 'haptics_enabled';
@@ -42,14 +40,6 @@ class AppPreferences {
       _prefs.getBool(onboardingCompletedKey) ?? false;
   Future<void> setOnboardingCompleted(bool value) =>
       _prefs.setBool(onboardingCompletedKey, value);
-
-  ThemeMode get themeMode {
-    final index = _prefs.getInt(themeModeKey) ?? ThemeMode.system.index;
-    return ThemeMode.values[index.clamp(0, ThemeMode.values.length - 1)];
-  }
-
-  Future<void> setThemeMode(ThemeMode mode) =>
-      _prefs.setInt(themeModeKey, mode.index);
 
   String get locale => _prefs.getString(localeKey) ?? 'ja';
   Future<void> setLocale(String value) => _prefs.setString(localeKey, value);

@@ -110,7 +110,6 @@ def main():
     ico=ROOT/"windows/runner/resources/app_icon.ico"
     brand.save(ico, format="ICO", sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])
     files.append(str(ico.relative_to(ROOT)))
-    files.append(audio("assets/sounds/digital_shelf_life.mp3",[261.63,329.63,392,523.25,440,392,329.63,293.66]))
     files.append(audio("assets/sounds/suki_ga_totonou_tagshelf_pv.mp3",[220,293.66,349.23,440,523.25,440,349.23,293.66]))
     movie=ROOT/"assets/videos/icon_move.mp4"
     subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-loop","1","-i",str(ROOT/"assets/images/splash/icon_move_poster.png"),"-t","3","-vf","scale=512:512,fade=t=in:st=0:d=0.4,fade=t=out:st=2.5:d=0.5","-r","24","-c:v","libx264","-pix_fmt","yuv420p","-map_metadata","-1","-movflags","+faststart",str(movie)],check=True)

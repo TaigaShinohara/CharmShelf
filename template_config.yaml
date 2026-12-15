@@ -12,8 +12,6 @@ company:
 
 # プラットフォーム設定
 platform:
-  web:
-    enabled: false
   watch_os:
     enabled: false
 

@@ -12,7 +12,6 @@ class AppConfig {
   static const String externalLegalUrl = 'https://github.com/TaigaShinohara/CharmShelf/blob/main/docs/PRIVACY_POLICY.md';
 
   static const Features features = Features(
-    webEnabled: false,
     watchOsEnabled: false,
     tabBarEnabled: true,
     localAuthEnabled: true,
@@ -68,7 +67,6 @@ class AppConfig {
 
 class Features {
   const Features({
-    required this.webEnabled,
     required this.watchOsEnabled,
     required this.tabBarEnabled,
     required this.localAuthEnabled,
@@ -87,7 +85,6 @@ class Features {
     required this.libraryFabAutoHide,
   });
 
-  final bool webEnabled;
   final bool watchOsEnabled;
   final bool tabBarEnabled;
   final bool localAuthEnabled;
