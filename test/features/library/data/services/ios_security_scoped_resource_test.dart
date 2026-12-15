@@ -35,6 +35,24 @@ void main() {
                   throw PlatformException(code: 'RESOLVE_FAILED');
                 }
                 return '/resolved/path';
+              case 'resolveBookmarkDetailed':
+                final bookmark = methodCall.arguments['bookmark'] as String;
+                if (bookmark == 'invalid_bookmark') return null;
+                if (bookmark == 'error_bookmark') {
+                  throw PlatformException(code: 'RESOLVE_FAILED');
+                }
+                if (bookmark == 'stale_bookmark') {
+                  return {
+                    'path': '/resolved/path',
+                    'stale': true,
+                    'refreshedBookmark': 'refreshed_bookmark',
+                  };
+                }
+                if (bookmark == 'stale_unrefreshable') {
+                  return {'path': '/resolved/path', 'stale': true};
+                }
+                if (bookmark == 'legacy_bookmark') return '/resolved/path';
+                return {'path': '/resolved/path', 'stale': false};
               case 'stopAccessing':
                 final path = methodCall.arguments['path'] as String;
                 if (path == '/error/stop') {
@@ -161,6 +179,48 @@ void main() {
     test('resolveBookmark: プラットフォーム例外発生時にクラッシュせずnullを返す', () async {
       final result = await resource.resolveBookmark('error_bookmark');
       expect(result, isNull);
+    });
+
+    test('resolveBookmarkDetailed: 期限切れでない場合は作り直さない', () async {
+      final result = await resource.resolveBookmarkDetailed('valid_bookmark');
+      expect(result!.path, '/resolved/path');
+      expect(result.isStale, isFalse);
+      expect(result.refreshedBookmark, isNull);
+      expect(result.refreshFailed, isFalse);
+      expect(log.single.method, 'resolveBookmarkDetailed');
+    });
+
+    test('resolveBookmarkDetailed: 期限切れは作り直したBookmarkを返す', () async {
+      final result = await resource.resolveBookmarkDetailed('stale_bookmark');
+      expect(result!.isStale, isTrue);
+      expect(result.refreshedBookmark, 'refreshed_bookmark');
+      expect(result.refreshFailed, isFalse);
+    });
+
+    test('resolveBookmarkDetailed: 作り直せない期限切れは失敗として区別する', () async {
+      final result = await resource.resolveBookmarkDetailed(
+        'stale_unrefreshable',
+      );
+      expect(result!.path, '/resolved/path');
+      expect(result.isStale, isTrue);
+      expect(result.refreshFailed, isTrue);
+    });
+
+    test('resolveBookmarkDetailed: パスだけの旧応答は期限切れではない扱い', () async {
+      final result = await resource.resolveBookmarkDetailed('legacy_bookmark');
+      expect(result!.path, '/resolved/path');
+      expect(result.refreshFailed, isFalse);
+    });
+
+    test('resolveBookmarkDetailed: 解決できないときはnull、例外は呼び出し側へ伝える', () async {
+      expect(
+        await resource.resolveBookmarkDetailed('invalid_bookmark'),
+        isNull,
+      );
+      await expectLater(
+        resource.resolveBookmarkDetailed('error_bookmark'),
+        throwsA(isA<PlatformException>()),
+      );
     });
 
     test('stopAccessing: 正常系でアクセス権解放MethodCallを送信する', () async {
