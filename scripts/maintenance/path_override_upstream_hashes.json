@@ -108,8 +108,8 @@
     "patched_files": {
       "android/build.gradle": {
         "upstream_sha256": "d5f474adc9bf65def61c328c1ffafa75e6b0e0ef15be20311bd0e842b26c6e09",
-        "patched_sha256": "1653fcad61cc777403519699604e13b677a8b040aff7796cbb3f61c14311339e",
-        "reason": "Apply external KGP when AGP 9 built-in Kotlin is explicitly disabled by the consuming app"
+        "patched_sha256": "a55e0a6a8077294d2df3367249e0ad0920517e3713d1dc82d2a4cc63884d1a76",
+        "reason": "Apply external KGP when AGP 9 built-in Kotlin is explicitly disabled by the consuming app; add the JUnit Platform launcher that Gradle 9 no longer supplies, so the Robolectric unit tests start"
       },
       "lib/src/wakelock_plus_windows_plugin.dart": {
         "upstream_sha256": "bd6a11983c09eefd9cafb12a8b7eb68c3bed165b2cbdaf15a38cb414ff9159d2",
@@ -240,12 +240,12 @@
       "ios/flutter_local_notifications/Package.swift": {
         "upstream_sha256": "203f1fb8a69b53e336f59972e8837a35948f23ee95fc5227c5fea23c75727986",
         "patched_sha256": "4212fdcd5cba084f3043233ca112fc1cd3a2371012f2bb16ba0b0582d3060f35",
-        "reason": "Flutter 3.47.8 supplies the framework once through FlutterGeneratedPluginSwiftPackage; preserve the app-owned single-link integration."
+        "reason": "The pinned Flutter SDK supplies the framework once through FlutterGeneratedPluginSwiftPackage; preserve the app-owned single-link integration."
       },
       "macos/flutter_local_notifications/Package.swift": {
         "upstream_sha256": "77fdd37b68e6b8b3e107aeb99e46c61e5eed165bdc38f4c0a0255c85bd331575",
         "patched_sha256": "d980531750ab1eb0ed63584a4452d7ba5cfb16e97c9f7da39c3c14bbf9697d14",
-        "reason": "Flutter 3.47.8 supplies the framework once through FlutterGeneratedPluginSwiftPackage; preserve the app-owned single-link integration."
+        "reason": "The pinned Flutter SDK supplies the framework once through FlutterGeneratedPluginSwiftPackage; preserve the app-owned single-link integration."
       },
       "ios/flutter_local_notifications/Sources/flutter_local_notifications/FlutterLocalNotificationsPlugin.m": {
         "upstream_sha256": "523bec84eceb13912f26fa1accca76226fbf1d1e33a4670ccb0b81410d4003ef",
@@ -1010,6 +1010,40 @@
         "upstream_sha256": "056428b938bd57018a60019d15c3c1ee2fa727f23687598bbbd934848b180b1a",
         "patched_sha256": "8f4cbf3a6f18b7deaabc8646bd255df453f0d100def074ec05e44463437be9d5",
         "reason": "CharmShelf uses its app-local preferences domain."
+      }
+    }
+  },
+  "pdfium_dart": {
+    "version": "0.4.1",
+    "archive_url": "https://pub.dev/api/archives/pdfium_dart-0.4.1.tar.gz",
+    "archive_sha256": "3e250021b2f462058aae216837902fdc8b2cb7f0657e4ec2bc9ac541f960ff84",
+    "implementation_roots": [
+      "hook",
+      "lib",
+      "src",
+      "pubspec.yaml"
+    ],
+    "files": {
+      "hook/build.dart": "cef4336b7a770e1da674490d0b7025dd90aff0ec2d70644d19678af0d4b0d229",
+      "hook/link.dart": "5eb3bef1dab17fb58d101e135035c5b647f5e48e35c0ccd6b86d695b8d6a69c3",
+      "lib/pdfium_dart.dart": "6adfad34d9ea0854aac892b8707f7c30f3c9242a52d92a393dac927a2fbd9553",
+      "lib/src/pdfium_bindings.dart": "757944196e9faa49537644a6b91ad947f2910573d27445610e8872a3f0c1e1d4",
+      "lib/src/pdfium_loader.dart": "a7ee4ad9141952ed47b4f652ef46dedf1be8c3b7300b243453df7001ee880221",
+      "lib/src/pdfrx_pdfium_gate.dart": "a32b926bfd67a3fdf5bf45a21cfa62105c17ff3b7c70b2b02390f3408c03d9db",
+      "lib/src/proxy_http_client.dart": "2044b2b5c1bd3e2d023f6e97ee624c16309e93d760d7c5568a09f451be1f9c33",
+      "src/pdfrx_pdfium_gate.c": "01aae7d1efedc30b9389dcfb1da74e5458111d489f80343c4b44848c4f99e1a4",
+      "pubspec.yaml": "93c0fdb61a8c3d1685103b11ec11bd02ba794e48e1cce0d71c21babdce0b0d70"
+    },
+    "patched_files": {
+      "hook/build.dart": {
+        "upstream_sha256": "cef4336b7a770e1da674490d0b7025dd90aff0ec2d70644d19678af0d4b0d229",
+        "patched_sha256": "9713c1f45a55b5c325fa6cdefc742f9a2facd885a533cca04fbe2bed854c655f",
+        "reason": "Verify the SHA-256 of each downloaded PDFium archive against pinned release digests before extraction, keep the verified archive and re-extract it every time the hook runs instead of trusting a cached library"
+      },
+      "pubspec.yaml": {
+        "upstream_sha256": "93c0fdb61a8c3d1685103b11ec11bd02ba794e48e1cce0d71c21babdce0b0d70",
+        "patched_sha256": "229e94a0ebe3012719cd1df31a70d56d38f9c959e55147115e1d5a6a01ec4918",
+        "reason": "Drop the upstream monorepo resolution: workspace for an independent path dependency, and depend on crypto for the archive SHA-256 check"
       }
     }
   }

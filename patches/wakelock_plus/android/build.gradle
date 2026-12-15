@@ -48,6 +48,8 @@ android {
         testImplementation 'junit:junit:4.13.2'
         testImplementation 'org.robolectric:robolectric:4.14.1'
         testRuntimeOnly 'org.junit.vintage:junit-vintage-engine:5.11.4'
+        // Gradle 9 no longer supplies the JUnit Platform launcher implicitly.
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
     }
 
     testOptions {

@@ -26,6 +26,7 @@
   "commonRetry": "再試行",
   "commonBack": "戻る",
   "commonNext": "次へ",
+  "commonSelected": "選択中",
   "commonNoPages": "ページがありません",
   "commonSelectedLabel": "{label}、選択中",
   "@commonSelectedLabel": {
