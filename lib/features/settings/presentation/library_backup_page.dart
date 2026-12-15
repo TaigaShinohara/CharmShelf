@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -13,6 +14,7 @@ import '../../library/data/services/external_storage_service.dart';
 import '../../library/data/services/ios_security_scoped_resource.dart';
 import '../../library/data/services/library_backup_service.dart';
 import '../../library/data/services/library_backup_destination.dart';
+import '../../library/data/services/library_backup_picker_copies.dart';
 import '../../library/domain/models/library_backup.dart';
 import '../../security/presentation/utils/security_action_guard.dart';
 import '../domain/models/privacy_settings.dart';
@@ -36,6 +38,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
   int _total = 0;
   PreparedLibraryBackup? _prepared;
   File? _restoreSource;
+  LibraryBackupPickerCopies? _pickerCopies;
   LibraryBackupCancellation? _cancellation;
 
   @override
@@ -52,7 +55,37 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
         );
       });
     }
+    // A running operation still reads the file; it cleans up when it ends.
+    if (!_busy) unawaited(_discardSource());
     super.dispose();
+  }
+
+  /// Forgets the chosen backup and deletes the picker's copy of it. A copy that
+  /// could not be deleted is tried again at the next start.
+  Future<bool> _discardSource() async {
+    final source = _restoreSource;
+    _restoreSource = null;
+    if (source == null) return true;
+    try {
+      await _pickerCopies?.remove(source);
+      return true;
+    } catch (error, stack) {
+      AppLogger.e(
+        LogTag.storage,
+        'Backup picker copy cleanup failed',
+        error,
+        stack,
+      );
+      return false;
+    }
+  }
+
+  /// The chosen backup is only read again when a retry is offered after a
+  /// failure, or when the preview is still waiting for confirmation.
+  Future<void> _discardUnusedSource() async {
+    final needed =
+        mounted && !_invalid && (_prepared != null || _error != null);
+    if (!needed) await _discardSource();
   }
 
   void _progress(int completed, int total) {
@@ -128,8 +161,9 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
         );
     if (!authenticated && mounted) {
       // 復元の失敗に付く「再試行」が、この知らせに付かないようにする。
+      // 復元の確認待ちなら、失敗後の再試行に使うので複製を残す。
+      if (_prepared == null) unawaited(_discardSource());
       setState(() {
-        _restoreSource = null;
         _invalid = false;
         _status = null;
         _error = l10n.libraryBackupAuthRequired;
@@ -149,7 +183,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
       if (mounted) setState(() => _confirming = false);
     }
     if (!confirmed || !mounted) return;
-    _restoreSource = null;
+    unawaited(_discardSource());
     _begin(l10n.libraryBackupCreating);
     final cancellation = _cancellation!;
     LibraryBackupService? service;
@@ -283,6 +317,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
     try {
       var selected = source;
       if (selected == null) {
+        final copies = await ref.read(libraryBackupPickerCopiesProvider.future);
         final selection = await FilePicker.pickFile(
           type: FileType.custom,
           allowedExtensions: const ['tagshelf'],
@@ -296,6 +331,9 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
           throw const FileSystemException('Backup file could not be opened');
         }
         selected = File(path);
+        await _discardSource();
+        _pickerCopies = copies;
+        _restoreSource = selected;
       }
       final service = await ref.read(libraryBackupServiceProvider.future);
       _restoreSource = selected;
@@ -338,6 +376,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
         });
       }
     } finally {
+      await _discardUnusedSource();
       _finish();
     }
   }
@@ -362,16 +401,16 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
         folderName: folderName,
       );
       restored = true;
+      final discarded = await _discardSource();
       if (mounted) {
         setState(() {
           _status = l10n.libraryBackupRestoreCompleted(
             result.addedItems,
             result.skippedItems,
           );
-          _error = result.cleanupIncomplete
+          _error = result.cleanupIncomplete || !discarded
               ? l10n.libraryBackupCleanupIncomplete
               : null;
-          _restoreSource = null;
         });
       }
     } on LibraryBackupCancelled {
@@ -415,6 +454,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
             _prepared = null;
           });
         }
+        await _discardUnusedSource();
         _finish();
       }
     }
@@ -429,7 +469,6 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
       if (mounted) {
         setState(() {
           _prepared = null;
-          _restoreSource = null;
           _status = null;
           _error = null;
         });
@@ -448,6 +487,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
         });
       }
     } finally {
+      await _discardUnusedSource();
       _finish();
     }
   }

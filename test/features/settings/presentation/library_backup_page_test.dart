@@ -13,6 +13,7 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:private_shelf/core/error/app_error.dart';
 import 'package:private_shelf/core/error/result.dart';
 import 'package:private_shelf/core/router/app_router.dart';
+import 'package:private_shelf/features/library/data/services/library_backup_picker_copies.dart';
 import 'package:private_shelf/features/library/data/services/library_backup_service.dart';
 import 'package:private_shelf/features/library/domain/models/library_backup.dart';
 import 'package:private_shelf/features/security/domain/repositories/security_repository.dart';
@@ -38,11 +39,26 @@ class _Settings extends PrivacySettingsNotifier {
   Future<PrivacySettings> build() => _load();
 }
 
+class _Copies implements LibraryBackupPickerCopies {
+  final removed = <String>[];
+  Object? failure;
+
+  @override
+  Future<void> remove(File file) async {
+    if (failure case final error?) throw error;
+    removed.add(file.path);
+  }
+
+  @override
+  Future<void> removeAll() async {}
+}
+
 void main() {
   late _Service service;
   late _Picker picker;
   late _Security security;
   late PreparedLibraryBackup prepared;
+  late _Copies copies;
   final chosen = File('/tmp/chosen.tagshelf');
 
   PreparedLibraryBackup preview({Future<void> Function()? dispose}) =>
@@ -70,6 +86,7 @@ void main() {
     picker = _Picker();
     security = _Security();
     prepared = preview();
+    copies = _Copies();
     FilePickerPlatform.instance = picker;
     when(
       () => picker.pickFile(
@@ -147,6 +164,7 @@ void main() {
           privacySettingsNotifierProvider.overrideWith(
             () => _Settings(settings ?? () async => const PrivacySettings()),
           ),
+          libraryBackupPickerCopiesProvider.overrideWith((ref) async => copies),
         ],
         child: MaterialApp.router(
           locale: const Locale('en'),
@@ -612,5 +630,172 @@ void main() {
     await tap(tester, 'Return without adding');
     expect(find.text('Review restore'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  group('端末の選択画面が作った複製', () {
+    void failRestore() => when(
+      () => service.restore(
+        any(),
+        cancellation: any(named: 'cancellation'),
+        folderName: any(named: 'folderName'),
+      ),
+    ).thenAnswer((_) async => throw const FileSystemException('disk full'));
+
+    void answerPreview(Future<PreparedLibraryBackup> Function() answer) => when(
+      () => service.prepareRestore(
+        any(),
+        cancellation: any(named: 'cancellation'),
+        onProgress: any(named: 'onProgress'),
+      ),
+    ).thenAnswer((_) => answer());
+
+    Future<void> leave(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('確認を待つ間は残し、復元できたら消す', (tester) async {
+      await pump(tester);
+      await tap(tester, 'Restore from backup');
+      expect(copies.removed, isEmpty);
+
+      await tap(tester, 'Add this backup to my library');
+
+      expect(copies.removed, [chosen.path]);
+    });
+
+    testWidgets('追加せずに戻ったら消す', (tester) async {
+      await pump(tester);
+      await tap(tester, 'Restore from backup');
+
+      await tap(tester, 'Return without adding');
+
+      expect(copies.removed, [chosen.path]);
+    });
+
+    testWidgets('復元に失敗したら再試行のために残し、画面を閉じると消す', (tester) async {
+      failRestore();
+      await pump(tester);
+      await tap(tester, 'Restore from backup');
+      await tap(tester, 'Add this backup to my library');
+      await tap(tester, 'Retry');
+      expect(find.text('Review restore'), findsOneWidget);
+      expect(copies.removed, isEmpty);
+
+      await leave(tester);
+
+      expect(copies.removed, [chosen.path]);
+    });
+
+    testWidgets('再試行を出している間に保存を始めたら消す', (tester) async {
+      failRestore();
+      when(
+        () => service.createBackup(
+          cancellation: any(named: 'cancellation'),
+          onProgress: any(named: 'onProgress'),
+          onMissingRecords: any(named: 'onMissingRecords'),
+        ),
+      ).thenAnswer((_) async => throw const LibraryBackupCancelled());
+      await pump(tester);
+      await tap(tester, 'Restore from backup');
+      await tap(tester, 'Add this backup to my library');
+      expect(copies.removed, isEmpty);
+
+      await tap(tester, 'Save backup');
+      await acceptPlaintext(tester);
+
+      expect(copies.removed, [chosen.path]);
+    });
+
+    testWidgets('保存の承諾をやめたら、再試行と複製を残す', (tester) async {
+      failRestore();
+      await pump(tester);
+      await tap(tester, 'Restore from backup');
+      await tap(tester, 'Add this backup to my library');
+
+      await tap(tester, 'Save backup');
+      await tap(tester, 'Cancel');
+
+      expect(find.text('Retry'), findsOneWidget);
+      expect(copies.removed, isEmpty);
+    });
+
+    testWidgets('本人確認をやめたら、再試行は出さず複製を消す', (tester) async {
+      failRestore();
+      when(
+        () => security.hasPasscode(),
+      ).thenAnswer((_) async => Result.success(true));
+      await pump(
+        tester,
+        settings: () async => const PrivacySettings(isAppLockEnabled: true),
+      );
+      await tap(tester, 'Restore from backup');
+      await tap(tester, 'Add this backup to my library');
+
+      await tap(tester, 'Save backup');
+      await tap(tester, 'Give up');
+
+      expect(find.text('Retry'), findsNothing);
+      expect(copies.removed, [chosen.path]);
+    });
+
+    testWidgets('壊れたファイルは再試行しないので、すぐ消す', (tester) async {
+      answerPreview(() async => throw const FormatException('damaged'));
+      await pump(tester);
+
+      await tap(tester, 'Restore from backup');
+
+      expect(copies.removed, [chosen.path]);
+    });
+
+    testWidgets('確認を中止したら消す', (tester) async {
+      answerPreview(() async => throw const LibraryBackupCancelled());
+      await pump(tester);
+
+      await tap(tester, 'Restore from backup');
+
+      expect(copies.removed, [chosen.path]);
+    });
+
+    testWidgets('選び直したら、前の複製を消す', (tester) async {
+      answerPreview(() async => throw const FileSystemException('no space'));
+      await pump(tester);
+      await tap(tester, 'Restore from backup');
+      expect(copies.removed, isEmpty);
+
+      await tap(tester, 'Restore from backup');
+
+      expect(copies.removed, [chosen.path]);
+    });
+
+    testWidgets('読み込み中に画面が消えても、読み終えるまで残す', (tester) async {
+      final reading = Completer<PreparedLibraryBackup>();
+      answerPreview(() => reading.future);
+      await pump(tester);
+      await tester.ensureVisible(find.text('Restore from backup'));
+      await tester.tap(find.text('Restore from backup'));
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      expect(copies.removed, isEmpty);
+
+      reading.complete(prepared);
+      await tester.pumpAndSettle();
+
+      expect(copies.removed, [chosen.path]);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('復元後に消せなければ、一時ファイルが残ったと知らせる', (tester) async {
+      copies.failure = const FileSystemException('busy');
+      await pump(tester);
+      await tap(tester, 'Restore from backup');
+
+      await tap(tester, 'Add this backup to my library');
+
+      expect(find.textContaining('Restoration is complete.'), findsOneWidget);
+      expect(find.text('Retry'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
   });
 }
