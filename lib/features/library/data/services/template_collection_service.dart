@@ -877,9 +877,13 @@ Use app lock or the device lock on shared devices.
       final oldRelativeDirPath = p.relative(oldDirPath, from: docsDir.path);
 
       final oldDir = Directory(oldDirPath);
+      // ごみ箱にある旧カタログは移行の対象にしない。実体はごみ箱の退避先にあり、
+      // 復元は元のパスを手がかりに戻すため、記録を書き換えたり消したりしない。
       final oldCollection = await _isar.mediaCollections
           .filter()
           .pathEqualTo(oldRelativeDirPath)
+          .and()
+          .isTrashedEqualTo(false)
           .findFirst();
 
       // ディレクトリもコレクションも存在しない場合はマイグレーション不要
@@ -899,6 +903,25 @@ Use app lock or the device lock on shared devices.
         LogTag.storage,
         '旧ウェルカムディレクトリ ($oldDirName) を検知しました。マイグレーションを開始します: $newDirName',
       );
+
+      // 新しい名前のパスをごみ箱のカタログが持っているときは、旧カタログを
+      // 付け替えられない（パスは一意で、付け替えるとごみ箱側が置き換わる）。
+      // 何も変えずに保留し、ごみ箱が空になった後の起動で再試行する。
+      if (oldCollection != null) {
+        final trashedAtNewPath = await _isar.mediaCollections
+            .filter()
+            .pathEqualTo(newRelativeDirPath)
+            .and()
+            .isTrashedEqualTo(true)
+            .findFirst();
+        if (trashedAtNewPath != null) {
+          AppLogger.w(
+            LogTag.storage,
+            '新しい名前のパスをごみ箱のカタログが使っているため、移行を保留します',
+          );
+          return false;
+        }
+      }
 
       // 1. 物理ディレクトリのリネーム
       // 実体を移せなかったときは、記録を旧パスのまま残して次回再試行する。
@@ -994,6 +1017,19 @@ Use app lock or the device lock on shared devices.
             .findAll();
 
         for (final item in items) {
+          // ごみ箱の項目は、削除操作のルートが旧フォルダの中にあるときだけ
+          // 一緒に移し、ルートも書き換える（復元は「ルートとその中」を集める）。
+          // ルートが旧フォルダ自身や外にあるごみ箱の項目には触れない。
+          final trashRoot = item.trashRootPath ?? item.path;
+          if (item.isTrashed && !p.isWithin(oldRelativeDirPath, trashRoot)) {
+            continue;
+          }
+          if (item.isTrashed && item.trashRootPath != null) {
+            item.trashRootPath = item.trashRootPath!.replaceFirst(
+              oldRelativeDirPath,
+              newRelativeDirPath,
+            );
+          }
           if (item.path == oldRelativeDirPath) {
             item.path = newRelativeDirPath;
           } else if (item.path.startsWith('$oldRelativeDirPath/')) {

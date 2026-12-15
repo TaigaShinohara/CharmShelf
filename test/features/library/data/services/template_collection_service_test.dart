@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar/isar.dart';
+import 'package:path/path.dart' as p;
 import 'package:private_shelf/core/error/app_error.dart';
 import 'package:private_shelf/core/error/result.dart';
 import 'package:private_shelf/core/services/file_service.dart';
@@ -160,6 +161,90 @@ void main() {
       expect(await templates.repairLegacyWelcomeDirectory(), isTrue);
 
       await expectRecordsAt(newPath);
+    });
+
+    MediaItem trashedItem(String uid, String path, {String? root}) =>
+        MediaItem()
+          ..uid = uid
+          ..path = path
+          ..parentPath = p.dirname(path)
+          ..originalPath = 'template://welcome/$uid'
+          ..sourceType = MediaSourceType.localCopy
+          ..isTrashed = true
+          ..isTrashRoot = root == null
+          ..trashRootPath = root ?? path
+          ..trashPath = root == null ? 'trash/$uid' : null;
+
+    test('leaves a trashed legacy catalog untouched', () async {
+      // ごみ箱へ移した後は、実体が旧フォルダにない。
+      await Directory(fileAt(oldPath).path).delete(recursive: true);
+      final collection = (await isar.mediaCollections.where().findAll())
+          .single;
+      final child = (await isar.mediaItems.where().findAll()).single;
+      collection
+        ..isTrashed = true
+        ..trashRootPath = oldPath;
+      child
+        ..isTrashed = true
+        ..trashRootPath = oldPath;
+      await isar.writeTxn(() async {
+        await isar.mediaCollections.put(collection);
+        await isar.mediaItems.put(child);
+        await isar.mediaItems.put(trashedItem('welcome-root', oldPath));
+      });
+
+      expect(await templates.repairLegacyWelcomeDirectory(), isTrue);
+
+      final kept = (await isar.mediaCollections.where().findAll()).single;
+      expect(kept.path, oldPath);
+      expect(kept.isTrashed, isTrue);
+      expect(kept.trashRootPath, oldPath);
+      final items = await isar.mediaItems.where().findAll();
+      expect(items.map((i) => i.path).toSet(), {
+        oldPath,
+        '$oldPath/icon.png',
+      });
+      expect(items.every((i) => i.trashRootPath == oldPath), isTrue);
+    });
+
+    test('moves a trashed item together with its trash root', () async {
+      await isar.writeTxn(
+        () => isar.mediaItems.put(
+          trashedItem('trashed-child', '$oldPath/gone.png'),
+        ),
+      );
+
+      expect(await templates.repairLegacyWelcomeDirectory(), isTrue);
+
+      final trashed = await isar.mediaItems
+          .filter()
+          .uidEqualTo('trashed-child')
+          .findFirst();
+      expect(trashed?.path, '$newPath/gone.png');
+      expect(trashed?.parentPath, newPath);
+      expect(trashed?.trashRootPath, '$newPath/gone.png');
+    });
+
+    test('keeps the old catalog beside a trashed new one', () async {
+      final trashed = MediaCollection()
+        ..uid = 'trashed-new-catalog'
+        ..path = newPath
+        ..title = 'Trashed'
+        ..isTrashed = true
+        ..trashRootPath = newPath;
+      await isar.writeTxn(() => isar.mediaCollections.put(trashed));
+
+      expect(await templates.repairLegacyWelcomeDirectory(), isFalse);
+
+      final all = await isar.mediaCollections.where().findAll();
+      expect(all.map((c) => c.uid).toSet(), {
+        'welcome-catalog',
+        'trashed-new-catalog',
+      });
+      final old = all.firstWhere((c) => c.uid == 'welcome-catalog');
+      expect(old.path, oldPath);
+      expect(fileAt('$oldPath/icon.png').existsSync(), isTrue);
+      expect(Directory(fileAt(newPath).path).existsSync(), isFalse);
     });
   });
 
