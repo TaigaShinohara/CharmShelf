@@ -4,6 +4,7 @@ import '../core/providers/isar_provider.dart';
 import '../features/library/domain/models/reference_migration.dart';
 import 'dart:async';
 import '../features/library/presentation/providers/legacy_migration_provider.dart';
+import '../features/library/presentation/providers/reference_migration_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -134,6 +135,25 @@ final interruptedRestoreRecoveryRunnerProvider =
           await copies?.removeAll();
         } catch (e, st) {
           AppLogger.w(LogTag.lifecycle, 'バックアップの複製の片付けに失敗しました', e, st);
+        }
+      };
+    });
+
+/// 放棄した参照移行の作業コピーを片付ける。
+///
+/// 失敗しても起動は止めない。記録は残るので、次の起動でやり直す。
+typedef AbandonedMigrationCleanupRunner = Future<void> Function();
+
+final abandonedMigrationCleanupRunnerProvider =
+    Provider<AbandonedMigrationCleanupRunner>((ref) {
+      return () async {
+        try {
+          final service = await ref.read(
+            referenceMigrationServiceProvider.future,
+          );
+          await service.discardAbandonedCopies();
+        } catch (e, st) {
+          AppLogger.w(LogTag.lifecycle, '放棄した作業コピーの片付けに失敗しました', e, st);
         }
       };
     });
@@ -311,6 +331,7 @@ class InitializationFlowNotifier extends AsyncNotifier<InitFlowState> {
         rethrow;
       }
       await ref.read(interruptedRestoreRecoveryRunnerProvider).call();
+      await ref.read(abandonedMigrationCleanupRunnerProvider).call();
     }
 
     if (!ref.read(dataRestoreIsAndroidProvider)) {
