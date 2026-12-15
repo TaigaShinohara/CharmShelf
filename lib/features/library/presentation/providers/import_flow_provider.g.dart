@@ -42,7 +42,7 @@ final class ImportFlowNotifierProvider
 }
 
 String _$importFlowNotifierHash() =>
-    r'36ddd1130e1a1445bcabdc6b36612b8b5a5d8c26';
+    r'71706f59320050d573d15744a4f4e9c19dfb6ef0';
 
 abstract class _$ImportFlowNotifier extends $Notifier<ImportFlowState> {
   ImportFlowState build();
