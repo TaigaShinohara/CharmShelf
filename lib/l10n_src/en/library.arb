@@ -7,7 +7,7 @@
   "libraryBulkDecatalogify": "Clear catalog organization",
   "libraryBulkCatalogifyConfirmTitle": "Make each selected item a catalog?",
   "libraryBulkDecatalogifyConfirmTitle": "Clear organization for selected catalogs?",
-  "libraryBulkCatalogifyConfirmMessage": "Make each of the {count} items a separate catalog. You can then add charms and favorites.",
+  "libraryBulkCatalogifyConfirmMessage": "{count, plural, =1{Make this item a separate catalog.} other{Make each of the {count} items a separate catalog.}} You can then add charms and favorites.",
   "@libraryBulkCatalogifyConfirmMessage": {
     "placeholders": {
       "count": {
@@ -15,7 +15,7 @@
       }
     }
   },
-  "libraryBulkDecatalogifyConfirmMessage": "Clear catalog organization for {count} items. Charms, tier, pinning, and cover settings will be removed. Original files will remain.",
+  "libraryBulkDecatalogifyConfirmMessage": "Clear catalog organization for {count, plural, =1{1 item} other{{count} items}}. Charms, tier, pinning, and cover settings will be removed. Original files will remain.",
   "@libraryBulkDecatalogifyConfirmMessage": {
     "placeholders": {
       "count": {
@@ -23,7 +23,7 @@
       }
     }
   },
-  "libraryBulkCatalogifySuccess": "Made {count} items into separate catalogs",
+  "libraryBulkCatalogifySuccess": "Made {count, plural, =1{1 item into a separate catalog} other{{count} items into separate catalogs}}",
   "@libraryBulkCatalogifySuccess": {
     "placeholders": {
       "count": {
@@ -31,7 +31,7 @@
       }
     }
   },
-  "libraryBulkDecatalogifySuccess": "Cleared catalog organization for {count} items",
+  "libraryBulkDecatalogifySuccess": "Cleared catalog organization for {count, plural, =1{1 item} other{{count} items}}",
   "@libraryBulkDecatalogifySuccess": {
     "placeholders": {
       "count": {
@@ -39,7 +39,7 @@
       }
     }
   },
-  "libraryBulkCatalogPartialResult": "Completed {success} of {total} items",
+  "libraryBulkCatalogPartialResult": "Completed {success} of {total, plural, =1{1 item} other{{total} items}}",
   "@libraryBulkCatalogPartialResult": {
     "placeholders": {
       "success": {
@@ -50,7 +50,7 @@
       }
     }
   },
-  "libraryBulkTagMessage": "Set charms for {count} items.",
+  "libraryBulkTagMessage": "Set charms for {count, plural, =1{1 item} other{{count} items}}.",
   "@libraryBulkTagMessage": {
     "description": "Confirmation message for bulk adding tags",
     "placeholders": {
@@ -303,7 +303,7 @@
   "libraryImportGuidanceMessage": "Add photos, videos, audio, and PDFs to your library.",
   "libraryImportGuidanceAction": "Get Started",
   "libraryImportStorageSafeBanner": "Files are copied into CharmShelf.\n[primary]Your originals stay unchanged[/primary].",
-  "libraryQuickImportButton": "Add all {count} items directly",
+  "libraryQuickImportButton": "{count, plural, =1{Add 1 item directly} other{Add all {count} items directly}}",
   "@libraryQuickImportButton": {
     "placeholders": {
       "count": {
@@ -373,7 +373,7 @@
   "importStepImporting": "Run",
   "importStepCompleted": "Done",
   "importSelectionEstimateTitle": "Selection",
-  "importSelectionEstimateItems": "{count} items",
+  "importSelectionEstimateItems": "{count, plural, =1{1 item} other{{count} items}}",
   "@importSelectionEstimateItems": {
     "placeholders": {
       "count": {
@@ -381,7 +381,7 @@
       }
     }
   },
-  "importSelectionEstimateFiles": "{count} files",
+  "importSelectionEstimateFiles": "{count, plural, =1{1 file} other{{count} files}}",
   "@importSelectionEstimateFiles": {
     "placeholders": {
       "count": {
@@ -443,7 +443,7 @@
   "libraryCollectionInfoExpandTooltip": "Expand Info",
   "libraryTrashEmptyConfirmTitle": "Empty Trash",
   "libraryBulkActionPartialDialogTitle": "Bulk Action Result",
-  "libraryBulkActionPartialResult": "Completed {success} of {total} items.",
+  "libraryBulkActionPartialResult": "Completed {success} of {total, plural, =1{1 item} other{{total} items}}.",
   "@libraryBulkActionPartialResult": {
     "placeholders": {
       "total": {
@@ -501,7 +501,7 @@
   "libraryMoveHere": "Move Here",
   "libraryCopyHere": "Duplicate Here",
   "libraryMoveConfirmTitle": "Move selected items?",
-  "libraryMoveConfirmMessage": "Move {count} item(s). Choose a destination folder.",
+  "libraryMoveConfirmMessage": "Move {count, plural, =1{1 item} other{{count} items}}. Choose a destination folder.",
   "@libraryMoveConfirmMessage": {
     "description": "Confirmation message before moving items",
     "placeholders": {
@@ -570,7 +570,7 @@
     }
   },
   "libraryTrashDeletePermanently": "Delete permanently",
-  "libraryTrashDeleteConfirmWithCount": "Permanently delete {count} items? This action cannot be undone.",
+  "libraryTrashDeleteConfirmWithCount": "Permanently delete {count, plural, =1{1 item} other{{count} items}}? This action cannot be undone.",
   "@libraryTrashDeleteConfirmWithCount": {
     "placeholders": {
       "count": {
@@ -610,7 +610,7 @@
   "libraryTrashDeleteImpactInternal": "Related information such as charms and notes moves to Trash with the item.",
   "libraryTrashDeleteImpactExternal": "Impact: Removes only the in-app reference. The original file remains.",
   "libraryTrashDeleteUndoHint": "Undo: You can restore the item from Trash.",
-  "libraryTrashEmptyConfirmWithCountAll": "Permanently delete all items ({count}) in the trash? This action cannot be undone.",
+  "libraryTrashEmptyConfirmWithCountAll": "{count, plural, =1{Permanently delete 1 item in the trash?} other{Permanently delete all items ({count}) in the trash?}} This action cannot be undone.",
   "@libraryTrashEmptyConfirmWithCountAll": {
     "placeholders": {
       "count": {
@@ -621,7 +621,7 @@
   "libraryTrashRestoreConflict": "This item cannot be restored because its original location is already in use.",
   "libraryTrashEmptyAction": "Empty Trash",
   "libraryTrashEmptyConfirm": "Permanently delete everything in Trash? This cannot be undone.",
-  "libraryTrashEmptySuccess": "Permanently deleted {count} items.",
+  "libraryTrashEmptySuccess": "Permanently deleted {count, plural, =1{1 item} other{{count} items}}.",
   "@libraryTrashEmptySuccess": {
     "placeholders": {
       "count": {
@@ -629,7 +629,7 @@
       }
     }
   },
-  "libraryTrashEmptyPartial": "Deleted {deleted} of {total} items. The remaining items are still in Trash.",
+  "libraryTrashEmptyPartial": "Deleted {deleted} of {total, plural, =1{1 item} other{{total} items}}. Anything not deleted is still in Trash.",
   "@libraryTrashEmptyPartial": {
     "placeholders": {
       "deleted": {
@@ -691,8 +691,8 @@
   "importCatalogModeFolderDescription": "Treat the folder as one catalog",
   "importCatalogModeFile": "File mode",
   "importCatalogModeFileDescription": "Treat each file as a separate catalog",
-  "importCatalogModeFolderSummary": "1 folder catalog · {count} files",
-  "importCatalogModeFileSummary": "{count} file catalogs · {count} files",
+  "importCatalogModeFolderSummary": "1 folder catalog · {count, plural, =1{1 file} other{{count} files}}",
+  "importCatalogModeFileSummary": "{count, plural, =1{1 file catalog · 1 file} other{{count} file catalogs · {count} files}}",
   "importCatalogModeFileWarning": "Each supported file inside will become a separate catalog",
   "@importCatalogModeFolderSummary": {
     "placeholders": {
@@ -736,7 +736,7 @@
   "libraryDisplayTypeFile": "File",
   "libraryItemTypeFolder": "Folder",
   "libraryItemTypeFile": "File",
-  "libraryItemCount": "{count} items",
+  "libraryItemCount": "{count, plural, =1{1 item} other{{count} items}}",
   "@libraryItemCount": {
     "placeholders": {
       "count": {
@@ -771,7 +771,7 @@
       }
     }
   },
-  "libraryFolderSummary": "{folders} catalogs, {files} files",
+  "libraryFolderSummary": "{folders, plural, =1{1 catalog} other{{folders} catalogs}}, {files, plural, =1{1 file} other{{files} files}}",
   "@libraryFolderSummary": {
     "placeholders": {
       "folders": {
@@ -782,7 +782,7 @@
       }
     }
   },
-  "libraryFolderSummaryCounts": "{folders} folders, {files} files · {catalogs} catalogs",
+  "libraryFolderSummaryCounts": "{folders, plural, =1{1 folder} other{{folders} folders}}, {files, plural, =1{1 file} other{{files} files}} · {catalogs, plural, =1{1 catalog} other{{catalogs} catalogs}}",
   "@libraryFolderSummaryCounts": {
     "placeholders": {
       "folders": {
@@ -796,7 +796,7 @@
       }
     }
   },
-  "libraryFolderSummaryOnlyFiles": "{count} files",
+  "libraryFolderSummaryOnlyFiles": "{count, plural, =1{1 file} other{{count} files}}",
   "@libraryFolderSummaryOnlyFiles": {
     "placeholders": {
       "count": {
@@ -804,7 +804,7 @@
       }
     }
   },
-  "libraryFolderSummaryOnlyFolders": "{count} catalogs",
+  "libraryFolderSummaryOnlyFolders": "{count, plural, =1{1 catalog} other{{count} catalogs}}",
   "@libraryFolderSummaryOnlyFolders": {
     "placeholders": {
       "count": {
@@ -834,7 +834,7 @@
   "dataRestoreActionStart": "Get Started",
   "dataRestoreActionContinue": "Continue",
   "dataRestoreStoragePath": "Storage Location",
-  "dataRestoreTagCount": "{count} Charms",
+  "dataRestoreTagCount": "{count, plural, =1{1 Charm} other{{count} Charms}}",
   "@dataRestoreTagCount": {
     "placeholders": {
       "count": {
@@ -842,7 +842,7 @@
       }
     }
   },
-  "dataRestoreCollectionCount": "{count} Collections",
+  "dataRestoreCollectionCount": "{count, plural, =1{1 Collection} other{{count} Collections}}",
   "@dataRestoreCollectionCount": {
     "placeholders": {
       "count": {
@@ -850,7 +850,7 @@
       }
     }
   },
-  "dataRestoreMediaCount": "{count} Media Files",
+  "dataRestoreMediaCount": "{count, plural, =1{1 Media File} other{{count} Media Files}}",
   "@dataRestoreMediaCount": {
     "placeholders": {
       "count": {
@@ -989,7 +989,7 @@
   "importSourceUnsupported": "Unsupported format",
   "importSourceUnselect": "Unselect",
   "importSourceReview": "Review selection",
-  "importSourceSelected": "Selected: {files} files, {folders} folders",
+  "importSourceSelected": "Selected: {files, plural, =1{1 file} other{{files} files}}, {folders, plural, =1{1 folder} other{{folders} folders}}",
   "importSourceContinue": "Continue",
   "@importSourceSelected": {
     "placeholders": {
@@ -1063,7 +1063,7 @@
       }
     }
   },
-  "deviceScanning": "Checking: {count} items",
+  "deviceScanning": "Checking: {count, plural, =1{1 item} other{{count} items}}",
   "@deviceScanning": {
     "placeholders": {
       "count": {
@@ -1087,7 +1087,7 @@
   "referenceMigrationReconnectConfirm": "Select one replacement source for this entry. Choose the same content; a matching name alone does not establish identity.",
   "referenceMigrationTrash": "Includes trashed entries. They remain in the trash after copying.",
   "referenceMigrationCleanup": "Retry access cleanup",
-  "referenceMigrationCounts": "{count} files · {bytes} known bytes · {unknown} unknown sizes",
+  "referenceMigrationCounts": "{count, plural, =1{1 file} other{{count} files}} · {bytes, plural, =1{1 known byte} other{{bytes} known bytes}} · {unknown, plural, =1{1 unknown size} other{{unknown} unknown sizes}}",
   "@referenceMigrationCounts": {
     "placeholders": {
       "count": {

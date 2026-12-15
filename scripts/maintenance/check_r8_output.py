@@ -18,6 +18,8 @@ from urllib.parse import unquote, urlparse
 REFLECTIVE_CLASSES = {"io/flutter/plugins/GeneratedPluginRegistrant"}
 # 基準の取り方が壊れて検査が素通りしないように、必ず対象に含まれるべきクラス。
 SENTINEL_CLASS = "io/flutter/embedding/engine/FlutterJNI"
+# OSが提供するクラス。新しいAPIのクラスは、Debugのdexに代用の定義が入ることがある。
+FRAMEWORK_PREFIXES = ("android/", "java/", "javax/", "dalvik/")
 NATIVE_STRING = re.compile(rb"[A-Za-z0-9_$]+(?:/[A-Za-z0-9_$]+)*")
 DART_CLASS_LITERAL = re.compile(r"""['"]([a-z]\w*(?:/[\w$]+)+)['"]""")
 
@@ -108,7 +110,11 @@ def native_strings(apk: Path) -> set[str]:
 
 
 def dart_class_names(package_config: Path) -> set[str]:
-    """jniを使うDartパッケージが名前で指定するJavaクラス名を返す。"""
+    """jniを使うDartパッケージが名前で指定するJavaクラス名を返す。
+
+    jnigenはCompanionの定義を使われなくても生成するので、CompanionはDartが
+    「外側のクラス.Companion」を参照する場合だけ含める。
+    """
     names: set[str] = set()
     for package in json.loads(package_config.read_text())["packages"]:
         uri = urlparse(package["rootUri"])
@@ -120,8 +126,14 @@ def dart_class_names(package_config: Path) -> set[str]:
             continue
         if package["name"] != "jni" and not re.search(r"^\s+jni(_flutter)?:", pubspec.read_text(), re.M):
             continue
-        for source in (root / "lib").rglob("*.dart"):
-            names.update(DART_CLASS_LITERAL.findall(source.read_text(errors="replace")))
+        code = "\n".join(source.read_text(errors="replace") for source in sorted((root / "lib").rglob("*.dart")))
+        for name in DART_CLASS_LITERAL.findall(code):
+            simple = name.rsplit("/", 1)[1]
+            if simple.endswith("$Companion"):
+                outer = re.escape(simple.removesuffix("$Companion"))
+                if not re.search(rf"(?<![\w$]){outer}\.Companion\b", code):
+                    continue
+            names.add(name)
     return names
 
 
@@ -154,10 +166,21 @@ def find_problems(
     """問題の一覧と、名前で参照されるものとして確かめたクラス数を返す。"""
     if SENTINEL_CLASS not in unshrunk or SENTINEL_CLASS not in native:
         return [f"基準にできません: {SENTINEL_CLASS} が見つかりません"], 0
-    required = (native | dart | REFLECTIVE_CLASSES) & unshrunk.keys()
+    required = {
+        name
+        for name in (native | dart | REFLECTIVE_CLASSES) & unshrunk.keys()
+        if not name.startswith(FRAMEWORK_PREFIXES)
+    }
     problems = [f"クラスが残っていません: {name}" for name in sorted(required - shrunk.keys())]
     for name in sorted(required & shrunk.keys()):
-        for method in sorted((unshrunk[name] & native) - shrunk[name]):
+        # Dartが名前で指定するクラスは、呼ぶメソッドを特定できないので全て残す。
+        # コンパイラが足すメソッドと、空なら除ける静的初期化子は対象外。
+        looked_up = (
+            {method for method in unshrunk[name] if "$$" not in method and method != "<clinit>"}
+            if name in dart
+            else unshrunk[name] & native
+        )
+        for method in sorted(looked_up - shrunk[name]):
             problems.append(f"メソッドが残っていません: {name}.{method}")
     problems += [
         f"keep規則に該当するクラスがありません: {pattern}"

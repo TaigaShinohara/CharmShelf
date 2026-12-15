@@ -1,6 +1,7 @@
 """R8 output checks must fail when a looked-up name or a keep rule target is missing."""
 
 import importlib.util
+import json
 from pathlib import Path
 import struct
 import tempfile
@@ -69,11 +70,12 @@ class R8OutputTest(unittest.TestCase):
     UNSHRUNK = {
         JNI: {"handlePlatformMessage", "unused"},
         REGISTRANT: {"registerWith"},
-        "com/example/Looked": set(),
+        "com/example/Looked": {"called", "lambda$$0", "<clinit>"},
         "com/example/plugin/Plugin": set(),
+        "android/view/Stub": set(),
     }
     NATIVE = {JNI, "handlePlatformMessage"}
-    DART = {"com/example/Looked", "android/content/Context"}
+    DART = {"com/example/Looked", "android/view/Stub"}
     RULES = "-keep class com.example.plugin.** { *; }\n"
 
     def problems(self, shrunk, rules=RULES, native=NATIVE):
@@ -83,7 +85,9 @@ class R8OutputTest(unittest.TestCase):
         self.assertEqual(CHECK.dex_classes(dex(self.UNSHRUNK)), self.UNSHRUNK)
 
     def test_accepts_output_that_keeps_every_referenced_name(self):
-        shrunk = dict(self.UNSHRUNK, **{JNI: {"handlePlatformMessage"}})
+        # Framework stubs, compiler-added methods and unused native-class methods may go.
+        shrunk = dict(self.UNSHRUNK, **{JNI: {"handlePlatformMessage"}, "com/example/Looked": {"called"}})
+        del shrunk["android/view/Stub"]
         self.assertEqual(self.problems(shrunk), [])
 
     def test_reports_renamed_classes_from_each_source(self):
@@ -95,6 +99,23 @@ class R8OutputTest(unittest.TestCase):
         shrunk = dict(self.UNSHRUNK, **{JNI: set()})
         self.assertEqual(len(self.problems(shrunk)), 1)
         self.assertIn("handlePlatformMessage", self.problems(shrunk)[0])
+
+    def test_reports_a_removed_method_of_a_class_that_dart_looks_up(self):
+        shrunk = dict(self.UNSHRUNK, **{"com/example/Looked": set()})
+        self.assertEqual(self.problems(shrunk), ["メソッドが残っていません: com/example/Looked.called"])
+
+    def test_requires_a_companion_only_when_dart_uses_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "lib").mkdir()
+            (root / "pubspec.yaml").write_text("dependencies:\n  jni: ^1.0.0\n")
+            (root / "lib/bindings.dart").write_text(
+                "r'a/Used$Companion'; r'a/Unused$Companion'; r'a/Plain';"
+            )
+            (root / "lib/code.dart").write_text("bindings.Used.Companion.ofRaw(1); NotUnused.Companion;")
+            config = root / "package_config.json"
+            config.write_text(json.dumps({"packages": [{"name": "plugin", "rootUri": root.as_uri()}]}))
+            self.assertEqual(CHECK.dart_class_names(config), {"a/Used$Companion", "a/Plain"})
 
     def test_reports_a_keep_rule_for_a_package_that_does_not_exist(self):
         rules = self.RULES + "# -keep class commented.** { *; }\n-keepnames class io.missing.** { *; }\n"
