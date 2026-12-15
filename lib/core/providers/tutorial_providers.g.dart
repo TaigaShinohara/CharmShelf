@@ -33,7 +33,7 @@ final class TutorialStateProvider
   TutorialState create() => TutorialState();
 }
 
-String _$tutorialStateHash() => r'a92381411b7f40a64f0d427d8f9dfc9df690744f';
+String _$tutorialStateHash() => r'c763048c3b28129e0944b40087f3381e3f2432e7';
 
 abstract class _$TutorialState extends $AsyncNotifier<Map<String, bool>> {
   FutureOr<Map<String, bool>> build();
