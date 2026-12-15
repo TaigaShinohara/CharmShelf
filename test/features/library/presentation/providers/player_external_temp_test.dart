@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -29,22 +28,28 @@ class _Paths extends Fake
 
 class _Storage extends Mock implements ExternalStorageService {}
 
-/// 読み込みがすぐ終わる動画プレイヤーの土台。作成の失敗も再現できる。
+/// 読み込みがすぐ終わる動画プレイヤーの土台。読み込みの失敗も再現できる。
 class _VideoPlatform extends VideoPlayerPlatform {
-  bool failCreation = false;
+  bool failLoading = false;
 
   @override
   Future<void> init() async {}
 
   @override
   Future<int?> createWithOptions(VideoCreationOptions options) async {
-    if (failCreation) throw PlatformException(code: 'create_failed');
     return 1;
   }
 
   @override
   Stream<VideoEvent> videoEventsFor(int playerId) {
+    // ignore: close_sinks
     final controller = StreamController<VideoEvent>();
+    if (failLoading) {
+      controller.addError(
+        PlatformException(code: 'decode_failed', message: 'decode failed'),
+      );
+      return controller.stream;
+    }
     controller.add(
       VideoEvent(
         eventType: VideoEventType.initialized,
@@ -176,7 +181,7 @@ void main() {
     final copy = makeCopy('copy1.mp4');
     when(() => storage.copyToTemp(any(), any()))
         .thenAnswer((_) async => copy.path);
-    platform.failCreation = true;
+    platform.failLoading = true;
 
     await player.play(preview(1, Uri.parse('content://doc/1')));
 

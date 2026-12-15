@@ -559,10 +559,11 @@ class PlayerNotifier extends _$PlayerNotifier {
           isInitializing: false,
         );
       }
-      await _disposePlayback(vpcToDispose, ccToDispose, apToDispose);
-      // 初期化に失敗した再生のコピーは使い道がない。別の再生が始まっている
-      // ときは、その再生が前の持ち主の後始末として消す。
+      // 初期化に失敗した再生のコピーは使い道がない。プレイヤーの破棄が
+      // 長引いても残さないよう、先に消す。別の再生が始まっているときは、
+      // その再生が前の持ち主の後始末として消す。
       if (sessionId == _playSessionId) await _releaseOwnedTempCopy();
+      await _disposePlayback(vpcToDispose, ccToDispose, apToDispose);
     }
   }
 
