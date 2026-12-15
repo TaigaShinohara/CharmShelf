@@ -328,7 +328,7 @@ class CollectionNotifier extends _$CollectionNotifier {
 
   Future<void> _catalogify() async {
     // 監視せずに呼ばれると state は空なので、保存済みの棚は DB から読む。
-    // 作り直すと同じパスの棚が置き換わり、別名やメモ、チャームが消える。
+    // 作り直すと、既存の棚の別名やメモ、チャームが引き継がれない。
     final repository = await ref.read(mediaRepositoryProvider.future);
     final existing = await repository.getCollectionByPath(path);
     if (existing.isFailure) throw existing.errorOrNull!;

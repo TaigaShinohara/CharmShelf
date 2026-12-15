@@ -13,7 +13,7 @@ import 'package:private_shelf/features/library/domain/models/tag_facet.dart';
 import 'package:private_shelf/features/library/presentation/providers/collection_provider.dart';
 
 /// 一括カタログ化は provider を監視せずに呼ぶので、呼んだ時点の state は空になる。
-/// それでも、同じパスの未登録の棚を作り直して置き換えないことを実Isarで確かめる。
+/// それでも同じパスの未登録の棚を作り直さず、引き継ぐことを実Isarで確かめる。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory directory;
