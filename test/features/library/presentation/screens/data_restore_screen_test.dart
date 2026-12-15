@@ -17,7 +17,6 @@ void main() {
     required VoidCallback onSkipped,
     List<Override> overrides = const [],
     double textScale = 1.0,
-    bool autoStartRestore = false,
     Locale locale = const Locale('ja'),
   }) {
     return ProviderScope(
@@ -38,7 +37,6 @@ void main() {
             summary: summary,
             onRestoreCompleted: onRestoreCompleted,
             onSkipped: onSkipped,
-            autoStartRestore: autoStartRestore,
           ),
         ),
       ),
@@ -52,7 +50,6 @@ void main() {
         summary: RestorableDataSummary.empty,
         onRestoreCompleted: () {},
         onSkipped: () {},
-        autoStartRestore: true,
         overrides: [dataRestoreNotifierProvider.overrideWith(() => notifier)],
       ),
     );
@@ -63,7 +60,7 @@ void main() {
     expect(notifier.executeRestoreCalled, isTrue);
   });
 
-  group('DataRestoreScreen (報告専用画面)', () {
+  group('DataRestoreScreen', () {
     testWidgets('復元完了時に「以前のデータを復元しました」と3カラム統計、「アプリを始める」ボタンが表示される', (
       tester,
     ) async {
@@ -94,7 +91,7 @@ void main() {
       );
 
       expect(find.text('以前のデータを復元しました'), findsOneWidget);
-      expect(find.text('端末内に保存されていたデータが見つかったため、自動で復元しました。'), findsOneWidget);
+      expect(find.text('端末内に保存されていたデータを復元しました。'), findsOneWidget);
       expect(find.text('42'), findsOneWidget);
       expect(find.text('メディア'), findsOneWidget);
       expect(find.text('12'), findsOneWidget);
@@ -237,37 +234,92 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('autoStartRestoreがtrueの場合、マウント時にexecuteRestoreが呼ばれる', (
-      tester,
-    ) async {
-      final mockNotifier = _TestMockAutoRestoreNotifier();
-      const summary = RestorableDataSummary(
-        hasRestorableData: true,
-        hasMetadataFile: true,
-        tagCount: 1,
-        collectionCount: 1,
-        mediaItemCount: 1,
-        folderCount: 1,
-        storagePath: '/test/path',
-      );
-
+    testWidgets('利用者が選ぶまで復元を始めず、選ぶと復元する', (tester) async {
+      final notifier = _TestMockRestoreNotifier();
+      var completed = false;
       await tester.pumpWidget(
         buildSubject(
-          summary: summary,
-          onRestoreCompleted: () {},
+          summary: _detected,
+          onRestoreCompleted: () => completed = true,
           onSkipped: () {},
-          autoStartRestore: true,
           overrides: [
-            dataRestoreNotifierProvider.overrideWith(() => mockNotifier),
+            dataRestoreNotifierProvider.overrideWith(() => notifier),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(notifier.executeRestoreCalled, isFalse);
+      expect(find.text('アプリを始める'), findsNothing);
+      expect(find.text('復元せずに新規で開始'), findsOneWidget);
+      expect(find.textContaining('データは端末内に残ります'), findsOneWidget);
+
+      await tester.tap(find.text('データを復元する'));
+      await tester.pump();
+
+      expect(notifier.executeRestoreCalled, isTrue);
+      expect(completed, isFalse);
+    });
+
+    testWidgets('復元を断ると、復元せずに先へ進む', (tester) async {
+      final notifier = _TestMockRestoreNotifier();
+      var skipped = false;
+      var completed = false;
+      await tester.pumpWidget(
+        buildSubject(
+          summary: _detected,
+          onRestoreCompleted: () => completed = true,
+          onSkipped: () => skipped = true,
+          overrides: [
+            dataRestoreNotifierProvider.overrideWith(() => notifier),
           ],
         ),
       );
 
+      await tester.tap(find.text('復元せずに新規で開始'));
       await tester.pump();
-      expect(mockNotifier.executeRestoreCalled, isTrue);
+
+      expect(skipped, isTrue);
+      expect(completed, isFalse);
+      expect(notifier.executeRestoreCalled, isFalse);
+    });
+
+    testWidgets('文字サイズ200%でも確認の画面を崩さず描画できる', (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        buildSubject(
+          summary: _detected,
+          onRestoreCompleted: () {},
+          onSkipped: () {},
+          textScale: 2.0,
+          locale: const Locale('en'),
+          overrides: [
+            dataRestoreNotifierProvider.overrideWith(
+              _TestMockRestoreNotifier.new,
+            ),
+          ],
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.text('Start Fresh without Restoring'));
+      expect(tester.takeException(), isNull);
     });
   });
 }
+
+const _detected = RestorableDataSummary(
+  hasRestorableData: true,
+  hasMetadataFile: true,
+  tagCount: 1,
+  collectionCount: 1,
+  mediaItemCount: 1,
+  folderCount: 1,
+  storagePath: '/test/path',
+);
 
 class _TestSuccessDataRestoreNotifier extends DataRestoreNotifier {
   _TestSuccessDataRestoreNotifier({required this.summary});
@@ -292,7 +344,7 @@ class _TestErrorDataRestoreNotifier extends DataRestoreNotifier {
   }
 }
 
-class _TestMockAutoRestoreNotifier extends DataRestoreNotifier {
+class _TestMockRestoreNotifier extends DataRestoreNotifier {
   bool executeRestoreCalled = false;
 
   @override
@@ -307,7 +359,7 @@ class _TestMockAutoRestoreNotifier extends DataRestoreNotifier {
   }
 }
 
-class _FolderSelectionNotifier extends _TestMockAutoRestoreNotifier {
+class _FolderSelectionNotifier extends _TestMockRestoreNotifier {
   @override
   DataRestoreState build() =>
       const DataRestoreState(status: DataRestoreStatus.permissionRequired);
