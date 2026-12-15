@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:ui' show Rect;
+
 import 'package:path/path.dart' as p;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -31,6 +32,9 @@ part 'library_view_model.g.dart';
 class LibraryViewModel extends _$LibraryViewModel {
   static const _initialPageSize = 80;
   static const _pageSize = 200;
+  // 全選択で残りを読み込むときの1回あたりの件数。大量の項目でも一度に
+  // 読み込まず、1回ごとに一覧へ反映して画面を固めない。
+  static const _selectAllPageSize = 1000;
   String _appDocumentsPath = '';
   MediaFilter? _lastFilter;
   MediaFilter? _browseFilter;
@@ -39,6 +43,10 @@ class LibraryViewModel extends _$LibraryViewModel {
   bool _paged = false;
   bool _loadingMore = false;
   bool _hasMore = false;
+  bool _selectingAll = false;
+  // フィルターが変わって build が走り直すたびに増やし、全選択の途中で
+  // 条件が変わったことを検出する。
+  int _buildGeneration = 0;
   StreamController<int>? _pageRequests;
   Completer<void>? _loadMoreCompletion;
 
@@ -50,6 +58,7 @@ class LibraryViewModel extends _$LibraryViewModel {
 
   @override
   FutureOr<List<MediaItem>> build() async {
+    _buildGeneration++;
     // 内部用のフィルタを監視
     final filter = ref.watch(mediaFilterNotifierProvider(AppMode.internal));
     if (_lastFilter != filter) {
@@ -130,11 +139,11 @@ class LibraryViewModel extends _$LibraryViewModel {
     return completer.future;
   }
 
-  Future<void> loadMore() async {
+  Future<void> loadMore({int pageSize = _pageSize}) async {
     if (!_paged || _loadingMore || state.isLoading) return;
     if (!_hasMore || state.value == null) return;
     _loadingMore = true;
-    _visibleLimit += _pageSize;
+    _visibleLimit += pageSize;
     final completion = _loadMoreCompletion = Completer<void>();
     // Keep the visible page while loading; Riverpod 3 has no public constructor
     // for a loading AsyncValue that retains data. Covered by paging regressions.
@@ -191,21 +200,53 @@ class LibraryViewModel extends _$LibraryViewModel {
     ref.read(librarySelectionNotifierProvider.notifier).clearSelection();
   }
 
+  /// 現在のフィルターと並び順に合う項目が、読み込み済みでかつすべて選ばれているか。
   bool get areAllVisibleItemsSelected {
     final items = state.value;
-    if (items == null || items.isEmpty) return false;
+    if (items == null || items.isEmpty || _hasMore) return false;
     final currentSelected = ref
         .read(librarySelectionNotifierProvider)
         .selectedIds;
     return items.every((item) => currentSelected.contains(item.id));
   }
 
-  void selectAllVisibleItems() {
-    final items = state.value;
-    if (items == null || items.isEmpty) return;
-    ref
-        .read(librarySelectionNotifierProvider.notifier)
-        .selectAll(items.map((item) => item.id));
+  /// 現在のフィルターと並び順に合うすべての項目を選ぶ。
+  ///
+  /// 一括操作は読み込み済みの項目から対象を引くため、未読込の項目は先に
+  /// 一覧へ読み込んでから選ぶ。選ぶ途中で条件が変わった場合は何も選ばない。
+  Future<void> selectAllMatchingItems() async {
+    if (_selectingAll) return;
+    _selectingAll = true;
+    try {
+      if (!await _loadAllMatchingItems()) return;
+      final items = state.value;
+      if (items == null || items.isEmpty) return;
+      ref
+          .read(librarySelectionNotifierProvider.notifier)
+          .selectAll(items.map((item) => item.id));
+    } finally {
+      _selectingAll = false;
+    }
+  }
+
+  /// 条件に合う項目を最後まで読み込む。読み切れたときだけ true を返す。
+  Future<bool> _loadAllMatchingItems() async {
+    final generation = _buildGeneration;
+    while (ref.mounted && generation == _buildGeneration) {
+      final inFlight = _loadMoreCompletion;
+      if (inFlight != null) {
+        await inFlight.future;
+        continue;
+      }
+      if (state.hasError || state.isLoading || state.value == null) {
+        return false;
+      }
+      if (!_hasMore) return true;
+      final before = _visibleLimit;
+      await loadMore(pageSize: _selectAllPageSize);
+      if (_visibleLimit == before) return false;
+    }
+    return false;
   }
 
   /// 選択中のアイテムが全てカタログであり、タグ付け可能かどうか

@@ -38,9 +38,10 @@ class LibrarySelectionMenu extends ConsumerWidget {
         ? ref.watch(librarySelectionNotifierProvider).selectedIds
         : external!.selectedIds;
     final count = internal ? selectedIds.length : external!.selectionCount;
-    final allSelected =
-        items.isNotEmpty &&
-        items.every((item) => selectedIds.contains(item.id));
+    final allSelected = internal
+        ? ref.read(libraryViewModelProvider.notifier).areAllVisibleItemsSelected
+        : items.isNotEmpty &&
+              items.every((item) => selectedIds.contains(item.id));
     final canTag = internal
         ? ref.read(libraryViewModelProvider.notifier).canApplyBulkTags
         : external!.canApplyBulkTags;
@@ -48,11 +49,15 @@ class LibrarySelectionMenu extends ConsumerWidget {
     final callbacks = <String, VoidCallback>{
       'all': () {
         if (internal) {
-          final notifier = ref.read(librarySelectionNotifierProvider.notifier);
           if (allSelected) {
-            notifier.deselectAll();
+            ref.read(librarySelectionNotifierProvider.notifier).deselectAll();
           } else {
-            notifier.selectAll(items.map((item) => item.id));
+            // 未読込のページも含めて、条件に合う項目をすべて選ぶ。
+            unawaited(
+              ref
+                  .read(libraryViewModelProvider.notifier)
+                  .selectAllMatchingItems(),
+            );
           }
         } else if (allSelected) {
           external!.deselectAll();
