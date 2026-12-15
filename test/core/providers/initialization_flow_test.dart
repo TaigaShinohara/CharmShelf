@@ -1131,7 +1131,7 @@ void main() {
       verify(() => templateService.repairLegacyCovers()).called(1);
       verify(() => templateService.repairLegacyWelcomeDirectory()).called(1);
       verify(() => templateService.repairInvalidRootCollections()).called(1);
-      verifyNever(() => templateService.createWelcomeCollection());
+      verifyNoMoreInteractions(templateService);
     });
 
     test('起動メンテナンスの一部に失敗した場合は完了扱いにせず次回へ残す', () async {
