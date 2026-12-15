@@ -81,8 +81,7 @@ class SoundEnabledAsync extends _$SoundEnabledAsync
 
 @riverpod
 bool soundEnabled(Ref ref) {
-  return ref.watch(soundEnabledAsyncProvider).value ??
-      FeatureFlags.enableSound;
+  return ref.watch(soundEnabledAsyncProvider).value ?? FeatureFlags.enableSound;
 }
 
 @Riverpod(keepAlive: true)
