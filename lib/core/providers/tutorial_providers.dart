@@ -23,16 +23,21 @@ class TutorialState extends _$TutorialState {
     return states;
   }
 
-  Future<void> complete(String tutorialId) async {
+  /// 案内を既読にする。保存できたときだけ `true` を返す。
+  ///
+  /// 保存に失敗（`false`）したときは状態を変えず `false` を返す。既読として
+  /// 扱わないので、次回もう一度表示される。
+  Future<bool> complete(String tutorialId) async {
     final operation = ref.keepAlive();
     try {
       final prefs = await ref.read(sharedPreferencesProvider.future);
       final key = 'tutorial.$tutorialId.completed';
-      await prefs.setBool(key, true);
+      if (!await prefs.setBool(key, true)) return false;
 
-      if (!ref.mounted) return;
+      if (!ref.mounted) return true;
       final current = state.value ?? {};
       state = AsyncData({...current, tutorialId: true});
+      return true;
     } finally {
       operation.close();
     }
