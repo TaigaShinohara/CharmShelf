@@ -14,9 +14,11 @@ class IsarTagFacetRepository implements TagFacetRepository {
   Future<Result<void, AppError>> save(TagFacet facet) async {
     try {
       await _isar.writeTxn(() async {
-        await _isar.tagFacets.put(facet);
+        await _putKeepingOthers(facet);
       });
       return Result.success(null);
+    } on AppError catch (e) {
+      return Result.failure(e);
     } catch (e, st) {
       return Result.failure(
         AppError.database('Save failed: $e', original: e, stackTrace: st),
@@ -29,14 +31,28 @@ class IsarTagFacetRepository implements TagFacetRepository {
     try {
       if (facets.isEmpty) return Result.success(null);
       await _isar.writeTxn(() async {
-        await _isar.tagFacets.putAll(facets);
+        for (final facet in facets) {
+          await _putKeepingOthers(facet);
+        }
       });
       return Result.success(null);
+    } on AppError catch (e) {
+      return Result.failure(e);
     } catch (e, st) {
       return Result.failure(
         AppError.database('SaveAll failed: $e', original: e, stackTrace: st),
       );
     }
+  }
+
+  /// name は `replace: true` の一意索引なので、同じ名前のまま put すると
+  /// 別の Facet が黙って消える。書き込みと同じトランザクションで確かめる。
+  Future<void> _putKeepingOthers(TagFacet facet) async {
+    final sameName = await _isar.tagFacets.getByName(facet.name);
+    if (sameName != null && sameName.id != facet.id) {
+      throw AppError.validation('Facet already exists');
+    }
+    await _isar.tagFacets.put(facet);
   }
 
   @override

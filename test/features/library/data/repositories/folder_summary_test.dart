@@ -153,6 +153,62 @@ void main() {
     expect(all.catalogCount, 2);
   });
 
+  test('getFolderSummary はアーカイブ済みを件数と代表画像に含めない', () async {
+    final now = DateTime.now();
+    MediaItem item(String path, MediaType type, {bool isArchived = false}) =>
+        MediaItem()
+          ..path = path
+          ..parentPath = 'root'
+          ..type = type
+          ..isArchived = isArchived
+          ..sourceType = MediaSourceType.localCopy
+          ..addedAt = now
+          ..updatedAt = now;
+
+    // アーカイブ済みは、代表画像に先に選ばれるパスにする。
+    await repository.saveAll([
+      item('root/a_archived.jpg', MediaType.file, isArchived: true)
+        ..thumbnailPath = '.thumbnails/archived_thumb.jpg',
+      item('root/b_archived.mp4', MediaType.file, isArchived: true),
+      item('root/c_archived', MediaType.folder, isArchived: true),
+      item('root/d_archived.txt', MediaType.file, isArchived: true),
+      item('root/photo.jpg', MediaType.file),
+      item('root/shelved', MediaType.folder),
+    ]);
+    // カタログ一覧は、カタログ側がアーカイブ済みでも出さない。
+    await isar.writeTxn(() async {
+      await isar.mediaCollections.putAll([
+        MediaCollection()
+          ..uid = 'archived_summary-1'
+          ..path = 'root/c_archived'
+          ..isCatalog = true
+          ..isArchived = true,
+        MediaCollection()
+          ..uid = 'archived_summary-2'
+          ..path = 'root/shelved'
+          ..isCatalog = true
+          ..isArchived = true,
+      ]);
+    });
+
+    // シークレットモード（isHidden 指定なし）でも、アーカイブ済みは除く。
+    for (final isHidden in <bool?>[false, null]) {
+      final summary = (await repository.getFolderSummary(
+        'root',
+        isHidden: isHidden,
+      )).dataOrNull!;
+      expect(summary.totalCount, 2);
+      expect(summary.folderCount, 1);
+      expect(summary.fileCount, 1);
+      expect(summary.catalogCount, 0);
+      expect(summary.imageCount, 1);
+      expect(summary.videoCount, 0);
+      expect(summary.documentCount, 0);
+      expect(summary.firstThumbnailPath, 'root/photo.jpg');
+      expect(summary.firstImagePath, 'root/photo.jpg');
+    }
+  });
+
   test('hasAnyItems はアイテムの存在状態を正しく判定する', () async {
     final initialHas = await repository.hasAnyItems();
     expect(initialHas.dataOrNull, isFalse);

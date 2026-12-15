@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/shared/icons/library_action_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,46 +14,23 @@ import 'package:private_shelf/features/library/domain/models/sync_progress.dart'
 import 'package:private_shelf/features/library/presentation/providers/data_restore_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 
-/// 端末内のデータを自動復元し、その結果をユーザーに報告してアプリを開始させる画面。
-class DataRestoreScreen extends ConsumerStatefulWidget {
+/// 端末内に残っているデータを復元するかを利用者に確認し、結果を報告する画面。
+///
+/// 復元は利用者がボタンで選んでから始める。
+class DataRestoreScreen extends ConsumerWidget {
   const DataRestoreScreen({
     super.key,
     required this.summary,
     required this.onRestoreCompleted,
     required this.onSkipped,
-    this.autoStartRestore = true,
   });
 
   final RestorableDataSummary summary;
   final VoidCallback onRestoreCompleted;
   final VoidCallback onSkipped;
-  final bool autoStartRestore;
 
   @override
-  ConsumerState<DataRestoreScreen> createState() => _DataRestoreScreenState();
-}
-
-class _DataRestoreScreenState extends ConsumerState<DataRestoreScreen> {
-  @override
-  void initState() {
-    super.initState();
-    if (widget.autoStartRestore) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _triggerAutoRestore();
-      });
-    }
-  }
-
-  void _triggerAutoRestore() {
-    final status = ref.read(dataRestoreNotifierProvider).status;
-    if (status == DataRestoreStatus.readyToRestore ||
-        status == DataRestoreStatus.idle) {
-      ref.read(dataRestoreNotifierProvider.notifier).executeRestore();
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final restoreState = ref.watch(dataRestoreNotifierProvider);
@@ -63,7 +42,7 @@ class _DataRestoreScreenState extends ConsumerState<DataRestoreScreen> {
         restoreState.status == DataRestoreStatus.error || isPermissionRequired;
     final reportedSummary = restoreState.summary.hasAnyItems
         ? restoreState.summary
-        : widget.summary;
+        : summary;
 
     ref.listen(dataRestoreNotifierProvider, (previous, next) {
       if (next.status == DataRestoreStatus.success &&
@@ -210,15 +189,25 @@ class _DataRestoreScreenState extends ConsumerState<DataRestoreScreen> {
                     ],
 
                     // アクションボタン
-                    if (!isError)
+                    if (!isError) ...[
                       FilledButton.icon(
                         onPressed: isRestoring
                             ? null
-                            : () async {
-                                await ref
-                                    .read(feedbackServiceProvider)
-                                    .lightImpact();
-                                widget.onRestoreCompleted();
+                            : () {
+                                unawaited(
+                                  ref
+                                      .read(feedbackServiceProvider)
+                                      .lightImpact(),
+                                );
+                                if (isSuccess) {
+                                  onRestoreCompleted();
+                                } else {
+                                  ref
+                                      .read(
+                                        dataRestoreNotifierProvider.notifier,
+                                      )
+                                      .executeRestore();
+                                }
                               },
                         icon: isRestoring
                             ? const SizedBox(
@@ -228,14 +217,18 @@ class _DataRestoreScreenState extends ConsumerState<DataRestoreScreen> {
                                   strokeWidth: 2,
                                 ),
                               )
-                            : const Icon(
-                                Icons.arrow_forward_rounded,
+                            : Icon(
+                                isSuccess
+                                    ? Icons.arrow_forward_rounded
+                                    : Icons.settings_backup_restore_rounded,
                                 size: AppIconSize.sm,
                               ),
                         label: Text(
                           isRestoring
                               ? l10n.dataRestoreInProgress
-                              : l10n.dataRestoreActionStart,
+                              : isSuccess
+                              ? l10n.dataRestoreActionStart
+                              : l10n.dataRestoreActionRestore,
                         ),
                         style: FilledButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 16),
@@ -246,11 +239,30 @@ class _DataRestoreScreenState extends ConsumerState<DataRestoreScreen> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                      )
-                    else ...[
+                      ),
+                      // 断る選択と、後から取り込む方法の案内
+                      if (!isRestoring && !isSuccess) ...[
+                        const SizedBox(height: 8),
+                        TextButton(
+                          onPressed: onSkipped,
+                          child: Text(
+                            l10n.dataRestoreActionSkip,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          l10n.dataRestoreSkipNote,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ] else ...[
                       // エラー発生時のフォールバック導線
                       TextButton(
-                        onPressed: widget.onSkipped,
+                        onPressed: onSkipped,
                         style: TextButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 12),
                         ),

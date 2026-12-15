@@ -45,6 +45,9 @@ class MediaViewerViewModel extends _$MediaViewerViewModel {
   bool _hasPendingLastViewedSave = false;
   bool _disposed = false;
 
+  // このビューアで棚全体のリンク修復を済ませたパス。ページ送りでは繰り返さない。
+  final _linkRepairedPaths = <String>{};
+
   @override
   MediaViewerState build() {
     _disposed = false;
@@ -138,6 +141,7 @@ class MediaViewerViewModel extends _$MediaViewerViewModel {
         collectionPath,
         itemId: item.id,
         viewedAt: DateTime.now(),
+        repairLinks: !_linkRepairedPaths.contains(collectionPath),
       );
       if (result.isFailure) {
         AppLogger.w(
@@ -154,6 +158,7 @@ class MediaViewerViewModel extends _$MediaViewerViewModel {
         );
         return;
       }
+      _linkRepairedPaths.add(collectionPath);
 
       AppLogger.d(
         LogTag.ui,

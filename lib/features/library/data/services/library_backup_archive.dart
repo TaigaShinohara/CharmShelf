@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import '../../../../core/services/import_safety_policy.dart';
 import '../../../../core/services/storage_sandbox.dart';
 import '../../domain/models/library_backup.dart';
+import '../../domain/models/media_format_utils.dart';
 
 /// Streaming, uncompressed portable container. Its manifest and every file are
 /// hashed; untrusted paths are never used without sandbox validation. No DB,
@@ -268,6 +269,47 @@ abstract final class LibraryBackupArchive {
     } finally {
       await input.close();
     }
+  }
+
+  /// Files in a validated [document] that no record points to, and that
+  /// folder sync would therefore list as new items once they are restored.
+  static Set<String> unregisteredFiles(Map<String, dynamic> document) {
+    final referenced = <String>{};
+    for (final item
+        in (document['items'] as List).cast<Map<String, dynamic>>()) {
+      final thumbnail = optionalText(item, 'thumbnailPath');
+      if (thumbnail != null) referenced.add(thumbnail);
+      // A trashed file lives in the Trash, which sync does not scan. A file
+      // at its original path is another file.
+      if (item['type'] == 'file' && item['isTrashed'] != true) {
+        referenced.add(item['path'] as String);
+      }
+    }
+    for (final collection
+        in (document['collections'] as List).cast<Map<String, dynamic>>()) {
+      final cover = optionalText(collection, 'coverImagePath');
+      if (cover != null) referenced.add(cover);
+      if (collection['isTrashed'] != true) {
+        referenced.add(collection['path'] as String);
+      }
+    }
+    return {
+      for (final file
+          in (document['files'] as List).cast<Map<String, dynamic>>())
+        if (!referenced.contains(file['path']) &&
+            _listedBySync(file['path'] as String))
+          file['path'] as String,
+    };
+  }
+
+  static bool _listedBySync(String path) {
+    final segments = path.split('/');
+    return (segments.first == 'library' || segments.first == 'folders') &&
+        !segments.any(MediaFormatUtils.isIgnoredDirectory) &&
+        !MediaFormatUtils.isIgnoredFile(path) &&
+        MediaFormatUtils.allSupportedExtensions.contains(
+          p.posix.extension(path).toLowerCase(),
+        );
   }
 
   static void validateDocument(Map<String, dynamic> document) {

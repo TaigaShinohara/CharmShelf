@@ -20,7 +20,7 @@ final class HapticsEnabledAsyncProvider
         argument: null,
         retry: null,
         name: r'hapticsEnabledAsyncProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -34,7 +34,7 @@ final class HapticsEnabledAsyncProvider
 }
 
 String _$hapticsEnabledAsyncHash() =>
-    r'2e5e7bc701fb2e2e1a977932592c262fcdfcc32c';
+    r'9fee7a91b089209d0f04af4755af80bec46f15ae';
 
 abstract class _$HapticsEnabledAsync extends $AsyncNotifier<bool> {
   FutureOr<bool> build();
@@ -65,7 +65,7 @@ final class HapticsEnabledProvider extends $FunctionalProvider<bool, bool, bool>
         argument: null,
         retry: null,
         name: r'hapticsEnabledProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -92,20 +92,30 @@ final class HapticsEnabledProvider extends $FunctionalProvider<bool, bool, bool>
   }
 }
 
-String _$hapticsEnabledHash() => r'6b9b7e0b6940c1bc85f0863197a6c5b8db07d93d';
+String _$hapticsEnabledHash() => r'fdc515fe1d11d56fba0eda1875f70ef7e8d19208';
+
+/// 効果音の設定。利用者が変えるまではテンプレートの `sound.enabled` に従う。
+///
+/// 画面を開いていない場面（PIN解除など）の再生でも読むため保持する。
 
 @ProviderFor(SoundEnabledAsync)
 final soundEnabledAsyncProvider = SoundEnabledAsyncProvider._();
 
+/// 効果音の設定。利用者が変えるまではテンプレートの `sound.enabled` に従う。
+///
+/// 画面を開いていない場面（PIN解除など）の再生でも読むため保持する。
 final class SoundEnabledAsyncProvider
     extends $AsyncNotifierProvider<SoundEnabledAsync, bool> {
+  /// 効果音の設定。利用者が変えるまではテンプレートの `sound.enabled` に従う。
+  ///
+  /// 画面を開いていない場面（PIN解除など）の再生でも読むため保持する。
   SoundEnabledAsyncProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
         name: r'soundEnabledAsyncProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -118,7 +128,11 @@ final class SoundEnabledAsyncProvider
   SoundEnabledAsync create() => SoundEnabledAsync();
 }
 
-String _$soundEnabledAsyncHash() => r'bf482557e1a9cf7045ed6a79136e3bc4914322ed';
+String _$soundEnabledAsyncHash() => r'1471e5e9eaf5aaf96db8f03cd1a9e4452b89d260';
+
+/// 効果音の設定。利用者が変えるまではテンプレートの `sound.enabled` に従う。
+///
+/// 画面を開いていない場面（PIN解除など）の再生でも読むため保持する。
 
 abstract class _$SoundEnabledAsync extends $AsyncNotifier<bool> {
   FutureOr<bool> build();
@@ -176,7 +190,7 @@ final class SoundEnabledProvider extends $FunctionalProvider<bool, bool, bool>
   }
 }
 
-String _$soundEnabledHash() => r'35ceb89e26469897507dfc95eabaf30e1cfd47c2';
+String _$soundEnabledHash() => r'19add230f8a697e740aa2aad9b02b02500f3a8fd';
 
 @ProviderFor(soundService)
 final soundServiceProvider = SoundServiceProvider._();

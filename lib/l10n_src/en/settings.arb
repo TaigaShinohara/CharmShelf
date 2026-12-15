@@ -36,7 +36,7 @@
   "settingsImportNotificationEnabled": "Import notifications enabled",
   "settingsImportNotificationDenied": "Notifications were not allowed. You can continue importing without them.",
   "settingsImportNotificationSettingsFailed": "Could not open system settings",
-  "settingsSound": "Sound",
+  "settingsSound": "Sound effects",
   "settingsBackup": "Backup",
   "settingsBackupCreate": "Back Up Charms and Notes",
   "settingsBackupCreateSubtitle": "Create a password-protected file and save it outside this device",
@@ -329,7 +329,7 @@
   "settingsBackupCreateStep3Description": "Create a file containing the organization data below, then choose where to save or share it.",
   "settingsBackupCreateStep3Action": "Choose Save or Share Destination",
   "settingsBackupCreateSummaryTitle": "Organization Data to Save",
-  "settingsBackupCreateSummary": "{collections} catalogs, {items} items, and {tags} charms",
+  "settingsBackupCreateSummary": "{collections, plural, =1{1 catalog} other{{collections} catalogs}}, {items, plural, =1{1 item} other{{items} items}}, and {tags, plural, =1{1 charm} other{{tags} charms}}",
   "@settingsBackupCreateSummary": {
     "placeholders": {
       "collections": {
@@ -371,7 +371,7 @@
   "settingsBackupRestoreContentsTitle": "Backup Contents",
   "settingsBackupRestoreOverlapTitle": "Items That Overlap Current Data",
   "settingsBackupRestoreSkippedTitle": "Items That Cannot Be Restored As-Is",
-  "settingsBackupRestoreSkippedBody": "{count} items refer to files on another device or otherwise need to be added again.",
+  "settingsBackupRestoreSkippedBody": "{count, plural, =1{1 item refers to a file on another device or otherwise needs to be added again.} other{{count} items refer to files on another device or otherwise need to be added again.}}",
   "@settingsBackupRestoreSkippedBody": {
     "placeholders": {
       "count": {
@@ -384,7 +384,7 @@
   "settingsBackupRestoreStep4Title": "Restore Complete",
   "settingsBackupRestoreStep4Description": "The backup's organization data was added to your current data.",
   "settingsBackupRestoreAddedTitle": "Added",
-  "settingsBackupRestoreAddedBody": "{collections} catalogs and {items} items",
+  "settingsBackupRestoreAddedBody": "{collections, plural, =1{1 catalog} other{{collections} catalogs}} and {items, plural, =1{1 item} other{{items} items}}",
   "@settingsBackupRestoreAddedBody": {
     "placeholders": {
       "collections": {
@@ -396,7 +396,7 @@
     }
   },
   "settingsBackupRestoreUpdatedTitle": "Updated",
-  "settingsBackupRestoreUpdatedBody": "{collections} catalogs and {items} items",
+  "settingsBackupRestoreUpdatedBody": "{collections, plural, =1{1 catalog} other{{collections} catalogs}} and {items, plural, =1{1 item} other{{items} items}}",
   "@settingsBackupRestoreUpdatedBody": {
     "placeholders": {
       "collections": {
@@ -425,7 +425,7 @@
   "settingsBackupSelectAction": "Select File",
   "settingsBackupCreated": "The encrypted file was created. Confirm that it was saved at the share destination and can be opened.",
   "settingsBackupRestorePlanTitle": "Add This Backup's Contents?",
-  "settingsBackupRestorePlanSummary": "Keep your current data and add {collections} catalogs and {items} items from the backup.",
+  "settingsBackupRestorePlanSummary": "Keep your current data and add {collections, plural, =1{1 catalog} other{{collections} catalogs}} and {items, plural, =1{1 item} other{{items} items}} from the backup.",
   "@settingsBackupRestorePlanSummary": {
     "placeholders": {
       "collections": {
@@ -436,7 +436,7 @@
       }
     }
   },
-  "settingsBackupRestoreConflictSummary": "{count} records point to locations already used by different data. Existing records at those locations will be updated with the backup data.",
+  "settingsBackupRestoreConflictSummary": "{count, plural, =1{1 record points to a location already used by different data. The existing record at that location will be updated with the backup data.} other{{count} records point to locations already used by different data. Existing records at those locations will be updated with the backup data.}}",
   "@settingsBackupRestoreConflictSummary": {
     "placeholders": {
       "count": {
@@ -485,7 +485,7 @@
   "settingsStorageImportMetaFeatureRestoreBody": "Restores charm assignments, sorting preferences, and tiers for corresponding items.",
   "settingsStorageImportMetaNoteSafe": "Actual files (images, PDFs, etc.) are not deleted or overwritten. Only settings are applied.",
   "settingsStorageImportMetaExecute": "Import Metadata",
-  "settingsStorageImportMetaSuccess": "Metadata restored ({count} items)",
+  "settingsStorageImportMetaSuccess": "Metadata restored ({count, plural, =1{1 item} other{{count} items}})",
   "@settingsStorageImportMetaSuccess": {
     "placeholders": {
       "count": {
@@ -587,7 +587,7 @@
   "libraryBackupRestoreExplanation": "Add the restored library to a dedicated folder named by the backup date. Existing data with the same identity is skipped, and current files and edits are preserved. The original backup is unchanged.",
   "libraryBackupRestoreConfirm": "Add this backup to my library",
   "libraryBackupCompleted": "Backup saved",
-  "libraryBackupCompletedWithMissing": "Backup saved. {count} items that could not be found are included as records only.",
+  "libraryBackupCompletedWithMissing": "Backup saved. {count, plural, =1{1 item that could not be found is included as a record only.} other{{count} items that could not be found are included as records only.}}",
   "@libraryBackupCompletedWithMissing": {
     "placeholders": {
       "count": {
@@ -595,12 +595,60 @@
       }
     }
   },
-  "libraryBackupRestoreCompleted": "Restored. Added {added} items; kept {skipped} existing items.",
-  "libraryBackupSummary": "{files} files · {tags} charms · {size}",
+  "libraryBackupRestoreCompleted": "Restored. Added {added, plural, =1{1 item} other{{added} items}}; kept {skipped, plural, =1{1 existing item} other{{skipped} existing items}}.",
+  "libraryBackupRestoreUnregistered": "Kept {count, plural, =1{1 file without a record} other{{count} files without a record}} out of your library list.",
+  "@libraryBackupRestoreUnregistered": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryBackupSummary": "{files, plural, =1{1 file} other{{files} files}} · {tags, plural, =1{1 charm} other{{tags} charms}} · {size}",
   "libraryBackupFailed": "Could not finish. Check free space and access to the destination, then try again. Your current library was not overwritten.",
   "libraryBackupInvalid": "Could not verify the backup. Choose a complete backup created by CharmShelf. Your library has not changed.",
   "libraryBackupExternal": "Some files still use external references. Copy them into the app before backing up the whole library.",
   "libraryBackupInconsistent": "Could not create a backup because the library records do not agree with each other. Nothing was written, and your library was not changed.",
+  "libraryBackupConflict": "Could not restore. For these items, this device has a record (title, notes, charms and so on) at the same file location that differs from the backup.\n{items}\nNothing was added, and your current library was not changed.\n\nTo add them, delete these items on this device, choose \"Delete permanently\" in Trash, then try again. Deleting removes the files and organization on this device. If you want to keep them, do not delete them.",
+  "@libraryBackupConflict": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryBackupConflictItem": "• {name}",
+  "@libraryBackupConflictItem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryBackupConflictTrashedItem": "• {name} (in Trash)",
+  "@libraryBackupConflictTrashedItem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryBackupConflictMore": "• {count} more",
+  "@libraryBackupConflictMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryBackupConflictHidden": "• Hidden items: {count} (turn on Secret Mode and restore again to see their names)",
+  "@libraryBackupConflictHidden": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "libraryBackupCancel": "Cancel operation",
   "libraryBackupCancelPreview": "Return without adding",
   "libraryBackupChooseDestination": "Choose a backup location",

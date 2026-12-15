@@ -15,6 +15,7 @@ import io.alexrintt.sharedstorage.plugin.API_21
 import io.alexrintt.sharedstorage.plugin.API_24
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
+import java.io.IOException
 
 /**
  * Generate the `DocumentFile` reference from string `uri`
@@ -173,9 +174,14 @@ fun traverseDirectoryEntries(
       null,
       null,
       null
-    ) ?: return false
+    ) ?: throw IOException("Directory listing returned no cursor")
 
     try {
+      // A provider reports a failed or incomplete listing through this extra.
+      if (cursor.extras?.getString(DocumentsContract.EXTRA_ERROR) != null) {
+        throw IOException("Directory listing reported an error")
+      }
+
       if (cursor.count == 0) {
         return false
       }

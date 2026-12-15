@@ -1238,12 +1238,11 @@ packages:
     source: hosted
     version: "4.0.0"
   open_file_android:
-    dependency: transitive
+    dependency: "direct overridden"
     description:
-      name: open_file_android
-      sha256: f48a342b0347bf82bebf68c752f5cfce162965ce8449c5ecdafc406d294aa63d
-      url: "https://pub.dev"
-    source: hosted
+      path: "patches/open_file_android"
+      relative: true
+    source: path
     version: "1.1.0"
   open_file_ios:
     dependency: "direct overridden"
@@ -1381,12 +1380,11 @@ packages:
     source: hosted
     version: "2.3.0"
   pdfium_dart:
-    dependency: transitive
+    dependency: "direct overridden"
     description:
-      name: pdfium_dart
-      sha256: "3e250021b2f462058aae216837902fdc8b2cb7f0657e4ec2bc9ac541f960ff84"
-      url: "https://pub.dev"
-    source: hosted
+      path: "patches/pdfium_dart"
+      relative: true
+    source: path
     version: "0.4.1"
   pdfium_flutter:
     dependency: transitive
