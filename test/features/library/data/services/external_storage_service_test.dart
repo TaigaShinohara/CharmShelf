@@ -620,4 +620,45 @@ void main() {
       expect(await existing.readAsBytes(), [1, 2, 3]);
     });
   });
+
+  group('Androidのフォルダ選択で要求する権限', () {
+    const channel = MethodChannel(
+      'io.alexrintt.plugins/sharedstorage/documentfile',
+    );
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    late List<MethodCall> calls;
+
+    setUp(() {
+      calls = [];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return 'content://test/tree/primary%3AMovies';
+      });
+    });
+    tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    Future<ExternalStorageService> service() async {
+      setupMockSharedPreferences();
+      return ExternalStorageService(await SharedPreferences.getInstance());
+    }
+
+    test('取り込み元は書き込み権限を要求せず、永続権限は読み取りで残す', () async {
+      final uri = await (await service()).pickFolderAndroid(readOnly: true);
+
+      expect(uri, Uri.parse('content://test/tree/primary%3AMovies'));
+      expect(calls.single.method, 'openDocumentTree');
+      final arguments = calls.single.arguments as Map;
+      expect(arguments['grantWritePermission'], isFalse);
+      expect(arguments['persistablePermission'], isTrue);
+    });
+
+    test('書き出し先など、書き込みが要る用途は従来どおり書き込み権限を要求する', () async {
+      await (await service()).pickFolderAndroid();
+
+      final arguments = calls.single.arguments as Map;
+      expect(arguments['grantWritePermission'], isTrue);
+      expect(arguments['persistablePermission'], isTrue);
+    });
+  });
 }

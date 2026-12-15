@@ -351,7 +351,9 @@ class _ImportSourceScreenState extends ConsumerState<ImportSourceScreen> {
     ImportSourceSelection? selection;
     if (folder) {
       final storage = await ref.read(externalStorageServiceProvider.future);
-      final uri = await runImportPicker(pick: storage.pickFolder);
+      final uri = await runImportPicker(
+        pick: () => storage.pickFolder(readOnly: true),
+      );
       if (uri != null) selection = ImportSourceSelection(folder: uri);
     } else {
       final result = await runImportPicker(

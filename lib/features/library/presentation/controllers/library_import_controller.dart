@@ -69,7 +69,9 @@ class LibraryImportController extends _$LibraryImportController {
     final storageService = await ref.read(
       externalStorageServiceProvider.future,
     );
-    final dirUri = await runImportPicker(pick: storageService.pickFolder);
+    final dirUri = await runImportPicker(
+      pick: () => storageService.pickFolder(readOnly: true),
+    );
     if (dirUri == null) return;
 
     final notifier = ref.read(syncProgressNotifierProvider.notifier);
