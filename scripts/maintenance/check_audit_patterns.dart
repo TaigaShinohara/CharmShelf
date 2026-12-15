@@ -184,7 +184,14 @@ final _requiredFilePatterns = <({String path, RegExp pattern, String message})>[
   ),
   (
     path: 'scripts/build_ios_release_candidate.zsh',
-    pattern: RegExp(r'python3 scripts/check_distribution_config\.py ios'),
+    pattern: RegExp(r'signing_check=\(ios --ios-export-options '),
+    message: '未設定のiOS exportは署名やビルドの前に停止してください',
+  ),
+  (
+    path: 'scripts/build_ios_release_candidate.zsh',
+    pattern: RegExp(
+      r'python3 scripts/check_distribution_config\.py "\$\{signing_check\[@\]\}"',
+    ),
     message: '未設定のiOS exportは署名やビルドの前に停止してください',
   ),
 ];
@@ -275,6 +282,13 @@ Future<void> main() async {
         for (final lineNumber in _floatingButtonsWithoutTooltip(content)) {
           violations.add(
             '${entity.path}:$lineNumber: FloatingActionButtonには用途を示すtooltipを指定してください',
+          );
+        }
+      }
+      if (entity.path.endsWith('.dart')) {
+        for (final lineNumber in _japaneseAccessibilityLiterals(content)) {
+          violations.add(
+            '${entity.path}:$lineNumber: 支援技術向けの日本語をARBへ移してください',
           );
         }
       }
@@ -426,6 +440,77 @@ bool _containsHardcodedJapaneseUiLiteral(String line) {
   return RegExp(
     r'''(?:Text|AppText)\s*\(\s*['"]|(?:hint|semanticLabel|label|title)\s*:\s*['"]''',
   ).hasMatch(line);
+}
+
+/// 読み上げやツールチップに渡す引数に、日本語の固定文言がある行を返す。
+/// `label`・`value`・`hint` は、Semantics系の呼び出しの引数だけを調べる。
+Iterable<int> _japaneseAccessibilityLiterals(String content) {
+  final lineNumbers = <int>{};
+  void check(String source, int offset, String names) {
+    final arguments = RegExp('(?<![A-Za-z0-9_])(?:$names)\\s*:');
+    for (final match in arguments.allMatches(source)) {
+      final lineStart = source.lastIndexOf('\n', match.start) + 1;
+      if (source.substring(lineStart, match.start).contains('//')) continue;
+      final expression = _argumentExpression(source, match.end);
+      if (!RegExp(r'''['"][^'"\n]*[ぁ-んァ-ヶ一-龯]''').hasMatch(expression)) {
+        continue;
+      }
+      lineNumbers.add(
+        '\n'.allMatches(content.substring(0, offset + match.start)).length + 1,
+      );
+    }
+  }
+
+  check(
+    content,
+    0,
+    'semanticLabel|semanticsLabel|semanticsValue|semanticsHint|tooltip|'
+        'onTapHint|onLongPressHint|longPressHint|barrierLabel|'
+        'increasedValue|decreasedValue',
+  );
+  final starts = RegExp(
+    r'(?<![A-Za-z0-9_])'
+    r'(?:Semantics|SemanticWrapper|SemanticButton|SemanticImage)\s*\(',
+  );
+  for (final match in starts.allMatches(content)) {
+    final openParenthesis = match.end - 1;
+    final end = _matchingParenthesis(content, openParenthesis);
+    if (end == null) continue;
+    check(
+      content.substring(openParenthesis + 1, end),
+      openParenthesis + 1,
+      'label|value|hint',
+    );
+  }
+  return lineNumbers;
+}
+
+/// [start] から、同じ階層の `,` か閉じ括弧までの式を取り出す。
+String _argumentExpression(String source, int start) {
+  var depth = 0;
+  var quote = '';
+  for (var index = start; index < source.length; index++) {
+    final char = source[index];
+    if (quote.isNotEmpty) {
+      if (char == r'\') {
+        index++;
+      } else if (char == quote) {
+        quote = '';
+      }
+      continue;
+    }
+    if (char == "'" || char == '"') {
+      quote = char;
+    } else if (char == '(' || char == '[' || char == '{') {
+      depth++;
+    } else if (char == ')' || char == ']' || char == '}') {
+      if (depth == 0) return source.substring(start, index);
+      depth--;
+    } else if (depth == 0 && (char == ',' || char == ';')) {
+      return source.substring(start, index);
+    }
+  }
+  return source.substring(start);
 }
 
 bool _shouldAudit(String path) {
