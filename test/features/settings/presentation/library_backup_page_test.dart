@@ -17,6 +17,7 @@ import 'package:private_shelf/core/router/app_router.dart';
 import 'package:private_shelf/features/library/data/services/library_backup_picker_copies.dart';
 import 'package:private_shelf/features/library/data/services/library_backup_service.dart';
 import 'package:private_shelf/features/library/domain/models/library_backup.dart';
+import 'package:private_shelf/features/library/presentation/providers/secret_mode_provider.dart';
 import 'package:private_shelf/features/security/domain/repositories/security_repository.dart';
 import 'package:private_shelf/features/security/presentation/providers/security_repository_provider.dart';
 import 'package:private_shelf/features/settings/domain/models/privacy_settings.dart';
@@ -31,6 +32,11 @@ class _Picker extends Mock
     implements FilePickerPlatform {}
 
 class _Security extends Mock implements SecurityRepository {}
+
+class _SecretModeOn extends SecretMode {
+  @override
+  bool build() => true;
+}
 
 class _Settings extends PrivacySettingsNotifier {
   _Settings(this._load);
@@ -154,6 +160,7 @@ void main() {
   Future<void> pump(
     WidgetTester tester, {
     Future<PrivacySettings> Function()? settings,
+    bool secretMode = false,
   }) async {
     final goRouter = router();
     addTearDown(goRouter.dispose);
@@ -167,6 +174,7 @@ void main() {
             () => _Settings(settings ?? () async => const PrivacySettings()),
           ),
           libraryBackupPickerCopiesProvider.overrideWith((ref) async => copies),
+          if (secretMode) secretModeProvider.overrideWith(_SecretModeOn.new),
         ],
         child: MaterialApp.router(
           locale: const Locale('en'),
@@ -535,8 +543,11 @@ void main() {
       ),
     ).thenAnswer((_) async => throw LibraryRestoreConflict(entries));
 
-    Future<void> confirmRestore(WidgetTester tester) async {
-      await pump(tester);
+    Future<void> confirmRestore(
+      WidgetTester tester, {
+      bool secretMode = false,
+    }) async {
+      await pump(tester, secretMode: secretMode);
       await tap(tester, 'Restore from backup');
       await tap(tester, 'Add this backup to my library');
     }
@@ -567,9 +578,8 @@ void main() {
     });
 
     testWidgets('非表示を表示している間は、名前も示す', (tester) async {
-      SharedPreferences.setMockInitialValues({'library_hidden_mode': true});
       stubConflict(entries);
-      await confirmRestore(tester);
+      await confirmRestore(tester, secretMode: true);
 
       expect(find.textContaining('• Secret diary'), findsOneWidget);
       expect(find.textContaining('Hidden items'), findsNothing);

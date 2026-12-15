@@ -20,7 +20,7 @@ final class SecretModeProvider
         argument: null,
         retry: null,
         name: r'secretModeProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -33,7 +33,7 @@ final class SecretModeProvider
   SecretMode create() => SecretMode();
 }
 
-String _$secretModeHash() => r'c13aa717ba415f497953f66484d64f8c8e5b246f';
+String _$secretModeHash() => r'6ef160d4cf681a307a77984141efe7a8643c562a';
 
 abstract class _$SecretMode extends $AsyncNotifier<bool> {
   FutureOr<bool> build();

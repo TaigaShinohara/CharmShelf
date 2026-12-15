@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:private_shelf/app/app.dart';
+import 'package:private_shelf/features/library/presentation/providers/secret_mode_provider.dart';
 import 'package:private_shelf/features/settings/data/repositories/privacy_repository.dart';
 import 'package:private_shelf/features/settings/domain/models/privacy_settings.dart';
 import 'package:private_shelf/features/settings/presentation/providers/privacy_settings_provider.dart';
@@ -262,5 +263,58 @@ void main() {
     // 有効にした後の離席は、設定どおりにロックする。
     await roundTrip(tester);
     expect(controller.value.locked, isTrue);
+  });
+
+  group('ロックしたら、シークレットモードをオフに戻す', () {
+    Future<ProviderContainer> turnOnSecretMode(WidgetTester tester) async {
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(AppLockManager)),
+      );
+      await container.read(secretModeProvider.future);
+      await container.read(secretModeProvider.notifier).toggle();
+      expect(container.read(secretModeProvider).value, isTrue);
+      return container;
+    }
+
+    testWidgets('設定の時間を超えてロックしたら、オフに戻る', (tester) async {
+      final controller = await mountLock(
+        tester,
+        protected: false,
+        timeout: AutoLockTimeout.immediately,
+      );
+      final container = await turnOnSecretMode(tester);
+      controller.unlock();
+
+      await roundTrip(tester);
+
+      expect(controller.value.locked, isTrue);
+      expect(container.read(secretModeProvider).value, isFalse);
+    });
+
+    testWidgets('設定の時間以内に戻ったら、ロックせずオンのまま', (tester) async {
+      final controller = await mountLock(tester, protected: true);
+      final container = await turnOnSecretMode(tester);
+      controller.unlock();
+
+      await roundTrip(tester);
+
+      expect(controller.value.locked, isFalse);
+      expect(container.read(secretModeProvider).value, isTrue);
+    });
+
+    testWidgets('アプリロックが無効なら、裏に回ってもオンのまま', (tester) async {
+      final controller = await mountLock(
+        tester,
+        protected: true,
+        timeout: AutoLockTimeout.immediately,
+        lockEnabled: false,
+      );
+      final container = await turnOnSecretMode(tester);
+
+      await roundTrip(tester);
+
+      expect(controller.value.locked, isFalse);
+      expect(container.read(secretModeProvider).value, isTrue);
+    });
   });
 }
