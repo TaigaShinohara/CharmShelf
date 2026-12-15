@@ -541,22 +541,21 @@ void main() {
       await write('library/removed.txt', 'put back by hand');
       await write('.trash/op/removed.txt', 'trashed');
       await write('library/added.txt', 'registered');
-      final removed = record('removed', 'library/removed.txt')
+      // 同じオブジェクトは、2つの DB に保存できない。
+      MediaItem removed() => record('removed', 'library/removed.txt')
         ..isTrashed = true
         ..isTrashRoot = true
         ..trashRootPath = 'library/removed.txt'
         ..trashPath = '.trash/op/removed.txt'
         ..trashedAt = DateTime(2026, 10, 2);
       await source.writeTxn(() async {
-        await source.mediaItems.put(removed);
+        await source.mediaItems.put(removed());
         await source.mediaItems.put(record('added', 'library/added.txt'));
       });
       final onDevice = File(p.join(targetRoot.path, '.trash/op/removed.txt'));
       await onDevice.parent.create(recursive: true);
       await onDevice.writeAsString('trashed');
-      await target.writeTxn(
-        () => target.mediaItems.put(removed..id = Isar.autoIncrement),
-      );
+      await target.writeTxn(() => target.mediaItems.put(removed()));
 
       final sourceBackup = LibraryBackupService(source, sourceRoot);
       final targetBackup = LibraryBackupService(target, targetRoot);
