@@ -17,7 +17,7 @@ SwiftPM構成にし、UISceneに対応させる。
 - 画面の保護は、上流の `applicationWillResignActive`（最初の非表示でないwindowだけ）から、`UIScene.willDeactivateNotification` の監視へ変えた。対象sceneのkey window（なければ通常levelの表示中window、それもなければ表示中window）へ、上流と同じ色ビューとぼかし（tag 99699 / 99698）を重ねる。
 - 上流にあったバックグラウンドタスク、`snapshotView`、`RunLoop` による0.5秒の待機はない。
 - `secure` は、その時点で前面でないsceneもすぐに覆う。`open` は覆いを外す。`unlock` は接続中の全sceneの全windowから0.5秒で外す。
-- `UIScene.didActivateNotification` でも、そのsceneの覆いを0.5秒で外す。覆いは非activeの間だけのもので、残すとロック画面を隠してPINを押せなくなる。消えかけの途中で再び非activeになった場合は覆い直す。
+- `UIScene.didActivateNotification` でも、そのsceneの覆いを0.5秒で外す。覆いは非activeの間だけのもので、残すとロック画面を隠してPINを押せなくなる。消えかけの途中で再び非activeになった場合は覆い直す。フェードアウトが終わる（途中で取り消される場合を含む）たびに、インスタンスの `fadeOutDidEnd` を呼ぶ。単体テストが固定の待ち時間の代わりに使う観測口で、アプリの挙動は変えない。
 - 各メソッドは `result` を返す（上流は呼ばない）。`lock` は何もせず成功を返し、未知のメソッドは `FlutterMethodNotImplemented` を返す。
 
 理由はiOSのネイティブ依存をSwift Package Managerへ一本化し、複数windowを持つUIScene構成で保護と解除を行うため。
@@ -34,4 +34,4 @@ SwiftPM構成にし、UISceneに対応させる。
 
 ## 確認
 
-`scripts/maintenance/path_override_upstream_hashes.json` はAndroidの実装と `lib/` が上流と一致することを検査する。iOSのSwiftと `build.gradle` はこの検査の対象外。`ios/RunnerTests/RunnerTests.swift` はwindowの選び方と、前面へ戻ったときに覆いが外れること（消えかけでの再非activeを含む）を確認する。アプリ切替画面に内容が写らないことと、ロック解除の見た目は実端末で別に確認する。
+`scripts/maintenance/path_override_upstream_hashes.json` はAndroidの実装と `lib/` が上流と一致することを検査する。iOSのSwiftと `build.gradle` はこの検査の対象外。`ios/RunnerTests/RunnerTests.swift` はwindowの選び方と、前面へ戻ったときに覆いが外れること（消えかけでの再非activeを含む）を確認する。フェードの結果は `fadeOutDidEnd` で待ち、テストはsceneがactiveになってから始める（起動中の本物のactivate通知が覆いを消すため）。アプリ切替画面に内容が写らないことと、ロック解除の見た目は実端末で別に確認する。
