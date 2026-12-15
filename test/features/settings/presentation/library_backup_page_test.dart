@@ -361,6 +361,12 @@ void main() {
       expect(find.textContaining('Delete permanently'), findsOneWidget);
       expect(find.textContaining('Secret diary'), findsNothing);
       expect(find.textContaining('Check free space'), findsNothing);
+      // 長い理由の下にあるので、スクロールしてから確かめる。
+      await tester.scrollUntilVisible(
+        find.text('Retry'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Retry'), findsOneWidget);
     });
 
