@@ -242,9 +242,7 @@ void main() {
           summary: _detected,
           onRestoreCompleted: () => completed = true,
           onSkipped: () {},
-          overrides: [
-            dataRestoreNotifierProvider.overrideWith(() => notifier),
-          ],
+          overrides: [dataRestoreNotifierProvider.overrideWith(() => notifier)],
         ),
       );
       await tester.pumpAndSettle();
@@ -270,9 +268,7 @@ void main() {
           summary: _detected,
           onRestoreCompleted: () => completed = true,
           onSkipped: () => skipped = true,
-          overrides: [
-            dataRestoreNotifierProvider.overrideWith(() => notifier),
-          ],
+          overrides: [dataRestoreNotifierProvider.overrideWith(() => notifier)],
         ),
       );
 
