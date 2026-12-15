@@ -487,30 +487,39 @@ class InitializationFlowNotifier extends AsyncNotifier<InitFlowState> {
     ref.invalidateSelf();
   }
 
-  Future<void> completeRestorePrompt({bool restored = false}) async {
+  /// 復元確認を完了にする。保存に失敗したときだけ `false` を返す。
+  ///
+  /// 保存に失敗（`false`）したときは画面を進めず `false` を返す。進めると、
+  /// 次の起動で復元確認や初回案内がもう一度表示される。
+  Future<bool> completeRestorePrompt({bool restored = false}) async {
     if (ref.read(dataRestoreIsAndroidProvider)) {
       ref.invalidate(legacyMigrationRecordProvider);
       final record = await ref.read(legacyMigrationRecordProvider.future);
-      if (record?.requiresRecovery == true) return;
+      if (record?.requiresRecovery == true) return true;
       if (record?.completedOutcome != LegacyOutcome.restored) {
         await deferLegacyTransfer();
-        return;
+        return true;
       }
       await _saveEntryChoice('later');
       _legacyRequested = false;
       await completeOnboarding();
-      return;
+      return true;
     }
     AppLogger.i(LogTag.lifecycle, 'データ復元プロンプト完了 (復元実行: $restored)');
     final prefs = await ref.read(sharedPreferencesProvider.future);
-    await prefs.setBool(AppPreferences.restorePromptHandledKey, true);
+    if (!await prefs.setBool(AppPreferences.restorePromptHandledKey, true)) {
+      return false;
+    }
     if (restored) {
-      await prefs.setBool(AppPreferences.onboardingCompletedKey, true);
+      if (!await prefs.setBool(AppPreferences.onboardingCompletedKey, true)) {
+        return false;
+      }
       final tutorialNotifier = ref.read(tutorialStateProvider.notifier);
       await tutorialNotifier.complete('library');
       await tutorialNotifier.complete('home');
     }
     ref.invalidateSelf();
+    return true;
   }
 
   Future<void> completeOnboarding({bool skipped = false}) async {

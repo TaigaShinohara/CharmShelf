@@ -9,6 +9,10 @@ final appPreferencesProvider = FutureProvider<AppPreferences>((ref) async {
   return AppPreferences(prefs);
 });
 
+/// アプリ共通の設定値への型付きアクセス。
+///
+/// setter は保存できたときだけ `true` を返す。保存に失敗（`false`）したときは
+/// 呼び出し側が状態を変えず、再起動で元に戻る値を画面に見せないようにする。
 class AppPreferences {
   AppPreferences(this._prefs);
 
@@ -33,28 +37,28 @@ class AppPreferences {
 
   bool get importPickerGuideDismissed =>
       _prefs.getBool(importPickerGuideDismissedKey) ?? false;
-  Future<void> setImportPickerGuideDismissed(bool value) =>
+  Future<bool> setImportPickerGuideDismissed(bool value) =>
       _prefs.setBool(importPickerGuideDismissedKey, value);
 
   bool get onboardingCompleted =>
       _prefs.getBool(onboardingCompletedKey) ?? false;
-  Future<void> setOnboardingCompleted(bool value) =>
+  Future<bool> setOnboardingCompleted(bool value) =>
       _prefs.setBool(onboardingCompletedKey, value);
 
   String get locale => _prefs.getString(localeKey) ?? 'ja';
-  Future<void> setLocale(String value) => _prefs.setString(localeKey, value);
+  Future<bool> setLocale(String value) => _prefs.setString(localeKey, value);
 
   bool get localAuthEnabled => _prefs.getBool(localAuthEnabledKey) ?? false;
-  Future<void> setLocalAuthEnabled(bool value) =>
+  Future<bool> setLocalAuthEnabled(bool value) =>
       _prefs.setBool(localAuthEnabledKey, value);
 
   bool get hapticsEnabled => _prefs.getBool(hapticsEnabledKey) ?? true;
-  Future<void> setHapticsEnabled(bool value) =>
+  Future<bool> setHapticsEnabled(bool value) =>
       _prefs.setBool(hapticsEnabledKey, value);
 
   bool get soundEnabled =>
       _prefs.getBool(soundEnabledKey) ?? FeatureFlags.enableSound;
-  Future<void> setSoundEnabled(bool value) =>
+  Future<bool> setSoundEnabled(bool value) =>
       _prefs.setBool(soundEnabledKey, value);
 
   int get lastSelectedTab {
@@ -62,7 +66,7 @@ class AppPreferences {
     return value == homeTabIndex ? homeTabIndex : libraryTabIndex;
   }
 
-  Future<void> setLastSelectedTab(int value) => _prefs.setInt(
+  Future<bool> setLastSelectedTab(int value) => _prefs.setInt(
     lastSelectedTabKey,
     value == homeTabIndex ? homeTabIndex : libraryTabIndex,
   );

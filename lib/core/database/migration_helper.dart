@@ -25,6 +25,10 @@ class IsarMigrationHelper {
   ///
   /// 保存されているバージョンと現在のバージョンを比較し、
   /// 必要に応じてマイグレーションを実行します。
+  ///
+  /// バージョンの保存に失敗しても起動は止めない。その場合は次の起動で同じ
+  /// 移行を繰り返すため、各マイグレーションは何度実行しても同じ結果になる
+  /// （冪等な）処理にすること。
   Future<void> runMigrations() async {
     final prefs = await SharedPreferences.getInstance();
     final storedVersion = prefs.getInt(_schemaVersionKey) ?? 0;
@@ -49,8 +53,16 @@ class IsarMigrationHelper {
     }
 
     // バージョンを更新
-    await prefs.setInt(_schemaVersionKey, currentSchemaVersion);
-    AppLogger.i(LogTag.db, 'マイグレーション完了');
+    if (await prefs.setInt(_schemaVersionKey, currentSchemaVersion)) {
+      AppLogger.i(LogTag.db, 'マイグレーション完了');
+    } else {
+      // 起動は止めない。記録が残らないため、次の起動で同じ移行をもう一度行う。
+      AppLogger.w(
+        LogTag.db,
+        'マイグレーションは完了しましたが、バージョンを保存できませんでした。'
+        '次回起動時にもう一度実行します',
+      );
+    }
   }
 
   /// 特定のバージョンへのマイグレーションを実行
