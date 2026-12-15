@@ -11,7 +11,6 @@ class FeedbackService {
   final Ref _ref;
 
   bool get _isHapticsEnabled => _ref.read(hapticsEnabledProvider);
-  bool get _isSoundEnabled => _ref.read(soundEnabledProvider);
 
   /// 軽いタップ触覚（ボタン押下など）
   Future<void> lightImpact() async {
@@ -55,9 +54,7 @@ class FeedbackService {
     if (_isHapticsEnabled) {
       await HapticsService.lightTap();
     }
-    if (_isSoundEnabled) {
-      await _ref.read(soundServiceProvider).play(SoundType.tap);
-    }
+    await _playSound(SoundType.tap);
   }
 
   /// 成功時（触覚パターン + 成功音）
@@ -65,9 +62,7 @@ class FeedbackService {
     if (_isHapticsEnabled) {
       await HapticsService.success();
     }
-    if (_isSoundEnabled) {
-      await _ref.read(soundServiceProvider).play(SoundType.success);
-    }
+    await _playSound(SoundType.success);
   }
 
   /// エラー時（触覚パターン + エラー音）
@@ -75,8 +70,13 @@ class FeedbackService {
     if (_isHapticsEnabled) {
       await HapticsService.error();
     }
-    if (_isSoundEnabled) {
-      await _ref.read(soundServiceProvider).play(SoundType.error);
-    }
+    await _playSound(SoundType.error);
+  }
+
+  Future<void> _playSound(SoundType type) async {
+    // 読み込み前は既定値しか分からないため、保存した設定を待ってから判断する。
+    await _ref.read(soundEnabledAsyncProvider.future);
+    if (!_ref.read(soundEnabledProvider)) return;
+    await _ref.read(soundServiceProvider).play(type);
   }
 }

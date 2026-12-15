@@ -19,6 +19,9 @@
   "storeAgeRetry": "もう一度確認",
   "storeAgeOpenPlayStore": "Google Playを開く",
   "appTitle": "CharmShelf",
+  "notificationChannelProgress": "進捗通知",
+  "notificationChannelGeneral": "デフォルト",
+  "notificationChannelScheduled": "スケジュール通知",
   "commonOk": "OK",
   "commonCancel": "キャンセル",
   "commonYes": "はい",
@@ -26,6 +29,7 @@
   "commonRetry": "再試行",
   "commonBack": "戻る",
   "commonNext": "次へ",
+  "commonSelected": "選択中",
   "commonNoPages": "ページがありません",
   "commonSelectedLabel": "{label}、選択中",
   "@commonSelectedLabel": {
@@ -1562,7 +1566,7 @@
   "dataRestoreSelectFolder": "以前のデータを戻す",
   "dataRestorePermissionTitle": "以前のデータを戻しますか？",
   "dataRestorePermissionDescription": "以前このアプリを使っていた方は、前に使っていた「CharmShelf」フォルダを選ぶと、写真やチャームなどを戻せます。フォルダの中身は消えません。初めて使う方や、以前のデータが不要な方は「このまま」を選んでください。",
-  "dataRestoreCompletedDescription": "端末内に保存されていたデータが見つかったため、自動で復元しました。",
+  "dataRestoreCompletedDescription": "端末内に保存されていたデータを復元しました。",
   "dataRestoreStatMedia": "メディア",
   "dataRestoreStatTags": "チャーム",
   "dataRestoreStatCollections": "コレクション",
@@ -1603,7 +1607,7 @@
   },
   "dataRestoreActionRestore": "データを復元する",
   "dataRestoreActionSkip": "復元せずに新規で開始",
-  "dataRestoreSkipNote": "※ 復元しなかった場合でも、後から「設定 > ストレージ」でいつでも復元できます。",
+  "dataRestoreSkipNote": "復元しなくても、データは端末内に残ります。後から「設定 > ストレージ管理 > ライブラリを最適化」で、ファイルやコレクションを取り込めます。",
   "dataRestoreInProgress": "データを復元しています...",
   "dataRestoreSuccess": "データの復元が完了しました",
   "dataRestoreFailed": "データの復元に失敗しました: {error}",
@@ -1638,7 +1642,7 @@
   "legacyRecommended": "おすすめ",
   "legacyFolderTitle": "内部ストレージ → Documents",
   "legacyFolderBody": "Documentsを開き「このフォルダを使用」を押してください。",
-  "legacyRestoreCleanup": "引き継ぎと確認が終わったら、元の旧データを削除します。",
+  "legacyRestoreCleanup": "引き継ぎと確認が終わったら、元のデータを削除するか残すかを選びます。",
   "legacyDiscardHint": "以前のデータが不要な方",
   "legacyWelcomeTitle": "CharmShelfへようこそ",
   "legacyWelcomeBody": "ファイルのまとまりをカタログにして、自分の目印となるチャームをつけて整理できます。",
@@ -1654,6 +1658,9 @@
   "legacyNotFoundTitle": "以前のデータは見つかりませんでした",
   "legacyNotFoundBody": "この端末のDocumentsに、引き継げるデータはありませんでした。",
   "legacyRestoredTitle": "データを引き継ぎました",
+  "legacyOriginalsBody": "取り込みと確認が終わりました。元のデータはDocuments/CharmShelfに残っています。削除するか残すかを選んでください。",
+  "legacyKeepOriginals": "元のデータを残す",
+  "legacyDeleteOriginals": "元のデータを削除する",
   "legacyDeletedTitle": "以前のデータを削除しました",
   "legacyBackToSettings": "設定に戻る",
   "legacyReconnect": "Documentsへのアクセスを選び直す",
@@ -1988,7 +1995,7 @@
   "settingsImportNotificationEnabled": "取り込み通知を許可しました",
   "settingsImportNotificationDenied": "通知は許可されませんでした。通知なしで取り込みを続けられます。",
   "settingsImportNotificationSettingsFailed": "端末の設定画面を開けませんでした",
-  "settingsSound": "サウンド",
+  "settingsSound": "効果音",
   "settingsBackup": "バックアップ",
   "settingsBackupCreate": "チャームやメモをバックアップ",
   "settingsBackupCreateSubtitle": "パスワードで保護したファイルを作り、端末の外へ保存します",
@@ -2548,11 +2555,59 @@
     }
   },
   "libraryBackupRestoreCompleted": "復元しました。追加 {added} 件、既存 {skipped} 件。",
+  "libraryBackupRestoreUnregistered": "記録のないファイル{count}件は、一覧に出さずに保管しました。",
+  "@libraryBackupRestoreUnregistered": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "libraryBackupSummary": "ファイル {files} 件・チャーム {tags} 個・{size}",
   "libraryBackupFailed": "完了できませんでした。空き容量と保存先へのアクセスを確認して、もう一度お試しください。現在のライブラリは上書きしていません。",
   "libraryBackupInvalid": "バックアップを確認できませんでした。CharmShelfで作成した完全なバックアップを選び直してください。ライブラリのデータは変更していません。",
   "libraryBackupExternal": "外部参照のファイルが残っています。先にアプリ内へコピーしてから、ライブラリ全体をバックアップしてください。",
   "libraryBackupInconsistent": "ライブラリの記録どうしが食い違っているため、バックアップを作れませんでした。何も書き出しておらず、ライブラリも変更していません。",
+  "libraryBackupConflict": "復元できませんでした。次の項目は、同じファイルの場所に、バックアップとは別の記録（タイトル・メモ・チャームなど）があります。\n{items}\n何も追加しておらず、現在のライブラリは変更していません。\n\n追加するには、これらの項目を端末で削除し、ごみ箱で「完全に削除」してから、もう一度お試しください。削除すると、端末のファイルと整理内容は失われます。残したい場合は削除しないでください。",
+  "@libraryBackupConflict": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryBackupConflictItem": "・「{name}」",
+  "@libraryBackupConflictItem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryBackupConflictTrashedItem": "・「{name}」（ごみ箱内）",
+  "@libraryBackupConflictTrashedItem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryBackupConflictMore": "・ほか{count}件",
+  "@libraryBackupConflictMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryBackupConflictHidden": "・非表示の項目{count}件（シークレットモードをオンにして復元し直すと、名前を表示します）",
+  "@libraryBackupConflictHidden": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "libraryBackupCancel": "処理をキャンセル",
   "libraryBackupCancelPreview": "追加せず戻る",
   "libraryBackupChooseDestination": "バックアップの保存先を選択",
