@@ -31,11 +31,11 @@ class ViewerPageDirectionAsync extends _$ViewerPageDirectionAsync
   }
 
   @override
-  Future<void> writeToPrefs(
+  Future<bool> writeToPrefs(
     SharedPreferences prefs,
     ViewerPageDirection value,
   ) async {
-    await prefs.setInt(key, value.index);
+    return prefs.setInt(key, value.index);
   }
 }
 
@@ -69,8 +69,8 @@ class GlobalViewModeAsync extends _$GlobalViewModeAsync
   }
 
   @override
-  Future<void> writeToPrefs(SharedPreferences prefs, ViewMode value) async {
-    await prefs.setString(key, value.name);
+  Future<bool> writeToPrefs(SharedPreferences prefs, ViewMode value) async {
+    return prefs.setString(key, value.name);
   }
 }
 
@@ -92,8 +92,8 @@ class GlobalSimpleDisplayAsync extends _$GlobalSimpleDisplayAsync
       prefs.getBool(key) ?? defaultValue;
 
   @override
-  Future<void> writeToPrefs(SharedPreferences prefs, bool value) async {
-    await prefs.setBool(key, value);
+  Future<bool> writeToPrefs(SharedPreferences prefs, bool value) async {
+    return prefs.setBool(key, value);
   }
 }
 

@@ -33,7 +33,7 @@ final class AppLocaleAsyncProvider
   AppLocaleAsync create() => AppLocaleAsync();
 }
 
-String _$appLocaleAsyncHash() => r'c5a87260a4c75ab79c0037eac41d5846d3028b5a';
+String _$appLocaleAsyncHash() => r'7bf112900d4bb1f9ba6b42df9b8847cdda8eadc0';
 
 abstract class _$AppLocaleAsync extends $AsyncNotifier<Locale?> {
   FutureOr<Locale?> build();

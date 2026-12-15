@@ -6,14 +6,18 @@ import 'shared_preferences_provider.dart';
 /// SharedPreferencesを使う設定の標準パターン
 ///
 /// - build(): prefsから読み込み、失敗時はdefaultValue
-/// - setValue(): 保存してstate更新
+/// - setValue(): 保存してstate更新。保存に失敗（例外、または書き込みが false）した
+///   ときは state を変えず false を返す
 /// @riverpod の生成Notifier（`_$X`）に mixin して使う前提。
 mixin SettingNotifierMixin<T> on AnyNotifier<AsyncValue<T>, T> {
   String get key;
   T get defaultValue;
 
   T readFromPrefs(SharedPreferences prefs);
-  Future<void> writeToPrefs(SharedPreferences prefs, T value);
+
+  /// 値を保存し、保存できたかを返す。`SharedPreferences.setX` の戻り値（false は
+  /// 保存失敗）をそのまま返すこと。
+  Future<bool> writeToPrefs(SharedPreferences prefs, T value);
 
   Future<T> buildSetting() async {
     try {
@@ -32,7 +36,11 @@ mixin SettingNotifierMixin<T> on AnyNotifier<AsyncValue<T>, T> {
     // 今回は安全側に倒しつつ、UIがちらつかないようLoadingにはせずそのまま試みる。
     try {
       final prefs = await ref.read(sharedPreferencesProvider.future);
-      await writeToPrefs(prefs, value);
+      final saved = await writeToPrefs(prefs, value);
+      if (!saved) {
+        if (ref.mounted) state = oldState; // Rollback
+        return false;
+      }
       if (ref.mounted) state = AsyncData(value);
       return true;
     } catch (e) {
