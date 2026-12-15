@@ -86,6 +86,12 @@ void main() {
       value = value.copyWith(isPlaying: false);
     });
     when(() => audioPlayer.pause()).thenAnswer((_) async {});
+    // 音声の画面と操作部品が参照する値。
+    when(() => audioPlayer.processingState)
+        .thenReturn(ja.ProcessingState.loading);
+    when(() => audioPlayer.positionStream)
+        .thenAnswer((_) => Stream.value(const Duration(seconds: 35)));
+    when(() => audioPlayer.duration).thenReturn(const Duration(seconds: 120));
   });
 
   Future<void> settle(WidgetTester tester) async {
