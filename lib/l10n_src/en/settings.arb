@@ -596,6 +596,14 @@
     }
   },
   "libraryBackupRestoreCompleted": "Restored. Added {added, plural, =1{1 item} other{{added} items}}; kept {skipped, plural, =1{1 existing item} other{{skipped} existing items}}.",
+  "libraryBackupRestoreUnregistered": "Kept {count, plural, =1{1 file without a record} other{{count} files without a record}} out of your library list.",
+  "@libraryBackupRestoreUnregistered": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "libraryBackupSummary": "{files, plural, =1{1 file} other{{files} files}} · {tags, plural, =1{1 charm} other{{tags} charms}} · {size}",
   "libraryBackupFailed": "Could not finish. Check free space and access to the destination, then try again. Your current library was not overwritten.",
   "libraryBackupInvalid": "Could not verify the backup. Choose a complete backup created by CharmShelf. Your library has not changed.",

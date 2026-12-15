@@ -1642,7 +1642,7 @@
   "legacyRecommended": "Recommended",
   "legacyFolderTitle": "Internal storage → Documents",
   "legacyFolderBody": "Open Documents and tap “Use this folder”.",
-  "legacyRestoreCleanup": "After the transfer is verified, the original old data will be deleted.",
+  "legacyRestoreCleanup": "After the transfer is verified, you choose whether to delete or keep the original old data.",
   "legacyDiscardHint": "If you no longer need your previous data",
   "legacyWelcomeTitle": "Welcome to CharmShelf",
   "legacyWelcomeBody": "Keep your files together in catalogs and add charms as your own markers.",
@@ -1658,6 +1658,9 @@
   "legacyNotFoundTitle": "No previous data found",
   "legacyNotFoundBody": "No data to transfer was found in Documents on this device.",
   "legacyRestoredTitle": "Data transferred",
+  "legacyOriginalsBody": "The transfer is verified. The original data is still in Documents/CharmShelf. Choose whether to delete or keep it.",
+  "legacyKeepOriginals": "Keep original data",
+  "legacyDeleteOriginals": "Delete original data",
   "legacyDeletedTitle": "Previous data deleted",
   "legacyBackToSettings": "Back to Settings",
   "legacyReconnect": "Grant access to Documents again",
@@ -2552,6 +2555,14 @@
     }
   },
   "libraryBackupRestoreCompleted": "Restored. Added {added, plural, =1{1 item} other{{added} items}}; kept {skipped, plural, =1{1 existing item} other{{skipped} existing items}}.",
+  "libraryBackupRestoreUnregistered": "Kept {count, plural, =1{1 file without a record} other{{count} files without a record}} out of your library list.",
+  "@libraryBackupRestoreUnregistered": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "libraryBackupSummary": "{files, plural, =1{1 file} other{{files} files}} · {tags, plural, =1{1 charm} other{{tags} charms}} · {size}",
   "libraryBackupFailed": "Could not finish. Check free space and access to the destination, then try again. Your current library was not overwritten.",
   "libraryBackupInvalid": "Could not verify the backup. Choose a complete backup created by CharmShelf. Your library has not changed.",
