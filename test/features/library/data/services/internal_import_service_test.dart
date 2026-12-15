@@ -668,6 +668,99 @@ void main() {
       },
     );
 
+    test('取り込みの通知に元のファイル名やフォルダ名を出さず、件数だけを出す', () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'tagshelf_notification_test_',
+      );
+      addTearDown(() => directory.delete(recursive: true));
+      final staged = File('${directory.path}/staged.jpg');
+      await staged.writeAsBytes([1, 2, 3]);
+      final rootUri = Uri.parse('content://provider/tree/Private');
+      final fileUri = Uri.parse('content://provider/document/photo');
+      final root = MediaItem()
+        ..id = 1
+        ..path = 'library/Private Folder'
+        ..type = MediaType.folder;
+      when(
+        () => mockCreateFolderUseCase.invoke(
+          'Private Folder',
+          parentPath: null,
+        ),
+      ).thenAnswer((_) async => Result.success(root));
+      when(
+        () => mockStorageService.listFiles(
+          rootUri,
+          isCancelled: any(named: 'isCancelled'),
+        ),
+      ).thenAnswer(
+        (_) => Stream.value(
+          ExternalFileInfo(
+            uri: '$fileUri',
+            name: 'private-name.jpg',
+            relativePath: 'private-name.jpg',
+            isMedia: true,
+            size: 3,
+          ),
+        ),
+      );
+      when(
+        () => mockStorageService.copyToTemp(
+          fileUri,
+          'private-name.jpg',
+          expectedBytes: 3,
+          maxBytes: any(named: 'maxBytes'),
+          stallTimeout: any(named: 'stallTimeout'),
+        ),
+      ).thenAnswer((_) async => staged.path);
+      when(
+        () => mockImportUseCase.invoke(
+          any(),
+          parentPath: 'library/Private Folder',
+          sourceFileName: 'private-name.jpg',
+          importedAt: any(named: 'importedAt'),
+          expectedFileBytes: 3,
+        ),
+      ).thenAnswer(
+        (_) async => Result.success(
+          MediaItem()
+            ..id = 2
+            ..size = 3
+            ..path = 'library/Private Folder/private-name.jpg',
+        ),
+      );
+
+      final result = await service.importFolder(
+        rootUri,
+        sourceName: 'Private Folder',
+      );
+      expect(result.isSuccess, isTrue);
+      expect(result.dataOrNull!.processedItems, 1);
+
+      final progress = verify(
+        () => mockNotificationService.showProgress(
+          id: any(named: 'id'),
+          title: captureAny(named: 'title'),
+          body: captureAny(named: 'body'),
+          maxProgress: any(named: 'maxProgress'),
+          currentProgress: any(named: 'currentProgress'),
+          indeterminate: any(named: 'indeterminate'),
+        ),
+      ).captured.cast<String>();
+      final completion = verify(
+        () => mockNotificationService.showNow(
+          id: any(named: 'id'),
+          title: captureAny(named: 'title'),
+          body: captureAny(named: 'body'),
+        ),
+      ).captured.cast<String>();
+
+      for (final text in [...progress, ...completion]) {
+        expect(text, isNot(contains('private-name')));
+        expect(text, isNot(contains('Private Folder')));
+      }
+      expect(progress.last, matches(RegExp(r'^0 / 1 (件|files)$')));
+    });
+
     test(
       'selected device folder uses its frozen entries without reopening SAF',
       () async {

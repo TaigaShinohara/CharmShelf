@@ -456,6 +456,133 @@ void main() {
       expect(await legacyMetadata.exists(), isFalse);
     });
 
+    Future<File> placeHiddenFixture({Object? alias}) async {
+      final metaFile = await storageManager.getMetadataFile();
+      await metaFile.writeAsString(
+        jsonEncode({
+          'version': 2,
+          'tags': <Object>[],
+          'collections': [
+            {
+              'relativePath': 'library/secret',
+              'title': 'Secret',
+              'alias': alias,
+              'isHidden': true,
+              'isArchived': true,
+            },
+          ],
+          'mediaItems': [
+            {
+              'relativePath': 'library/secret/photo.jpg',
+              'isHidden': true,
+              'isArchived': true,
+            },
+          ],
+        }),
+      );
+      final photo = File(p.join(tempDir.path, 'library/secret/photo.jpg'));
+      await photo.parent.create(recursive: true);
+      await photo.writeAsBytes([1, 2, 3]);
+      return metaFile;
+    }
+
+    Future<void> expectStillHidden() async {
+      for (final path in ['library/secret', 'library/secret/photo.jpg']) {
+        final item = await isar.mediaItems.where().pathEqualTo(path).findFirst();
+        expect(item?.isHidden, isTrue, reason: path);
+        expect(item?.isArchived, isTrue, reason: path);
+      }
+      final folder = await isar.mediaCollections
+          .where()
+          .pathEqualTo('library/secret')
+          .findFirst();
+      expect(folder?.isHidden, isTrue);
+      expect(folder?.isArchived, isTrue);
+      // 表示中のフォルダの表紙に、非表示の画像が出ていないこと。
+      final covers = await isar.mediaCollections
+          .filter()
+          .isHiddenEqualTo(false)
+          .coverImagePathStartsWith('library/secret')
+          .count();
+      expect(covers, 0);
+    }
+
+    File heldStates() => File(
+      p.join(
+        tempDir.path,
+        LocalStorageManager.sidecarMetaDirName,
+        SidecarMetadataService.heldRestoreStatesFileName,
+      ),
+    );
+
+    test('状態の復元に失敗しても、非表示の項目は表に出ない', () async {
+      // alias の型が違うと、登録の後の取り込みが失敗する。
+      final metaFile = await placeHiddenFixture(alias: 123);
+
+      final result = await dataRestoreService.restore();
+
+      expect(result.isFailure, isTrue);
+      await expectStillHidden();
+
+      // 内容を直して再試行すると成功する。
+      await placeHiddenFixture();
+      expect((await dataRestoreService.restore()).isSuccess, isTrue);
+      await expectStillHidden();
+      expect(await metaFile.exists(), isTrue);
+      expect(await heldStates().exists(), isFalse);
+    });
+
+    test('登録の前に止まった復元の後は、通常の同期でも非表示を保つ', () async {
+      final staging = await Directory.systemTemp.createTemp(
+        'saf_restore_stop_test_',
+      );
+      final metadata = await placeHiddenFixture();
+      final staged = File(p.join(staging.path, '.tagshelf/metadata.json'));
+      await staged.parent.create(recursive: true);
+      await metadata.rename(staged.path);
+      final source = File(p.join(tempDir.path, 'library/secret/photo.jpg'));
+      final stagedPhoto = File(p.join(staging.path, 'library/secret/photo.jpg'));
+      await stagedPhoto.parent.create(recursive: true);
+      await source.rename(stagedPhoto.path);
+      final external = _MockExternalStorage();
+      final uri = Uri.parse('content://test/tree/CharmShelf');
+      when(
+        () => external.stageRecoveryFolder(uri),
+      ).thenAnswer((_) async => staging);
+      // ファイルを写した後、DBへ登録する前に止める。
+      final stopping = DataRestoreService(
+        sidecarService,
+        FolderSyncService(
+          isar,
+          storageManager,
+          sidecarService,
+          permissionRepo,
+          reservedPaths: () async => throw const FileSystemException('stop'),
+        ),
+        externalStorage: external,
+      );
+
+      expect((await stopping.restore(sourceUri: uri)).isFailure, isTrue);
+      expect(await source.exists(), isTrue);
+      expect(await isar.mediaItems.count(), 0);
+
+      // 私有領域の古いサイドカーが表示の棚を記録していても、控えを優先する。
+      await metadata.writeAsString(
+        jsonEncode({
+          'version': 2,
+          'tags': <Object>[],
+          'collections': [
+            {'relativePath': 'library/secret', 'title': 'Old'},
+          ],
+          'mediaItems': <Object>[],
+        }),
+      );
+      expect((await folderSyncService.syncAll()).isSuccess, isTrue);
+
+      await expectStillHidden();
+      expect(await heldStates().exists(), isFalse);
+    });
+
     test('メタデータ本体とバックアップが破損している場合は成功扱いにしない', () async {
       final metaFile = await storageManager.getMetadataFile();
       await metaFile.writeAsString('{broken');
