@@ -1164,6 +1164,54 @@ void main() {
   );
 
   test(
+    'a retry that cannot list the source changes nothing and stays retryable',
+    () async {
+      final folder = MediaItem()
+        ..id = 1
+        ..path = 'library/Folder'
+        ..parentPath = 'library'
+        ..type = MediaType.folder
+        ..sourceType = MediaSourceType.localCopy;
+      when(
+        () => mockRepository.getById(1),
+      ).thenAnswer((_) async => Result.success(folder));
+      when(
+        () => mockStorageService.listFiles(
+          any(),
+          isCancelled: any(named: 'isCancelled'),
+        ),
+      ).thenAnswer(
+        (_) => Stream.error(const FileSystemException('listing failed')),
+      );
+
+      final result = await service.importFolder(
+        Uri.parse('file:///source/Folder'),
+        selectedRelativePaths: {'retry.jpg'},
+        resumeDestinations: const [
+          ImportCommittedItem(
+            id: 1,
+            path: 'library/Folder',
+            sourcePath: '',
+            isFolder: true,
+          ),
+        ],
+      );
+
+      final report = ImportExecutionReport.fromMap(
+        result.errorOrNull!.additionalData!,
+      );
+      expect(report.retryBlocked, isFalse);
+      expect(report.pendingSourcePaths, ['retry.jpg']);
+      verifyNever(
+        () => mockCreateFolderUseCase.invoke(
+          any(),
+          parentPath: any(named: 'parentPath'),
+        ),
+      );
+    },
+  );
+
+  test(
     'changed retry destination fails before copying instead of creating a duplicate folder',
     () async {
       when(
