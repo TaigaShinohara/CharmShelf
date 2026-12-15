@@ -2557,6 +2557,10 @@
   "libraryBackupCancel": "Cancel operation",
   "libraryBackupCancelPreview": "Return without adding",
   "libraryBackupChooseDestination": "Choose a backup location",
+  "libraryBackupPlaintextTitle": "This backup is not encrypted",
+  "libraryBackupPlaintextMessage": "It includes everything, including hidden, archived, and trashed items. Anyone who gets the file can see them without a passcode. Save it only somewhere you control.",
+  "libraryBackupPlaintextConfirm": "Save without encryption",
+  "libraryBackupAuthRequired": "Your identity was not confirmed, so no backup was saved.",
   "@libraryBackupRestoreCompleted": {
     "placeholders": {
       "added": {

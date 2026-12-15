@@ -2557,6 +2557,10 @@
   "libraryBackupCancel": "処理をキャンセル",
   "libraryBackupCancelPreview": "追加せず戻る",
   "libraryBackupChooseDestination": "バックアップの保存先を選択",
+  "libraryBackupPlaintextTitle": "バックアップは暗号化されません",
+  "libraryBackupPlaintextMessage": "非表示・アーカイブ・ごみ箱の中身もすべて含まれます。ファイルを手にした人は、パスコードなしで中身を見られます。自分で管理できる保存先を選んでください。",
+  "libraryBackupPlaintextConfirm": "暗号化せずに保存",
+  "libraryBackupAuthRequired": "本人確認ができなかったため、バックアップは書き出していません。",
   "@libraryBackupRestoreCompleted": {
     "placeholders": {
       "added": {
