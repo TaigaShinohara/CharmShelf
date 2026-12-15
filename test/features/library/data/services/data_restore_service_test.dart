@@ -195,6 +195,7 @@ void main() {
         ),
       );
       await migration.execute(restore: true);
+      await migration.deleteRestoredOriginals();
       expect(old.files, isEmpty);
       expect(await current.readAsBytes(), [9, 8, 7]);
       expect(

@@ -102,7 +102,12 @@ class _LegacyMigrationScreenState extends ConsumerState<LegacyMigrationScreen> {
     ref.invalidate(legacyMigrationRecordProvider);
   });
 
-  Future<void> _execute(bool restore) => _run(() async {
+  Future<void> _execute(bool restore) =>
+      _step((service) => service.execute(restore: restore));
+
+  Future<void> _step(
+    Future<LegacyMigrationRecord> Function(LegacyMigrationService) action,
+  ) => _run(() async {
     final service = await ref.read(legacyMigrationServiceProvider.future);
     service.onProgress = (phase, completed, total) {
       if (mounted) {
@@ -114,7 +119,7 @@ class _LegacyMigrationScreenState extends ConsumerState<LegacyMigrationScreen> {
       }
     };
     try {
-      _record = await service.execute(restore: restore);
+      _record = await action(service);
       ref.invalidate(legacyMigrationRecordProvider);
     } finally {
       service.onProgress = null;
@@ -127,6 +132,9 @@ class _LegacyMigrationScreenState extends ConsumerState<LegacyMigrationScreen> {
     _record = await service.abandonRestore();
     ref.invalidate(legacyMigrationRecordProvider);
   });
+
+  Future<void> _keepOriginals() =>
+      _step((service) => service.keepOriginals());
 
   Future<void> _finish() => _run(() async {
     final service = await ref.read(legacyMigrationServiceProvider.future);
@@ -144,7 +152,8 @@ class _LegacyMigrationScreenState extends ConsumerState<LegacyMigrationScreen> {
     await widget.onDeferred?.call();
   });
 
-  Future<void> _confirmDiscard() async {
+  /// Every path that removes original files goes through this warning.
+  Future<void> _confirmDelete(Future<void> Function() delete) async {
     if (_confirming || _running) return;
     _confirming = true;
     try {
@@ -167,7 +176,7 @@ class _LegacyMigrationScreenState extends ConsumerState<LegacyMigrationScreen> {
           ],
         ),
       );
-      if (confirmed == true && mounted) await _execute(false);
+      if (confirmed == true && mounted) await delete();
     } finally {
       _confirming = false;
     }
@@ -244,6 +253,7 @@ class _LegacyMigrationScreenState extends ConsumerState<LegacyMigrationScreen> {
     final record = _record;
     final complete = record?.phase == LegacyPhase.complete;
     final choice = record?.phase == LegacyPhase.choice;
+    final confirmDeletion = record?.phase == LegacyPhase.confirmDeletion;
     final canLeave =
         !_busy && !_recordUnreadable && !(record?.requiresRecovery ?? false);
     final completionTitle = switch (record?.completedOutcome) {
@@ -279,6 +289,8 @@ class _LegacyMigrationScreenState extends ConsumerState<LegacyMigrationScreen> {
                           ? completionTitle
                           : choice
                           ? l10n.legacyFoundTitle
+                          : confirmDeletion
+                          ? l10n.legacyRestoredTitle
                           : record?.requiresRecovery == true
                           ? l10n.legacyRecoveryTitle
                           : l10n.legacyTitle,
@@ -294,6 +306,8 @@ class _LegacyMigrationScreenState extends ConsumerState<LegacyMigrationScreen> {
                                   : l10n.legacyCompletedBody)
                             : record == null
                             ? l10n.legacySelectBody
+                            : confirmDeletion
+                            ? l10n.legacyOriginalsBody
                             : l10n.legacyResumeBody,
                       ),
                     ],
@@ -404,7 +418,7 @@ class _LegacyMigrationScreenState extends ConsumerState<LegacyMigrationScreen> {
                         ),
                       const SizedBox(height: 16),
                       OutlinedButton.icon(
-                        onPressed: _confirmDiscard,
+                        onPressed: () => _confirmDelete(() => _execute(false)),
                         icon: const Icon(Icons.delete_outline),
                         label: Text(l10n.legacyDecline),
                       ),
@@ -417,6 +431,25 @@ class _LegacyMigrationScreenState extends ConsumerState<LegacyMigrationScreen> {
                       TextButton(
                         onPressed: _inspect,
                         child: Text(l10n.legacyInspectAgain),
+                      ),
+                    ] else if (confirmDeletion) ...[
+                      FilledButton(
+                        onPressed: _keepOriginals,
+                        child: Text(l10n.legacyKeepOriginals),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: () => _confirmDelete(
+                          () => _step(
+                            (service) => service.deleteRestoredOriginals(),
+                          ),
+                        ),
+                        icon: const Icon(Icons.delete_outline),
+                        label: Text(l10n.legacyDeleteOriginals),
+                      ),
+                      TextButton(
+                        onPressed: _inspect,
+                        child: Text(l10n.legacyReconnect),
                       ),
                     ] else ...[
                       FilledButton(
