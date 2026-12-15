@@ -83,18 +83,22 @@ class ImportFlowState {
     );
   }
 
-  /// 親を含む選択経路上に、取り込み対象が1件以上あるか。
+  /// 親を含む選択経路上に、取り込み対象のファイルが1件以上あるか。
+  ///
+  /// 実際の取り込みはファイルを単位に行い、ファイルを含まないフォルダは
+  /// 何も取り込まない。そのため、フォルダ自身の選択ではなく、有効な経路の
+  /// 先にあるファイルで判定する。
   bool get hasImportSelection {
     final root = rootNode;
     if (root == null) return false;
 
-    bool visit(FileTreeNode node, {required bool parentEnabled}) {
-      if (!parentEnabled || !node.includeInImport) return false;
-      if (node.children.isEmpty) return true;
-      return true;
+    bool visit(FileTreeNode node) {
+      if (!node.includeInImport) return false;
+      if (!node.isDirectory) return true;
+      return node.children.any(visit);
     }
 
-    return visit(root, parentEnabled: true);
+    return visit(root);
   }
 }
 
