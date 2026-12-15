@@ -62,9 +62,8 @@ void main() {
     final upper = await write('cache/file_picker/2/LEFT.TAGSHELF');
     final imported = await write('cache/file_picker/3/photo.jpg');
     final service = _Service();
-    when(service.recoverInterruptedRestores).thenThrow(
-      const FileSystemException('restore recovery unavailable'),
-    );
+    when(service.recoverInterruptedRestores)
+        .thenThrow(const FileSystemException('restore recovery unavailable'));
     final container = ProviderContainer(
       overrides: [
         libraryBackupServiceProvider.overrideWith((ref) async => service),
