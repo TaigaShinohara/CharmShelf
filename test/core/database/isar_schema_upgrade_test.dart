@@ -77,7 +77,7 @@ void main() {
     await old.writeTxn(() async {
       final tag = Tag()
         ..name = 'family'
-        ..key = Tag.buildKey(null, 'family')
+        ..key = Tag.buildKey(0, 'family')
         ..createdAt = date;
       await old.tags.put(tag);
       final linked = MediaItem()

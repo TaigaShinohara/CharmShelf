@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:private_shelf/core/error/app_error.dart';
 import 'package:private_shelf/core/error/result.dart';
@@ -84,7 +85,7 @@ void main() {
 
     final result = await StorageOperationGate.runResult<int>(() async {
       ran = true;
-      return const Result.success(1);
+      return Result<int, AppError>.success(1);
     });
 
     expect(ran, isFalse);
