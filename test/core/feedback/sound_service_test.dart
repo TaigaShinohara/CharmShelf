@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:private_shelf/core/config/feature_flags.dart';
 import 'package:private_shelf/core/feedback/sound_service.dart';
 
 class FakePathProviderPlatform extends Fake
@@ -187,6 +188,22 @@ void main() {
       expect(() => service.setVolume(0.8), returnsNormally);
       expect(() => service.setVolume(-0.5), returnsNormally);
       expect(() => service.setVolume(1.5), returnsNormally);
+    });
+
+    test('setVolumeは0.0〜1.0に丸めて保持する', () {
+      service.setVolume(0.8);
+      expect(service.volume, 0.8);
+      service.setVolume(-0.5);
+      expect(service.volume, 0.0);
+      service.setVolume(1.5);
+      expect(service.volume, 1.0);
+    });
+
+    test('初期音量は template_config.yaml の feedback.sound.volume に従う', () {
+      expect(service.volume, FeatureFlags.soundVolume);
+      expect(SoundService(initialVolume: 0.3).volume, 0.3);
+      expect(SoundService(initialVolume: 2).volume, 1.0);
+      expect(SoundService(initialVolume: -1).volume, 0.0);
     });
 
     test('dispose後にplayを呼んでも安全に処理される', () async {

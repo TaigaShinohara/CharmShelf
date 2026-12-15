@@ -235,7 +235,7 @@ class _StartupBootstrapState extends State<_StartupBootstrap> {
     debugShowCheckedModeBanner: false,
     theme: AppTheme.light,
     darkTheme: AppTheme.dark,
-    themeMode: ThemeMode.system,
+    themeMode: FeatureFlags.enableDarkMode ? ThemeMode.system : ThemeMode.light,
     localizationsDelegates: const [
       AppLocalizations.delegate,
       ...GlobalMaterialLocalizations.delegates,

@@ -1,5 +1,6 @@
 import 'package:private_shelf/core/config/app_config.dart';
 import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 /// 機能ON/OFFのためのフラグ
 ///
@@ -29,13 +30,36 @@ class FeatureFlags {
       AppConfig.features.deepLinkEnabled && !kIsWeb;
   static String get deepLinkScheme => AppConfig.features.deepLinkScheme;
 
+  /// false のときは常にライトテーマで表示し、設定画面のテーマ選択も隠す。
   static bool get enableDarkMode => AppConfig.features.darkModeEnabled;
-  static bool get enableI18n => AppConfig.features.i18nEnabled;
+
+  /// 利用者がテーマを選ぶ前の既定値。`dark_mode.enabled` が false なら常にライト。
+  static ThemeMode get defaultThemeMode => resolveDefaultThemeMode(
+    enabled: enableDarkMode,
+    configured: AppConfig.features.darkModeDefault,
+  );
+
+  /// `dark_mode` の設定値から既定のテーマを決める。
+  @visibleForTesting
+  static ThemeMode resolveDefaultThemeMode({
+    required bool enabled,
+    required String configured,
+  }) {
+    if (!enabled) return ThemeMode.light;
+    return switch (configured) {
+      'light' => ThemeMode.light,
+      'dark' => ThemeMode.dark,
+      _ => ThemeMode.system,
+    };
+  }
 
   static bool get enableHaptics => AppConfig.features.hapticsEnabled && !kIsWeb;
 
   /// 効果音の既定値。利用者は設定画面でいつでも切り替えられる。
   static bool get enableSound => AppConfig.features.soundEnabled;
+
+  /// 効果音の音量（0.0〜1.0）
+  static double get soundVolume => AppConfig.features.soundVolume;
 
   /// UIアニメーション（テンプレートYAMLでの大枠ON/OFF）
   static bool get enableAnimation => AppConfig.animation.enabled;
