@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:isar/isar.dart' hide Collection;
 import 'package:path/path.dart' as p;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:uuid/uuid.dart';
 
 import 'package:private_shelf/core/error/app_error.dart';
 import 'package:private_shelf/core/error/result.dart';
@@ -49,6 +50,7 @@ class SidecarMetadataService {
   static const int currentSchemaVersion = 2;
   static const String legacyMigrationMarkerName =
       '.legacy_public_metadata_migrated';
+  static const String heldRestoreStatesFileName = 'restore-held-states.json';
 
   static Future<void> _deleteNormally(File file) => file.delete();
 
@@ -257,6 +259,80 @@ class SidecarMetadataService {
     }
   }
 
+  /// 復元が [snapshot] の非表示・アーカイブを適用する前に止まっても対象が
+  /// 表に出ないように、パスを専用フォルダへ控える。
+  ///
+  /// 控えは、項目を登録する同期が読んで新しい記録へ最初から付け、登録を確定
+  /// した後に消す。前回の復元の控えが残っていれば、まとめて残す。
+  Future<void> holdRestoreStates(File snapshot) async {
+    final document = jsonDecode(await snapshot.readAsString()) as Map;
+    final hidden = <String>{};
+    final archived = <String>{};
+    for (final type in const ['collections', 'mediaItems']) {
+      for (final raw in (document[type] as List?) ?? const []) {
+        if (raw is! Map) continue;
+        final path = raw['relativePath'];
+        if (path is! String || path.isEmpty || path == 'library') continue;
+        if (raw['isHidden'] == true) hidden.add(path);
+        if (raw['isArchived'] == true) archived.add(path);
+      }
+    }
+
+    final file = await _heldRestoreStatesFile();
+    if (await file.exists()) {
+      try {
+        final previous = await heldRestoreStates();
+        hidden.addAll(previous.hidden);
+        archived.addAll(previous.archived);
+      } on Object catch (e) {
+        AppLogger.w(LogTag.storage, '読めない復元の控えを作り直します: $e');
+      }
+    } else if (hidden.isEmpty && archived.isEmpty) {
+      return;
+    }
+
+    await file.parent.create(recursive: true);
+    final tmpFile = File('${file.path}.tmp');
+    await tmpFile.writeAsString(
+      jsonEncode({'hidden': [...hidden], 'archived': [...archived]}),
+      flush: true,
+    );
+    await tmpFile.rename(file.path);
+  }
+
+  /// [holdRestoreStates] で控えたパス。控えがなければ空。
+  ///
+  /// 控えが読めないときは例外を投げる。非表示の対象がわからないまま登録を
+  /// 進めないためで、復元をやり直すと控えは作り直される。
+  Future<({Set<String> hidden, Set<String> archived})>
+  heldRestoreStates() async {
+    final file = await _heldRestoreStatesFile();
+    if (!await file.exists()) {
+      return (hidden: <String>{}, archived: <String>{});
+    }
+    final decoded = jsonDecode(await file.readAsString()) as Map;
+    return (
+      hidden: {...(decoded['hidden'] as List).cast<String>()},
+      archived: {...(decoded['archived'] as List).cast<String>()},
+    );
+  }
+
+  /// 控えた状態が記録に付いて確定した後に、控えを消す。
+  Future<void> releaseRestoreStates() async {
+    try {
+      final file = await _heldRestoreStatesFile();
+      if (await file.exists()) await _deleteFile(file);
+    } on Object catch (e) {
+      // 残っても、同じパスが次に登録されるときに非表示になるだけで済む。
+      AppLogger.w(LogTag.storage, '復元の控えを削除できませんでした: $e');
+    }
+  }
+
+  Future<File> _heldRestoreStatesFile() async {
+    final metaFile = await _storageManager.getMetadataFile();
+    return File(p.join(metaFile.parent.path, heldRestoreStatesFileName));
+  }
+
   /// サイドカーの内容をDBへ取り込む。
   ///
   /// 既定では、既存のタグ・コレクション・項目の属性もサイドカーの値で上書きする。
@@ -369,6 +445,8 @@ class SidecarMetadataService {
       final rawItems = decoded['mediaItems'] as List<dynamic>;
 
       var restoredCount = 0;
+      // 止まった復元の後の同期で、古いサイドカーから表示の棚を作らない。
+      final held = await heldRestoreStates();
 
       await _isar.writeTxn(() async {
         // -------------------------------------------------------------
@@ -515,7 +593,7 @@ class SidecarMetadataService {
             }
 
             final newCol = MediaCollection()
-              ..uid = raw['uid'] as String?
+              ..uid = await _unusedCollectionUid(raw['uid'] as String?)
               ..title = raw['title'] as String? ?? p.basename(relPath)
               ..alias = raw['alias'] as String?
               ..path = relPath
@@ -529,8 +607,12 @@ class SidecarMetadataService {
               ..tier = raw['tier'] as int? ?? 0
               ..isFavorite = raw['isFavorite'] as bool? ?? false
               ..isPinned = raw['isPinned'] as bool? ?? false
-              ..isArchived = raw['isArchived'] as bool? ?? false
-              ..isHidden = raw['isHidden'] as bool? ?? false
+              ..isArchived =
+                  held.archived.contains(relPath) ||
+                  (raw['isArchived'] as bool? ?? false)
+              ..isHidden =
+                  held.hidden.contains(relPath) ||
+                  (raw['isHidden'] as bool? ?? false)
               ..isTrashed = raw['isTrashed'] as bool? ?? false
               ..trashRootPath = raw['trashRootPath'] as String?
               ..coverImagePath = coverPath
@@ -731,6 +813,18 @@ class SidecarMetadataService {
         ),
       );
     }
+  }
+
+  /// uid は `replace: true` の一意索引なので、使用中の値や空の値のまま
+  /// 追加すると、別のコレクションが黙って消える。書き込みトランザクション内で
+  /// 呼び、使えない値は採番し直す。移動や改名をした後の古いサイドカーには、
+  /// 使用中の uid が残っている。
+  Future<String> _unusedCollectionUid(String? uid) async {
+    if (uid != null && uid.isNotEmpty) {
+      final owner = await _isar.mediaCollections.getByUid(uid);
+      if (owner == null) return uid;
+    }
+    return const Uuid().v4();
   }
 
   static int _metadataEntryCount(Map<String, dynamic> decoded) {
