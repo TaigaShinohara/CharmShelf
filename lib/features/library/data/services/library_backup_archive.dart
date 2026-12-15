@@ -194,6 +194,7 @@ abstract final class LibraryBackupArchive {
     try {
       final header = await _readExactly(input, 44);
       if (!_same(header.sublist(0, 8), _magic)) {
+        if (_isNewerMagic(header)) throw const LibraryBackupNewerVersion();
         throw const FormatException('Not a CharmShelf backup');
       }
       final length = ByteData.sublistView(header, 8, 12).getUint32(0);
@@ -313,7 +314,13 @@ abstract final class LibraryBackupArchive {
   }
 
   static void validateDocument(Map<String, dynamic> document) {
-    if (document['format'] != 'TagShelf library' || document['version'] != 1) {
+    final version = document['version'];
+    if (document['format'] == 'TagShelf library' &&
+        version is int &&
+        version > 1) {
+      throw const LibraryBackupNewerVersion();
+    }
+    if (document['format'] != 'TagShelf library' || version != 1) {
       throw const FormatException('Unsupported backup version');
     }
     date(document, 'createdAt');
@@ -673,6 +680,13 @@ abstract final class LibraryBackupArchive {
     }
     return result;
   }
+
+  /// The container version is the digit that ends [_magic]: `TSHELF1`.
+  static bool _isNewerMagic(List<int> header) =>
+      _same(header.sublist(0, 6), _magic.sublist(0, 6)) &&
+      header[6] > _magic[6] &&
+      header[6] <= 0x39 &&
+      header[7] == _magic[7];
 
   static bool _same(List<int> left, List<int> right) {
     if (left.length != right.length) return false;
