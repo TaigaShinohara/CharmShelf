@@ -751,6 +751,78 @@ void main() {
     expect(untagged.dataOrNull!.map((item) => item.uid), ['untagged-item']);
   });
 
+  test('カタログに紐づかない項目もタグなしと除外とティアなしに含める', () async {
+    final tag = Tag()
+      ..key = 'family'
+      ..name = 'family';
+    final tagged = _searchCatalog('tagged', 'library');
+    final plain = _searchCatalog('plain', 'library');
+    final ranked = _searchCatalog('ranked', 'library');
+    ranked.collection.tier = MediaTier.a.value;
+    final loose = MediaItem()
+      ..uid = 'loose'
+      ..path = 'library/loose.jpg'
+      ..parentPath = 'library'
+      ..type = MediaType.file
+      ..sourceType = MediaSourceType.localCopy;
+    final catalogs = [tagged, plain, ranked];
+
+    await isar.writeTxn(() async {
+      await isar.tags.put(tag);
+      for (final entry in catalogs) {
+        await isar.mediaCollections.put(entry.collection);
+        await isar.mediaItems.put(entry.item);
+        entry.collection.items.add(entry.item);
+        await entry.collection.items.save();
+      }
+      tagged.collection.tags.add(tag);
+      await tagged.collection.tags.save();
+      await isar.mediaItems.put(loose);
+    });
+
+    // 一覧、フォルダ直下、ルート直下のどの範囲でも同じ結果になる。
+    const scopes = [
+      MediaFilter(),
+      MediaFilter(parentPath: 'library'),
+      MediaFilter(rootOnly: true),
+    ];
+    for (final scope in scopes) {
+      await _expectAllAndPages(repository, scope.copyWith(hasTags: false), [
+        'loose',
+        'plain',
+        'ranked',
+      ]);
+      await _expectAllAndPages(repository, scope.copyWith(hasTags: true), [
+        'tagged',
+      ]);
+      await _expectAllAndPages(
+        repository,
+        scope.copyWith(excludedTagIds: [tag.id]),
+        ['loose', 'plain', 'ranked'],
+      );
+      await _expectAllAndPages(
+        repository,
+        scope.copyWith(tiers: [MediaTier.a.value]),
+        ['ranked'],
+      );
+      await _expectAllAndPages(
+        repository,
+        scope.copyWith(tiers: [MediaTier.none.value]),
+        ['loose', 'plain', 'tagged'],
+      );
+      await _expectAllAndPages(
+        repository,
+        scope.copyWith(tiers: [MediaTier.none.value, MediaTier.a.value]),
+        ['loose', 'plain', 'ranked', 'tagged'],
+      );
+      await _expectAllAndPages(
+        repository,
+        scope.copyWith(hasTags: false, tiers: [MediaTier.none.value]),
+        ['loose', 'plain'],
+      );
+    }
+  });
+
   test('外部カタログ一覧へ検索とお気に入りとタグ条件を適用できる', () async {
     final tag = Tag()
       ..key = 'external:travel'
