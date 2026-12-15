@@ -206,9 +206,14 @@ class LibraryBackupService {
             record['thumbnailPath'] as String,
         ],
     };
+    // Files the backup holds without any record, which are kept below.
+    final unregistered = LibraryBackupArchive.unregisteredFiles(
+      prepared.document,
+    );
     final pathOverrides = <String, String>{};
     void reuseExistingFile(String backupPath, String devicePath) {
-      if (!newItemFiles.contains(backupPath)) {
+      if (!newItemFiles.contains(backupPath) &&
+          !unregistered.contains(backupPath)) {
         pathOverrides[backupPath] = devicePath;
       }
     }
@@ -301,6 +306,28 @@ class LibraryBackupService {
         ).delete();
       }
     }
+    final namespace = 'restored-${const Uuid().v4()}';
+    // Published beside the restored files, a file without a record would be
+    // listed by the next folder sync, even one that was hidden or deleted
+    // before. Deleting it could lose the user's only copy, so keep it in a
+    // hidden folder, which sync skips and later backups still include.
+    final keptFolder = '.unregistered-${namespace.substring(9, 17)}';
+    for (final path in unregistered) {
+      cancellation?.check();
+      final segments = path.split('/');
+      final target = File(
+        p.joinAll([
+          prepared.directory.path,
+          segments.first,
+          keptFolder,
+          ...segments.skip(1),
+        ]),
+      );
+      await target.parent.create(recursive: true);
+      await File(
+        LibraryBackupArchive.safePath(prepared.directory, path),
+      ).rename(target.path);
+    }
     final stagedDirectories = <Directory>[
       await for (final entity in prepared.directory.list(
         recursive: true,
@@ -366,7 +393,6 @@ class LibraryBackupService {
         ).create(recursive: true);
       }
     }
-    final namespace = 'restored-${const Uuid().v4()}';
     final journal = File(p.join(workspaceParent, '$namespace.json'));
     await journal.writeAsString(
       jsonEncode({'namespace': namespace}),
@@ -422,7 +448,12 @@ class LibraryBackupService {
         },
       );
       committed = true;
-      return await _finishCommittedRestore(result, prepared, journal: journal);
+      return await _finishCommittedRestore(
+        result,
+        prepared,
+        journal: journal,
+        unregisteredFiles: unregistered.length,
+      );
     } finally {
       if (!committed) {
         // Only this attempt's newly published namespace is ever removed.
@@ -445,6 +476,7 @@ class LibraryBackupService {
     LibraryRestoreResult result,
     PreparedLibraryBackup prepared, {
     File? journal,
+    int unregisteredFiles = 0,
   }) async {
     var cleanupIncomplete = false;
     try {
@@ -473,6 +505,7 @@ class LibraryBackupService {
       addedItems: result.addedItems,
       skippedItems: result.skippedItems,
       cleanupIncomplete: cleanupIncomplete,
+      unregisteredFiles: unregisteredFiles,
     );
   }
 

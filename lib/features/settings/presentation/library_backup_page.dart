@@ -340,10 +340,14 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
       final discarded = await _discardSource();
       if (mounted) {
         setState(() {
-          _status = l10n.libraryBackupRestoreCompleted(
-            result.addedItems,
-            result.skippedItems,
-          );
+          _status = [
+            l10n.libraryBackupRestoreCompleted(
+              result.addedItems,
+              result.skippedItems,
+            ),
+            if (result.unregisteredFiles > 0)
+              l10n.libraryBackupRestoreUnregistered(result.unregisteredFiles),
+          ].join('\n');
           _error = result.cleanupIncomplete || !discarded
               ? l10n.libraryBackupCleanupIncomplete
               : null;
