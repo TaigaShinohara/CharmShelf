@@ -9,7 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   late Directory privateDir;
   var deleteCalls = 0;
-  Result<void, AppError> deleteResult = Result.success(null);
+  var deleteResult = Result<void, AppError>.success(null);
 
   Future<Result<void, AppError>> fakeDelete() async {
     deleteCalls++;
