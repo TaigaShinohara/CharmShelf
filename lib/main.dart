@@ -10,8 +10,7 @@ import 'app/app.dart';
 import 'app/initialization_flow.dart';
 import 'app/fresh_start_scope.dart';
 import 'features/onboarding/data/fresh_start_service.dart';
-import 'app/startup_failure_app.dart';
-import 'core/config/app_config.dart';
+import 'app/startup_bootstrap.dart';
 import 'core/config/feature_flags.dart';
 import 'core/debug/dip.dart';
 import 'core/error/crash_report_service.dart';
@@ -25,15 +24,12 @@ import 'core/services/license_service.dart';
 import 'core/services/app_review_service.dart';
 import 'core/services/private_storage_service.dart';
 import 'core/system/system_ui_service.dart';
-import 'core/theme/app_theme.dart';
 import 'core/watch/watch_os_service.dart';
-import 'features/splash/presentation/screens/app_splash_screen.dart';
 import 'features/security/data/repositories/security_repository_impl.dart';
 import 'features/security/presentation/providers/security_repository_provider.dart';
 import 'features/security/presentation/providers/security_guard_provider.dart';
 import 'features/settings/data/repositories/privacy_repository.dart';
 import 'features/settings/presentation/providers/privacy_settings_provider.dart';
-import 'gen_l10n/app_localizations.dart';
 
 Future<void> _runBestEffortInit(
   String label,
@@ -82,8 +78,7 @@ Future<void> _runAfterFirstFrameInit(SharedPreferences prefs) async {
   AppLogger.d(LogTag.app, '初回フレーム後の補助サービス初期化を完了');
 }
 
-Future<({SharedPreferences prefs, Directory privateStorageDir})>
-_loadCriticalDependencies() async {
+Future<StartupDependencies> _loadCriticalDependencies() async {
   final results = await Future.wait<Object>([
     SharedPreferences.getInstance(),
     PrivateStorageService.prepare(),
@@ -144,113 +139,6 @@ class _StartupReadyObserver extends ConsumerWidget {
   }
 }
 
-class _StartupBootstrap extends StatefulWidget {
-  const _StartupBootstrap();
-
-  @override
-  State<_StartupBootstrap> createState() => _StartupBootstrapState();
-}
-
-class _StartupBootstrapState extends State<_StartupBootstrap> {
-  ({SharedPreferences prefs, Directory privateStorageDir})? _dependencies;
-  Future<({SharedPreferences prefs, Directory privateStorageDir})>?
-  _criticalLoad;
-  Object? _error;
-  int _attempt = 0;
-  bool _showSplash = true;
-
-  void _finishSplash() {
-    if (mounted && _showSplash) setState(() => _showSplash = false);
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_load());
-  }
-
-  Future<bool> _load() async {
-    final attempt = ++_attempt;
-    if (mounted) {
-      setState(() {
-        _error = null;
-        _showSplash = true;
-      });
-    }
-    final load = _criticalLoad ??= _loadCriticalDependencies();
-    try {
-      final dependencies = await load.timeout(const Duration(seconds: 12));
-      if (!mounted || attempt != _attempt) return false;
-      setState(() => _dependencies = dependencies);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        unawaited(_runAfterFirstFrameInit(dependencies.prefs));
-      });
-      return true;
-    } catch (error, stackTrace) {
-      // タイムアウトは処理自体を中断しない。同じFutureを再利用し、
-      // 私有領域の準備を重複実行しない。明示的な失敗時だけ再試行を許可する。
-      if (error is! TimeoutException && identical(_criticalLoad, load)) {
-        _criticalLoad = null;
-      }
-      GlobalErrorHandler.log(
-        error,
-        stackTrace,
-        context: 'Critical startup initialization failed',
-      );
-      if (mounted && attempt == _attempt) setState(() => _error = error);
-      return false;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final dependencies = _dependencies;
-    if (_error != null) {
-      return StartupFailureApp(onRetry: _load);
-    }
-    return Stack(
-      alignment: Alignment.topLeft,
-      fit: StackFit.expand,
-      children: [
-        if (dependencies != null)
-          ExcludeSemantics(
-            excluding: _showSplash,
-            child: IgnorePointer(
-              ignoring: _showSplash,
-              child: _buildMainApp(
-                dependencies.prefs,
-                dependencies.privateStorageDir,
-                _finishSplash,
-              ),
-            ),
-          )
-        else
-          const SizedBox.expand(),
-        if (_showSplash) _buildSplashApp(preparingData: dependencies != null),
-      ],
-    );
-  }
-
-  Widget _buildSplashApp({required bool preparingData}) => MaterialApp(
-    debugShowCheckedModeBanner: false,
-    theme: AppTheme.light,
-    darkTheme: AppTheme.dark,
-    themeMode: FeatureFlags.enableDarkMode ? ThemeMode.system : ThemeMode.light,
-    localizationsDelegates: const [
-      AppLocalizations.delegate,
-      ...GlobalMaterialLocalizations.delegates,
-    ],
-    supportedLocales: AppConfig.supportedLocales,
-    home: Builder(
-      builder: (context) => AppSplashScreen(
-        statusText: preparingData
-            ? AppLocalizations.of(context)?.startupPreparingData
-            : AppLocalizations.of(context)?.startupPreparingStorage,
-      ),
-    ),
-  );
-}
-
 void main() {
   runZonedGuarded(() {
     WidgetsFlutterBinding.ensureInitialized();
@@ -276,6 +164,17 @@ void main() {
     }
 
     // 先にFlutterのスプラッシュを描画し、必須依存はその裏で準備する。
-    runApp(const _StartupBootstrap());
+    runApp(
+      StartupBootstrap(
+        loadDependencies: _loadCriticalDependencies,
+        buildMainApp: (dependencies, onStartupReady) => _buildMainApp(
+          dependencies.prefs,
+          dependencies.privateStorageDir,
+          onStartupReady,
+        ),
+        onDependenciesReady: (dependencies) =>
+            unawaited(_runAfterFirstFrameInit(dependencies.prefs)),
+      ),
+    );
   }, (error, stack) => GlobalErrorHandler.handleZoneError(error, stack));
 }
