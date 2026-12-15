@@ -1989,7 +1989,7 @@
   "settingsImportNotificationEnabled": "Import notifications enabled",
   "settingsImportNotificationDenied": "Notifications were not allowed. You can continue importing without them.",
   "settingsImportNotificationSettingsFailed": "Could not open system settings",
-  "settingsSound": "Sound",
+  "settingsSound": "Sound effects",
   "settingsBackup": "Backup",
   "settingsBackupCreate": "Back Up Charms and Notes",
   "settingsBackupCreateSubtitle": "Create a password-protected file and save it outside this device",

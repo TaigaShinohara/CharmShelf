@@ -42,7 +42,7 @@ final class LibrarySelectionNotifierProvider
 }
 
 String _$librarySelectionNotifierHash() =>
-    r'c40d1b8df08ad0e3ca1cc4691afe974789e3aba6';
+    r'd3c69e10feeda410c79261981e164c68ac773eb7';
 
 abstract class _$LibrarySelectionNotifier
     extends $Notifier<LibrarySelectionState> {
