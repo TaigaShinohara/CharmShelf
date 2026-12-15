@@ -9,6 +9,11 @@ public final class SwiftSecureApplicationPlugin: NSObject, FlutterPlugin {
   private var opacity: CGFloat = 0.2
   private var sceneObservers: [NSObjectProtocol] = []
 
+  // Called after each fade-out the scene's return starts has ended, whether it
+  // ran to the end or was cancelled by a new cover. The unit tests wait on it
+  // instead of a fixed time.
+  var fadeOutDidEnd: (() -> Void)?
+
   override init() {
     super.init()
     let center = NotificationCenter.default
@@ -60,7 +65,8 @@ public final class SwiftSecureApplicationPlugin: NSObject, FlutterPlugin {
   // locking; a cover left here would hide it and swallow the PIN taps.
   private func sceneDidActivate(_ notification: Notification) {
     guard let scene = notification.object as? UIWindowScene else { return }
-    Self.removeProtectionViews(from: scene.windows, animated: true)
+    Self.removeProtectionViews(
+      from: scene.windows, animated: true, completion: fadeOutDidEnd)
   }
 
   private func addProtectionOverlay(to window: UIWindow) {
@@ -169,7 +175,11 @@ public final class SwiftSecureApplicationPlugin: NSObject, FlutterPlugin {
     Self.removeProtectionViews(from: windows, animated: animated)
   }
 
-  static func removeProtectionViews(from windows: [UIWindow], animated: Bool) {
+  static func removeProtectionViews(
+    from windows: [UIWindow],
+    animated: Bool,
+    completion: (() -> Void)? = nil
+  ) {
     for window in windows {
       let views = [
         window.viewWithTag(Self.colorViewTag),
@@ -184,6 +194,7 @@ public final class SwiftSecureApplicationPlugin: NSObject, FlutterPlugin {
           // Keep a cover that was restored while it was fading out.
           completion: { _ in
             for view in views where view.alpha == 0 { view.removeFromSuperview() }
+            completion?()
           }
         )
       } else {
