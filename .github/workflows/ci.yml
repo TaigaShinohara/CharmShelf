@@ -28,6 +28,11 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
+          # Robolectric downloads its Android jars into ~/.m2 while the
+          # tests run, outside the Gradle cache.
+          cache-path: |
+            ~/.gradle/caches
+            ~/.m2/repository
           # Android dependencies of pub plugins are chosen by pubspec.lock,
           # which the default key does not include.
           cache-dependency-path: |
