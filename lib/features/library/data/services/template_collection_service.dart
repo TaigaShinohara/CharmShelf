@@ -901,6 +901,7 @@ Use app lock or the device lock on shared devices.
       );
 
       // 1. 物理ディレクトリのリネーム
+      // 実体を移せなかったときは、記録を旧パスのまま残して次回再試行する。
       if (oldDir.existsSync()) {
         if (!Directory(newDirPath).existsSync()) {
           final moveResult = await _fileService.moveEntity(
@@ -908,12 +909,36 @@ Use app lock or the device lock on shared devices.
             newRelativeDirPath,
           );
           if (moveResult.isFailure) {
-            succeeded = false;
             AppLogger.w(
               LogTag.storage,
               '物理ディレクトリの移動に失敗しました: ${moveResult.errorOrNull}',
             );
+            // 移動先の複製が完成し、元の削除だけが失敗した場合は、
+            // 完全な実体がある新パスへ付け替える。
+            final error = moveResult.errorOrNull;
+            if (error?.additionalData?['moveStarted'] != true) return false;
+            succeeded = false;
           }
+        } else {
+          // 新旧の両方があるときは統合しない。旧パスを指す記録が残る間は
+          // 完了扱いにせず、実体と記録をそのまま保つ。
+          final oldRecordCount =
+              await _isar.mediaCollections
+                  .filter()
+                  .pathEqualTo(oldRelativeDirPath)
+                  .count() +
+              await _isar.mediaItems
+                  .filter()
+                  .pathEqualTo(oldRelativeDirPath)
+                  .or()
+                  .pathStartsWith('$oldRelativeDirPath/')
+                  .count();
+          if (oldRecordCount == 0) return true;
+          AppLogger.w(
+            LogTag.storage,
+            '新旧のウェルカムディレクトリが両方あるため、移行を保留します',
+          );
+          return false;
         }
       }
 

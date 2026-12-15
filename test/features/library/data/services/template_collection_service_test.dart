@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar/isar.dart';
+import 'package:private_shelf/core/error/app_error.dart';
+import 'package:private_shelf/core/error/result.dart';
 import 'package:private_shelf/core/services/file_service.dart';
 import 'package:private_shelf/core/services/private_storage_service.dart';
 import 'package:private_shelf/features/library/data/services/template_collection_service.dart';
@@ -15,6 +17,151 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('Legacy welcome directory repair', () {
+    const oldPath = 'library/Welcome_DocBook';
+    const newPath = 'library/はじめてのCharmShelf';
+    late Directory directory;
+    late Isar isar;
+    late TemplateCollectionService templates;
+
+    File fileAt(String relativePath) =>
+        File('${directory.path}/$relativePath');
+
+    setUp(() async {
+      directory = await Directory.systemTemp.createTemp('welcome_repair_');
+      PrivateStorageService.resetForTesting();
+      SharedPreferences.setMockInitialValues({'app_locale': 'ja'});
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/path_provider'),
+            (_) async => directory.path,
+          );
+      isar = await Isar.open(
+        [MediaCollectionSchema, MediaItemSchema, TagSchema, TagFacetSchema],
+        directory: directory.path,
+        name: 'welcome_repair_${DateTime.now().microsecondsSinceEpoch}',
+      );
+      templates = TemplateCollectionService(isar, FileService());
+
+      await fileAt('$oldPath/icon.png').create(recursive: true);
+      await fileAt('$oldPath/icon.png').writeAsString('welcome');
+      final collection = MediaCollection()
+        ..uid = 'welcome-catalog'
+        ..path = oldPath
+        ..title = 'Welcome_DocBook'
+        ..isCatalog = true
+        ..coverImagePath = '$oldPath/icon.png';
+      final item = MediaItem()
+        ..uid = 'welcome-item'
+        ..path = '$oldPath/icon.png'
+        ..parentPath = oldPath
+        ..originalPath = 'template://welcome/icon'
+        ..sourceType = MediaSourceType.localCopy;
+      await isar.writeTxn(() async {
+        await isar.mediaCollections.put(collection);
+        await isar.mediaItems.put(item);
+        collection.items.add(item);
+        await collection.items.save();
+      });
+    });
+
+    tearDown(() async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/path_provider'),
+            null,
+          );
+      PrivateStorageService.resetForTesting();
+      await isar.close(deleteFromDisk: true);
+      if (directory.existsSync()) await directory.delete(recursive: true);
+    });
+
+    Future<void> expectRecordsAt(String path) async {
+      final collection = (await isar.mediaCollections.where().findAll()).single;
+      expect(collection.uid, 'welcome-catalog');
+      expect(collection.path, path);
+      expect(collection.coverImagePath, '$path/icon.png');
+      final item = (await isar.mediaItems.where().findAll()).single;
+      expect(item.path, '$path/icon.png');
+      expect(item.parentPath, path);
+    }
+
+    test('moves the directory and repoints the records', () async {
+      expect(await templates.repairLegacyWelcomeDirectory(), isTrue);
+
+      expect(fileAt('$newPath/icon.png').readAsStringSync(), 'welcome');
+      expect(Directory(fileAt(oldPath).path).existsSync(), isFalse);
+      await expectRecordsAt(newPath);
+    });
+
+    test('keeps the records when the move fails and retries later', () async {
+      // A file at the destination makes the real move fail.
+      await fileAt(newPath).writeAsString('blocker');
+
+      expect(await templates.repairLegacyWelcomeDirectory(), isFalse);
+
+      await expectRecordsAt(oldPath);
+      expect(fileAt('$oldPath/icon.png').readAsStringSync(), 'welcome');
+      expect(fileAt(newPath).readAsStringSync(), 'blocker');
+
+      await fileAt(newPath).delete();
+      expect(await templates.repairLegacyWelcomeDirectory(), isTrue);
+      await expectRecordsAt(newPath);
+      expect(fileAt('$newPath/icon.png').readAsStringSync(), 'welcome');
+    });
+
+    test('keeps the records when both directories exist', () async {
+      await fileAt('$newPath/other.txt').create(recursive: true);
+
+      expect(await templates.repairLegacyWelcomeDirectory(), isFalse);
+
+      await expectRecordsAt(oldPath);
+      expect(fileAt('$oldPath/icon.png').existsSync(), isTrue);
+      expect(fileAt('$newPath/other.txt').existsSync(), isTrue);
+    });
+
+    test('keeps the old catalog while its files remain unmoved', () async {
+      await Directory(fileAt(newPath).path).create(recursive: true);
+      final other = MediaCollection()
+        ..uid = 'new-catalog'
+        ..path = newPath
+        ..title = 'New';
+      await isar.writeTxn(() => isar.mediaCollections.put(other));
+
+      expect(await templates.repairLegacyWelcomeDirectory(), isFalse);
+
+      final old = await isar.mediaCollections
+          .filter()
+          .uidEqualTo('welcome-catalog')
+          .findFirst();
+      expect(old?.path, oldPath);
+      final item = (await isar.mediaItems.where().findAll()).single;
+      expect(item.path, '$oldPath/icon.png');
+    });
+
+    test('repoints to the complete copy after a partial move', () async {
+      templates = TemplateCollectionService(
+        isar,
+        _PartialMoveFileService(directory.path),
+      );
+
+      expect(await templates.repairLegacyWelcomeDirectory(), isFalse);
+
+      await expectRecordsAt(newPath);
+      expect(fileAt('$newPath/icon.png').existsSync(), isTrue);
+      expect(await templates.repairLegacyWelcomeDirectory(), isTrue);
+      await expectRecordsAt(newPath);
+    });
+
+    test('repoints the records when only the new directory exists', () async {
+      await Directory(fileAt(oldPath).path).rename(fileAt(newPath).path);
+
+      expect(await templates.repairLegacyWelcomeDirectory(), isTrue);
+
+      await expectRecordsAt(newPath);
+    });
+  });
 
   for (final locale in [
     (
@@ -202,3 +349,27 @@ List<Object?> _tagSnapshot(Tag tag) => [
   tag.isHidden,
   tag.createdAt.microsecondsSinceEpoch,
 ];
+
+/// The copy at the destination is complete, but the source was not removed.
+class _PartialMoveFileService extends FileService {
+  _PartialMoveFileService(this.root);
+
+  final String root;
+
+  @override
+  Future<Result<void, AppError>> moveEntity(
+    String oldRelativePath,
+    String newRelativePath,
+  ) async {
+    await Directory('$root/$newRelativePath').create(recursive: true);
+    await for (final file in Directory('$root/$oldRelativePath').list()) {
+      final name = file.uri.pathSegments.last;
+      await (file as File).copy('$root/$newRelativePath/$name');
+    }
+    return Result.failure(
+      AppError.file(
+        'Source could not be removed',
+      ).withAdditionalData({'moveStarted': true}),
+    );
+  }
+}
