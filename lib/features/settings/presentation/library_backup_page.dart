@@ -424,7 +424,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
     final colorScheme = theme.colorScheme;
     final textTheme = theme.textTheme;
     final prepared = _prepared;
-    // Kept loaded so that a restore conflict knows whether to name hidden items.
+    // Kept loaded so a restore conflict knows whether to name hidden items.
     ref.watch(secretModeProvider);
 
     return PopScope(
