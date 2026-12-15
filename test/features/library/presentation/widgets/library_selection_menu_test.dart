@@ -71,6 +71,40 @@ void main() {
     }
   });
 
+  testWidgets('未読込の項目が残っているあいだは全選択と表示し、解除にならない', (tester) async {
+    final items = [createItem(id: 1, path: 'one')];
+    final model = _PartialLibraryViewModel(items);
+    await tester.pumpWidget(
+      createProviderApp(
+        const LibrarySelectionMenu(mode: AppMode.internal),
+        overrides: [libraryViewModelProvider.overrideWith(() => model)],
+      ),
+    );
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(LibrarySelectionMenu)),
+    );
+    // 読み込み済みの項目はすべて選んであるが、続きが残っている。
+    container.read(librarySelectionNotifierProvider.notifier).selectAll([1]);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byWidgetPredicate(
+        (widget) => widget is AppPopupMenuItem<String> && widget.value == 'all',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(model.selectAllCalls, 1);
+    expect(container.read(librarySelectionNotifierProvider).selectedIds, {
+      1,
+      2,
+      3,
+    });
+  });
+
   testWidgets('内部の全操作が既存ハンドラーへ接続される', (tester) async {
     final handler = _RecordingActionHandler();
     final items = [createItem(id: 1, path: 'book', isCatalog: true)];
@@ -375,6 +409,21 @@ class _MockLibraryViewModel extends LibraryViewModel {
 
   @override
   Future<List<MediaItem>> build() async => _items;
+}
+
+/// 読み込み済みは1件だけで、続きに2件ある一覧。
+class _PartialLibraryViewModel extends _MockLibraryViewModel {
+  _PartialLibraryViewModel(super.items);
+  int selectAllCalls = 0;
+
+  @override
+  bool get areAllVisibleItemsSelected => false;
+
+  @override
+  Future<void> selectAllMatchingItems() async {
+    selectAllCalls++;
+    ref.read(librarySelectionNotifierProvider.notifier).selectAll([1, 2, 3]);
+  }
 }
 
 class _MockLibrarySelectionNotifier extends LibrarySelectionNotifier {
