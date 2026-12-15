@@ -319,6 +319,8 @@ void main() {
       await tester.tap(find.text('フォルダを選ぶ'));
       await tester.pumpAndSettle();
       expect(captured!.method, 'openDocumentTree');
+      // 復元後に元ファイルを削除するため、書き込み権限が要る。
+      expect((captured!.arguments as Map)['grantWritePermission'], isTrue);
       expect(
         (captured!.arguments as Map)['initialUri'],
         'content://com.android.externalstorage.documents/tree/primary%3ADocuments',

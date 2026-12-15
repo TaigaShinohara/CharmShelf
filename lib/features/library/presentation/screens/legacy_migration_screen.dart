@@ -86,6 +86,9 @@ class _LegacyMigrationScreenState extends ConsumerState<LegacyMigrationScreen> {
   }
 
   Future<void> _inspect() => _run(() async {
+    // 書き込み権限が必要: 復元後の元ファイル削除（deleteRestoredOriginals と
+    // 「削除」の選択）が、この選択で得た権限で元フォルダのファイルを削除する。
+    // 読み取り専用にすると、削除の段階で権限不足になり移行を完了できない。
     final uri = await saf.openDocumentTree(
       initialUri: Uri.parse(
         'content://com.android.externalstorage.documents/tree/primary%3ADocuments',

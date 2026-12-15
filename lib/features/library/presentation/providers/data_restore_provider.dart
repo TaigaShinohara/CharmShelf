@@ -133,11 +133,14 @@ class DataRestoreNotifier extends _$DataRestoreNotifier {
       syncProgress: const SyncProgress(status: SyncStatus.scanning),
     );
 
+    ExternalStorageService? external;
+    Uri? sourceUri;
     try {
-      Uri? sourceUri;
       if (ref.read(dataRestoreIsAndroidProvider)) {
-        final external = await ref.read(externalStorageServiceProvider.future);
-        sourceUri = await external.pickFolder();
+        final storage = await ref.read(externalStorageServiceProvider.future);
+        external = storage;
+        // 復元元は一時領域へコピーして読むだけで、元のフォルダには書かない。
+        sourceUri = await storage.pickFolder(readOnly: true);
         if (sourceUri == null) {
           state = state.copyWith(status: DataRestoreStatus.permissionRequired);
           return Result.failure(AppError.permission('復元元フォルダが選択されませんでした'));
@@ -171,6 +174,26 @@ class DataRestoreNotifier extends _$DataRestoreNotifier {
       );
       state = state.copyWith(status: DataRestoreStatus.error, error: error);
       return Result.failure(error);
+    } finally {
+      await _releaseSource(external, sourceUri);
+    }
+  }
+
+  /// 復元元として選んだフォルダの永続権限を、成功・失敗にかかわらず解放する。
+  ///
+  /// 復元は一時領域へのコピーが終われば元のフォルダを使わず、再試行も
+  /// フォルダを選び直すため、権限を残す理由がない。取り込み元など別の機能が
+  /// 同じフォルダを使っている場合は、[ExternalStorageService.releasePersistedAccess]
+  /// が解放しない。解放に失敗しても復元の結果は変えず、ログに残す。
+  Future<void> _releaseSource(
+    ExternalStorageService? external,
+    Uri? uri,
+  ) async {
+    if (external == null || uri == null) return;
+    try {
+      await external.releasePersistedAccess(uri);
+    } catch (e, st) {
+      AppLogger.w(LogTag.storage, '復元元フォルダの権限解放に失敗', e, st);
     }
   }
 }
