@@ -20,7 +20,7 @@ final class HapticsEnabledAsyncProvider
         argument: null,
         retry: null,
         name: r'hapticsEnabledAsyncProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -34,7 +34,7 @@ final class HapticsEnabledAsyncProvider
 }
 
 String _$hapticsEnabledAsyncHash() =>
-    r'2e5e7bc701fb2e2e1a977932592c262fcdfcc32c';
+    r'9fee7a91b089209d0f04af4755af80bec46f15ae';
 
 abstract class _$HapticsEnabledAsync extends $AsyncNotifier<bool> {
   FutureOr<bool> build();
@@ -65,7 +65,7 @@ final class HapticsEnabledProvider extends $FunctionalProvider<bool, bool, bool>
         argument: null,
         retry: null,
         name: r'hapticsEnabledProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -92,7 +92,7 @@ final class HapticsEnabledProvider extends $FunctionalProvider<bool, bool, bool>
   }
 }
 
-String _$hapticsEnabledHash() => r'6b9b7e0b6940c1bc85f0863197a6c5b8db07d93d';
+String _$hapticsEnabledHash() => r'fdc515fe1d11d56fba0eda1875f70ef7e8d19208';
 
 @ProviderFor(SoundEnabledAsync)
 final soundEnabledAsyncProvider = SoundEnabledAsyncProvider._();
