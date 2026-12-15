@@ -33,7 +33,7 @@ final class ThemeModeAsyncProvider
   ThemeModeAsync create() => ThemeModeAsync();
 }
 
-String _$themeModeAsyncHash() => r'ac7a15ebf57df2fc8f56b8403c6fdc9eb12e4d6c';
+String _$themeModeAsyncHash() => r'877bfbd0d2cd2567b29d73afa8738119dbfc6862';
 
 abstract class _$ThemeModeAsync extends $AsyncNotifier<ThemeMode> {
   FutureOr<ThemeMode> build();
@@ -92,4 +92,4 @@ final class ThemeModeProvider
   }
 }
 
-String _$themeModeHash() => r'ac72ea407a0e1d28c8f7d4d183cdcb3b99671c7b';
+String _$themeModeHash() => r'b5ad197665f4f712386968fccabcc002cc62e8c5';

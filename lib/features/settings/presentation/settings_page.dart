@@ -79,17 +79,18 @@ class SettingsPage extends ConsumerWidget {
                 title: l10n.settingsAppearance,
                 icon: Icons.palette_outlined,
                 children: [
-                  SettingsTile(
-                    icon: Icons.brightness_6_outlined,
-                    title: l10n.settingsTheme,
-                    value: switch (themeMode) {
-                      ThemeMode.system => l10n.settingsThemeSystemValue,
-                      ThemeMode.light => l10n.settingsThemeLightValue,
-                      ThemeMode.dark => l10n.settingsThemeDarkValue,
-                    },
-                    onTap: () =>
-                        showThemeSelectionDialog(context, ref, themeMode),
-                  ),
+                  if (FeatureFlags.enableDarkMode)
+                    SettingsTile(
+                      icon: Icons.brightness_6_outlined,
+                      title: l10n.settingsTheme,
+                      value: switch (themeMode) {
+                        ThemeMode.system => l10n.settingsThemeSystemValue,
+                        ThemeMode.light => l10n.settingsThemeLightValue,
+                        ThemeMode.dark => l10n.settingsThemeDarkValue,
+                      },
+                      onTap: () =>
+                          showThemeSelectionDialog(context, ref, themeMode),
+                    ),
                   SettingsTile(
                     icon: Icons.language_outlined,
                     title: l10n.settingsLanguage,

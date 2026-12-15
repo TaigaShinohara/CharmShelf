@@ -5,6 +5,9 @@ import 'package:yaml/yaml.dart';
 const _animationPresetSubtle = 'subtle';
 const _animationPresetStandard = 'standard';
 const _animationPresetDynamic = 'dynamic';
+const _darkModeDefaultSystem = 'system';
+const _darkModeDefaultLight = 'light';
+const _darkModeDefaultDark = 'dark';
 
 /// template_config.yaml の内容を読み込み、lib/core/config/app_config.dart を生成し直します。
 ///
@@ -55,7 +58,7 @@ Future<void> main(List<String> args) async {
   }
 
   try {
-    await _generateAppConfig(projectRoot);
+    await generateAppConfig(projectRoot);
   } catch (e) {
     stderr.writeln('❌ Failed to update AppConfig: $e');
     exitCode = 1;
@@ -74,7 +77,10 @@ String? _arg(List<String> args, String name) {
 
 bool _hasFlag(List<String> args, String name) => args.contains(name);
 
-Future<void> _generateAppConfig(Directory projectRoot) async {
+/// `template_config.yaml` から `lib/core/config/app_config.dart` を書き出す。
+///
+/// テストが、リポジトリ内の生成物と YAML のずれを検出するために公開している。
+Future<void> generateAppConfig(Directory projectRoot) async {
   final configFile = _configFile(projectRoot);
 
   final yamlText = configFile.readAsStringSync();
@@ -99,7 +105,6 @@ Future<void> _generateAppConfig(Directory projectRoot) async {
   // Platform
   final webEnabled = b(['platform', 'web', 'enabled'], def: false);
   final watchOsEnabled = b(['platform', 'watch_os', 'enabled'], def: false);
-  final wearOsEnabled = b(['platform', 'wear_os', 'enabled'], def: false);
 
   final tabBarEnabled = b(['features', 'tab_bar', 'enabled'], def: true);
   final localAuthEnabled = b(['features', 'local_auth', 'enabled'], def: false);
@@ -115,57 +120,28 @@ Future<void> _generateAppConfig(Directory projectRoot) async {
   final deepLinkScheme = s(['features', 'deep_link', 'scheme'], def: 'myapp');
 
   final darkModeEnabled = b(['features', 'dark_mode', 'enabled'], def: true);
-  final i18nEnabled = b(['features', 'i18n', 'enabled'], def: true);
+  final darkModeDefault = _normalizeDarkModeDefault(
+    s(['features', 'dark_mode', 'default'], def: _darkModeDefaultSystem),
+  );
 
   final hapticsEnabled = b(['feedback', 'haptics', 'enabled'], def: true);
   final soundEnabled = b(['feedback', 'sound', 'enabled'], def: true);
+  final soundVolume = d([
+    'feedback',
+    'sound',
+    'volume',
+  ], def: 0.5).clamp(0.0, 1.0).toDouble();
   final dipEnabled = b(['features', 'dip', 'enabled'], def: true);
   final libraryFabAutoHide = b([
     'features',
     'library_fab_auto_hide',
   ], def: true);
 
-  // UI showcase (reference UIs for future app variants)
-  final uiShowcaseEnabled = b([
-    'features',
-    'ui_showcase',
-    'enabled',
-  ], def: false);
-  final uiShowcaseChatEnabled = b([
-    'features',
-    'ui_showcase',
-    'chat',
-  ], def: true);
-  final uiShowcaseTimelineEnabled = b([
-    'features',
-    'ui_showcase',
-    'timeline',
-  ], def: true);
-  final uiShowcaseVideoEnabled = b([
-    'features',
-    'ui_showcase',
-    'video',
-  ], def: true);
-  final uiShowcaseShortsEnabled = b([
-    'features',
-    'ui_showcase',
-    'shorts',
-  ], def: true);
-  final uiShowcaseSwipeCardEnabled = b([
-    'features',
-    'ui_showcase',
-    'swipe_card',
-  ], def: true);
-
-  final defaultLocale = s(['features', 'i18n', 'default_locale'], def: 'ja');
   final supportedLocales = _stringListAt(
     root,
     ['features', 'i18n', 'supported_locales'],
     def: const ['ja', 'en'],
   );
-
-  final textScaleMax = d(['system', 'text_scale_max'], def: 1.3);
-  final orientation = s(['system', 'orientation'], def: 'portrait');
 
   // テーマ色
   int c(List<String> path, {required int def}) =>
@@ -222,11 +198,6 @@ Future<void> _generateAppConfig(Directory projectRoot) async {
     'duration',
     'slow',
   ], def: presetDurations.slowMs);
-  final pageMs = i([
-    'animation',
-    'duration',
-    'page',
-  ], def: presetDurations.pageMs);
   final staggerDelayMs = i([
     'animation',
     'stagger_delay',
@@ -258,7 +229,6 @@ class AppConfig {
   static const Features features = Features(
     webEnabled: $webEnabled,
     watchOsEnabled: $watchOsEnabled,
-    wearOsEnabled: $wearOsEnabled,
     tabBarEnabled: $tabBarEnabled,
     localAuthEnabled: $localAuthEnabled,
     onboardingEnabled: $onboardingEnabled,
@@ -268,17 +238,12 @@ class AppConfig {
     deepLinkEnabled: $deepLinkEnabled,
     deepLinkScheme: ${_dartString(deepLinkScheme)},
     darkModeEnabled: $darkModeEnabled,
-    i18nEnabled: $i18nEnabled,
+    darkModeDefault: ${_dartString(darkModeDefault)},
     hapticsEnabled: $hapticsEnabled,
     soundEnabled: $soundEnabled,
+    soundVolume: $soundVolume,
     dipEnabled: $dipEnabled,
     libraryFabAutoHide: $libraryFabAutoHide,
-    uiShowcaseEnabled: $uiShowcaseEnabled,
-    uiShowcaseChatEnabled: $uiShowcaseChatEnabled,
-    uiShowcaseTimelineEnabled: $uiShowcaseTimelineEnabled,
-    uiShowcaseVideoEnabled: $uiShowcaseVideoEnabled,
-    uiShowcaseShortsEnabled: $uiShowcaseShortsEnabled,
-    uiShowcaseSwipeCardEnabled: $uiShowcaseSwipeCardEnabled,
   );
 
   static const ThemeConfig theme = ThemeConfig(
@@ -307,49 +272,18 @@ class AppConfig {
     fast: Duration(milliseconds: $fastMs),
     normal: Duration(milliseconds: $normalMs),
     slow: Duration(milliseconds: $slowMs),
-    page: Duration(milliseconds: $pageMs),
     staggerDelay: Duration(milliseconds: $staggerDelayMs),
   );
 
   static const List<Locale> supportedLocales = <Locale>[
 $localesLiteral
   ];
-
-  static const String defaultLocale = ${_dartString(defaultLocale)};
-
-  static const TierConfig tiers = TierConfig(
-    s: ${_dartString(s(['tiers', 's'], def: 'S'))},
-    a: ${_dartString(s(['tiers', 'a'], def: 'A'))},
-    b: ${_dartString(s(['tiers', 'b'], def: 'B'))},
-    c: ${_dartString(s(['tiers', 'c'], def: 'C'))},
-    d: ${_dartString(s(['tiers', 'd'], def: 'D'))},
-  );
-
-  static const double textScaleMax = $textScaleMax;
-  static const String orientation = ${_dartString(orientation)};
-}
-
-class TierConfig {
-  const TierConfig({
-    required this.s,
-    required this.a,
-    required this.b,
-    required this.c,
-    required this.d,
-  });
-
-  final String s;
-  final String a;
-  final String b;
-  final String c;
-  final String d;
 }
 
 class Features {
   const Features({
     required this.webEnabled,
     required this.watchOsEnabled,
-    required this.wearOsEnabled,
     required this.tabBarEnabled,
     required this.localAuthEnabled,
     required this.onboardingEnabled,
@@ -359,23 +293,16 @@ class Features {
     required this.deepLinkEnabled,
     required this.deepLinkScheme,
     required this.darkModeEnabled,
-    required this.i18nEnabled,
+    required this.darkModeDefault,
     required this.hapticsEnabled,
     required this.soundEnabled,
+    required this.soundVolume,
     required this.dipEnabled,
     required this.libraryFabAutoHide,
-
-    required this.uiShowcaseEnabled,
-    required this.uiShowcaseChatEnabled,
-    required this.uiShowcaseTimelineEnabled,
-    required this.uiShowcaseVideoEnabled,
-    required this.uiShowcaseShortsEnabled,
-    required this.uiShowcaseSwipeCardEnabled,
   });
 
   final bool webEnabled;
   final bool watchOsEnabled;
-  final bool wearOsEnabled;
   final bool tabBarEnabled;
   final bool localAuthEnabled;
   final bool onboardingEnabled;
@@ -385,18 +312,16 @@ class Features {
   final bool deepLinkEnabled;
   final String deepLinkScheme;
   final bool darkModeEnabled;
-  final bool i18nEnabled;
+
+  /// 利用者が未選択のときのテーマ。`system` / `light` / `dark`
+  final String darkModeDefault;
   final bool hapticsEnabled;
   final bool soundEnabled;
+
+  /// 効果音の音量（0.0〜1.0）
+  final double soundVolume;
   final bool dipEnabled;
   final bool libraryFabAutoHide;
-
-  final bool uiShowcaseEnabled;
-  final bool uiShowcaseChatEnabled;
-  final bool uiShowcaseTimelineEnabled;
-  final bool uiShowcaseVideoEnabled;
-  final bool uiShowcaseShortsEnabled;
-  final bool uiShowcaseSwipeCardEnabled;
 }
 
 class ThemeConfig {
@@ -445,7 +370,6 @@ class AnimationConfig {
     required this.fast,
     required this.normal,
     required this.slow,
-    required this.page,
     required this.staggerDelay,
   });
 
@@ -455,7 +379,6 @@ class AnimationConfig {
   final Duration fast;
   final Duration normal;
   final Duration slow;
-  final Duration page;
   final Duration staggerDelay;
 
   /// プリセットに基づく標準カーブ
@@ -476,6 +399,13 @@ class AnimationConfig {
   stdout.writeln('✅ Updated: ${outFile.path}');
 }
 
+String _normalizeDarkModeDefault(String value) {
+  final v = value.trim();
+  if (v == _darkModeDefaultLight) return _darkModeDefaultLight;
+  if (v == _darkModeDefaultDark) return _darkModeDefaultDark;
+  return _darkModeDefaultSystem;
+}
+
 String _normalizeAnimationPreset(String preset) {
   final p = preset.trim();
   if (p == _animationPresetSubtle) return _animationPresetSubtle;
@@ -483,14 +413,7 @@ String _normalizeAnimationPreset(String preset) {
   return _animationPresetStandard;
 }
 
-({
-  int instantMs,
-  int fastMs,
-  int normalMs,
-  int slowMs,
-  int pageMs,
-  int staggerDelayMs,
-})
+({int instantMs, int fastMs, int normalMs, int slowMs, int staggerDelayMs})
 _animationPresetDurations(String preset) {
   final p = _normalizeAnimationPreset(preset);
   return switch (p) {
@@ -499,7 +422,6 @@ _animationPresetDurations(String preset) {
       fastMs: 150,
       normalMs: 200,
       slowMs: 350,
-      pageMs: 250,
       staggerDelayMs: 40,
     ),
     _animationPresetDynamic => (
@@ -507,7 +429,6 @@ _animationPresetDurations(String preset) {
       fastMs: 250,
       normalMs: 400,
       slowMs: 600,
-      pageMs: 450,
       staggerDelayMs: 60,
     ),
     _ => (
@@ -515,7 +436,6 @@ _animationPresetDurations(String preset) {
       fastMs: 200,
       normalMs: 300,
       slowMs: 500,
-      pageMs: 350,
       staggerDelayMs: 50,
     ),
   };

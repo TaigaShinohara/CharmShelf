@@ -1,12 +1,13 @@
 app:
   name: "CharmShelf"
   package_name: "org.charmshelf.opensource"
-  version: "1.0.12"
-  min_age: 0 # 年齢制限なし（未成年利用可）
+  # 申請上の最小年齢のメモ。DIPの「その他の設定」にだけ表示する。
+  # 実行時の年齢確認はストア側の判定（StoreAgeGate）が行い、この値では制御しない。
+  min_age: 0
   external_legal_url: "https://github.com/TaigaShinohara/CharmShelf/blob/main/docs/PRIVACY_POLICY.md"
 
+# check_private_content.py が email を読み、公開用の連絡先か検査する。
 company:
-  name: "Private Shelf Project"
   email: "support-charmshelf@dobulab.com"
 
 # プラットフォーム設定
@@ -14,8 +15,6 @@ platform:
   web:
     enabled: false
   watch_os:
-    enabled: false
-  wear_os:
     enabled: false
 
 # アプリごとに変えやすい見た目の設定
@@ -44,15 +43,7 @@ feedback:
     enabled: true
   sound:
     enabled: false # デフォルトOFF（利用者は設定画面で切り替えられる）
-    volume: 0.5
-
-# ティア（格付け）設定
-tiers:
-  s: "S"
-  a: "A"
-  b: "B"
-  c: "C"
-  d: "D"
+    volume: 0.5 # 効果音の音量（0.0〜1.0）。範囲外は丸める
 
 # アニメーション設定
 animation:
@@ -63,25 +54,15 @@ animation:
     fast: 200
     normal: 300
     slow: 500
-    page: 350
   stagger_delay: 50
 
 # 機能ON/OFF
 features:
   tab_bar:
     enabled: true
-    tabs:
-      - name: "ライブラリ"
-        icon: "grid_view"
-      - name: "検索"
-        icon: "search"
-      - name: "設定"
-        icon: "settings"
 
   local_auth:
     enabled: true
-    use_biometrics: true
-    use_pin: true
 
   onboarding:
     enabled: true
@@ -103,6 +84,8 @@ features:
     enabled: false
     scheme: "charmshelf"
 
+  # enabled: false にすると常にライトテーマで表示し、設定画面のテーマ選択も隠す。
+  # default: 利用者がまだ選んでいないときの初期値（system / light / dark）
   dark_mode:
     enabled: true
     default: "system"
@@ -110,46 +93,11 @@ features:
   # ライブラリの追加ボタン（FAB）をスクロール時に自動で隠す
   library_fab_auto_hide: true
 
-  # 多言語対応
+  # 対応言語。先頭が、端末の言語に対応するものがないときの表示言語になる。
+  # 追加するときは lib/l10n_src/ にも同じ言語のARBが必要。
   i18n:
-    enabled: true
-    default_locale: "ja"
     supported_locales: ["ja", "en"]
-
-  # Premium (将来のクラウド拡張用)
-  premium:
-    enabled: false
-    cloud_backup:
-      enabled: false
-      sync_metadata: true
-      sync_thumbnails: true
-      storage_integration: false # S3/GoogleDriveなど
 
   # 開発者向けDIP
   dip:
     enabled: true
-
-  # UIショーケース
-  ui_showcase:
-    enabled: false
-    chat: false
-    timeline: false
-    video: false
-    shorts: false
-    swipe_card: false
-
-  # エラーハンドリング
-  error_handling:
-    detailed_logging: true
-    crash_reporting: true
-    error_boundaries: true
-    retry_enabled: true
-
-system:
-  orientation: "portrait" # portrait / landscape / all
-  text_scale_max: 2.0
-
-ci_cd:
-  github_actions: true
-  code_coverage: true
-  auto_deploy: false

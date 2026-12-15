@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../config/feature_flags.dart';
 import '../providers/setting_notifier.dart';
 
 part 'theme_provider.g.dart';
@@ -20,7 +21,7 @@ class ThemeModeAsync extends _$ThemeModeAsync
   String get key => _key;
 
   @override
-  ThemeMode get defaultValue => ThemeMode.system;
+  ThemeMode get defaultValue => FeatureFlags.defaultThemeMode;
 
   @override
   ThemeMode readFromPrefs(SharedPreferences prefs) {
@@ -36,5 +37,8 @@ class ThemeModeAsync extends _$ThemeModeAsync
 
 @riverpod
 ThemeMode themeMode(Ref ref) {
-  return ref.watch(themeModeAsyncProvider).value ?? ThemeMode.system;
+  // ダークモードを無効にしたビルドでは、保存済みの選択に関わらずライトにする。
+  if (!FeatureFlags.enableDarkMode) return ThemeMode.light;
+  return ref.watch(themeModeAsyncProvider).value ??
+      FeatureFlags.defaultThemeMode;
 }

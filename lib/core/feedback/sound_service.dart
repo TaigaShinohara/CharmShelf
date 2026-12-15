@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
+import 'package:private_shelf/core/config/feature_flags.dart';
 import 'package:private_shelf/core/logger/app_logger.dart';
 import 'package:private_shelf/core/logger/log_tag.dart';
 
@@ -10,11 +11,17 @@ class SoundService {
   final Map<SoundType, AudioPlayer> _players = {};
   final Set<SoundType> _loadedTypes = {};
   Set<String>? _availableAssets;
-  double _volume = 0.5;
+  SoundService({double? initialVolume})
+    : _volume = (initialVolume ?? FeatureFlags.soundVolume).clamp(0.0, 1.0);
+
+  double _volume;
   bool _isDisposed = false;
   bool _isPlayingSound = false;
   Object? _mediaPlaybackOwner;
   Future<void> _pendingCleanup = Future.value();
+
+  /// 効果音の音量（0.0〜1.0）。既定値は `template_config.yaml` の `feedback.sound.volume`。
+  double get volume => _volume;
 
   void setVolume(double volume) {
     _volume = volume.clamp(0.0, 1.0);

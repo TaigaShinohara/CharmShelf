@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/config/app_config.dart';
+import '../core/config/feature_flags.dart';
 import '../core/error/error_handler.dart';
 import '../core/theme/app_theme.dart';
 import '../features/splash/presentation/screens/app_splash_screen.dart';
@@ -123,7 +124,7 @@ class _StartupBootstrapState extends State<StartupBootstrap> {
     debugShowCheckedModeBanner: false,
     theme: AppTheme.light,
     darkTheme: AppTheme.dark,
-    themeMode: ThemeMode.system,
+    themeMode: FeatureFlags.enableDarkMode ? ThemeMode.system : ThemeMode.light,
     localizationsDelegates: const [
       AppLocalizations.delegate,
       ...GlobalMaterialLocalizations.delegates,
