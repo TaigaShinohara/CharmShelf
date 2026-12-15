@@ -130,7 +130,7 @@
     }
   },
   "validationRequired": "Required",
-  "validationMinLength": "Must be at least {min} characters",
+  "validationMinLength": "Must be at least {min, plural, =1{1 character} other{{min} characters}}",
   "@validationMinLength": {
     "placeholders": {
       "min": {
@@ -138,7 +138,7 @@
       }
     }
   },
-  "validationMaxLength": "Must be at most {max} characters",
+  "validationMaxLength": "Must be at most {max, plural, =1{1 character} other{{max} characters}}",
   "@validationMaxLength": {
     "placeholders": {
       "max": {
@@ -223,7 +223,7 @@
   "commonUnarchive": "Unarchive",
   "commonArchiveSuccess": "Archived successfully",
   "commonUnarchiveSuccess": "Unarchived successfully",
-  "commonFailedItemsOthers": "...and {count} others",
+  "commonFailedItemsOthers": "...and {count, plural, =1{1 other} other{{count} others}}",
   "@commonFailedItemsOthers": {
     "placeholders": {
       "count": {
@@ -242,7 +242,7 @@
   "commonDuplicate": "Duplicate in library",
   "commonDuplicateSuccess": "Duplicated successfully",
   "startupTrashMissingTitle": "Some files in Trash are unavailable",
-  "startupTrashMissingMessage": "The stored files for {count} deleted items could not be found. Their records are retained for recovery. You can use other data, but the missing files have not been restored. Keep the app and its data, and check your original files.",
+  "startupTrashMissingMessage": "{count, plural, =1{The stored files for 1 deleted item could not be found. Its record is retained for recovery.} other{The stored files for {count} deleted items could not be found. Their records are retained for recovery.}} You can use other data, but the missing files have not been restored. Keep the app and its data, and check your original files.",
   "startupTrashMissingContinue": "Continue with this warning",
   "@startupTrashMissingMessage": {
     "placeholders": {
@@ -252,7 +252,7 @@
     }
   },
   "startupOperationsBlockedTitle": "Some interrupted operations can't be undone",
-  "startupOperationsBlockedMessage": "{count} operations stopped partway last time and could not be undone. No files or records were deleted. Try again, or set these operations aside and continue.",
+  "startupOperationsBlockedMessage": "{count, plural, =1{1 operation} other{{count} operations}} stopped partway last time and could not be undone. No files or records were deleted. Try again, or set {count, plural, =1{this operation} other{these operations}} aside and continue.",
   "startupOperationsBlockedSetAsideNote": "Setting them aside keeps their records and files. Related items may show as missing.",
   "startupOperationsBlockedSetAside": "Set aside and continue",
   "startupOperationsBlockedSetAsideFailed": "Couldn't set them aside. Try again.",
@@ -643,7 +643,7 @@
   "dipMockDataNotificationSubtitle": "System, Promo, New",
   "dipMockDataHelper": "Helper",
   "dipMockDataHelperTitle": "Import from Assets",
-  "dipMockDataGenerated": "Generated {count} items",
+  "dipMockDataGenerated": "Generated {count, plural, =1{1 item} other{{count} items}}",
   "@dipMockDataGenerated": {
     "placeholders": {
       "count": {
@@ -743,7 +743,7 @@
   "libraryBulkDecatalogify": "Clear catalog organization",
   "libraryBulkCatalogifyConfirmTitle": "Make each selected item a catalog?",
   "libraryBulkDecatalogifyConfirmTitle": "Clear organization for selected catalogs?",
-  "libraryBulkCatalogifyConfirmMessage": "Make each of the {count} items a separate catalog. You can then add charms and favorites.",
+  "libraryBulkCatalogifyConfirmMessage": "{count, plural, =1{Make this item a separate catalog.} other{Make each of the {count} items a separate catalog.}} You can then add charms and favorites.",
   "@libraryBulkCatalogifyConfirmMessage": {
     "placeholders": {
       "count": {
@@ -751,7 +751,7 @@
       }
     }
   },
-  "libraryBulkDecatalogifyConfirmMessage": "Clear catalog organization for {count} items. Charms, tier, pinning, and cover settings will be removed. Original files will remain.",
+  "libraryBulkDecatalogifyConfirmMessage": "Clear catalog organization for {count, plural, =1{1 item} other{{count} items}}. Charms, tier, pinning, and cover settings will be removed. Original files will remain.",
   "@libraryBulkDecatalogifyConfirmMessage": {
     "placeholders": {
       "count": {
@@ -759,7 +759,7 @@
       }
     }
   },
-  "libraryBulkCatalogifySuccess": "Made {count} items into separate catalogs",
+  "libraryBulkCatalogifySuccess": "Made {count, plural, =1{1 item into a separate catalog} other{{count} items into separate catalogs}}",
   "@libraryBulkCatalogifySuccess": {
     "placeholders": {
       "count": {
@@ -767,7 +767,7 @@
       }
     }
   },
-  "libraryBulkDecatalogifySuccess": "Cleared catalog organization for {count} items",
+  "libraryBulkDecatalogifySuccess": "Cleared catalog organization for {count, plural, =1{1 item} other{{count} items}}",
   "@libraryBulkDecatalogifySuccess": {
     "placeholders": {
       "count": {
@@ -775,7 +775,7 @@
       }
     }
   },
-  "libraryBulkCatalogPartialResult": "Completed {success} of {total} items",
+  "libraryBulkCatalogPartialResult": "Completed {success} of {total, plural, =1{1 item} other{{total} items}}",
   "@libraryBulkCatalogPartialResult": {
     "placeholders": {
       "success": {
@@ -786,7 +786,7 @@
       }
     }
   },
-  "libraryBulkTagMessage": "Set charms for {count} items.",
+  "libraryBulkTagMessage": "Set charms for {count, plural, =1{1 item} other{{count} items}}.",
   "@libraryBulkTagMessage": {
     "description": "Confirmation message for bulk adding tags",
     "placeholders": {
@@ -1039,7 +1039,7 @@
   "libraryImportGuidanceMessage": "Add photos, videos, audio, and PDFs to your library.",
   "libraryImportGuidanceAction": "Get Started",
   "libraryImportStorageSafeBanner": "Files are copied into CharmShelf.\n[primary]Your originals stay unchanged[/primary].",
-  "libraryQuickImportButton": "Add all {count} items directly",
+  "libraryQuickImportButton": "{count, plural, =1{Add 1 item directly} other{Add all {count} items directly}}",
   "@libraryQuickImportButton": {
     "placeholders": {
       "count": {
@@ -1109,7 +1109,7 @@
   "importStepImporting": "Run",
   "importStepCompleted": "Done",
   "importSelectionEstimateTitle": "Selection",
-  "importSelectionEstimateItems": "{count} items",
+  "importSelectionEstimateItems": "{count, plural, =1{1 item} other{{count} items}}",
   "@importSelectionEstimateItems": {
     "placeholders": {
       "count": {
@@ -1117,7 +1117,7 @@
       }
     }
   },
-  "importSelectionEstimateFiles": "{count} files",
+  "importSelectionEstimateFiles": "{count, plural, =1{1 file} other{{count} files}}",
   "@importSelectionEstimateFiles": {
     "placeholders": {
       "count": {
@@ -1179,7 +1179,7 @@
   "libraryCollectionInfoExpandTooltip": "Expand Info",
   "libraryTrashEmptyConfirmTitle": "Empty Trash",
   "libraryBulkActionPartialDialogTitle": "Bulk Action Result",
-  "libraryBulkActionPartialResult": "Completed {success} of {total} items.",
+  "libraryBulkActionPartialResult": "Completed {success} of {total, plural, =1{1 item} other{{total} items}}.",
   "@libraryBulkActionPartialResult": {
     "placeholders": {
       "total": {
@@ -1237,7 +1237,7 @@
   "libraryMoveHere": "Move Here",
   "libraryCopyHere": "Duplicate Here",
   "libraryMoveConfirmTitle": "Move selected items?",
-  "libraryMoveConfirmMessage": "Move {count} item(s). Choose a destination folder.",
+  "libraryMoveConfirmMessage": "Move {count, plural, =1{1 item} other{{count} items}}. Choose a destination folder.",
   "@libraryMoveConfirmMessage": {
     "description": "Confirmation message before moving items",
     "placeholders": {
@@ -1306,7 +1306,7 @@
     }
   },
   "libraryTrashDeletePermanently": "Delete permanently",
-  "libraryTrashDeleteConfirmWithCount": "Permanently delete {count} items? This action cannot be undone.",
+  "libraryTrashDeleteConfirmWithCount": "Permanently delete {count, plural, =1{1 item} other{{count} items}}? This action cannot be undone.",
   "@libraryTrashDeleteConfirmWithCount": {
     "placeholders": {
       "count": {
@@ -1346,7 +1346,7 @@
   "libraryTrashDeleteImpactInternal": "Related information such as charms and notes moves to Trash with the item.",
   "libraryTrashDeleteImpactExternal": "Impact: Removes only the in-app reference. The original file remains.",
   "libraryTrashDeleteUndoHint": "Undo: You can restore the item from Trash.",
-  "libraryTrashEmptyConfirmWithCountAll": "Permanently delete all items ({count}) in the trash? This action cannot be undone.",
+  "libraryTrashEmptyConfirmWithCountAll": "{count, plural, =1{Permanently delete 1 item in the trash?} other{Permanently delete all items ({count}) in the trash?}} This action cannot be undone.",
   "@libraryTrashEmptyConfirmWithCountAll": {
     "placeholders": {
       "count": {
@@ -1357,7 +1357,7 @@
   "libraryTrashRestoreConflict": "This item cannot be restored because its original location is already in use.",
   "libraryTrashEmptyAction": "Empty Trash",
   "libraryTrashEmptyConfirm": "Permanently delete everything in Trash? This cannot be undone.",
-  "libraryTrashEmptySuccess": "Permanently deleted {count} items.",
+  "libraryTrashEmptySuccess": "Permanently deleted {count, plural, =1{1 item} other{{count} items}}.",
   "@libraryTrashEmptySuccess": {
     "placeholders": {
       "count": {
@@ -1365,7 +1365,7 @@
       }
     }
   },
-  "libraryTrashEmptyPartial": "Deleted {deleted} of {total} items. The remaining items are still in Trash.",
+  "libraryTrashEmptyPartial": "Deleted {deleted} of {total, plural, =1{1 item} other{{total} items}}. Anything not deleted is still in Trash.",
   "@libraryTrashEmptyPartial": {
     "placeholders": {
       "deleted": {
@@ -1427,8 +1427,8 @@
   "importCatalogModeFolderDescription": "Treat the folder as one catalog",
   "importCatalogModeFile": "File mode",
   "importCatalogModeFileDescription": "Treat each file as a separate catalog",
-  "importCatalogModeFolderSummary": "1 folder catalog · {count} files",
-  "importCatalogModeFileSummary": "{count} file catalogs · {count} files",
+  "importCatalogModeFolderSummary": "1 folder catalog · {count, plural, =1{1 file} other{{count} files}}",
+  "importCatalogModeFileSummary": "{count, plural, =1{1 file catalog · 1 file} other{{count} file catalogs · {count} files}}",
   "importCatalogModeFileWarning": "Each supported file inside will become a separate catalog",
   "@importCatalogModeFolderSummary": {
     "placeholders": {
@@ -1472,7 +1472,7 @@
   "libraryDisplayTypeFile": "File",
   "libraryItemTypeFolder": "Folder",
   "libraryItemTypeFile": "File",
-  "libraryItemCount": "{count} items",
+  "libraryItemCount": "{count, plural, =1{1 item} other{{count} items}}",
   "@libraryItemCount": {
     "placeholders": {
       "count": {
@@ -1507,7 +1507,7 @@
       }
     }
   },
-  "libraryFolderSummary": "{folders} catalogs, {files} files",
+  "libraryFolderSummary": "{folders, plural, =1{1 catalog} other{{folders} catalogs}}, {files, plural, =1{1 file} other{{files} files}}",
   "@libraryFolderSummary": {
     "placeholders": {
       "folders": {
@@ -1518,7 +1518,7 @@
       }
     }
   },
-  "libraryFolderSummaryCounts": "{folders} folders, {files} files · {catalogs} catalogs",
+  "libraryFolderSummaryCounts": "{folders, plural, =1{1 folder} other{{folders} folders}}, {files, plural, =1{1 file} other{{files} files}} · {catalogs, plural, =1{1 catalog} other{{catalogs} catalogs}}",
   "@libraryFolderSummaryCounts": {
     "placeholders": {
       "folders": {
@@ -1532,7 +1532,7 @@
       }
     }
   },
-  "libraryFolderSummaryOnlyFiles": "{count} files",
+  "libraryFolderSummaryOnlyFiles": "{count, plural, =1{1 file} other{{count} files}}",
   "@libraryFolderSummaryOnlyFiles": {
     "placeholders": {
       "count": {
@@ -1540,7 +1540,7 @@
       }
     }
   },
-  "libraryFolderSummaryOnlyFolders": "{count} catalogs",
+  "libraryFolderSummaryOnlyFolders": "{count, plural, =1{1 catalog} other{{count} catalogs}}",
   "@libraryFolderSummaryOnlyFolders": {
     "placeholders": {
       "count": {
@@ -1570,7 +1570,7 @@
   "dataRestoreActionStart": "Get Started",
   "dataRestoreActionContinue": "Continue",
   "dataRestoreStoragePath": "Storage Location",
-  "dataRestoreTagCount": "{count} Charms",
+  "dataRestoreTagCount": "{count, plural, =1{1 Charm} other{{count} Charms}}",
   "@dataRestoreTagCount": {
     "placeholders": {
       "count": {
@@ -1578,7 +1578,7 @@
       }
     }
   },
-  "dataRestoreCollectionCount": "{count} Collections",
+  "dataRestoreCollectionCount": "{count, plural, =1{1 Collection} other{{count} Collections}}",
   "@dataRestoreCollectionCount": {
     "placeholders": {
       "count": {
@@ -1586,7 +1586,7 @@
       }
     }
   },
-  "dataRestoreMediaCount": "{count} Media Files",
+  "dataRestoreMediaCount": "{count, plural, =1{1 Media File} other{{count} Media Files}}",
   "@dataRestoreMediaCount": {
     "placeholders": {
       "count": {
@@ -1725,7 +1725,7 @@
   "importSourceUnsupported": "Unsupported format",
   "importSourceUnselect": "Unselect",
   "importSourceReview": "Review selection",
-  "importSourceSelected": "Selected: {files} files, {folders} folders",
+  "importSourceSelected": "Selected: {files, plural, =1{1 file} other{{files} files}}, {folders, plural, =1{1 folder} other{{folders} folders}}",
   "importSourceContinue": "Continue",
   "@importSourceSelected": {
     "placeholders": {
@@ -1799,7 +1799,7 @@
       }
     }
   },
-  "deviceScanning": "Checking: {count} items",
+  "deviceScanning": "Checking: {count, plural, =1{1 item} other{{count} items}}",
   "@deviceScanning": {
     "placeholders": {
       "count": {
@@ -1823,7 +1823,7 @@
   "referenceMigrationReconnectConfirm": "Select one replacement source for this entry. Choose the same content; a matching name alone does not establish identity.",
   "referenceMigrationTrash": "Includes trashed entries. They remain in the trash after copying.",
   "referenceMigrationCleanup": "Retry access cleanup",
-  "referenceMigrationCounts": "{count} files · {bytes} known bytes · {unknown} unknown sizes",
+  "referenceMigrationCounts": "{count, plural, =1{1 file} other{{count} files}} · {bytes, plural, =1{1 known byte} other{{bytes} known bytes}} · {unknown, plural, =1{1 unknown size} other{{unknown} unknown sizes}}",
   "@referenceMigrationCounts": {
     "placeholders": {
       "count": {
@@ -1878,7 +1878,7 @@
   "privacyPasscodeRequiredForBiometric": "Please set a passcode before enabling biometrics",
   "privacyPasscodeConfirmTransition": "Proceed to confirmation",
   "privacyPasscodeSetup": "Passcode Setup",
-  "privacyPasscodeAttemptsRemaining": "{count} attempts remaining",
+  "privacyPasscodeAttemptsRemaining": "{count, plural, =1{1 attempt} other{{count} attempts}} remaining",
   "@privacyPasscodeAttemptsRemaining": {
     "description": "Remaining attempts on failure",
     "placeholders": {
@@ -2282,7 +2282,7 @@
   "settingsBackupCreateStep3Description": "Create a file containing the organization data below, then choose where to save or share it.",
   "settingsBackupCreateStep3Action": "Choose Save or Share Destination",
   "settingsBackupCreateSummaryTitle": "Organization Data to Save",
-  "settingsBackupCreateSummary": "{collections} catalogs, {items} items, and {tags} charms",
+  "settingsBackupCreateSummary": "{collections, plural, =1{1 catalog} other{{collections} catalogs}}, {items, plural, =1{1 item} other{{items} items}}, and {tags, plural, =1{1 charm} other{{tags} charms}}",
   "@settingsBackupCreateSummary": {
     "placeholders": {
       "collections": {
@@ -2324,7 +2324,7 @@
   "settingsBackupRestoreContentsTitle": "Backup Contents",
   "settingsBackupRestoreOverlapTitle": "Items That Overlap Current Data",
   "settingsBackupRestoreSkippedTitle": "Items That Cannot Be Restored As-Is",
-  "settingsBackupRestoreSkippedBody": "{count} items refer to files on another device or otherwise need to be added again.",
+  "settingsBackupRestoreSkippedBody": "{count, plural, =1{1 item refers to a file on another device or otherwise needs to be added again.} other{{count} items refer to files on another device or otherwise need to be added again.}}",
   "@settingsBackupRestoreSkippedBody": {
     "placeholders": {
       "count": {
@@ -2337,7 +2337,7 @@
   "settingsBackupRestoreStep4Title": "Restore Complete",
   "settingsBackupRestoreStep4Description": "The backup's organization data was added to your current data.",
   "settingsBackupRestoreAddedTitle": "Added",
-  "settingsBackupRestoreAddedBody": "{collections} catalogs and {items} items",
+  "settingsBackupRestoreAddedBody": "{collections, plural, =1{1 catalog} other{{collections} catalogs}} and {items, plural, =1{1 item} other{{items} items}}",
   "@settingsBackupRestoreAddedBody": {
     "placeholders": {
       "collections": {
@@ -2349,7 +2349,7 @@
     }
   },
   "settingsBackupRestoreUpdatedTitle": "Updated",
-  "settingsBackupRestoreUpdatedBody": "{collections} catalogs and {items} items",
+  "settingsBackupRestoreUpdatedBody": "{collections, plural, =1{1 catalog} other{{collections} catalogs}} and {items, plural, =1{1 item} other{{items} items}}",
   "@settingsBackupRestoreUpdatedBody": {
     "placeholders": {
       "collections": {
@@ -2378,7 +2378,7 @@
   "settingsBackupSelectAction": "Select File",
   "settingsBackupCreated": "The encrypted file was created. Confirm that it was saved at the share destination and can be opened.",
   "settingsBackupRestorePlanTitle": "Add This Backup's Contents?",
-  "settingsBackupRestorePlanSummary": "Keep your current data and add {collections} catalogs and {items} items from the backup.",
+  "settingsBackupRestorePlanSummary": "Keep your current data and add {collections, plural, =1{1 catalog} other{{collections} catalogs}} and {items, plural, =1{1 item} other{{items} items}} from the backup.",
   "@settingsBackupRestorePlanSummary": {
     "placeholders": {
       "collections": {
@@ -2389,7 +2389,7 @@
       }
     }
   },
-  "settingsBackupRestoreConflictSummary": "{count} records point to locations already used by different data. Existing records at those locations will be updated with the backup data.",
+  "settingsBackupRestoreConflictSummary": "{count, plural, =1{1 record points to a location already used by different data. The existing record at that location will be updated with the backup data.} other{{count} records point to locations already used by different data. Existing records at those locations will be updated with the backup data.}}",
   "@settingsBackupRestoreConflictSummary": {
     "placeholders": {
       "count": {
@@ -2438,7 +2438,7 @@
   "settingsStorageImportMetaFeatureRestoreBody": "Restores charm assignments, sorting preferences, and tiers for corresponding items.",
   "settingsStorageImportMetaNoteSafe": "Actual files (images, PDFs, etc.) are not deleted or overwritten. Only settings are applied.",
   "settingsStorageImportMetaExecute": "Import Metadata",
-  "settingsStorageImportMetaSuccess": "Metadata restored ({count} items)",
+  "settingsStorageImportMetaSuccess": "Metadata restored ({count, plural, =1{1 item} other{{count} items}})",
   "@settingsStorageImportMetaSuccess": {
     "placeholders": {
       "count": {
@@ -2540,7 +2540,7 @@
   "libraryBackupRestoreExplanation": "Add the restored library to a dedicated folder named by the backup date. Existing data with the same identity is skipped, and current files and edits are preserved. The original backup is unchanged.",
   "libraryBackupRestoreConfirm": "Add this backup to my library",
   "libraryBackupCompleted": "Backup saved",
-  "libraryBackupCompletedWithMissing": "Backup saved. {count} items that could not be found are included as records only.",
+  "libraryBackupCompletedWithMissing": "Backup saved. {count, plural, =1{1 item that could not be found is included as a record only.} other{{count} items that could not be found are included as records only.}}",
   "@libraryBackupCompletedWithMissing": {
     "placeholders": {
       "count": {
@@ -2548,8 +2548,8 @@
       }
     }
   },
-  "libraryBackupRestoreCompleted": "Restored. Added {added} items; kept {skipped} existing items.",
-  "libraryBackupSummary": "{files} files · {tags} charms · {size}",
+  "libraryBackupRestoreCompleted": "Restored. Added {added, plural, =1{1 item} other{{added} items}}; kept {skipped, plural, =1{1 existing item} other{{skipped} existing items}}.",
+  "libraryBackupSummary": "{files, plural, =1{1 file} other{{files} files}} · {tags, plural, =1{1 charm} other{{tags} charms}} · {size}",
   "libraryBackupFailed": "Could not finish. Check free space and access to the destination, then try again. Your current library was not overwritten.",
   "libraryBackupInvalid": "Could not verify the backup. Choose a complete backup created by CharmShelf. Your library has not changed.",
   "libraryBackupExternal": "Some files still use external references. Copy them into the app before backing up the whole library.",
@@ -2736,7 +2736,7 @@
   "tagViewChips": "Chip View",
   "tagViewList": "List View",
   "tagManageFacets": "Manage Categories",
-  "tagPresetsCreated": "Created {count} charms",
+  "tagPresetsCreated": "Created {count, plural, =1{1 charm} other{{count} charms}}",
   "@tagPresetsCreated": {
     "placeholders": {
       "count": {
@@ -2767,7 +2767,7 @@
     }
   },
   "tagExportSaveDialogTitle": "Choose Where to Save the Charm File",
-  "tagExportCompleted": "Exported {facetCount} categories and {tagCount} charms",
+  "tagExportCompleted": "Exported {facetCount, plural, =1{1 category} other{{facetCount} categories}} and {tagCount, plural, =1{1 charm} other{{tagCount} charms}}",
   "@tagExportCompleted": {
     "placeholders": {
       "facetCount": {

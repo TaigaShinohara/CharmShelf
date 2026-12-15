@@ -130,6 +130,8 @@ class FolderSyncService {
           return Result.failure(importResult.errorOrNull!);
         }
       }
+      // 止まった復元の非表示・アーカイブは、ここで登録する記録へ最初から付ける。
+      final held = await _sidecarService.heldRestoreStates();
 
       // Androidの公開フォルダは復元元としてのみ扱う。UIが参照する
       // localCopyは必ず私有領域へ原子的にコピーしてからDBに登録する。
@@ -279,6 +281,8 @@ class FolderSyncService {
             ..path = relPath
             ..type = CollectionType.folder
             ..isCatalog = false
+            ..isHidden = held.hidden.contains(relPath)
+            ..isArchived = held.archived.contains(relPath)
             ..createdAt = dirStat.changed
             ..updatedAt = dirStat.modified;
           collectionsToPut.add(col);
@@ -297,6 +301,8 @@ class FolderSyncService {
             ..type = MediaType.folder
             ..parentPath = _isManagedRoot(parentRelPath) ? null : parentRelPath
             ..isMissing = false
+            ..isHidden = held.hidden.contains(relPath)
+            ..isArchived = held.archived.contains(relPath)
             ..addedAt = dirStat.changed
             ..updatedAt = dirStat.modified;
           itemsToPut.add(folderItem);
@@ -375,6 +381,8 @@ class FolderSyncService {
             ..type = MediaType.file
             ..parentPath = parentRelPath
             ..isMissing = false
+            ..isHidden = held.hidden.contains(relPath)
+            ..isArchived = held.archived.contains(relPath)
             ..addedAt = stat.changed
             ..updatedAt = stat.modified;
 
@@ -548,6 +556,7 @@ class FolderSyncService {
           await linkService.linkItemInTransaction(entry.item);
         }
       });
+      await _sidecarService.releaseRestoreStates();
 
       // 9. ファイルレコード作成後にアイテム単位の非表示・アーカイブを再適用。
       // 初回インポート時にDBレコードが未作成でも復元を取りこぼさない。

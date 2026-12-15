@@ -1012,5 +1012,39 @@
         "reason": "CharmShelf uses its app-local preferences domain."
       }
     }
+  },
+  "pdfium_dart": {
+    "version": "0.4.1",
+    "archive_url": "https://pub.dev/api/archives/pdfium_dart-0.4.1.tar.gz",
+    "archive_sha256": "3e250021b2f462058aae216837902fdc8b2cb7f0657e4ec2bc9ac541f960ff84",
+    "implementation_roots": [
+      "hook",
+      "lib",
+      "src",
+      "pubspec.yaml"
+    ],
+    "files": {
+      "hook/build.dart": "cef4336b7a770e1da674490d0b7025dd90aff0ec2d70644d19678af0d4b0d229",
+      "hook/link.dart": "5eb3bef1dab17fb58d101e135035c5b647f5e48e35c0ccd6b86d695b8d6a69c3",
+      "lib/pdfium_dart.dart": "6adfad34d9ea0854aac892b8707f7c30f3c9242a52d92a393dac927a2fbd9553",
+      "lib/src/pdfium_bindings.dart": "757944196e9faa49537644a6b91ad947f2910573d27445610e8872a3f0c1e1d4",
+      "lib/src/pdfium_loader.dart": "a7ee4ad9141952ed47b4f652ef46dedf1be8c3b7300b243453df7001ee880221",
+      "lib/src/pdfrx_pdfium_gate.dart": "a32b926bfd67a3fdf5bf45a21cfa62105c17ff3b7c70b2b02390f3408c03d9db",
+      "lib/src/proxy_http_client.dart": "2044b2b5c1bd3e2d023f6e97ee624c16309e93d760d7c5568a09f451be1f9c33",
+      "src/pdfrx_pdfium_gate.c": "01aae7d1efedc30b9389dcfb1da74e5458111d489f80343c4b44848c4f99e1a4",
+      "pubspec.yaml": "93c0fdb61a8c3d1685103b11ec11bd02ba794e48e1cce0d71c21babdce0b0d70"
+    },
+    "patched_files": {
+      "hook/build.dart": {
+        "upstream_sha256": "cef4336b7a770e1da674490d0b7025dd90aff0ec2d70644d19678af0d4b0d229",
+        "patched_sha256": "9713c1f45a55b5c325fa6cdefc742f9a2facd885a533cca04fbe2bed854c655f",
+        "reason": "Verify the SHA-256 of each downloaded PDFium archive against pinned release digests before extraction, keep the verified archive and re-extract it every time the hook runs instead of trusting a cached library"
+      },
+      "pubspec.yaml": {
+        "upstream_sha256": "93c0fdb61a8c3d1685103b11ec11bd02ba794e48e1cce0d71c21babdce0b0d70",
+        "patched_sha256": "229e94a0ebe3012719cd1df31a70d56d38f9c959e55147115e1d5a6a01ec4918",
+        "reason": "Drop the upstream monorepo resolution: workspace for an independent path dependency, and depend on crypto for the archive SHA-256 check"
+      }
+    }
   }
 }
