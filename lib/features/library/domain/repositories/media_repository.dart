@@ -225,12 +225,16 @@ abstract class MediaRepository {
   });
 
   /// コレクション上のタグ付けをトグル（使用回数更新を含む）
+  ///
+  /// 引数の棚とタグは対象の特定にだけ使い、DBの最新の内容へ反映する。
   Future<Result<void, AppError>> toggleTagOnCollection(
     MediaCollection collection,
     Tag tag,
   );
 
   /// コレクションのタグを指定されたタグ一覧に同期（差分の usageCount 更新を含む一括処理）
+  ///
+  /// 引数の棚とタグは対象の特定にだけ使い、DBの最新の内容へ反映する。
   Future<Result<void, AppError>> syncTagsOnCollection(
     MediaCollection collection,
     List<Tag> targetTags,
