@@ -1071,10 +1071,17 @@ class IsarMediaRepository implements MediaRepository {
         }
       }
 
+      // カタログに紐づかない項目は、ティアもタグも持たない。リンク条件だけだと
+      // 「ティアなし」「タグなし」から漏れるため、リンクなしも条件に含める。
       if (filter.tiers != null && filter.tiers!.isNotEmpty) {
-        query = query.collection(
-          (q) => q.anyOf(filter.tiers!, (q, int tier) => q.tierEqualTo(tier)),
-        );
+        final includesUnlinked = filter.tiers!.contains(MediaTier.none.value);
+        query = query.group((q) {
+          final byTier = q.collection(
+            (cq) =>
+                cq.anyOf(filter.tiers!, (cq, int tier) => cq.tierEqualTo(tier)),
+          );
+          return includesUnlinked ? byTier.or().collectionIsNull() : byTier;
+        });
       }
 
       if (filter.tagIds != null && filter.tagIds!.isNotEmpty) {
@@ -1100,7 +1107,11 @@ class IsarMediaRepository implements MediaRepository {
       if (filter.hasTags == true) {
         query = query.collection((q) => q.tagsLengthGreaterThan(0));
       } else if (filter.hasTags == false) {
-        query = query.collection((q) => q.tagsLengthEqualTo(0));
+        query = query.group(
+          (q) => q.collectionIsNull().or().collection(
+            (cq) => cq.tagsLengthEqualTo(0),
+          ),
+        );
       }
 
       if (filter.isFavorite != null) {
@@ -2402,6 +2413,7 @@ class IsarMediaRepository implements MediaRepository {
     String path, {
     required int itemId,
     required DateTime viewedAt,
+    bool repairLinks = true,
   }) {
     return _safeRun(
       () async {
@@ -2439,12 +2451,14 @@ class IsarMediaRepository implements MediaRepository {
             }
           }
           if (collection == null || collection.isTrashed) return;
-          await collection.items.load();
           final item = await _isar.mediaItems.get(itemId);
-          if (item == null ||
-              (!collection.items.any((linkedItem) => linkedItem.id == itemId) &&
-                  item.path != collection.path &&
-                  item.parentPath != collection.path)) {
+          if (item == null) return;
+          // ページ送りのたびに棚の全項目を読み込まず、対象の1件だけを確かめる。
+          final isLinked =
+              await collection.items.filter().idEqualTo(itemId).count() > 0;
+          if (!isLinked &&
+              item.path != collection.path &&
+              item.parentPath != collection.path) {
             return;
           }
           final needsStorageReference =
@@ -2456,9 +2470,13 @@ class IsarMediaRepository implements MediaRepository {
             ..lastViewedAt = viewedAt
             ..lastViewedItemId = itemId;
           await _isar.mediaCollections.put(collection);
-          await CollectionItemLinkService(
-            _isar,
-          ).linkCollectionInTransaction(collection);
+          // 棚全体の修復は項目数に比例するので、呼び出し側が省ける。閲覧中の
+          // 項目がつながっていないときは、指定にかかわらず修復する。
+          if (repairLinks || !isLinked) {
+            await CollectionItemLinkService(
+              _isar,
+            ).linkCollectionInTransaction(collection);
+          }
           if (needsStorageReference) {
             await _upsertStorageRefForCollectionInTxn(collection);
           }
@@ -2478,25 +2496,18 @@ class IsarMediaRepository implements MediaRepository {
   ) {
     return _safeRun(() async {
       await _isar.writeTxn(() async {
-        await collection.tags.load();
-        final contains = collection.tags.contains(tag);
-        if (contains) {
-          collection.tags.remove(tag);
-          if (tag.usageCount > 0) {
-            tag.usageCount--;
-          }
-        } else {
-          collection.tags.add(tag);
-          tag.usageCount++;
-        }
-        collection.updatedAt = DateTime.now();
-        await _isar.tags.put(tag);
-        await _isar.mediaCollections.put(collection);
-        await collection.tags.save();
+        final current = await _currentCollectionInTxn(collection.id);
+        final attached = current.tags.any((t) => t.id == tag.id);
+        await _applyTagChangesInTxn(
+          current,
+          addIds: {if (!attached) tag.id},
+          removeIds: {if (attached) tag.id},
+        );
         await CollectionItemLinkService(
           _isar,
-        ).linkCollectionInTransaction(collection);
+        ).linkCollectionInTransaction(current);
       });
+      await collection.tags.load(overrideChanges: true);
     }, 'ToggleTagOnCollection');
   }
 
@@ -2507,49 +2518,55 @@ class IsarMediaRepository implements MediaRepository {
   ) {
     return _safeRun(() async {
       await _isar.writeTxn(() async {
-        await collection.tags.load();
+        final current = await _currentCollectionInTxn(collection.id);
         await CollectionItemLinkService(
           _isar,
-        ).linkCollectionInTransaction(collection);
-        final currentTags = collection.tags.toList();
-        final currentTagIds = currentTags.map((t) => t.id).toSet();
-        final targetTagIds = targetTags.map((t) => t.id).toSet();
-
-        final tagsToAdd = targetTags
-            .where((t) => !currentTagIds.contains(t.id))
-            .toList();
-        final tagsToRemove = currentTags
-            .where((t) => !targetTagIds.contains(t.id))
-            .toList();
-
-        if (tagsToAdd.isEmpty && tagsToRemove.isEmpty) {
-          return;
-        }
-
-        final modifiedTags = <Tag>[];
-
-        for (final tag in tagsToAdd) {
-          collection.tags.add(tag);
-          tag.usageCount++;
-          modifiedTags.add(tag);
-        }
-
-        for (final tag in tagsToRemove) {
-          collection.tags.remove(tag);
-          if (tag.usageCount > 0) {
-            tag.usageCount--;
-          }
-          modifiedTags.add(tag);
-        }
-
-        collection.updatedAt = DateTime.now();
-        if (modifiedTags.isNotEmpty) {
-          await _isar.tags.putAll(modifiedTags);
-        }
-        await _isar.mediaCollections.put(collection);
-        await collection.tags.save();
+        ).linkCollectionInTransaction(current);
+        final currentIds = current.tags.map((t) => t.id).toSet();
+        final targetIds = targetTags.map((t) => t.id).toSet();
+        await _applyTagChangesInTxn(
+          current,
+          addIds: targetIds.difference(currentIds),
+          removeIds: currentIds.difference(targetIds),
+        );
       });
+      await collection.tags.load(overrideChanges: true);
     }, 'SyncTagsOnCollection');
+  }
+
+  /// タグの付け外しは、呼び出し側が持つ棚やタグを書き戻さず、トランザクション内で
+  /// 読み直した内容へ反映する。手元の古いオブジェクトを put すると、その間の別の
+  /// 更新（ピン留め・メモ・ごみ箱への移動・タグ名・使用数など）が消える。
+  Future<MediaCollection> _currentCollectionInTxn(int id) async {
+    final current = await _isar.mediaCollections.get(id);
+    if (current == null) throw StateError('Collection no longer exists');
+    await current.tags.load();
+    return current;
+  }
+
+  Future<void> _applyTagChangesInTxn(
+    MediaCollection current, {
+    required Set<int> addIds,
+    required Set<int> removeIds,
+  }) async {
+    if (addIds.isEmpty && removeIds.isEmpty) return;
+    final changed = <Tag>[];
+    for (final tag in await _isar.tags.getAll([...addIds, ...removeIds])) {
+      // 削除済みのタグを put して復活させない。
+      if (tag == null) throw StateError('Tag no longer exists');
+      if (addIds.contains(tag.id)) {
+        current.tags.add(tag);
+        tag.usageCount++;
+      } else {
+        current.tags.remove(tag);
+        if (tag.usageCount > 0) tag.usageCount--;
+      }
+      changed.add(tag);
+    }
+    current.updatedAt = DateTime.now();
+    await _isar.tags.putAll(changed);
+    await _isar.mediaCollections.put(current);
+    await current.tags.save();
   }
 
   @override
@@ -3147,7 +3164,9 @@ class IsarMediaRepository implements MediaRepository {
             .where()
             .parentPathEqualTo(folderPath)
             .filter()
-            .isTrashedEqualTo(false);
+            .isTrashedEqualTo(false)
+            // 一覧に出ないアーカイブ済みは、件数にも代表画像にも含めない。
+            .isArchivedEqualTo(false);
 
         if (isHidden != null) {
           query = query.isHiddenEqualTo(isHidden);
@@ -3162,6 +3181,7 @@ class IsarMediaRepository implements MediaRepository {
                   .anyOf(paths, (query, String path) => query.pathEqualTo(path))
                   .filter()
                   .isTrashedEqualTo(false)
+                  .isArchivedEqualTo(false)
                   .isCatalogEqualTo(true)
                   .count();
         var folders = 0;

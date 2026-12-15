@@ -41,7 +41,7 @@ final class PlayerNotifierProvider
   }
 }
 
-String _$playerNotifierHash() => r'47b4a1c06990874026be08c9659cbe8defa770b2';
+String _$playerNotifierHash() => r'17dd91f612b147c0a97a18b0aaa075a8a856f087';
 
 abstract class _$PlayerNotifier extends $Notifier<PlayerState> {
   PlayerState build();

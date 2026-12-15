@@ -4,7 +4,7 @@
 Archive: https://pub.dev/api/archives/flutter_local_notifications-22.3.3.tar.gz
 SHA-256: `fd5fc8966a8b34337ac182dc394f3506139b69d8138d4e9e174a13d6468adcd4`
 
-公式安定版のDart API、保存形式、Privacy、LICENSEを保持する。example・画像は含めない。既存のAndroid単体テスト2本と、新しいDST回帰5ケースを含む公式テストを保持する。pubspecのLinux依存は同一graphの `../flutter_local_notifications_linux` 8.0.2を参照し、iOS/macOSのPackage.swiftでFlutterFrameworkへの重複依存を除く。Flutter 3.47.8が生成するFlutterGeneratedPluginSwiftPackageから一度だけFlutterを供給する既存構成を維持する。上流原版ハッシュと移植理由・適用後ハッシュは `scripts/maintenance/path_override_upstream_hashes.json` に記録する。
+公式安定版のDart API、保存形式、Privacy、LICENSEを保持する。example・画像は含めない。既存のAndroid単体テスト2本と、新しいDST回帰5ケースを含む公式テストを保持する。pubspecのLinux依存は同一graphの `../flutter_local_notifications_linux` 8.0.2を参照し、iOS/macOSのPackage.swiftでFlutterFrameworkへの重複依存を除く。固定版のFlutterが生成するFlutterGeneratedPluginSwiftPackageから一度だけFlutterを供給する既存構成を維持する。上流原版ハッシュと移植理由・適用後ハッシュは `scripts/maintenance/path_override_upstream_hashes.json` に記録する。
 
 iOSの`buildUserDict`は元から可変辞書を返すため、private戻り型を`NSMutableDictionary`へ揃える。同じinstanceへのdismissIsolate追記とuserInfoへの格納契約を保つ。非推奨Alert optionはdeployment minimumが14未満のときだけcompileし、package最低13でのpresentAlert fallbackを残す。iOS14以降のpresentBanner/presentList個別設定、Sound/Badge、完了callbackは変えない。警告disableや生のoption値への置換は使わない。
 

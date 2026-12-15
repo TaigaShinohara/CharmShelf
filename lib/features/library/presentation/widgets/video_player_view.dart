@@ -45,6 +45,9 @@ class _VideoPlayerViewState extends ConsumerState<VideoPlayerView> {
   // 早送り・速戻し表示用
   String? _speedOverlayText;
 
+  // 2倍速の長押し中だけ持つ。指を離す前に画面が消えても速度を戻すために使う。
+  PlayerNotifier? _speedUpPlayer;
+
   void _triggerScreenHaptics() {
     final now = DateTime.now();
     final last = _lastScreenHapticsAt;
@@ -64,6 +67,11 @@ class _VideoPlayerViewState extends ConsumerState<VideoPlayerView> {
   void dispose() {
     _overlayTimer?.cancel();
     _longPressTimer?.cancel();
+    final speedUpPlayer = _speedUpPlayer;
+    if (speedUpPlayer != null) {
+      // ツリーの解体中は再描画を通知できないため、解体の後で戻す。
+      scheduleMicrotask(() => speedUpPlayer.setPlaybackSpeed(1.0));
+    }
     super.dispose();
   }
 
@@ -96,14 +104,20 @@ class _VideoPlayerViewState extends ConsumerState<VideoPlayerView> {
     setState(() {
       _speedOverlayText = '2.0x';
     });
-    ref.read(playerNotifierProvider.notifier).setPlaybackSpeed(2.0);
+    final player = ref.read(playerNotifierProvider.notifier);
+    _speedUpPlayer = player;
+    player.setPlaybackSpeed(2.0);
   }
 
+  // 中断の通知は長押しになる前のタップでも届くため、長押し中だけ戻す。
   void _stopLongPressSpeedUp() {
+    final speedUpPlayer = _speedUpPlayer;
+    if (speedUpPlayer == null) return;
+    _speedUpPlayer = null;
     setState(() {
       _speedOverlayText = null;
     });
-    ref.read(playerNotifierProvider.notifier).setPlaybackSpeed(1.0);
+    speedUpPlayer.setPlaybackSpeed(1.0);
   }
 
   void _startLongPressRewind() {
@@ -124,10 +138,21 @@ class _VideoPlayerViewState extends ConsumerState<VideoPlayerView> {
   }
 
   void _stopLongPressRewind() {
+    if (_longPressTimer == null) return;
     _longPressTimer?.cancel();
+    _longPressTimer = null;
     setState(() {
       _speedOverlayText = null;
     });
+  }
+
+  // 別の項目へ切り替わると操作層ごと外れ、指を離した通知が届かない。
+  // 再生は作り直されて等倍になるので、表示と繰り返しだけを片付ける。
+  void _discardLongPress() {
+    _longPressTimer?.cancel();
+    _longPressTimer = null;
+    _speedUpPlayer = null;
+    _speedOverlayText = null;
   }
 
   @override
@@ -142,6 +167,7 @@ class _VideoPlayerViewState extends ConsumerState<VideoPlayerView> {
     if (!isCurrent ||
         chewieController == null ||
         !chewieController.videoPlayerController.value.isInitialized) {
+      _discardLongPress();
       return _buildLoadingPlaceholder(error);
     }
 
@@ -195,6 +221,7 @@ child: Center(
                               onDoubleTap: () => _handleSkip(forward: false),
                               onLongPressStart: (_) => _startLongPressRewind(),
                               onLongPressEnd: (_) => _stopLongPressRewind(),
+                              onLongPressCancel: _stopLongPressRewind,
                             ),
                           ),
                           Expanded(
@@ -203,6 +230,7 @@ child: Center(
                               onDoubleTap: () => _handleSkip(forward: true),
                               onLongPressStart: (_) => _startLongPressSpeedUp(),
                               onLongPressEnd: (_) => _stopLongPressSpeedUp(),
+                              onLongPressCancel: _stopLongPressSpeedUp,
                             ),
                           ),
                         ],

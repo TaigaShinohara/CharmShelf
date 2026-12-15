@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:private_shelf/features/library/application/use_cases/scan_directory_use_case.dart';
 import 'package:private_shelf/features/library/data/services/external_storage_service.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,6 +15,17 @@ class FakePathProviderPlatform extends PathProviderPlatform {
 
   @override
   Future<String?> getTemporaryPath() async => tempPath;
+}
+
+/// ホストのテストでも Android の列挙経路を通す。
+class _SafStorageService extends ExternalStorageService {
+  _SafStorageService(super.prefs);
+
+  @override
+  Stream<ExternalFileInfo> listFiles(
+    Uri folderUri, {
+    bool Function()? isCancelled,
+  }) => listSafFiles(folderUri, isCancelled: isCancelled);
 }
 
 void main() {
@@ -170,6 +182,92 @@ void main() {
         }
       });
     }
+  });
+
+  group('SAFの再帰列挙', () {
+    const events = EventChannel(
+      'io.alexrintt.plugins/sharedstorage/event/documentfile',
+    );
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final root = Uri.parse('content://test/root');
+
+    Map<String, Object> file(String name) => {
+      'uri': 'content://test/$name',
+      'name': name,
+      'type': 'image/jpeg',
+      'size': 3,
+    };
+    Map<String, Object> directory(String name) => {
+      'uri': 'content://test/$name',
+      'name': name,
+      'type': 'vnd.android.document/directory',
+    };
+
+    /// [failing] のフォルダだけ、一覧の取得を失敗させる。
+    Future<ExternalStorageService> serviceFailingAt(String? failing) async {
+      // 各SAFフォルダ走査で新しいEventChannelの購読を再現する。
+      void installStreamHandler() {
+        messenger.setMockStreamHandler(
+          events,
+          MockStreamHandler.inline(
+            onListen: (arguments, sink) {
+              final uri = (arguments as Map)['uri'] as String;
+              final name = Uri.parse(uri).pathSegments.last;
+              if (name == failing) {
+                sink.error(code: 'denied', message: 'permission lost');
+              } else if (name == 'root') {
+                sink.success(directory('broken'));
+                sink.success(directory('healthy'));
+                sink.success(file('top.jpg'));
+              } else if (name == 'healthy') {
+                sink.success(file('nested.jpg'));
+              }
+              sink.endOfStream();
+              installStreamHandler();
+            },
+          ),
+        );
+      }
+
+      installStreamHandler();
+      setupMockSharedPreferences();
+      return _SafStorageService(await SharedPreferences.getInstance());
+    }
+
+    tearDown(() => messenger.setMockStreamHandler(events, null));
+
+    test('全フォルダを読めれば、下の階層まで列挙する', () async {
+      final service = await serviceFailingAt(null);
+
+      final entries = await service.listFiles(root).toList();
+
+      expect(entries.map((entry) => entry.relativePath), [
+        'broken',
+        'healthy',
+        'top.jpg',
+        p.join('healthy', 'nested.jpg'),
+      ]);
+    });
+
+    for (final failing in ['root', 'broken']) {
+      test('一覧を取得できないフォルダ($failing)があれば失敗する', () async {
+        final service = await serviceFailingAt(failing);
+
+        await expectLater(
+          service.listFiles(root).toList(),
+          throwsA(isA<PlatformException>()),
+        );
+      });
+    }
+
+    test('欠けたフォルダがあるスキャン結果を、完全な一覧として返さない', () async {
+      final service = await serviceFailingAt('broken');
+
+      final result = await ScanDirectoryUseCase(service).invoke(root);
+
+      expect(result.isFailure, isTrue);
+    });
   });
 
   group('ExternalStorageService 一時ファイルクリーンアップテスト', () {

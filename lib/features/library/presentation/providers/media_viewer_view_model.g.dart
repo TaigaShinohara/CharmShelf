@@ -42,7 +42,7 @@ final class MediaViewerViewModelProvider
 }
 
 String _$mediaViewerViewModelHash() =>
-    r'25736af72dffc633021fe659109ddd2c8a6d7f71';
+    r'c383de7de38de8d03cbca08833527a704321a450';
 
 abstract class _$MediaViewerViewModel extends $Notifier<MediaViewerState> {
   MediaViewerState build();

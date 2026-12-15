@@ -185,14 +185,19 @@ void main() {
     },
   );
   test(
-    'verified restore precedes source deletion and preserves both files',
+    'a verified restore keeps the originals until deletion is confirmed',
     () async {
       storage.files['library/photo.jpg'] = [1, 2, 3];
       final current = File(p.join(root.path, 'library/photo.jpg'));
       await current.parent.create(recursive: true);
       await current.writeAsBytes([9]);
       final record = await service.inspect(tree);
-      await service.execute(restore: true);
+      final restored = await service.execute(restore: true);
+      expect(restored.phase, LegacyPhase.confirmDeletion);
+      expect(restored.requiresRecovery, isTrue);
+      expect(StorageOperationGate.recoveryRequired, isTrue);
+      expect(storage.files, hasLength(1));
+      expect(storage.deleteCount, 0);
       expect(await current.readAsBytes(), [9]);
       expect(
         await File(
@@ -200,6 +205,13 @@ void main() {
         ).readAsBytes(),
         [1, 2, 3],
       );
+      // 再起動して「引き継ぐ」をもう一度呼んでも、削除には進まない。
+      await create().execute(restore: true);
+      expect(storage.deleteCount, 0);
+      final deleted = await create().deleteRestoredOriginals();
+      expect(deleted.phase, LegacyPhase.complete);
+      expect(deleted.completedOutcome, LegacyOutcome.restored);
+      expect(StorageOperationGate.recoveryRequired, isFalse);
       expect(storage.files, isEmpty);
       expect(imports, 1);
     },
@@ -218,6 +230,8 @@ void main() {
       expect(storage.files, hasLength(1));
       storage.failCopy = false;
       await create().execute(restore: true);
+      expect(storage.files, hasLength(1));
+      await create().deleteRestoredOriginals();
       expect(storage.files, isEmpty);
     },
   );
@@ -249,9 +263,13 @@ void main() {
       'library/two.jpg': [2],
     });
     await service.inspect(tree);
+    await service.execute(restore: true);
     storage.failDeleteAt = 1;
-    await expectLater(service.execute(restore: true), throwsStateError);
+    await expectLater(service.deleteRestoredOriginals(), throwsStateError);
+    expect((await service.load())!.phase, LegacyPhase.deleting);
     expect((await service.load())!.restored, isTrue);
+    // 削除を始めた後は、残す判断に戻れない。
+    await expectLater(create().keepOriginals(), throwsStateError);
     storage.failDeleteAt = null;
     await create().execute(restore: true);
     expect(imports, 1);
@@ -429,6 +447,87 @@ void main() {
     expect(imports, 0);
   });
 
+  group('引き継いだ後の元データは、確認してから削除する', () {
+    Future<LegacyMigrationRecord> restoreTwoFiles() async {
+      storage.files.addAll({
+        'library/one.jpg': [1],
+        'library/two.jpg': [2],
+      });
+      await service.inspect(tree);
+      return service.execute(restore: true);
+    }
+
+    test('元のデータを残して終えられる', () async {
+      final record = await restoreTwoFiles();
+      final kept = await create().keepOriginals();
+      expect(kept.phase, LegacyPhase.complete);
+      expect(kept.completedOutcome, LegacyOutcome.restored);
+      expect((await create().load())!.phase, LegacyPhase.complete);
+      expect(StorageOperationGate.recoveryRequired, isFalse);
+      expect(storage.files, hasLength(2));
+      expect(storage.deleteCount, 0);
+      final stage = p.join(root.path, '.tagshelf', 'legacy-${record.id}');
+      expect(await Directory(p.join(stage, 'prepared')).exists(), isFalse);
+      // 残したデータは、確認し直せば改めて選べる。
+      expect((await create().inspect(tree)).phase, LegacyPhase.choice);
+    });
+
+    test('確認を待つ間は、決定の変更も確認し直しもできない', () async {
+      await restoreTwoFiles();
+      await expectLater(create().execute(restore: false), throwsStateError);
+      await expectLater(create().inspect(tree), throwsStateError);
+      await expectLater(create().abandonRestore(), throwsStateError);
+      expect(storage.deleteCount, 0);
+      expect(imports, 1);
+    });
+
+    test('確認を待たない状態では、削除も保持も実行できない', () async {
+      storage.files['library/one.jpg'] = [1];
+      await service.inspect(tree);
+      await expectLater(service.deleteRestoredOriginals(), throwsStateError);
+      await expectLater(service.keepOriginals(), throwsStateError);
+      expect((await service.load())!.phase, LegacyPhase.choice);
+      expect(storage.deleteCount, 0);
+    });
+
+    test('削除前の検査に失敗したら、残す選択ができる状態に留まる', () async {
+      await restoreTwoFiles();
+      Future<void> expectStillWaiting() async {
+        expect((await service.load())!.phase, LegacyPhase.confirmDeletion);
+        expect(storage.deleteCount, 0);
+      }
+
+      rejectReferences = true;
+      await expectLater(
+        service.deleteRestoredOriginals(),
+        throwsA(isA<LegacyMigrationException>()),
+      );
+      await expectStillWaiting();
+      rejectReferences = false;
+      storage.failScan = true;
+      await expectLater(service.deleteRestoredOriginals(), throwsStateError);
+      await expectStillWaiting();
+      storage.failScan = false;
+      storage.files['library/new.jpg'] = [3];
+      await expectLater(
+        service.deleteRestoredOriginals(),
+        throwsA(isA<LegacyMigrationException>()),
+      );
+      await expectStillWaiting();
+      expect((await service.keepOriginals()).phase, LegacyPhase.complete);
+      expect(storage.files, hasLength(3));
+    });
+
+    test('手で消した元ファイルがあっても、接続し直して残りを削除できる', () async {
+      await restoreTwoFiles();
+      storage.files.remove('library/one.jpg');
+      await create().reconnect(tree);
+      await create().deleteRestoredOriginals();
+      expect(storage.files, isEmpty);
+      expect(storage.deleteCount, 1);
+    });
+  });
+
   group('「引き継ぐ」を押した後に抜け出せなくならない', () {
     String metadata(List<Map<String, dynamic>> mediaItems) => jsonEncode({
       'version': 2,
@@ -509,8 +608,8 @@ void main() {
       // 中止した後は、改めて選び直せる。
       storage.failCopyAt = null;
       final restored = await create().execute(restore: true);
-      expect(restored.completedOutcome, LegacyOutcome.restored);
-      expect(storage.files, isEmpty);
+      expect(restored.phase, LegacyPhase.confirmDeletion);
+      expect(storage.files, hasLength(2));
     });
 
     test('ライブラリへの取り込みを始めた後は、中止できない', () async {
@@ -528,8 +627,11 @@ void main() {
       expect((await service.load())!.phase, LegacyPhase.importing);
       expect(StorageOperationGate.recoveryRequired, isTrue);
 
+      await create().execute(restore: true);
+      await expectLater(create().abandonRestore(), throwsStateError);
+      expect((await service.load())!.phase, LegacyPhase.confirmDeletion);
       storage.failDeleteAt = 0;
-      await expectLater(create().execute(restore: true), throwsStateError);
+      await expectLater(create().deleteRestoredOriginals(), throwsStateError);
       expect((await service.load())!.phase, LegacyPhase.deleting);
       await expectLater(create().abandonRestore(), throwsStateError);
       expect((await service.load())!.phase, LegacyPhase.deleting);

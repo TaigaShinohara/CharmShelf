@@ -215,19 +215,26 @@ abstract class MediaRepository {
   Future<Result<MediaCollection?, AppError>> decatalogifyCollection(int id);
 
   /// ビューワーの最終閲覧位置だけを単一トランザクションで更新する。
+  /// [repairLinks] が false なら、棚全体のリンク修復を省く。ただし閲覧中の項目が
+  /// 棚につながっていなければ、指定にかかわらず修復する。
   Future<Result<bool, AppError>> updateCollectionLastViewed(
     String path, {
     required int itemId,
     required DateTime viewedAt,
+    bool repairLinks = true,
   });
 
   /// コレクション上のタグ付けをトグル（使用回数更新を含む）
+  ///
+  /// 引数の棚とタグは対象の特定にだけ使い、DBの最新の内容へ反映する。
   Future<Result<void, AppError>> toggleTagOnCollection(
     MediaCollection collection,
     Tag tag,
   );
 
   /// コレクションのタグを指定されたタグ一覧に同期（差分の usageCount 更新を含む一括処理）
+  ///
+  /// 引数の棚とタグは対象の特定にだけ使い、DBの最新の内容へ反映する。
   Future<Result<void, AppError>> syncTagsOnCollection(
     MediaCollection collection,
     List<Tag> targetTags,
@@ -317,6 +324,7 @@ abstract class MediaRepository {
   Future<Result<MediaCollection?, AppError>> getCollectionById(int id);
 
   /// フォルダ直下のサマリー情報（件数・代表画像）を高速に取得
+  /// 一覧と揃えるため、ごみ箱とアーカイブ済みの項目は含めない。
   Future<Result<FolderSummary, AppError>> getFolderSummary(
     String folderPath, {
     bool? isHidden,

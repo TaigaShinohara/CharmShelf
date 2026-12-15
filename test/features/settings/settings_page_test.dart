@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:private_shelf/core/config/feature_flags.dart';
 import 'package:private_shelf/core/preferences/app_preferences.dart';
 import 'package:private_shelf/core/providers/shared_preferences_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/data_restore_provider.dart';
@@ -165,6 +166,57 @@ void main() {
         l10n.privacyPolicyCurrentContent,
         isNot(contains('端末（ローカル）内でのみ処理・管理')),
       );
+    });
+
+    testWidgets('効果音はテンプレートの既定値で表示し、切替を保存して再表示する', (tester) async {
+      Widget page() => ProviderScope(
+        key: UniqueKey(),
+        overrides: [
+          sharedPreferencesProvider.overrideWith(
+            (ref) async => SharedPreferences.getInstance(),
+          ),
+          permissionRepositoryProvider.overrideWithValue(
+            _FakePermissionRepository(PermissionResult.denied),
+          ),
+          dataRestoreIsAndroidProvider.overrideWithValue(true),
+        ],
+        child: const MaterialApp(
+          locale: Locale('ja'),
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: [Locale('ja'), Locale('en')],
+          home: SettingsPage(),
+        ),
+      );
+      final soundTile = find.byKey(const ValueKey('settings-sound'));
+      bool soundValue() => tester
+          .widget<SwitchListTile>(
+            find.descendant(
+              of: soundTile,
+              matching: find.byType(SwitchListTile),
+            ),
+          )
+          .value;
+
+      await tester.pumpWidget(page());
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(soundTile, 200);
+      await tester.ensureVisible(soundTile);
+      await tester.pumpAndSettle();
+      expect(shared_find.findAppText('効果音'), findsOneWidget);
+      expect(soundValue(), FeatureFlags.enableSound);
+
+      await tester.tap(soundTile);
+      await tester.pumpAndSettle();
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('sound_enabled'), !FeatureFlags.enableSound);
+
+      await tester.pumpWidget(page());
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(soundTile, 200);
+      expect(soundValue(), !FeatureFlags.enableSound);
     });
 
     testWidgets('iOSの保存場所案内にAndroid文言と内部パス操作を表示しない', (tester) async {
