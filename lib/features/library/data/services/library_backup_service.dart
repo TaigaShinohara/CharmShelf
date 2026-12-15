@@ -37,12 +37,26 @@ class LibraryBackupService {
   final Directory root;
   final Future<void> Function()? beforeRestoreCommit;
 
+  /// Workspaces this process is still using. A killed process leaves its
+  /// extracted files behind, so any workspace not listed here is abandoned.
+  static final _liveWorkspaces = <String>{};
+
   Future<Directory> _workspace() async {
     final parent = Directory(p.join(root.path, '.backup-work'));
     await StorageSandbox.rejectSymbolicLinkAncestors(root.path, parent.path);
     await parent.create(recursive: true);
     await PrivateStorageService.enforceBackupExclusion(parent);
-    return parent.createTemp('work-');
+    final name = 'work-${const Uuid().v4().replaceAll('-', '')}';
+    // Claim the name first so that cleanup never sees it unclaimed.
+    _liveWorkspaces.add(name);
+    return Directory(p.join(parent.path, name)).create();
+  }
+
+  /// Gives up the claim first, so a failed removal is retried by the next
+  /// cleanup.
+  Future<void> _discardWorkspace(Directory workspace) {
+    _liveWorkspaces.remove(p.basename(workspace.path));
+    return LibraryBackupWorkspace.removeStaging(root, workspace);
   }
 
   /// The returned completed private archive belongs to a disposable workspace.
@@ -69,7 +83,7 @@ class LibraryBackupService {
         onMissingRecords: onMissingRecords,
       );
     } catch (_) {
-      await LibraryBackupWorkspace.removeStaging(root, workspace);
+      await _discardWorkspace(workspace);
       rethrow;
     }
   });
@@ -79,9 +93,7 @@ class LibraryBackupService {
     if (!p.isWithin(parent, archive.parent.path)) {
       throw const FileSystemException('Invalid backup workspace');
     }
-    if (await archive.parent.exists()) {
-      await LibraryBackupWorkspace.removeStaging(root, archive.parent);
-    }
+    await _discardWorkspace(archive.parent);
   }
 
   /// Validate and freeze the selected backup before presenting its summary.
@@ -109,15 +121,14 @@ class LibraryBackupService {
               (item) => item['type'] == 'file' && item['isMissing'] != true,
             )
             .length,
-        disposeStaging: () =>
-            LibraryBackupWorkspace.removeStaging(root, workspace),
+        disposeStaging: () => _discardWorkspace(workspace),
         totalBytes: files.fold(
           0,
           (sum, record) => sum + (record['size'] as int),
         ),
       );
     } catch (_) {
-      await LibraryBackupWorkspace.removeStaging(root, workspace);
+      await _discardWorkspace(workspace);
       rethrow;
     }
   }
@@ -512,7 +523,8 @@ class LibraryBackupService {
   }
 
   /// Removes files a restore published before it stopped short of its
-  /// database commit. Startup runs this; backup and restore run it first.
+  /// database commit, and the plain-text workspaces a killed process left
+  /// behind. Startup runs this; backup and restore run it first.
   Future<void> recoverInterruptedRestores() =>
       StorageOperationGate.maintenance(_recoverInterruptedRestores);
 
@@ -570,32 +582,36 @@ class LibraryBackupService {
   Future<void> _recoverInterruptedRestores() async {
     final work = Directory(p.join(root.path, '.backup-work'));
     if (!await work.exists()) return;
-    for (final journal in await _restoreJournals(isar, root)) {
-      if (!journal.committed) {
-        for (final topLevel in LibraryBackupArchive.roots) {
-          final directory = Directory(
-            p.join(root.path, topLevel, journal.namespace),
-          );
-          await StorageSandbox.rejectSymbolicLinkAncestors(
-            root.path,
-            directory.path,
-          );
-          await LibraryBackupWorkspace.removePublished(
-            root,
-            directory,
-            journal: journal.file,
-          );
+    try {
+      for (final journal in await _restoreJournals(isar, root)) {
+        if (!journal.committed) {
+          for (final topLevel in LibraryBackupArchive.roots) {
+            final directory = Directory(
+              p.join(root.path, topLevel, journal.namespace),
+            );
+            await StorageSandbox.rejectSymbolicLinkAncestors(
+              root.path,
+              directory.path,
+            );
+            await LibraryBackupWorkspace.removePublished(
+              root,
+              directory,
+              journal: journal.file,
+            );
+          }
         }
+        await journal.file.delete();
       }
-      await journal.file.delete();
-    }
-    // Abandoned export/preview workspaces contain no published library data.
-    final threshold = DateTime.now().subtract(const Duration(days: 1));
-    await for (final entity in work.list(followLinks: false)) {
-      if (entity is Directory &&
-          p.basename(entity.path).startsWith('work-') &&
-          (await entity.stat()).modified.isBefore(threshold)) {
-        await LibraryBackupWorkspace.removeStaging(root, entity);
+    } finally {
+      // Workspaces hold only copies, made for an export or from the selected
+      // backup, so they go even while a journal above needs another attempt.
+      await for (final entity in work.list(followLinks: false)) {
+        final name = p.basename(entity.path);
+        if (entity is Directory &&
+            name.startsWith('work-') &&
+            !_liveWorkspaces.contains(name)) {
+          await LibraryBackupWorkspace.removeStaging(root, entity);
+        }
       }
     }
   }

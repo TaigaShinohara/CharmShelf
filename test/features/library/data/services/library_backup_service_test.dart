@@ -275,6 +275,74 @@ void main() {
     });
   });
 
+  group('強制終了で残った作業領域の片付け', () {
+    // 強制終了した前のプロセスの作業領域は、このプロセスでは使用中にならない。
+    Future<Directory> abandoned(String name) async {
+      await content(targetRoot, '.backup-work/$name/library/a.txt', 'plain');
+      return Directory(p.join(targetRoot.path, '.backup-work', name));
+    }
+
+    test('作られて間もないものもすぐ消し、使用中のものは残す', () async {
+      final exported = await importer.createBackup();
+      final prepared = await importer.prepareRestore(
+        await exporter.createBackup(),
+      );
+      final left = await abandoned('work-abandoned');
+
+      await importer.recoverInterruptedRestores();
+
+      expect(await left.exists(), isFalse);
+      expect(await exported.exists(), isTrue);
+      expect(await prepared.directory.exists(), isTrue);
+      await importer.disposeExport(exported);
+      expect((await importer.restore(prepared)).addedItems, 3);
+      expect(await exported.parent.exists(), isFalse);
+      expect(await prepared.directory.exists(), isFalse);
+    });
+
+    test('確定前に止まった復元は、書き出した先と作業領域の両方を消す', () async {
+      await seedExisting();
+      const namespace = 'restored-00000000-0000-4000-8000-000000000000';
+      await content(
+        targetRoot,
+        '.backup-work/$namespace.json',
+        '{"namespace":"$namespace"}',
+      );
+      await content(targetRoot, 'library/$namespace/half.txt', 'half');
+      final left = await abandoned('work-killed');
+
+      await importer.recoverInterruptedRestores();
+
+      expect(await left.exists(), isFalse);
+      expect(
+        await Directory(p.join(targetRoot.path, 'library', namespace)).exists(),
+        isFalse,
+      );
+      await expectExistingUnchanged();
+    });
+
+    test('復元の記録を片付けられなくても、作業領域は消して失敗を知らせる', () async {
+      const namespace = 'restored-00000000-0000-4000-8000-000000000000';
+      await content(targetRoot, '.backup-work/$namespace.json', 'broken');
+      await content(targetRoot, 'library/$namespace/half.txt', 'half');
+      final left = await abandoned('work-killed');
+
+      await expectLater(
+        importer.recoverInterruptedRestores(),
+        throwsA(isA<FormatException>()),
+      );
+
+      expect(await left.exists(), isFalse);
+      // 次の起動で再試行できるように、記録と書き出した先は残す。
+      expect(await libraryFiles(), ['library/$namespace/half.txt']);
+      expect(
+        await File(p.join(targetRoot.path, '.backup-work', '$namespace.json'))
+            .exists(),
+        isTrue,
+      );
+    });
+  });
+
   test(
     'cleanup failure cannot turn committed restoration into failure',
     () async {
