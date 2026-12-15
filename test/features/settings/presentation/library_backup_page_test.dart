@@ -6,13 +6,21 @@ import '../../../helpers/picker_test_file.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:path/path.dart' as p;
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
+import 'package:private_shelf/core/error/app_error.dart';
+import 'package:private_shelf/core/error/result.dart';
+import 'package:private_shelf/core/router/app_router.dart';
 import 'package:private_shelf/features/library/data/services/library_backup_service.dart';
 import 'package:private_shelf/features/library/domain/models/library_backup.dart';
+import 'package:private_shelf/features/security/domain/repositories/security_repository.dart';
+import 'package:private_shelf/features/security/presentation/providers/security_repository_provider.dart';
+import 'package:private_shelf/features/settings/domain/models/privacy_settings.dart';
 import 'package:private_shelf/features/settings/presentation/library_backup_page.dart';
+import 'package:private_shelf/features/settings/presentation/providers/privacy_settings_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 
 class _Service extends Mock implements LibraryBackupService {}
@@ -21,9 +29,20 @@ class _Picker extends Mock
     with MockPlatformInterfaceMixin
     implements FilePickerPlatform {}
 
+class _Security extends Mock implements SecurityRepository {}
+
+class _Settings extends PrivacySettingsNotifier {
+  _Settings(this._load);
+  final Future<PrivacySettings> Function() _load;
+
+  @override
+  Future<PrivacySettings> build() => _load();
+}
+
 void main() {
   late _Service service;
   late _Picker picker;
+  late _Security security;
   late PreparedLibraryBackup prepared;
   final chosen = File('/tmp/chosen.tagshelf');
 
@@ -50,6 +69,7 @@ void main() {
   setUp(() {
     service = _Service();
     picker = _Picker();
+    security = _Security();
     prepared = preview();
     FilePickerPlatform.instance = picker;
     when(
@@ -86,17 +106,54 @@ void main() {
     );
   });
 
-  Future<void> pump(WidgetTester tester) async {
+  // 認証画面は、成功と取り消しだけを選べる代役に差し替える。
+  GoRouter router() => GoRouter(
+    routes: [
+      GoRoute(path: '/', builder: (_, _) => const LibraryBackupPage()),
+      GoRoute(
+        path: '/passcode',
+        builder: (context, state) {
+          final args = state.extra! as PasscodeRouteArgs;
+          return Scaffold(
+            body: Column(
+              children: [
+                TextButton(
+                  onPressed: args.onSuccess,
+                  child: const Text('Unlock'),
+                ),
+                TextButton(
+                  onPressed: () => context.pop(),
+                  child: const Text('Give up'),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    ],
+  );
+
+  Future<void> pump(
+    WidgetTester tester, {
+    Future<PrivacySettings> Function()? settings,
+  }) async {
+    final goRouter = router();
+    addTearDown(goRouter.dispose);
     await tester.pumpWidget(
       ProviderScope(
+        retry: (_, _) => null,
         overrides: [
           libraryBackupServiceProvider.overrideWith((ref) async => service),
+          securityRepositoryProvider.overrideWithValue(security),
+          privacySettingsNotifierProvider.overrideWith(
+            () => _Settings(settings ?? () async => const PrivacySettings()),
+          ),
         ],
-        child: const MaterialApp(
-          locale: Locale('en'),
+        child: MaterialApp.router(
+          locale: const Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: LibraryBackupPage(),
+          routerConfig: goRouter,
         ),
       ),
     );
@@ -107,6 +164,14 @@ void main() {
     await tester.ensureVisible(find.text(label));
     await tester.tap(find.text(label));
     await tester.pumpAndSettle();
+  }
+
+  /// 平文で書き出すことを承諾する。処理中の表示は止まらないので、
+  /// ここでは画面の落ち着きを待たない。
+  Future<void> acceptPlaintext(WidgetTester tester) async {
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save without encryption'));
+    await tester.pump();
   }
 
   for (final unsupportedUri in [false, true]) {
@@ -163,7 +228,7 @@ void main() {
       await tester.ensureVisible(find.text('Save backup'));
       await tester.tap(find.text('Save backup'));
       await tester.tap(find.text('Save backup'));
-      await tester.pump();
+      await acceptPlaintext(tester);
       verify(
         () => service.createBackup(
           cancellation: any(named: 'cancellation'),
@@ -220,6 +285,7 @@ void main() {
 
       await tester.ensureVisible(find.text('Save backup'));
       await tester.tap(find.text('Save backup'));
+      await acceptPlaintext(tester);
       for (var i = 0; i < 50 && find.text(message).evaluate().isEmpty; i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 20)),
@@ -239,6 +305,7 @@ void main() {
       await pump(tester);
 
       await tap(tester, 'Save backup');
+      await tap(tester, 'Save without encryption');
 
       expect(
         find.text(
@@ -252,6 +319,118 @@ void main() {
       verifyNever(
         () => picker.getDirectoryPath(dialogTitle: any(named: 'dialogTitle')),
       );
+    });
+  });
+
+  group('書き出す前の確認', () {
+    const refused = 'Your identity was not confirmed, so no backup was saved.';
+
+    setUp(() {
+      when(
+        () => service.createBackup(
+          cancellation: any(named: 'cancellation'),
+          onProgress: any(named: 'onProgress'),
+          onMissingRecords: any(named: 'onMissingRecords'),
+        ),
+      ).thenAnswer((_) async => chosen);
+      when(
+        () => security.hasPasscode(),
+      ).thenAnswer((_) async => Result.success(true));
+    });
+
+    void verifyNothingExported() {
+      verifyNever(
+        () => service.createBackup(
+          cancellation: any(named: 'cancellation'),
+          onProgress: any(named: 'onProgress'),
+          onMissingRecords: any(named: 'onMissingRecords'),
+        ),
+      );
+      verifyNever(
+        () => picker.getDirectoryPath(dialogTitle: any(named: 'dialogTitle')),
+      );
+    }
+
+    void verifyExportedOnce() => verify(
+      () => service.createBackup(
+        cancellation: any(named: 'cancellation'),
+        onProgress: any(named: 'onProgress'),
+        onMissingRecords: any(named: 'onMissingRecords'),
+      ),
+    ).called(1);
+
+    Future<PrivacySettings> locked() async =>
+        const PrivacySettings(isAppLockEnabled: true);
+
+    testWidgets('アプリロックが有効なら、認証するまで書き出さない', (tester) async {
+      await pump(tester, settings: locked);
+
+      await tap(tester, 'Save backup');
+      expect(find.text('Unlock'), findsOneWidget);
+      verifyNothingExported();
+
+      await tap(tester, 'Unlock');
+      verifyExportedOnce();
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('認証をやめたら何も書き出さず、もう一度試せる', (tester) async {
+      await pump(tester, settings: locked);
+
+      await tap(tester, 'Save backup');
+      await tap(tester, 'Give up');
+
+      verifyNothingExported();
+      expect(find.text(refused), findsOneWidget);
+      expect(find.text('Retry'), findsNothing);
+
+      await tap(tester, 'Save backup');
+      await tap(tester, 'Unlock');
+      verifyExportedOnce();
+      expect(find.text(refused), findsNothing);
+    });
+
+    testWidgets('パスコードの有無を読めなければ書き出さず、知らせる', (tester) async {
+      when(
+        () => security.hasPasscode(),
+      ).thenAnswer((_) async => Result.failure(AppError.auth('read failed')));
+      await pump(tester, settings: locked);
+
+      await tap(tester, 'Save backup');
+
+      verifyNothingExported();
+      expect(find.text(refused), findsOneWidget);
+    });
+
+    testWidgets('プライバシー設定を読めなければ書き出さず、知らせる', (tester) async {
+      await pump(tester, settings: () async => throw StateError('broken'));
+
+      await tap(tester, 'Save backup');
+
+      verifyNothingExported();
+      expect(find.text(refused), findsOneWidget);
+    });
+
+    testWidgets('アプリロックが無効なら、平文で非表示の項目も含むと示して承諾を求める', (tester) async {
+      await pump(tester);
+
+      await tap(tester, 'Save backup');
+      expect(find.text('This backup is not encrypted'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.textContaining('hidden, archived'),
+        ),
+        findsOneWidget,
+      );
+      verifyNothingExported();
+
+      await tap(tester, 'Cancel');
+      verifyNothingExported();
+
+      await tap(tester, 'Save backup');
+      await tap(tester, 'Save without encryption');
+      verifyExportedOnce();
     });
   });
 

@@ -14,6 +14,9 @@ import '../../library/data/services/ios_security_scoped_resource.dart';
 import '../../library/data/services/library_backup_service.dart';
 import '../../library/data/services/library_backup_destination.dart';
 import '../../library/domain/models/library_backup.dart';
+import '../../security/presentation/utils/security_action_guard.dart';
+import '../domain/models/privacy_settings.dart';
+import 'providers/privacy_settings_provider.dart';
 
 class LibraryBackupPage extends ConsumerStatefulWidget {
   const LibraryBackupPage({super.key});
@@ -24,6 +27,7 @@ class LibraryBackupPage extends ConsumerStatefulWidget {
 
 class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
   bool _busy = false;
+  bool _confirming = false;
   bool _canCancel = false;
   bool _invalid = false;
   String? _status;
@@ -82,10 +86,70 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
     }
   }
 
+  /// 書き出すファイルは暗号化されず、非表示の項目も含む。アプリロックが
+  /// 有効なら本人確認を、無効なら内容を示したうえでの承諾を求める。
+  Future<bool> _confirmExport(AppLocalizations l10n) async {
+    PrivacySettings? settings;
+    try {
+      settings = await ref.read(privacySettingsNotifierProvider.future);
+    } catch (error, stack) {
+      AppLogger.e(LogTag.auth, 'Backup export check failed', error, stack);
+    }
+    if (!mounted) return false;
+
+    if (settings != null && !settings.isAppLockEnabled) {
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          scrollable: true,
+          title: Text(l10n.libraryBackupPlaintextTitle),
+          content: Text(l10n.libraryBackupPlaintextMessage),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(l10n.libraryBackupPlaintextConfirm),
+            ),
+          ],
+        ),
+      );
+      return accepted == true;
+    }
+
+    final authenticated =
+        settings != null &&
+        await SecurityActionGuard.requireAuth(
+          context,
+          ref,
+          title: l10n.libraryBackupCreate,
+        );
+    if (!authenticated && mounted) {
+      // 復元の失敗に付く「再試行」が、この知らせに付かないようにする。
+      setState(() {
+        _restoreSource = null;
+        _invalid = false;
+        _status = null;
+        _error = l10n.libraryBackupAuthRequired;
+      });
+    }
+    return authenticated;
+  }
+
   Future<void> _export() async {
-    if (_busy) return;
-    _restoreSource = null;
+    if (_busy || _confirming) return;
     final l10n = AppLocalizations.of(context)!;
+    setState(() => _confirming = true);
+    var confirmed = false;
+    try {
+      confirmed = await _confirmExport(l10n);
+    } finally {
+      if (mounted) setState(() => _confirming = false);
+    }
+    if (!confirmed || !mounted) return;
+    _restoreSource = null;
     _begin(l10n.libraryBackupCreating);
     final cancellation = _cancellation!;
     LibraryBackupService? service;
@@ -213,7 +277,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
   }
 
   Future<void> _chooseRestore({File? source}) async {
-    if (_busy) return;
+    if (_busy || _confirming) return;
     final l10n = AppLocalizations.of(context)!;
     _begin(l10n.libraryBackupValidating);
     try {
@@ -424,7 +488,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  onPressed: _busy ? null : _export,
+                  onPressed: _busy || _confirming ? null : _export,
                   icon: const Icon(Icons.save_alt),
                   label: Text(l10n.libraryBackupCreate),
                 ),
@@ -433,7 +497,9 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  onPressed: _busy ? null : _chooseRestore,
+                  onPressed: _busy || _confirming
+                      ? null
+                      : _chooseRestore,
                   icon: const Icon(Icons.restore),
                   label: Text(l10n.libraryBackupChoose),
                 ),
