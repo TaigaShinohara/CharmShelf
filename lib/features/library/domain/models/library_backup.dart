@@ -49,6 +49,34 @@ class LibraryBackupInconsistent implements Exception {
   String toString() => 'LibraryBackupInconsistent: $reason';
 }
 
+/// Records on this device already use locations the backup would fill, so
+/// nothing was restored. Raised inside the restore transaction, which leaves
+/// the library unchanged.
+class LibraryRestoreConflict implements Exception {
+  const LibraryRestoreConflict(this.entries);
+
+  final List<LibraryRestoreConflictEntry> entries;
+
+  /// Leaves names out, so that logs never carry them.
+  @override
+  String toString() => 'LibraryRestoreConflict: ${entries.length} record(s)';
+}
+
+class LibraryRestoreConflictEntry {
+  const LibraryRestoreConflictEntry({
+    required this.name,
+    this.isHidden = false,
+    this.isTrashed = false,
+  });
+
+  /// How the record on this device is titled. Never a path.
+  final String name;
+
+  /// Show [name] only while hidden content is being shown.
+  final bool isHidden;
+  final bool isTrashed;
+}
+
 class LibraryRestoreResult {
   const LibraryRestoreResult({
     required this.addedItems,

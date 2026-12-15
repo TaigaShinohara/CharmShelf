@@ -14,6 +14,7 @@ import '../../library/data/services/ios_security_scoped_resource.dart';
 import '../../library/data/services/library_backup_service.dart';
 import '../../library/data/services/library_backup_destination.dart';
 import '../../library/domain/models/library_backup.dart';
+import '../../library/presentation/providers/secret_mode_provider.dart';
 
 class LibraryBackupPage extends ConsumerStatefulWidget {
   const LibraryBackupPage({super.key});
@@ -325,7 +326,9 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
       );
       if (mounted) {
         setState(() {
-          _error = l10n.libraryBackupFailed;
+          _error = error is LibraryRestoreConflict
+              ? _conflictMessage(l10n, error)
+              : l10n.libraryBackupFailed;
           _status = null;
           _invalid = false;
         });
@@ -354,6 +357,32 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
         _finish();
       }
     }
+  }
+
+  /// Says what to clear before retrying. Hidden items are named only while
+  /// hidden content is being shown.
+  String _conflictMessage(
+    AppLocalizations l10n,
+    LibraryRestoreConflict conflict,
+  ) {
+    const maxNames = 5;
+    final showHidden = ref.read(secretModeProvider).value ?? false;
+    final named = [
+      for (final entry in conflict.entries)
+        if (showHidden || !entry.isHidden) entry,
+    ];
+    final hidden = conflict.entries.length - named.length;
+    return l10n.libraryBackupConflict(
+      [
+        for (final entry in named.take(maxNames))
+          entry.isTrashed
+              ? l10n.libraryBackupConflictTrashedItem(entry.name)
+              : l10n.libraryBackupConflictItem(entry.name),
+        if (named.length > maxNames)
+          l10n.libraryBackupConflictMore(named.length - maxNames),
+        if (hidden > 0) l10n.libraryBackupConflictHidden(hidden),
+      ].join('\n'),
+    );
   }
 
   Future<void> _cancelPreview() async {
@@ -395,6 +424,8 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
     final colorScheme = theme.colorScheme;
     final textTheme = theme.textTheme;
     final prepared = _prepared;
+    // Kept loaded so that a restore conflict knows whether to name hidden items.
+    ref.watch(secretModeProvider);
 
     return PopScope(
       canPop: !_busy,
