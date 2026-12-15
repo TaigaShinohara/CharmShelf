@@ -23,6 +23,8 @@ import 'core/services/local_notification_service.dart';
 import 'core/services/license_service.dart';
 import 'core/services/app_review_service.dart';
 import 'core/services/private_storage_service.dart';
+import 'core/services/secure_storage_service.dart';
+import 'core/services/stale_credential_cleanup.dart';
 import 'core/system/system_ui_service.dart';
 import 'core/watch/watch_os_service.dart';
 import 'features/security/data/repositories/security_repository_impl.dart';
@@ -91,10 +93,16 @@ Future<StartupDependencies> _loadCriticalDependencies() async {
   } finally {
     recoveryContainer.dispose();
   }
-  return (
-    prefs: results[0] as SharedPreferences,
-    privateStorageDir: results[1] as Directory,
+  final prefs = results[0] as SharedPreferences;
+  final privateStorageDir = results[1] as Directory;
+  // iOS の Keychain は再インストール後も残る。PIN を読む前に、再インストール直後と
+  // 判断できる場合だけ古い資格情報を片付ける。例外は投げず、判断できなければ触れない。
+  await StaleCredentialCleanup.run(
+    prefs: prefs,
+    hasAppData: () => StaleCredentialCleanup.hasIsarDatabase(privateStorageDir),
+    deleteCredentials: SecureStorageService().deleteAll,
   );
+  return (prefs: prefs, privateStorageDir: privateStorageDir);
 }
 
 Widget _buildMainApp(

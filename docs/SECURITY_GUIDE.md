@@ -15,6 +15,8 @@
 
 実行時の認証情報は既存の[SecureStorageService](../lib/core/services/secure_storage_service.dart)を確認し、用途とOSごとの保存・移行条件に従って扱います。共有設定やソースへ秘密値を保存しないでください。Androidの移行処理は[ローカルパッチの説明](../patches/flutter_secure_storage/README.patch.md)を参照してください。
 
+iOSのKeychainはアプリを削除しても残ります。このため初回起動時に[StaleCredentialCleanup](../lib/core/services/stale_credential_cleanup.dart)が、確認済みの印・SharedPreferencesのキー・Isarのデータベースがすべて無い（再インストール直後と判断できる）場合に限り、古い資格情報を削除します。以前から使っている端末では削除しません。判断に失敗したときも削除しません。実機での再インストール検証は未実施です。
+
 診断処理を変える場合は[ロガー](../lib/core/logger/app_logger.dart)と[クラッシュ情報の秘匿処理](../lib/core/error/crash_report_privacy.dart)を確認し、合成データで回帰を確認します。ログ本文に利用者の情報が残らないことを、文字列の見た目だけで判断しないでください。
 
 ## 検証と依存関係
