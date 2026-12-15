@@ -11,6 +11,7 @@ import 'package:private_shelf/core/services/private_storage_service.dart';
 import 'package:private_shelf/features/library/data/services/template_collection_service.dart';
 import 'package:private_shelf/features/library/domain/models/collection.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
+import 'package:private_shelf/features/library/domain/models/storage_ref.dart';
 import 'package:private_shelf/features/library/domain/models/tag.dart';
 import 'package:private_shelf/features/library/domain/models/tag_facet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,8 +26,7 @@ void main() {
     late Isar isar;
     late TemplateCollectionService templates;
 
-    File fileAt(String relativePath) =>
-        File('${directory.path}/$relativePath');
+    File fileAt(String relativePath) => File('${directory.path}/$relativePath');
 
     setUp(() async {
       directory = await Directory.systemTemp.createTemp('welcome_repair_');
@@ -38,7 +38,13 @@ void main() {
             (_) async => directory.path,
           );
       isar = await Isar.open(
-        [MediaCollectionSchema, MediaItemSchema, TagSchema, TagFacetSchema],
+        [
+          MediaCollectionSchema,
+          MediaItemSchema,
+          TagSchema,
+          TagFacetSchema,
+          StorageRefSchema,
+        ],
         directory: directory.path,
         name: 'welcome_repair_${DateTime.now().microsecondsSinceEpoch}',
       );
@@ -177,8 +183,7 @@ void main() {
     test('leaves a trashed legacy catalog untouched', () async {
       // ごみ箱へ移した後は、実体が旧フォルダにない。
       await Directory(fileAt(oldPath).path).delete(recursive: true);
-      final collection = (await isar.mediaCollections.where().findAll())
-          .single;
+      final collection = (await isar.mediaCollections.where().findAll()).single;
       final child = (await isar.mediaItems.where().findAll()).single;
       collection
         ..isTrashed = true
@@ -199,10 +204,7 @@ void main() {
       expect(kept.isTrashed, isTrue);
       expect(kept.trashRootPath, oldPath);
       final items = await isar.mediaItems.where().findAll();
-      expect(items.map((i) => i.path).toSet(), {
-        oldPath,
-        '$oldPath/icon.png',
-      });
+      expect(items.map((i) => i.path).toSet(), {oldPath, '$oldPath/icon.png'});
       expect(items.every((i) => i.trashRootPath == oldPath), isTrue);
     });
 
@@ -245,7 +247,283 @@ void main() {
       expect(fileAt('$oldPath/icon.png').existsSync(), isTrue);
       expect(Directory(fileAt(newPath).path).existsSync(), isFalse);
     });
+
+    group('paths below the welcome catalog', () {
+      MediaCollection catalog(String uid, String path, {String? cover}) =>
+          MediaCollection()
+            ..uid = uid
+            ..path = path
+            ..title = uid
+            ..isCatalog = true
+            ..coverImagePath = cover;
+
+      StorageRef storageRef(
+        String ownerUid,
+        StorageOwnerType type,
+        String locator,
+      ) => StorageRef()
+        ..uid = 'ref-$ownerUid'
+        ..ownerUid = ownerUid
+        ..ownerType = type
+        ..sourceType = StorageSourceType.local
+        ..locator = locator
+        ..normalizedLocator = locator
+        ..createdAt = DateTime(2024)
+        ..updatedAt = DateTime(2024);
+
+      Future<MediaCollection?> catalogOf(String uid) =>
+          isar.mediaCollections.getByUid(uid);
+
+      Future<Map<String, String>> locators() async => {
+        for (final ref in await isar.storageRefs.where().findAll())
+          ref.ownerUid: ref.locator,
+      };
+
+      setUp(() async {
+        await fileAt('$oldPath/sub/deep/page.png').create(recursive: true);
+        await isar.writeTxn(() async {
+          await isar.mediaCollections.putAll([
+            catalog('child', '$oldPath/sub', cover: '$oldPath/icon.png'),
+            catalog(
+              'grandchild',
+              '$oldPath/sub/deep',
+              cover: '$oldPath/sub/deep/page.png',
+            ),
+          ]);
+          await isar.mediaItems.put(
+            MediaItem()
+              ..uid = 'deep-item'
+              ..path = '$oldPath/sub/deep/page.png'
+              ..parentPath = '$oldPath/sub/deep'
+              ..sourceType = MediaSourceType.localCopy,
+          );
+        });
+      });
+
+      test('repoints child collections', () async {
+        expect(await templates.repairLegacyWelcomeDirectory(), isTrue);
+
+        expect((await catalogOf('child'))?.path, '$newPath/sub');
+        expect((await catalogOf('grandchild'))?.path, '$newPath/sub/deep');
+        final item = await isar.mediaItems.getByUid('deep-item');
+        expect(item?.path, '$newPath/sub/deep/page.png');
+        expect(item?.parentPath, '$newPath/sub/deep');
+      });
+
+      test('repoints covers of child and unrelated catalogs', () async {
+        await isar.writeTxn(
+          () => isar.mediaCollections.putAll([
+            catalog('outside', 'library/Mine', cover: '$oldPath/icon.png'),
+            catalog('missing', 'library/Gone', cover: '$oldPath/none.png'),
+            catalog(
+              'sibling',
+              'library/Sibling',
+              cover: '${oldPath}2/icon.png',
+            ),
+          ]),
+        );
+
+        expect(await templates.repairLegacyWelcomeDirectory(), isTrue);
+
+        expect((await catalogOf('child'))?.coverImagePath, '$newPath/icon.png');
+        expect(
+          (await catalogOf('grandchild'))?.coverImagePath,
+          '$newPath/sub/deep/page.png',
+        );
+        final outside = await catalogOf('outside');
+        expect(outside?.path, 'library/Mine');
+        expect(outside?.coverImagePath, '$newPath/icon.png');
+        expect((await catalogOf('missing'))?.coverImagePath, isNull);
+        expect(
+          (await catalogOf('sibling'))?.coverImagePath,
+          '${oldPath}2/icon.png',
+        );
+      });
+
+      test('repoints storage refs of the moved records only', () async {
+        await isar.writeTxn(
+          () => isar.storageRefs.putAll([
+            storageRef('welcome-catalog', StorageOwnerType.collection, oldPath),
+            storageRef('child', StorageOwnerType.collection, '$oldPath/sub'),
+            storageRef(
+              'grandchild',
+              StorageOwnerType.collection,
+              '$oldPath/sub/deep',
+            ),
+            storageRef(
+              'welcome-item',
+              StorageOwnerType.item,
+              '$oldPath/icon.png',
+            ),
+            storageRef(
+              'deep-item',
+              StorageOwnerType.item,
+              '$oldPath/sub/deep/page.png',
+            ),
+            storageRef('unrelated', StorageOwnerType.item, '$oldPath/other'),
+          ]),
+        );
+
+        expect(await templates.repairLegacyWelcomeDirectory(), isTrue);
+
+        expect(await locators(), {
+          'welcome-catalog': newPath,
+          'child': '$newPath/sub',
+          'grandchild': '$newPath/sub/deep',
+          'welcome-item': '$newPath/icon.png',
+          'deep-item': '$newPath/sub/deep/page.png',
+          'unrelated': '$oldPath/other',
+        });
+        final refs = await isar.storageRefs.where().findAll();
+        expect(
+          refs
+              .where((r) => r.ownerUid != 'unrelated')
+              .every((r) => r.normalizedLocator == r.locator),
+          isTrue,
+        );
+      });
+
+      test('removes a duplicate child together with its storage ref', () async {
+        await isar.writeTxn(() async {
+          await isar.mediaCollections.put(
+            catalog('existing-child', '$newPath/sub'),
+          );
+          await isar.storageRefs.put(
+            storageRef('child', StorageOwnerType.collection, '$oldPath/sub'),
+          );
+        });
+
+        expect(await templates.repairLegacyWelcomeDirectory(), isTrue);
+
+        expect(await catalogOf('child'), isNull);
+        expect((await catalogOf('existing-child'))?.path, '$newPath/sub');
+        expect(await locators(), isEmpty);
+      });
+
+      test('moves a trashed child with its trash root', () async {
+        await isar.writeTxn(
+          () => isar.mediaCollections.put(
+            catalog(
+                'trashed-child',
+                '$oldPath/removed',
+                cover: '$oldPath/removed/cover.png',
+              )
+              ..isTrashed = true
+              ..trashRootPath = '$oldPath/removed',
+          ),
+        );
+
+        expect(await templates.repairLegacyWelcomeDirectory(), isTrue);
+
+        final child = await catalogOf('trashed-child');
+        expect(child?.path, '$newPath/removed');
+        expect(child?.trashRootPath, '$newPath/removed');
+        expect(child?.coverImagePath, '$newPath/removed/cover.png');
+      });
+
+      test('leaves a child trashed with the whole folder untouched', () async {
+        await isar.writeTxn(
+          () => isar.mediaCollections.put(
+            catalog(
+                'trashed-child',
+                '$oldPath/removed',
+                cover: '$oldPath/removed/cover.png',
+              )
+              ..isTrashed = true
+              ..trashRootPath = oldPath,
+          ),
+        );
+
+        expect(await templates.repairLegacyWelcomeDirectory(), isTrue);
+
+        final child = await catalogOf('trashed-child');
+        expect(child?.path, '$oldPath/removed');
+        expect(child?.trashRootPath, oldPath);
+        expect(child?.coverImagePath, '$oldPath/removed/cover.png');
+      });
+
+      test('waits while a trashed catalog holds a child destination', () async {
+        final trashed = catalog('trashed-new-child', '$newPath/sub')
+          ..isTrashed = true
+          ..trashRootPath = '$newPath/sub';
+        await isar.writeTxn(() => isar.mediaCollections.put(trashed));
+
+        expect(await templates.repairLegacyWelcomeDirectory(), isFalse);
+
+        expect((await catalogOf('child'))?.path, '$oldPath/sub');
+        expect((await catalogOf('trashed-new-child'))?.isTrashed, isTrue);
+        expect(fileAt('$oldPath/icon.png').existsSync(), isTrue);
+        expect(Directory(fileAt(newPath).path).existsSync(), isFalse);
+      });
+
+      for (final withParentCatalog in [true, false]) {
+        test('retries after the records could not be updated '
+            '(parent catalog: $withParentCatalog)', () async {
+          await isar.writeTxn(() async {
+            if (!withParentCatalog) {
+              await isar.mediaCollections.deleteByUid('welcome-catalog');
+            }
+            await isar.storageRefs.put(
+              storageRef('child', StorageOwnerType.collection, '$oldPath/sub'),
+            );
+          });
+          // The files move, then a conflicting catalog makes the update fail.
+          templates = TemplateCollectionService(
+            isar,
+            _MoveThenFileService(
+              () => isar.writeTxn(
+                () => isar.mediaCollections.put(
+                  catalog('blocker', '$newPath/sub')
+                    ..isTrashed = true
+                    ..trashRootPath = '$newPath/sub',
+                ),
+              ),
+            ),
+          );
+
+          expect(await templates.repairLegacyWelcomeDirectory(), isFalse);
+
+          expect(Directory(fileAt(oldPath).path).existsSync(), isFalse);
+          expect((await catalogOf('child'))?.path, '$oldPath/sub');
+          expect(
+            (await catalogOf('child'))?.coverImagePath,
+            '$oldPath/icon.png',
+          );
+          expect(await locators(), {'child': '$oldPath/sub'});
+
+          await isar.writeTxn(
+            () => isar.mediaCollections.deleteByUid('blocker'),
+          );
+          templates = TemplateCollectionService(isar, FileService());
+          expect(await templates.repairLegacyWelcomeDirectory(), isTrue);
+
+          expect((await catalogOf('child'))?.path, '$newPath/sub');
+          expect(
+            (await catalogOf('child'))?.coverImagePath,
+            '$newPath/icon.png',
+          );
+          expect(await locators(), {'child': '$newPath/sub'});
+        });
+      }
+    });
   });
+}
+
+/// Runs [afterMove] once the real move has finished.
+class _MoveThenFileService extends FileService {
+  _MoveThenFileService(this.afterMove);
+
+  final Future<void> Function() afterMove;
+
+  @override
+  Future<Result<void, AppError>> moveEntity(
+    String oldRelativePath,
+    String newRelativePath,
+  ) async {
+    final result = await super.moveEntity(oldRelativePath, newRelativePath);
+    await afterMove();
+    return result;
+  }
 }
 
 /// The copy at the destination is complete, but the source was not removed.
@@ -265,9 +543,8 @@ class _PartialMoveFileService extends FileService {
       await (file as File).copy('$root/$newRelativePath/$name');
     }
     return Result.failure(
-      AppError.file(
-        'Source could not be removed',
-      ).withAdditionalData({'moveStarted': true}),
+      AppError.file('Source could not be removed')
+          .withAdditionalData({'moveStarted': true}),
     );
   }
 }
