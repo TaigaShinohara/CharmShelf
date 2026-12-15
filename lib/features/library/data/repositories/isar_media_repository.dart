@@ -1071,10 +1071,17 @@ class IsarMediaRepository implements MediaRepository {
         }
       }
 
+      // カタログに紐づかない項目は、ティアもタグも持たない。リンク条件だけだと
+      // 「ティアなし」「タグなし」から漏れるため、リンクなしも条件に含める。
       if (filter.tiers != null && filter.tiers!.isNotEmpty) {
-        query = query.collection(
-          (q) => q.anyOf(filter.tiers!, (q, int tier) => q.tierEqualTo(tier)),
-        );
+        final includesUnlinked = filter.tiers!.contains(MediaTier.none.value);
+        query = query.group((q) {
+          final byTier = q.collection(
+            (cq) =>
+                cq.anyOf(filter.tiers!, (cq, int tier) => cq.tierEqualTo(tier)),
+          );
+          return includesUnlinked ? byTier.or().collectionIsNull() : byTier;
+        });
       }
 
       if (filter.tagIds != null && filter.tagIds!.isNotEmpty) {
@@ -1100,7 +1107,11 @@ class IsarMediaRepository implements MediaRepository {
       if (filter.hasTags == true) {
         query = query.collection((q) => q.tagsLengthGreaterThan(0));
       } else if (filter.hasTags == false) {
-        query = query.collection((q) => q.tagsLengthEqualTo(0));
+        query = query.group(
+          (q) => q.collectionIsNull().or().collection(
+            (cq) => cq.tagsLengthEqualTo(0),
+          ),
+        );
       }
 
       if (filter.isFavorite != null) {

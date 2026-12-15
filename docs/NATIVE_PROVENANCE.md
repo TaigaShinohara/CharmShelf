@@ -21,6 +21,20 @@ Some upstream crates omit a standalone license file. jni-sys-macros, ndk-context
 
 The native notices preserve upstream copyright statements and license choices. First-party notices do not replace upstream terms, and an updated lock requires a fresh notice review.
 
+## Unchanged upstream iOS and macOS binaries
+
+The iOS static libraries and the macOS `libisar.dylib` are byte-for-byte the files in the [isar_flutter_libs 3.1.0+1 pub.dev archive](https://pub.dev/api/archives/isar_flutter_libs-3.1.0%2B1.tar.gz) (archive SHA-256 below, checked against pub.dev's version metadata on 2026-12-14). The iOS xcframework is only moved from `ios/isar.xcframework` to `ios/isar_flutter_libs/isar.xcframework` for SwiftPM.
+
+| File under `patches/isar_flutter_libs/` | Architectures | SHA-256 |
+|---|---|---|
+| `ios/isar_flutter_libs/isar.xcframework/ios-arm64/libisar.a` | arm64 | `9735c92d4a6db0537a26512157ed1e79119e77c446434bfcb861ef30c4b11511` |
+| `ios/isar_flutter_libs/isar.xcframework/ios-arm64_x86_64-simulator/libisar.a` | arm64, x86_64 | `23911a6fc2986055a098c2716fe23eb9fd39685bceebc2cf949894b80188e42d` |
+| `macos/libisar.dylib` | arm64, x86_64 | `b9a8e8321f0072a2114b628bb3b20c12457a1241353ec5689d0a422fd4e31f60` |
+
+They retain upstream build-environment location strings; checks for the maintainer's home and workspace markers were negative. They were not stripped or rebuilt. Matching the upstream file records where a binary came from; it does not show how upstream built it.
+
+Every binary shipped in this package, including the rebuilt Android libraries, is listed in [native_binary_provenance.json](../assets/licenses/native_binary_provenance.json). `python3 scripts/maintenance/check_patch_records.py` compares that record with the committed files.
+
 ## Unchanged upstream Linux and Windows binaries
 
 The Linux `libisar.so` and Windows `isar.dll` retain source-location strings from the upstream build environment. They were compared byte-for-byte with both the local public package cache and the original [isar_flutter_libs 3.1.0+1 pub.dev archive](https://pub.dev/api/archives/isar_flutter_libs-3.1.0%2B1.tar.gz). The complete archive hash was independently verified against pub.dev's version metadata.
@@ -42,7 +56,9 @@ The public application uses pdfrx/pdfium_dart rather than Syncfusion. The resolv
 
 The Darwin archive does not include standalone notices. Its package declares the same chromium/8125 source revision, so the corresponding upstream PDFium notice set accompanies the Darwin binary too. This notice set includes PDFium's bundled ICU, FreeType, OpenJPEG, JPEG, PNG, zlib, color-management and other third-party components, each retaining its own terms. The original FreeType notice uses a legacy encoding; its decoded text and original byte checksum/encoding are retained in the input snapshot.
 
-If the PDFium release changes, extract the complete notice set from that exact binary release, retain its archive hash, update `assets/licenses/native_inputs/pdfium-android.json`, and regenerate the notices. Rechecking the Dart wrapper's MIT license alone is insufficient for a native binary update.
+The app overrides pdfium_dart with `patches/pdfium_dart`, whose build hook pins the SHA-256 of every chromium/8125 archive it may download and refuses any archive that does not match before extracting it. The Darwin XCFramework is verified by the SwiftPM checksum declared in pdfium_flutter.
+
+If the PDFium release changes, extract the complete notice set from that exact binary release, retain its archive hash, update the pinned hashes in `patches/pdfium_dart/hook/build.dart` and `assets/licenses/native_inputs/pdfium-android.json`, and regenerate the notices. Rechecking the Dart wrapper's MIT license alone is insufficient for a native binary update.
 
 ## iOS native plugins and SwiftPM
 

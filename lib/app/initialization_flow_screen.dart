@@ -267,7 +267,7 @@ class _InitializationProgress extends StatelessWidget {
     body: Center(
       child: Semantics(
         liveRegion: true,
-        label: '起動準備中。保存データを確認しています。',
+        label: AppLocalizations.of(context)?.startupPreparingData,
         child: const CircularProgressIndicator(),
       ),
     ),
