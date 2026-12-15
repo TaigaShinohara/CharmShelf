@@ -1,20 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' as ui;
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show FlutterExceptionHandler;
 import 'package:material_ui/material_ui.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 // Standalone native QA entry point, without app.main or test bindings.
-// Use only the exact QA package on its dedicated Simulator with the known
-// synthetic opaque 2x2 PNG. The guarded XCUITest must start the request, decline
-// notifications, cancel the first picker, and select that metadata-matched PNG.
+// Use only the exact QA package on its dedicated Simulator. The guarded
+// XCUITest must start the request and decline notifications.
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const _AppleDependencyQaApp());
@@ -32,9 +28,6 @@ class _AppleDependencyQaAppState extends State<_AppleDependencyQaApp> {
       'org.charmshelf.opensource.dependencyqa2026102702';
   static const _sourceHash = String.fromEnvironment(
     'TAGSHELF_DEPENDENCY_QA_SOURCE_HASH',
-  );
-  static const _expectedRgbaHash = String.fromEnvironment(
-    'TAGSHELF_APPLE_QA_RGBA_SHA256',
   );
 
   String _packageName = '';
@@ -55,7 +48,7 @@ class _AppleDependencyQaAppState extends State<_AppleDependencyQaApp> {
     _previousFlutterError = FlutterError.onError;
     _qaFlutterError = (details) {
       // Match the test harness's failure on framework errors. Do not serialize
-      // arbitrary exception strings, file paths, or selected-image metadata.
+      // arbitrary exception strings, file paths, or file metadata.
       _frameworkFailed = true;
       scheduleMicrotask(() => _complete(false));
     };
@@ -164,10 +157,6 @@ class _AppleDependencyQaAppState extends State<_AppleDependencyQaApp> {
         RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(_sourceHash),
         'A valid build-input source hash is required',
       );
-      _check(
-        RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(_expectedRgbaHash),
-        'A valid synthetic RGBA hash is required',
-      );
       _packageName = (await _bounded(
         PackageInfo.fromPlatform,
         const Duration(seconds: 10),
@@ -232,96 +221,16 @@ class _AppleDependencyQaAppState extends State<_AppleDependencyQaApp> {
         'The host must decline the QA notification prompt',
       );
 
-      final picker = ImagePicker();
-      _stage = 'picker-cancel';
-      await _screen('Cancel the first native image picker');
-      _report('native-picker-opening');
-      final cancelled = await _bounded(
-        () => picker.pickImage(
-          source: ImageSource.gallery,
-          requestFullMetadata: false,
-        ),
-        const Duration(minutes: 2),
-      );
-      _check(cancelled == null, 'The first native picker must be cancelled');
-      _report('picker-cancel-returned-null');
-
-      _stage = 'picker-select';
-      await _screen('Select only the synthetic QA PNG');
-      _report('native-picker-opening');
-      final selected = await _bounded(
-        () => picker.pickImage(
-          source: ImageSource.gallery,
-          requestFullMetadata: false,
-        ),
-        const Duration(minutes: 2),
-      );
-      _check(selected != null, 'Select the seeded synthetic QA image');
-      final bytes = await _bounded(
-        selected!.readAsBytes,
-        const Duration(seconds: 10),
-      );
-      _check(
-        bytes.isNotEmpty && bytes.length <= 2 * 1024 * 1024,
-        'The selected synthetic image must fit the bounded byte limit',
-      );
-      final codec = await _bounded(
-        () => ui.instantiateImageCodec(bytes),
-        const Duration(seconds: 10),
-        onDiscard: (codec) => codec.dispose(),
-      );
-      try {
-        _check(
-          codec.frameCount == 1,
-          'The synthetic image must have one frame',
-        );
-        final frame = await _bounded(
-          codec.getNextFrame,
-          const Duration(seconds: 10),
-          onDiscard: (frame) => frame.image.dispose(),
-        );
-        try {
-          _check(
-            frame.image.width == 2 && frame.image.height == 2,
-            'Only the synthetic 2x2 image may be selected',
-          );
-          final rgba = await _bounded(
-            () => frame.image.toByteData(format: ui.ImageByteFormat.rawRgba),
-            const Duration(seconds: 10),
-          );
-          _check(rgba != null, 'RGBA decoding must return data');
-          final data = rgba!;
-          final pixels = data.buffer.asUint8List(
-            data.offsetInBytes,
-            data.lengthInBytes,
-          );
-          _check(
-            pixels.length == 16,
-            'The synthetic RGBA must contain 16 bytes',
-          );
-          _check(
-            sha256.convert(pixels).toString() ==
-                _expectedRgbaHash.toLowerCase(),
-            'Only the decoded synthetic fixture may be selected',
-          );
-        } finally {
-          frame.image.dispose();
-        }
-      } finally {
-        codec.dispose();
-      }
-      _report('picker-select-returned-synthetic-image');
-
-      _stage = 'notification-status-after-picker';
-      final afterPicker = await _bounded(
+      _stage = 'notification-status-after-request';
+      final afterRequest = await _bounded(
         () => Permission.notification.status,
         const Duration(seconds: 10),
       );
       _check(
-        afterPicker == requestedStatus,
-        'The status callback after picker dismissal must match the request',
+        afterRequest == requestedStatus,
+        'The status after the request must match the returned status',
       );
-      _report('notification-status-returned', {'status': afterPicker.name});
+      _report('notification-status-returned', {'status': afterRequest.name});
       _stage = 'finished';
       await _screen('Dependency smoke assertions passed');
       _complete(true);

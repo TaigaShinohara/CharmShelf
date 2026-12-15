@@ -854,49 +854,6 @@
       }
     }
   },
-  "image_picker_ios": {
-    "version": "0.8.13+13",
-    "archive_url": "https://pub.dev/api/archives/image_picker_ios-0.8.13%2B13.tar.gz",
-    "archive_sha256": "57255225702ace8c81b8d92c1de6a04b60ee9befa6dab242b10a7612116886fd",
-    "implementation_roots": [
-      "lib",
-      "ios/image_picker_ios"
-    ],
-    "files": {
-      "ios/image_picker_ios/Package.swift": "b2ab49b07972abb6d3e5ae69515a68988e4424f321c356d6f97ba359d53b7bf8",
-      "ios/image_picker_ios/Sources/image_picker_ios/CameraAvailability.swift": "6ffbaaa98aec18daad6206df83f055d2836d71c9c2c896a412b3b382afafe953",
-      "ios/image_picker_ios/Sources/image_picker_ios/CameraPermissionChecker.swift": "45c6873973957ee0c8601767cac50d1edd659e26ec592995aa972e158a8f4795",
-      "ios/image_picker_ios/Sources/image_picker_ios/ImagePickerPlugin.swift": "c032914d781fb175cd1443187344b9882b2f2bb24769036d59e443753e86bd11",
-      "ios/image_picker_ios/Sources/image_picker_ios/PHPickerCreating.swift": "f9b6171138232968a3a7918d952599a853e2546bf4894ff8b47bb392d619df8a",
-      "ios/image_picker_ios/Sources/image_picker_ios/PhotoLibraryPermissionChecker.swift": "cb1c14d18c6d4fbc1c4b35b9df86a9db60b1a32c06b7598e742f26417c4ff8b3",
-      "ios/image_picker_ios/Sources/image_picker_ios/Resources/PrivacyInfo.xcprivacy": "6d2da0d8d930227d428c1d9363b0ad6e3a12e2c9b68c5ce297158a7412fc8c31",
-      "ios/image_picker_ios/Sources/image_picker_ios_objc/FIPPickerSeams.m": "0b9664f18e289f013e294ff0a830931b8880b0da62a3764743fd5535f3885005",
-      "ios/image_picker_ios/Sources/image_picker_ios_objc/FIPViewProvider.m": "e2a66b6e7f0b9e8656da953504ccc53fbccfc4dc237f1bc21f36ff5ea24d90a6",
-      "ios/image_picker_ios/Sources/image_picker_ios_objc/FLTImagePickerImageUtil.m": "8e4148cf5b0b8adceddc6ec8c4d89b0824a7301cdd2195d7b5c7c1095e2da1c6",
-      "ios/image_picker_ios/Sources/image_picker_ios_objc/FLTImagePickerMetaDataUtil.m": "fe367a23737c73627e691c678a23b14c480f29e44ed63f39e4927843b05cb379",
-      "ios/image_picker_ios/Sources/image_picker_ios_objc/FLTImagePickerPhotoAssetUtil.m": "bb989b98f39d6d1207175bdd7087460275594381811b493f14ed6fe9381c0dfa",
-      "ios/image_picker_ios/Sources/image_picker_ios_objc/FLTPHPickerSaveImageToPathOperation.m": "90c4773cf210114d6556fe7287ac7d39504dbda9963f23803b720b15db740ecb",
-      "ios/image_picker_ios/Sources/image_picker_ios_objc/include/ImagePickerPlugin.modulemap": "40fb38d622afdc129ba610271e8f5d37b8c34a63e25f6d73d8af8fbbd67e4915",
-      "ios/image_picker_ios/Sources/image_picker_ios_objc/include/image_picker_ios.h": "ad40d52f23b1e205cfc14434c439a0e6d6ffbc85953881477616cf8a5ecbc6f9",
-      "ios/image_picker_ios/Sources/image_picker_ios_objc/include/image_picker_ios/FIPPickerSeams.h": "ca500c9f8a45f3b1b73a6a5c62098ff03811851486c35d61cdaee36d77cdf386",
-      "ios/image_picker_ios/Sources/image_picker_ios_objc/include/image_picker_ios/FIPViewProvider.h": "c51f3233e9d76037fabdd4035face7f7ba45a2580058b8eba919a74d9aded343",
-      "ios/image_picker_ios/Sources/image_picker_ios_objc/include/image_picker_ios/FLTImagePickerImageUtil.h": "d86a3f2b2628c5e77803c0259b441e28ad0dfca2dd318d6de5dfe68aae52e2e1",
-      "ios/image_picker_ios/Sources/image_picker_ios_objc/include/image_picker_ios/FLTImagePickerMetaDataUtil.h": "f1e34c0b8cc5dfbabf7b5c3b0150c156be501624e15731a2fedf9d02583708e0",
-      "ios/image_picker_ios/Sources/image_picker_ios_objc/include/image_picker_ios/FLTImagePickerPhotoAssetUtil.h": "747374f7ad54102ab9cf572aa0f3449c5ea851faf6f2d3e8f04f7fd67dbbaae0",
-      "ios/image_picker_ios/Sources/image_picker_ios_objc/include/image_picker_ios/FLTPHPickerSaveImageToPathOperation.h": "909b2763d8ba8d1ec24e583a2b740b52886fbccbca8f3099ff8f3d64208c874d",
-      "ios/image_picker_ios/Sources/image_picker_ios_objc/include/image_picker_ios/messages.g.h": "e8981fbf411c0bb7438a6a9c4b2c988749d7218f43701ba8af12ebe0a49a9111",
-      "ios/image_picker_ios/Sources/image_picker_ios_objc/messages.g.m": "704559ddbad66b9875c63eb207ecd0eddeef105bd4d3798c26de3749db2835a6",
-      "lib/image_picker_ios.dart": "1f9ac9ea970664f23114bb84e38b9b670883e2346dd0bc511da8a93e6733a021",
-      "lib/src/messages.g.dart": "fb0dd8c181a66674d408087f7c5d46d3a5c798089707de6a98784dfb32aff6be"
-    },
-    "patched_files": {
-      "ios/image_picker_ios/Sources/image_picker_ios/ImagePickerPlugin.swift": {
-        "upstream_sha256": "c032914d781fb175cd1443187344b9882b2f2bb24769036d59e443753e86bd11",
-        "patched_sha256": "8a8c8b8098c9e60d851795dced7323a40e2055868be63f5b7bb4a6d2aff78e1b",
-        "reason": "Handle the non-frozen Objective-C FLTSourceCamera enum explicitly in Swift: retain front/rear mappings and choose rear only for unknown future values; do not alter permissions, camera availability, picker behavior or the public API."
-      }
-    }
-  },
   "objective_c": {
     "version": "9.6.2",
     "archive": "https://pub.dev/api/archives/objective_c-9.6.2.tar.gz",

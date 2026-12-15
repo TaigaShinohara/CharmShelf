@@ -69,10 +69,6 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | file_picker_linux | 2.0.2 | dart | [source](https://pub.dev/packages/file_picker_linux/versions/2.0.2) |
 | file_picker_platform_interface | 4.2.0 | dart | [source](https://pub.dev/packages/file_picker_platform_interface/versions/4.2.0) |
 | file_picker_web | 4.2.0 | dart | [source](https://pub.dev/packages/file_picker_web/versions/4.2.0) |
-| file_selector_linux | 0.9.4+1 | dart | [source](https://pub.dev/packages/file_selector_linux/versions/0.9.4+1) |
-| file_selector_macos | 0.9.5+2 | dart | [source](https://pub.dev/packages/file_selector_macos/versions/0.9.5+2) |
-| file_selector_platform_interface | 2.7.0 | dart | [source](https://pub.dev/packages/file_selector_platform_interface/versions/2.7.0) |
-| file_selector_windows | 0.9.3+6 | dart | [source](https://pub.dev/packages/file_selector_windows/versions/0.9.3+6) |
 | fixnum | 1.1.1 | dart | [source](https://pub.dev/packages/fixnum/versions/1.1.1) |
 | flutter | Flutter 3.50.3 | dart | [source](https://github.com/flutter/flutter/tree/3.50.3) |
 | flutter_cache_manager | 3.4.5 | dart | [source](https://pub.dev/packages/flutter_cache_manager/versions/3.4.5) |
@@ -117,14 +113,6 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | http_multi_server | 3.2.3 | dart | [source](https://pub.dev/packages/http_multi_server/versions/3.2.3) |
 | http_parser | 4.1.2 | dart | [source](https://pub.dev/packages/http_parser/versions/4.1.2) |
 | image | 4.12.0 | dart | [source](https://pub.dev/packages/image/versions/4.12.0) |
-| image_picker | 1.2.4 | dart | [source](https://pub.dev/packages/image_picker/versions/1.2.4) |
-| image_picker_android | 0.8.13+25 | dart | [source](https://pub.dev/packages/image_picker_android/versions/0.8.13+25) |
-| image_picker_for_web | 3.1.1 | dart | [source](https://pub.dev/packages/image_picker_for_web/versions/3.1.1) |
-| image_picker_ios | 0.8.13+13 | dart | [source](https://pub.dev/packages/image_picker_ios/versions/0.8.13+13) |
-| image_picker_linux | 0.2.2 | dart | [source](https://pub.dev/packages/image_picker_linux/versions/0.2.2) |
-| image_picker_macos | 0.2.2+1 | dart | [source](https://pub.dev/packages/image_picker_macos/versions/0.2.2+1) |
-| image_picker_platform_interface | 2.11.2 | dart | [source](https://pub.dev/packages/image_picker_platform_interface/versions/2.11.2) |
-| image_picker_windows | 0.2.2 | dart | [source](https://pub.dev/packages/image_picker_windows/versions/0.2.2) |
 | in_app_purchase | 3.3.1 | dart | [source](https://pub.dev/packages/in_app_purchase/versions/3.3.1) |
 | in_app_purchase_android | 0.5.5 | dart | [source](https://pub.dev/packages/in_app_purchase_android/versions/0.5.5) |
 | in_app_purchase_platform_interface | 1.4.1 | dart | [source](https://pub.dev/packages/in_app_purchase_platform_interface/versions/1.4.1) |

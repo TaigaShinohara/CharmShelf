@@ -21,7 +21,6 @@ def read_strings(path: Path) -> dict:
 
 def inspect_purpose_strings(app: Path, repo: Path, info: dict) -> list[str]:
     required = {
-        "NSCameraUsageDescription", "NSMicrophoneUsageDescription",
         "NSPhotoLibraryUsageDescription",
         "NSPhotoLibraryAddUsageDescription", "NSFaceIDUsageDescription",
     }
