@@ -79,7 +79,11 @@ void main() {
     final saved = await isar.mediaCollections.where().findAll();
     expect(saved, hasLength(1));
     final updated = saved.single;
-    expect(updated.id, shelf.id);
+    expect(
+      updated.id,
+      shelf.id,
+      reason: 'path は unique + replace なので、作り直しは件数でなく id に出る',
+    );
     expect(updated.isCatalog, isTrue);
     expect(updated.alias, '旅行の写真');
     expect(updated.notes, '残すメモ');
