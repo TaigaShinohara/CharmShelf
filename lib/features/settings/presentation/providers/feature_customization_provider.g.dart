@@ -35,7 +35,7 @@ final class FolderManagementEnabledAsyncProvider
 }
 
 String _$folderManagementEnabledAsyncHash() =>
-    r'07600b9343d96733871da179a7d6359f944b8638';
+    r'785be88af1b53de0f6033b513857e632f2cb9db6';
 
 abstract class _$FolderManagementEnabledAsync extends $AsyncNotifier<bool> {
   FutureOr<bool> build();

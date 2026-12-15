@@ -38,10 +38,12 @@ class HapticsEnabledAsync extends _$HapticsEnabledAsync
   }
 
   @override
-  Future<void> writeToPrefs(SharedPreferences prefs, bool value) async {
+  Future<bool> writeToPrefs(SharedPreferences prefs, bool value) async {
     final effectiveValue = FeatureFlags.enableHaptics ? value : false;
-    HapticsService.updateUserEnabled(effectiveValue);
-    await prefs.setBool(key, effectiveValue);
+    // 保存に失敗した値は触覚サービスへ反映しない（画面の設定と食い違わせない）。
+    final saved = await prefs.setBool(key, effectiveValue);
+    if (saved) HapticsService.updateUserEnabled(effectiveValue);
+    return saved;
   }
 }
 
@@ -71,8 +73,8 @@ class SoundEnabledAsync extends _$SoundEnabledAsync
       prefs.getBool(key) ?? defaultValue;
 
   @override
-  Future<void> writeToPrefs(SharedPreferences prefs, bool value) async {
-    await prefs.setBool(key, value);
+  Future<bool> writeToPrefs(SharedPreferences prefs, bool value) async {
+    return prefs.setBool(key, value);
   }
 }
 

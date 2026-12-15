@@ -1,4 +1,5 @@
 import 'dart:ui';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -30,12 +31,9 @@ class AppLocaleAsync extends _$AppLocaleAsync
   }
 
   @override
-  Future<void> writeToPrefs(SharedPreferences prefs, Locale? value) async {
-    if (value == null) {
-      await prefs.remove(key);
-    } else {
-      await prefs.setString(key, value.languageCode);
-    }
+  Future<bool> writeToPrefs(SharedPreferences prefs, Locale? value) async {
+    if (value == null) return prefs.remove(key);
+    return prefs.setString(key, value.languageCode);
   }
 }
 

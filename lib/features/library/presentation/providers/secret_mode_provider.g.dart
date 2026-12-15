@@ -33,7 +33,7 @@ final class SecretModeProvider
   SecretMode create() => SecretMode();
 }
 
-String _$secretModeHash() => r'e168c8719f58c5f7b80e8035a76306bae2a7a1e5';
+String _$secretModeHash() => r'c13aa717ba415f497953f66484d64f8c8e5b246f';
 
 abstract class _$SecretMode extends $AsyncNotifier<bool> {
   FutureOr<bool> build();
