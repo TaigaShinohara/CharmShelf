@@ -175,6 +175,7 @@ class _Fixture {
         any(),
         itemId: any(named: 'itemId'),
         viewedAt: any(named: 'viewedAt'),
+        repairLinks: any(named: 'repairLinks'),
       ),
     );
     verifyNever(() => repository.getByUid(any()));
