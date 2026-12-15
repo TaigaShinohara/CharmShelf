@@ -42,7 +42,7 @@ final class DataRestoreNotifierProvider
 }
 
 String _$dataRestoreNotifierHash() =>
-    r'c763fbea2b32b0c85ae6e34bef33a205b240f03f';
+    r'c537d85ab007ab0d56f1571ccbfcf3c546b06f78';
 
 abstract class _$DataRestoreNotifier extends $Notifier<DataRestoreState> {
   DataRestoreState build();
