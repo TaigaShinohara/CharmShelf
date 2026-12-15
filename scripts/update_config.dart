@@ -103,7 +103,6 @@ Future<void> generateAppConfig(Directory projectRoot) async {
   final externalLegalUrl = s(['app', 'external_legal_url'], def: '');
 
   // Platform
-  final webEnabled = b(['platform', 'web', 'enabled'], def: false);
   final watchOsEnabled = b(['platform', 'watch_os', 'enabled'], def: false);
 
   final tabBarEnabled = b(['features', 'tab_bar', 'enabled'], def: true);
@@ -227,7 +226,6 @@ class AppConfig {
   static const String externalLegalUrl = ${_dartString(externalLegalUrl)};
 
   static const Features features = Features(
-    webEnabled: $webEnabled,
     watchOsEnabled: $watchOsEnabled,
     tabBarEnabled: $tabBarEnabled,
     localAuthEnabled: $localAuthEnabled,
@@ -282,7 +280,6 @@ $localesLiteral
 
 class Features {
   const Features({
-    required this.webEnabled,
     required this.watchOsEnabled,
     required this.tabBarEnabled,
     required this.localAuthEnabled,
@@ -301,7 +298,6 @@ class Features {
     required this.libraryFabAutoHide,
   });
 
-  final bool webEnabled;
   final bool watchOsEnabled;
   final bool tabBarEnabled;
   final bool localAuthEnabled;

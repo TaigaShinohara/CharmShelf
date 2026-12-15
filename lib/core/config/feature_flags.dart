@@ -12,9 +12,6 @@ class FeatureFlags {
     defaultValue: false,
   );
 
-  /// Webビルドを許可するフラグ（kIsWebの時に参照）
-  static bool get enableWeb => AppConfig.features.webEnabled;
-
   /// WatchOS連携フラグ
   static bool get enableWatchOs => AppConfig.features.watchOsEnabled && !kIsWeb;
 
