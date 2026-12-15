@@ -2,8 +2,7 @@ import 'package:flutter/widgets.dart';
 
 /// アプリ設定（GENERATED）
 ///
-/// このファイルは `scripts/update_config.dart` または `scripts/create_app.dart` が
-/// `template_config.yaml` から生成します。
+/// このファイルは `scripts/update_config.dart` が `template_config.yaml` から生成します。
 ///
 /// 量産時の「切り替えスイッチ」は template_config.yaml です。
 class AppConfig {

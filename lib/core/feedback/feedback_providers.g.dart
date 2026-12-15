@@ -34,7 +34,7 @@ final class HapticsEnabledAsyncProvider
 }
 
 String _$hapticsEnabledAsyncHash() =>
-    r'9fee7a91b089209d0f04af4755af80bec46f15ae';
+    r'c262a14392c4b5adfbdc2d02f0dda9a8a1132b2e';
 
 abstract class _$HapticsEnabledAsync extends $AsyncNotifier<bool> {
   FutureOr<bool> build();
@@ -128,7 +128,7 @@ final class SoundEnabledAsyncProvider
   SoundEnabledAsync create() => SoundEnabledAsync();
 }
 
-String _$soundEnabledAsyncHash() => r'1471e5e9eaf5aaf96db8f03cd1a9e4452b89d260';
+String _$soundEnabledAsyncHash() => r'739046c139eaf1f74f6872dff46b2c0f512638ee';
 
 /// 効果音の設定。利用者が変えるまではテンプレートの `sound.enabled` に従う。
 ///

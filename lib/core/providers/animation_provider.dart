@@ -36,8 +36,10 @@ class AnimationEnabledNotifier extends AsyncNotifier<bool> {
     }
 
     final prefs = await ref.read(sharedPreferencesProvider.future);
-    await prefs.setBool(_prefsKey, value);
-    state = AsyncData(value);
+    final saved = await prefs.setBool(_prefsKey, value);
+    // 保存できなかった値は反映しない（再起動で元に戻る設定を画面に見せない）。
+    if (!saved) return false;
+    if (ref.mounted) state = AsyncData(value);
     return true;
   }
 }

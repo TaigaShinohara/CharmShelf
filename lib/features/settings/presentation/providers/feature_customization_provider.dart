@@ -22,8 +22,8 @@ class FolderManagementEnabledAsync extends _$FolderManagementEnabledAsync
       prefs.getBool(key) ?? defaultValue;
 
   @override
-  Future<void> writeToPrefs(SharedPreferences prefs, bool value) async {
-    await prefs.setBool(key, value);
+  Future<bool> writeToPrefs(SharedPreferences prefs, bool value) async {
+    return prefs.setBool(key, value);
   }
 }
 

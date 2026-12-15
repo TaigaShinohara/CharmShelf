@@ -34,7 +34,7 @@ final class ShowHiddenFilesAsyncProvider
 }
 
 String _$showHiddenFilesAsyncHash() =>
-    r'bb75905728335c758ee853cc0230408957a073e7';
+    r'0dc74b5f1faa2dc44eab29a6721c8326c19cadc0';
 
 abstract class _$ShowHiddenFilesAsync extends $AsyncNotifier<bool> {
   FutureOr<bool> build();
