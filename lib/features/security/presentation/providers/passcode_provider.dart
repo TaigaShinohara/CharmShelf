@@ -112,8 +112,11 @@ class PasscodeNotifier extends _$PasscodeNotifier {
   );
   bool _disposed = false;
 
+  /// [screen] はPIN画面ごとの識別子。入力と認証の結果を画面の間で
+  /// 共有しない。共有すると、復帰時のロック画面を解除した結果で、
+  /// 下に開いている確認用のPIN画面まで通ってしまう。
   @override
-  PasscodeState build(PasscodeMode mode) {
+  PasscodeState build(PasscodeMode mode, {Object? screen}) {
     _disposed = false;
     ref.onDispose(() {
       _disposed = true;
@@ -422,7 +425,7 @@ class PasscodeNotifier extends _$PasscodeNotifier {
       remaining -= 1;
       if (remaining <= 0) {
         timer.cancel();
-        unawaited(_persistLockout(failedAttempts, null));
+        unawaited(_persistExpiredLockout(failedAttempts, until));
         state = state.copyWith(
           lockoutUntil: null,
           lockoutRemainingSeconds: null,
@@ -500,15 +503,27 @@ class PasscodeNotifier extends _$PasscodeNotifier {
     _persistenceQueue = _persistenceQueue.then(
       (_) => storage.write(
         key: SecureStorageKeys.pinLockoutState,
-        value: jsonEncode({
-          'version': 1,
-          'failedAttempts': attempts,
-          'lockoutUntil': until?.toUtc().toIso8601String(),
-        }),
+        value: _encodeLockout(attempts, until),
       ),
     );
     final result = await _persistenceQueue;
     return result.isSuccess;
+  }
+
+  String _encodeLockout(int attempts, DateTime? until) => jsonEncode({
+    'version': 1,
+    'failedAttempts': attempts,
+    'lockoutUntil': until?.toUtc().toIso8601String(),
+  });
+
+  /// 期限が切れた記録を書き戻す。ほかのPIN画面が記録を書き換えたり
+  /// 消したりした後は、古い内容で上書きしない。
+  Future<void> _persistExpiredLockout(int attempts, DateTime until) async {
+    final storage = ref.read(secureStorageServiceProvider);
+    final current = await storage.read(key: SecureStorageKeys.pinLockoutState);
+    if (_disposed) return;
+    if (current.dataOrNull != _encodeLockout(attempts, until)) return;
+    await _persistLockout(attempts, null);
   }
 
   Future<void> _clearPersistedLockout() async {

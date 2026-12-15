@@ -28,10 +28,14 @@ class PasscodeScreen extends ConsumerStatefulWidget {
 }
 
 class _PasscodeScreenState extends ConsumerState<PasscodeScreen> {
+  // 入力と認証の結果は、この画面だけのものにする。
+  final Object _screen = Object();
+
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(passcodeNotifierProvider(widget.mode));
-    final notifier = ref.read(passcodeNotifierProvider(widget.mode).notifier);
+    final provider = passcodeNotifierProvider(widget.mode, screen: _screen);
+    final state = ref.watch(provider);
+    final notifier = ref.read(provider.notifier);
     final settings = ref.watch(privacySettingsNotifierProvider).value;
     final l10n = AppLocalizations.of(context)!;
     final isLockedOut = (state.lockoutRemainingSeconds ?? 0) > 0;
@@ -43,7 +47,7 @@ class _PasscodeScreenState extends ConsumerState<PasscodeScreen> {
     final errorText = _getErrorText(l10n, state.errorType);
 
     // 成功時およびエラー発生時の触覚/音フィードバック
-    ref.listen(passcodeNotifierProvider(widget.mode), (previous, next) {
+    ref.listen(provider, (previous, next) {
       if (next.isSuccess && !(previous?.isSuccess ?? false)) {
         unawaited(ref.read(feedbackServiceProvider).success());
         if (widget.onSuccess != null) {
