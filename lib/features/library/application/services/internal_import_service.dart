@@ -579,11 +579,15 @@ class InternalImportService {
                 ),
               );
 
+              // ロック画面にも出るので、ファイル名は載せず件数だけにする。
+              final doneCount = processedCount + failedCount;
               await notificationService.showProgress(
                 id: _importNotificationId,
                 title: _systemImportText(ja: 'インポート中...', en: 'Importing...'),
-                body:
-                    '$fileName (${processedCount + failedCount}/$discoveredCount)',
+                body: _systemImportText(
+                  ja: '$doneCount / $discoveredCount 件',
+                  en: '$doneCount / $discoveredCount files',
+                ),
                 maxProgress: discoveredCount,
                 currentProgress: processedCount + failedCount,
               );
