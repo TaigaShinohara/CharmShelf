@@ -28,9 +28,13 @@ class ArchiveMediaItemUseCase {
     required bool isArchived,
   }) async {
     if (collection != null) {
+      // 画面が持つ棚は古いことがあるので、書き戻さずこの項目だけを変える。
+      final updated = await _repository.updateCollection(
+        collection.id,
+        (current) => current.isArchived = isArchived,
+      );
+      if (updated.isFailure) return Result.failure(updated.errorOrNull!);
       collection.isArchived = isArchived;
-
-      await _repository.saveCollection(collection);
 
       // コレクション内のすべてのアイテム（再帰的）を同期する。ごみ箱にある
       // 子孫も、復元すればこの中に戻るので同じ状態にそろえる。
@@ -56,8 +60,10 @@ class ArchiveMediaItemUseCase {
         final childCollections = descendantCollectionsResult.data;
         for (final child in childCollections) {
           if (child.isArchived != isArchived) {
-            child.isArchived = isArchived;
-            await _repository.saveCollection(child);
+            await _repository.updateCollection(
+              child.id,
+              (current) => current.isArchived = isArchived,
+            );
           }
         }
       }
@@ -79,8 +85,10 @@ class ArchiveMediaItemUseCase {
       final parentCollection = item.collection.value;
       if (parentCollection != null &&
           parentCollection.type == CollectionType.file) {
-        parentCollection.isArchived = isArchived;
-        await _repository.saveCollection(parentCollection);
+        await _repository.updateCollection(
+          parentCollection.id,
+          (current) => current.isArchived = isArchived,
+        );
       }
 
       return _repository.save(item);

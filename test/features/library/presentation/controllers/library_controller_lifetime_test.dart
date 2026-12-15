@@ -59,8 +59,11 @@ Future<WidgetRef> _pumpScope(
   return widgetRef;
 }
 
+void _noChange(MediaCollection _) {}
+
 void main() {
   setUpAll(() {
+    registerFallbackValue(_noChange);
     registerFallbackValue(MediaItem());
     registerFallbackValue(MediaCollection());
   });
@@ -184,6 +187,15 @@ void main() {
       await _realIo();
       saved = invocation.positionalArguments.first as MediaCollection;
       return Result<void, AppError>.success(null);
+    });
+    when(() => repository.updateCollection(any(), any())).thenAnswer((
+      invocation,
+    ) async {
+      await _realIo();
+      (invocation.positionalArguments[1] as void Function(MediaCollection))(
+        saved!,
+      );
+      return Result<MediaCollection, AppError>.success(saved!);
     });
     final ref = await _pumpScope(
       tester,

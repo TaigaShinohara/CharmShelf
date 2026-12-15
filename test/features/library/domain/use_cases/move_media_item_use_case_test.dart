@@ -23,6 +23,8 @@ class MockPathProviderPlatform extends Mock
     with MockPlatformInterfaceMixin
     implements PathProviderPlatform {}
 
+void _noChange(MediaCollection _) {}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -30,6 +32,18 @@ void main() {
   late MockMediaRepository mockMediaRepository;
   late MoveMediaItemUseCase useCase;
   late MockPathProviderPlatform mockPathProvider;
+
+  /// DBから読み直した棚の代わりに、[stored] へ変更を反映する。
+  void stubUpdate(MediaCollection stored) {
+    when(
+      () => mockMediaRepository.updateCollection(stored.id, any()),
+    ).thenAnswer((invocation) async {
+      (invocation.positionalArguments[1] as void Function(MediaCollection))(
+        stored,
+      );
+      return Result.success(stored);
+    });
+  }
 
   setUp(() async {
     mockFileService = MockFileService();
@@ -68,6 +82,7 @@ void main() {
     registerFallbackValue(MediaItem());
     registerFallbackValue(MediaCollection());
     registerFallbackValue(FakeOperationJournalEntry());
+    registerFallbackValue(_noChange);
   });
 
   group('MoveMediaItemUseCase.invoke', () {
@@ -92,9 +107,7 @@ void main() {
           includeTrashed: false,
         ),
       ).thenAnswer((_) async => Result.success(collection));
-      when(
-        () => mockMediaRepository.saveCollection(any()),
-      ).thenAnswer((_) async => Result.success(null));
+      stubUpdate(collection);
       when(
         () => mockMediaRepository.updatePathsForMovedDirectory(
           'library/folder_a',
@@ -120,11 +133,10 @@ void main() {
       verify(() => mockMediaRepository.save(any())).called(1);
 
       // 3. Collectionの保存を確認
-      final capturedCollection =
-          verify(
-                () => mockMediaRepository.saveCollection(captureAny()),
-              ).captured.first
-              as MediaCollection;
+      verify(
+        () => mockMediaRepository.updateCollection(collection.id, any()),
+      ).called(1);
+      final capturedCollection = collection;
       expect(capturedCollection.path, 'library/new_parent/folder_a');
 
       // 4. 子アイテムの更新
@@ -159,9 +171,7 @@ void main() {
           includeTrashed: false,
         ),
       ).thenAnswer((_) async => Result.success(collection));
-      when(
-        () => mockMediaRepository.saveCollection(any()),
-      ).thenAnswer((_) async => Result.success(null));
+      stubUpdate(collection);
       when(
         () => mockMediaRepository.updatePathsForMovedDirectory(any(), any()),
       ).thenAnswer((_) async => Result.success(null));
@@ -183,11 +193,10 @@ void main() {
       ).called(1);
 
       // 2. Collectionの保存とtitle更新を確認
-      final capturedCollection =
-          verify(
-                () => mockMediaRepository.saveCollection(captureAny()),
-              ).captured.first
-              as MediaCollection;
+      verify(
+        () => mockMediaRepository.updateCollection(collection.id, any()),
+      ).called(1);
+      final capturedCollection = collection;
       expect(capturedCollection.path, 'library/New Name');
       expect(capturedCollection.title, 'New Name');
     });
@@ -330,9 +339,7 @@ void main() {
           includeTrashed: false,
         ),
       ).thenAnswer((_) async => Result.success(collection));
-      when(
-        () => mockMediaRepository.saveCollection(any()),
-      ).thenAnswer((_) async => Result.success(null));
+      stubUpdate(collection);
 
       // Execute
       final result = await useCase.invoke(
@@ -351,11 +358,10 @@ void main() {
       ).called(1);
 
       // Collectionの更新を確認
-      final capturedCollection =
-          verify(
-                () => mockMediaRepository.saveCollection(captureAny()),
-              ).captured.first
-              as MediaCollection;
+      verify(
+        () => mockMediaRepository.updateCollection(collection.id, any()),
+      ).called(1);
+      final capturedCollection = collection;
       expect(capturedCollection.path, 'library/new_parent/new_image.jpg');
       expect(capturedCollection.title, 'new_image.jpg');
     });
@@ -381,9 +387,7 @@ void main() {
           includeTrashed: false,
         ),
       ).thenAnswer((_) async => Result.success(collection));
-      when(
-        () => mockMediaRepository.saveCollection(any()),
-      ).thenAnswer((_) async => Result.success(null));
+      stubUpdate(collection);
       when(
         () => mockMediaRepository.updatePathsForMovedDirectory(any(), any()),
       ).thenAnswer(
@@ -399,7 +403,9 @@ void main() {
         () => mockFileService.moveEntity('library/folder', 'library/Renamed'),
         () => mockFileService.moveEntity('library/Renamed', 'library/folder'),
       ]);
-      verify(() => mockMediaRepository.saveCollection(collection)).called(2);
+      verify(
+        () => mockMediaRepository.updateCollection(collection.id, any()),
+      ).called(2);
     });
 
     for (final moveStarted in [false, true]) {
@@ -530,9 +536,7 @@ void main() {
                   ? Result.failure(AppError.database('busy'))
                   : Result.success(null);
             });
-        when(
-          () => mockMediaRepository.saveCollection(any()),
-        ).thenAnswer((_) async => Result.success(null));
+        stubUpdate(collection);
 
         final result = await journaledUseCase.invoke(fileItem, 'target');
 
@@ -552,11 +556,16 @@ void main() {
 
       test('コレクションの巻き戻しに失敗したら回復用にジャーナルを残す', () async {
         var saves = 0;
-        when(() => mockMediaRepository.saveCollection(any())).thenAnswer(
-          (_) async => ++saves == 1
-              ? Result.success(null)
-              : Result.failure(AppError.database('rollback failed')),
-        );
+        when(
+          () => mockMediaRepository.updateCollection(collection.id, any()),
+        ).thenAnswer((invocation) async {
+          if (++saves > 1) {
+            return Result.failure(AppError.database('rollback failed'));
+          }
+          (invocation.positionalArguments[1]
+              as void Function(MediaCollection))(collection);
+          return Result.success(collection);
+        });
 
         final result = await journaledUseCase.invoke(fileItem, 'target');
 
@@ -568,9 +577,7 @@ void main() {
       });
 
       test('カバー画像パスの巻き戻しに失敗したら回復用にジャーナルを残す', () async {
-        when(
-          () => mockMediaRepository.saveCollection(any()),
-        ).thenAnswer((_) async => Result.success(null));
+        stubUpdate(collection);
 
         final result = await journaledUseCase.invoke(fileItem, 'target');
 
@@ -663,9 +670,7 @@ void main() {
           includeTrashed: false,
         ),
       ).thenAnswer((_) async => Result.success(collection));
-      when(
-        () => mockMediaRepository.saveCollection(any()),
-      ).thenAnswer((_) async => Result.success(null));
+      stubUpdate(collection);
       when(
         () => mockMediaRepository.updatePathsForMovedDirectory(any(), any()),
       ).thenAnswer((_) async => Result.success(null));
@@ -677,11 +682,10 @@ void main() {
       );
 
       expect(result.isSuccess, isTrue);
-      final capturedCollection =
-          verify(
-                () => mockMediaRepository.saveCollection(captureAny()),
-              ).captured.first
-              as MediaCollection;
+      verify(
+        () => mockMediaRepository.updateCollection(collection.id, any()),
+      ).called(1);
+      final capturedCollection = collection;
       expect(capturedCollection.path, 'library/Welcome_DocBook123');
       expect(capturedCollection.title, 'Welcome_DocBook123');
       expect(

@@ -29,8 +29,13 @@ const _ioDelay = Duration(milliseconds: 30);
 Future<Result<T, AppError>> _io<T>(T value) =>
     Future.delayed(_ioDelay, () => Result<T, AppError>.success(value));
 
+void _noChange(MediaCollection _) {}
+
 void main() {
-  setUpAll(() => registerFallbackValue(MediaCollection()));
+  setUpAll(() {
+    registerFallbackValue(MediaCollection());
+    registerFallbackValue(_noChange);
+  });
   setUp(setupMockSharedPreferences);
 
   /// 選択中の項目を、実際の選択メニューから一括カタログ化する。
@@ -66,11 +71,18 @@ void main() {
         .thenAnswer((_) => _io<MediaItem?>(null));
     when(() => repository.getByParentPath(any()))
         .thenAnswer((_) => _io<List<MediaItem>>(const []));
-    when(() => repository.saveCollection(any())).thenAnswer((invocation) async {
+    when(() => repository.updateCollection(any(), any())).thenAnswer((
+      invocation,
+    ) async {
       await Future<void>.delayed(_ioDelay);
-      final shelf = invocation.positionalArguments.first as MediaCollection;
+      final shelf = shelves.values.singleWhere(
+        (shelf) => shelf.id == invocation.positionalArguments.first,
+      );
+      (invocation.positionalArguments[1] as void Function(MediaCollection))(
+        shelf,
+      );
       saved[shelf.path] = shelf;
-      return Result<void, AppError>.success(null);
+      return Result<MediaCollection, AppError>.success(shelf);
     });
 
     late WidgetRef ref;

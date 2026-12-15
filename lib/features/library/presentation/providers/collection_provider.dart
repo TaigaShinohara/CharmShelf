@@ -138,6 +138,30 @@ class CollectionNotifier extends _$CollectionNotifier {
     }
   }
 
+  /// 保存済みの棚を更新する。先に読んだ棚を書き戻すと、その間の別の更新が消えるので、
+  /// [change] は保存の直前に読み直した棚へ反映する。
+  Future<MediaCollection> _update(
+    MediaRepository repository,
+    MediaCollection target,
+    String action,
+    void Function(MediaCollection current) change,
+  ) async {
+    final result = await repository.updateCollection(target.id, (current) {
+      change(current);
+      current.updatedAt = DateTime.now();
+    });
+    if (result.isFailure) {
+      AppLogger.e(
+        LogTag.provider,
+        '[CollectionNotifier] Failed to $action: path=$path, error=${result.errorOrNull}',
+      );
+      throw result.errorOrNull!;
+    }
+    final saved = result.dataOrNull!;
+    state = AsyncData(saved);
+    return saved;
+  }
+
   void _invalidateLibraryLists() {
     ref.invalidate(libraryViewModelProvider);
   }
@@ -151,22 +175,15 @@ class CollectionNotifier extends _$CollectionNotifier {
         (await repository.getCollectionByPath(path)).dataOrNull ??
         await _ensureCollection();
 
-    collection.isPinned = !collection.isPinned;
-    collection.updatedAt = DateTime.now();
-
-    final result = await repository.saveCollection(collection);
-    if (result.isFailure) {
-      AppLogger.e(
-        LogTag.provider,
-        '[CollectionNotifier] Failed to toggle pin: path=$path, error=${result.errorOrNull}',
-      );
-      throw result.errorOrNull!;
-    }
-
-    state = AsyncData(collection);
+    final saved = await _update(
+      repository,
+      collection,
+      'toggle pin',
+      (current) => current.isPinned = !current.isPinned,
+    );
     AppLogger.i(
       LogTag.provider,
-      '[CollectionNotifier] Toggled pin: path=$path -> isPinned=${collection.isPinned}',
+      '[CollectionNotifier] Toggled pin: path=$path -> isPinned=${saved.isPinned}',
     );
 
     // リストのソート順に影響するため、主要なライブラリビューモデルを無効化して再取得を促す
@@ -183,19 +200,12 @@ class CollectionNotifier extends _$CollectionNotifier {
         await _ensureCollection();
 
     final sanitizedAlias = alias?.trim().isEmpty == true ? null : alias?.trim();
-    collection.alias = sanitizedAlias;
-    collection.updatedAt = DateTime.now();
-
-    final result = await repository.saveCollection(collection);
-    if (result.isFailure) {
-      AppLogger.e(
-        LogTag.provider,
-        '[CollectionNotifier] Failed to update alias: path=$path, error=${result.errorOrNull}',
-      );
-      throw result.errorOrNull!;
-    }
-
-    state = AsyncData(collection);
+    await _update(
+      repository,
+      collection,
+      'update alias',
+      (current) => current.alias = sanitizedAlias,
+    );
     AppLogger.i(
       LogTag.provider,
       '[CollectionNotifier] Updated alias: path=$path, alias=$sanitizedAlias',
@@ -211,22 +221,15 @@ class CollectionNotifier extends _$CollectionNotifier {
         (await repository.getCollectionByPath(path)).dataOrNull ??
         await _ensureCollection();
 
-    collection.isFavorite = !collection.isFavorite;
-    collection.updatedAt = DateTime.now();
-
-    final result = await repository.saveCollection(collection);
-    if (result.isFailure) {
-      AppLogger.e(
-        LogTag.provider,
-        '[CollectionNotifier] Failed to toggle favorite: path=$path, error=${result.errorOrNull}',
-      );
-      throw result.errorOrNull!;
-    }
-
-    state = AsyncData(collection);
+    final saved = await _update(
+      repository,
+      collection,
+      'toggle favorite',
+      (current) => current.isFavorite = !current.isFavorite,
+    );
     AppLogger.i(
       LogTag.provider,
-      '[CollectionNotifier] Toggled favorite: path=$path -> isFavorite=${collection.isFavorite}',
+      '[CollectionNotifier] Toggled favorite: path=$path -> isFavorite=${saved.isFavorite}',
     );
 
     // お気に入りフィルターやソート順に影響するため、主要なライブラリビューモデルを無効化して再取得を促す
@@ -243,19 +246,12 @@ class CollectionNotifier extends _$CollectionNotifier {
         await _ensureCollection();
 
     final sanitizedNotes = notes?.trim().isEmpty == true ? null : notes?.trim();
-    collection.notes = sanitizedNotes;
-    collection.updatedAt = DateTime.now();
-
-    final result = await repository.saveCollection(collection);
-    if (result.isFailure) {
-      AppLogger.e(
-        LogTag.provider,
-        '[CollectionNotifier] Failed to update notes: path=$path, error=${result.errorOrNull}',
-      );
-      throw result.errorOrNull!;
-    }
-
-    state = AsyncData(collection);
+    await _update(
+      repository,
+      collection,
+      'update notes',
+      (current) => current.notes = sanitizedNotes,
+    );
     AppLogger.i(
       LogTag.provider,
       '[CollectionNotifier] Updated notes: path=$path, length=${sanitizedNotes?.length ?? 0}',
@@ -272,19 +268,12 @@ class CollectionNotifier extends _$CollectionNotifier {
         (await repository.getCollectionByPath(path)).dataOrNull ??
         await _ensureCollection();
 
-    collection.splitSpreadView = enabled;
-    collection.updatedAt = DateTime.now();
-
-    final result = await repository.saveCollection(collection);
-    if (result.isFailure) {
-      AppLogger.e(
-        LogTag.provider,
-        '[CollectionNotifier] Failed to update splitSpreadView: path=$path, error=${result.errorOrNull}',
-      );
-      throw result.errorOrNull!;
-    }
-
-    state = AsyncData(collection);
+    await _update(
+      repository,
+      collection,
+      'update splitSpreadView',
+      (current) => current.splitSpreadView = enabled,
+    );
     AppLogger.i(
       LogTag.provider,
       '[CollectionNotifier] Updated splitSpreadView: path=$path, enabled=$enabled',
@@ -300,19 +289,12 @@ class CollectionNotifier extends _$CollectionNotifier {
         (await repository.getCollectionByPath(path)).dataOrNull ??
         await _ensureCollection();
 
-    collection.tier = tier.value;
-    collection.updatedAt = DateTime.now();
-
-    final result = await repository.saveCollection(collection);
-    if (result.isFailure) {
-      AppLogger.e(
-        LogTag.provider,
-        '[CollectionNotifier] Failed to update tier: path=$path, error=${result.errorOrNull}',
-      );
-      throw result.errorOrNull!;
-    }
-
-    state = AsyncData(collection);
+    await _update(
+      repository,
+      collection,
+      'update tier',
+      (current) => current.tier = tier.value,
+    );
     AppLogger.i(
       LogTag.provider,
       '[CollectionNotifier] Updated tier: path=$path, tier=${tier.name}',
@@ -329,32 +311,27 @@ class CollectionNotifier extends _$CollectionNotifier {
     final existing = await repository.getCollectionByPath(path);
     if (existing.isFailure) throw existing.errorOrNull!;
     final collection = existing.dataOrNull ?? await _ensureCollection();
-    collection.isCatalog = true;
+    String? resolvedCover;
     if (collection.coverImagePath == null &&
         (collection.type == CollectionType.folder ||
             collection.type == CollectionType.externalFolder)) {
-      collection.coverImagePath = await _resolveFolderCoverPath(
+      resolvedCover = await _resolveFolderCoverPath(
         repository,
         collection.path,
         includeHidden: collection.isHidden,
       );
     }
-    collection.tier = MediaTier.none.value;
-    collection.updatedAt = DateTime.now();
-
-    final result = await repository.saveCollection(collection);
-    if (result.isFailure) {
-      AppLogger.e(
-        LogTag.provider,
-        '[CollectionNotifier] Failed to catalogify: path=$path, error=${result.errorOrNull}',
-      );
-      throw result.errorOrNull!;
-    }
-
-    state = AsyncData(collection);
+    final saved = await _update(repository, collection, 'catalogify', (
+      current,
+    ) {
+      current
+        ..isCatalog = true
+        ..coverImagePath ??= resolvedCover
+        ..tier = MediaTier.none.value;
+    });
     AppLogger.i(
       LogTag.provider,
-      '[CollectionNotifier] Catalogified: path=$path, isCatalog=${collection.isCatalog}',
+      '[CollectionNotifier] Catalogified: path=$path, isCatalog=${saved.isCatalog}',
     );
     _invalidateLibraryLists();
   }

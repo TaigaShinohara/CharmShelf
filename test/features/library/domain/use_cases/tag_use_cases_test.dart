@@ -169,27 +169,13 @@ class FakeTagFacetRepository implements TagFacetRepository {
   }
 }
 
-class FakeMediaRepository implements MediaRepository {
-  @override
-  Future<Result<List<MediaItem>, AppError>> getAll({
-    MediaFilter? filter,
-  }) async {
-    return Result.success(<MediaItem>[]);
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
 void main() {
   late FakeTagRepository tagRepo;
   late FakeTagFacetRepository facetRepo;
-  late FakeMediaRepository mediaRepo;
 
   setUp(() {
     tagRepo = FakeTagRepository();
     facetRepo = FakeTagFacetRepository(tagRepo);
-    mediaRepo = FakeMediaRepository();
   });
 
   group('TagFacetRepository saveAll', () {
@@ -358,11 +344,7 @@ void main() {
         Future.value(tagRepo),
         Future.value(facetRepo),
       );
-      final deleteUseCase = DeleteTagUseCase(
-        Future.value(tagRepo),
-        Future.value(facetRepo),
-        Future.value(mediaRepo),
-      );
+      final deleteUseCase = DeleteTagUseCase(Future.value(tagRepo));
 
       final parentRes = await createUseCase.invoke('ParentTag');
       final parent = (parentRes as Success<Tag, dynamic>).data;

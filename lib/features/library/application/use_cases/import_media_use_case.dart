@@ -316,23 +316,35 @@ class ImportMediaUseCase {
             if (previousCollection.isFailure) {
               throw previousCollection.errorOrNull!;
             }
-            final collection =
-                (previousCollection.dataOrNull ?? MediaCollection())
-                  ..title = effectiveTitle
-                  ..path = relativePath
-                  ..type = CollectionType.file
-                  ..isCatalog = isCatalog
-                  ..createdAt = now
-                  ..updatedAt = now
-                  ..coverImagePath =
-                      thumbnailPath ?? (item.isImage ? relativePath : null);
-            if (inherited.hidden) collection.isHidden = true;
-            if (inherited.archived) collection.isArchived = true;
-            // Persist the owning side; assigning item.collection only changes
-            // the in-memory backlink and makes normal metadata search miss it.
-            collection.items.add(item);
+            void applyRegistration(MediaCollection target) {
+              target
+                ..title = effectiveTitle
+                ..path = relativePath
+                ..type = CollectionType.file
+                ..isCatalog = isCatalog
+                ..createdAt = now
+                ..updatedAt = now
+                ..coverImagePath =
+                    thumbnailPath ?? (item.isImage ? relativePath : null);
+              if (inherited.hidden) target.isHidden = true;
+              if (inherited.archived) target.isArchived = true;
+              // Persist the owning side; assigning item.collection only changes
+              // the in-memory backlink and makes normal metadata search miss it.
+              target.items.add(item);
+            }
 
-            final collectionResult = await repo.saveCollection(collection);
+            final existing = previousCollection.dataOrNull;
+            final collection = existing ?? MediaCollection();
+            final Result<void, AppError> collectionResult;
+            if (existing == null) {
+              applyRegistration(collection);
+              collectionResult = await repo.saveCollection(collection);
+            } else {
+              collectionResult = await repo.updateCollection(
+                existing.id,
+                applyRegistration,
+              );
+            }
             if (collectionResult.isFailure) {
               final rollback = await _rollbackImportedItem(repo, item);
               if (rollback.isFailure) {
@@ -349,7 +361,7 @@ class ImportMediaUseCase {
             }
             AppLogger.d(
               LogTag.storage,
-              '自動カタログ化完了: ${collection.title} (path: ${collection.path})',
+              '自動カタログ化完了: $effectiveTitle (path: $relativePath)',
             );
           } catch (e, st) {
             final rollback = await _rollbackImportedItem(repo, item);

@@ -1313,8 +1313,10 @@ class PlayerNotifier extends _$PlayerNotifier {
       );
       final selfCollection = selfCollectionResult.dataOrNull;
       if (selfCollection != null) {
-        selfCollection.coverImagePath = newThumbnailPath;
-        await repository.saveCollection(selfCollection);
+        await repository.updateCollection(
+          selfCollection.id,
+          (current) => current.coverImagePath = newThumbnailPath,
+        );
         ref.invalidate(collectionNotifierProvider(item.path));
       }
 
@@ -1326,8 +1328,10 @@ class PlayerNotifier extends _$PlayerNotifier {
         final parentCollection = parentCollectionResult.dataOrNull;
         if (parentCollection != null &&
             parentCollection.coverImagePath == oldThumbnailPath) {
-          parentCollection.coverImagePath = newThumbnailPath;
-          await repository.saveCollection(parentCollection);
+          await repository.updateCollection(parentCollection.id, (current) {
+            if (current.coverImagePath != oldThumbnailPath) return;
+            current.coverImagePath = newThumbnailPath;
+          });
           ref.invalidate(collectionNotifierProvider(item.parentPath!));
         }
       }
