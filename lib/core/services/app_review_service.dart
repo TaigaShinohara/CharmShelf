@@ -48,12 +48,14 @@ class AppReviewService {
     return prefs.getBool(_neverAskAgainKey) ?? false;
   }
 
-  Future<void> setNeverAskAgain(SharedPreferences prefs, bool value) async {
-    await prefs.setBool(_neverAskAgainKey, value);
+  /// 「二度と表示しない」を保存する。保存できたときだけ `true` を返す。
+  Future<bool> setNeverAskAgain(SharedPreferences prefs, bool value) {
+    return prefs.setBool(_neverAskAgainKey, value);
   }
 
-  Future<void> markPromptedNow(SharedPreferences prefs) async {
-    await prefs.setString(_lastPromptAtKey, DateTime.now().toIso8601String());
+  /// 依頼を表示した時刻を保存する。保存できたときだけ `true` を返す。
+  Future<bool> markPromptedNow(SharedPreferences prefs) {
+    return prefs.setString(_lastPromptAtKey, DateTime.now().toIso8601String());
   }
 
   Result<bool, AppError> shouldPrompt(
@@ -110,8 +112,12 @@ class AppReviewService {
     if (eligible.isFailure) return;
     if (eligible.dataOrNull != true) return;
 
-    // ここで「表示した」扱いにして、連続表示を防ぐ
-    await markPromptedNow(prefs);
+    // ここで「表示した」扱いにして、連続表示を防ぐ。保存できないと次の起動でも
+    // 条件を満たし続けるため、その場合は表示しない。
+    if (!await markPromptedNow(prefs)) {
+      AppLogger.w(LogTag.app, 'レビュー依頼の表示時刻を保存できなかったため、表示を見送ります');
+      return;
+    }
 
     if (!context.mounted) return;
     final action = await _showReviewDialog(context);
@@ -121,7 +127,10 @@ class AppReviewService {
       case _ReviewAction.later:
         return;
       case _ReviewAction.never:
-        await setNeverAskAgain(prefs, true);
+        if (!await setNeverAskAgain(prefs, true)) {
+          // 保存できなくても、表示時刻の保存済みの間は再表示されない。
+          AppLogger.w(LogTag.app, '「二度と表示しない」を保存できませんでした');
+        }
         return;
       case _ReviewAction.review:
         try {

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:private_shelf/app/initialization_flow.dart';
 import 'package:private_shelf/features/library/presentation/providers/legacy_migration_provider.dart';
 import 'package:private_shelf/core/error/app_error.dart';
@@ -45,6 +46,22 @@ class _TestDataRestoreNotifier extends DataRestoreNotifier {
 
   @override
   Future<Result<RestorableDataSummary, AppError>> detect() async => result;
+}
+
+/// 指定したキーの保存だけ `false`（保存できなかった）を返す保存先。
+class _FailingKeyStore extends InMemorySharedPreferencesStore {
+  _FailingKeyStore(Map<String, Object> data, this.failingKeys)
+    : super.withData({
+        for (final e in data.entries) 'flutter.${e.key}': e.value,
+      });
+
+  final Set<String> failingKeys;
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async {
+    if (failingKeys.contains(key.replaceFirst('flutter.', ''))) return false;
+    return super.setValue(valueType, key, value);
+  }
 }
 
 void main() {
@@ -922,6 +939,103 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(state, InitFlowState.restorePrompt);
       expect(prefs.getBool(AppPreferences.restorePromptHandledKey), isFalse);
+    });
+
+    group('completeRestorePrompt の保存失敗', () {
+      late SharedPreferencesStorePlatform originalStore;
+
+      setUp(() => originalStore = SharedPreferencesStorePlatform.instance);
+      tearDown(() {
+        SharedPreferences.resetStatic();
+        SharedPreferencesStorePlatform.instance = originalStore;
+      });
+
+      Future<ProviderContainer> launchRestorePrompt(
+        Set<String> failingKeys,
+      ) async {
+        SharedPreferences.resetStatic();
+        SharedPreferencesStorePlatform.instance = _FailingKeyStore({
+          ..._initializedPreferences(),
+          AppPreferences.restorePromptHandledKey: false,
+        }, failingKeys);
+        const summary = RestorableDataSummary(
+          hasRestorableData: true,
+          hasMetadataFile: true,
+          tagCount: 1,
+          collectionCount: 0,
+          mediaItemCount: 0,
+          folderCount: 0,
+          storagePath: '/test',
+        );
+        final launched = ProviderContainer(
+          retry: (_, _) => null,
+          overrides: [
+            freshStartRecoveryRunnerProvider.overrideWithValue(
+              () async => false,
+            ),
+            storageClearRecoveryEnabledProvider.overrideWithValue(false),
+            operationRecoveryEnabledProvider.overrideWithValue(false),
+            dataRestoreNotifierProvider.overrideWith(
+              () => _TestDataRestoreNotifier(Result.success(summary)),
+            ),
+          ],
+        );
+        addTearDown(launched.dispose);
+        expect(
+          await launched.read(initializationFlowAsyncProvider.future),
+          InitFlowState.restorePrompt,
+        );
+        return launched;
+      }
+
+      test('確認済みの保存が false なら、画面を進めず false を返す', () async {
+        final launched = await launchRestorePrompt({
+          AppPreferences.restorePromptHandledKey,
+        });
+
+        final saved = await launched
+            .read(initializationFlowAsyncProvider.notifier)
+            .completeRestorePrompt();
+
+        expect(saved, isFalse);
+        expect(
+          launched.read(initializationFlowAsyncProvider).value,
+          InitFlowState.restorePrompt,
+        );
+      });
+
+      test('復元後の初回設定完了の保存が false なら、画面を進めず案内も既読にしない', () async {
+        final launched = await launchRestorePrompt({
+          AppPreferences.onboardingCompletedKey,
+        });
+
+        final saved = await launched
+            .read(initializationFlowAsyncProvider.notifier)
+            .completeRestorePrompt(restored: true);
+
+        expect(saved, isFalse);
+        expect(
+          launched.read(initializationFlowAsyncProvider).value,
+          InitFlowState.restorePrompt,
+        );
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.containsKey('tutorial.library.completed'), isFalse);
+        expect(prefs.containsKey('tutorial.home.completed'), isFalse);
+      });
+
+      test('保存できたときは true を返し、次の画面へ進む', () async {
+        final launched = await launchRestorePrompt({});
+
+        final saved = await launched
+            .read(initializationFlowAsyncProvider.notifier)
+            .completeRestorePrompt(restored: true);
+
+        expect(saved, isTrue);
+        expect(
+          await launched.read(initializationFlowAsyncProvider.future),
+          InitFlowState.ready,
+        );
+      });
     });
 
     test('completeOnboarding後にSharedPreferencesが更新される', () async {

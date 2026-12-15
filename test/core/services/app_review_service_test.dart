@@ -2,12 +2,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:private_shelf/core/services/app_review_service.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _launchCountKey = 'app_review.launch_count';
 const _firstLaunchAtKey = 'app_review.first_launch_at';
 const _neverAskAgainKey = 'app_review.never_ask_again';
 const _lastPromptAtKey = 'app_review.last_prompt_at';
+
+class _FailingPreferences extends Mock implements SharedPreferences {}
 
 void main() {
   late AppReviewService service;
@@ -125,6 +128,46 @@ void main() {
     expect(prefs.getBool(_neverAskAgainKey), isTrue);
     expect(savedPromptAt.isBefore(before), isFalse);
     expect(savedPromptAt.isAfter(after), isFalse);
+  });
+
+  group('保存が false を返すとき', () {
+    late _FailingPreferences prefs;
+
+    setUp(() {
+      prefs = _FailingPreferences();
+      when(() => prefs.setBool(any(), any())).thenAnswer((_) async => false);
+      when(() => prefs.setString(any(), any())).thenAnswer((_) async => false);
+      when(() => prefs.getBool(any())).thenReturn(null);
+      when(() => prefs.getString(any())).thenReturn(null);
+      when(() => prefs.getInt(_launchCountKey))
+          .thenReturn(AppReviewService.defaultMinLaunchCount);
+    });
+
+    test('setNeverAskAgainとmarkPromptedNowは false を返す', () async {
+      expect(await service.setNeverAskAgain(prefs, true), isFalse);
+      expect(await service.markPromptedNow(prefs), isFalse);
+    });
+
+    testWidgets('表示時刻を保存できないときは、評価ダイアログを表示しない', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => service.maybePromptReview(context, prefs),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('app-review-dialog')), findsNothing);
+      verify(() => prefs.setString(_lastPromptAtKey, any())).called(1);
+    });
   });
 
   testWidgets('評価ダイアログは後でを左、評価を右、非表示を最下部に表示する', (tester) async {

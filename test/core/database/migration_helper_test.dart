@@ -11,9 +11,13 @@ class _RecordingStore extends InMemorySharedPreferencesStore {
   final writes = <Object>[];
   bool failWrites = false;
 
+  /// `true` のときは例外ではなく `false`（保存できなかった）を返す。
+  bool rejectWrites = false;
+
   @override
   Future<bool> setValue(String valueType, String key, Object value) {
     if (failWrites) throw StateError('cannot write');
+    if (rejectWrites) return Future.value(false);
     writes.add(value);
     return super.setValue(valueType, key, value);
   }
@@ -77,6 +81,21 @@ void main() {
     SharedPreferences.resetStatic();
     await helper.runMigrations();
     expect(recorded.writes, [current]);
+  });
+
+  test('記録が false で返っても起動は止めず、次の起動で同じ移行をやり直す', () async {
+    final recorded = store()..rejectWrites = true;
+    final helper = IsarMigrationHelper();
+
+    await helper.runMigrations();
+    expect(recorded.writes, isEmpty);
+
+    recorded.rejectWrites = false;
+    SharedPreferences.resetStatic();
+    expect(await helper.getStoredSchemaVersion(), 0);
+    await helper.runMigrations();
+    expect(recorded.writes, [current]);
+    expect(await helper.getStoredSchemaVersion(), current);
   });
 
   test('版の記録を消すと、未移行の状態に戻る', () async {

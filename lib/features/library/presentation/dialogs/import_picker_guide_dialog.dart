@@ -49,7 +49,10 @@ class _ImportPickerGuideDialogState
     if (!widget.preview) {
       try {
         final prefs = await ref.read(appPreferencesProvider.future);
-        await prefs.setImportPickerGuideDismissed(true);
+        if (!await prefs.setImportPickerGuideDismissed(true)) {
+          // 既読を保存できなかったときは、次回もう一度案内を表示する。
+          AppLogger.w(LogTag.ui, 'ファイル選択案内の既読状態を保存できませんでした');
+        }
       } catch (error, stack) {
         // 案内の既読状態を保存できなくても、ファイル選択自体は続行する。
         AppLogger.e(LogTag.ui, 'ファイル選択案内の既読状態を保存できませんでした', error, stack);
