@@ -2413,6 +2413,7 @@ class IsarMediaRepository implements MediaRepository {
     String path, {
     required int itemId,
     required DateTime viewedAt,
+    bool repairLinks = true,
   }) {
     return _safeRun(
       () async {
@@ -2450,12 +2451,14 @@ class IsarMediaRepository implements MediaRepository {
             }
           }
           if (collection == null || collection.isTrashed) return;
-          await collection.items.load();
           final item = await _isar.mediaItems.get(itemId);
-          if (item == null ||
-              (!collection.items.any((linkedItem) => linkedItem.id == itemId) &&
-                  item.path != collection.path &&
-                  item.parentPath != collection.path)) {
+          if (item == null) return;
+          // ページ送りのたびに棚の全項目を読み込まず、対象の1件だけを確かめる。
+          final isLinked =
+              await collection.items.filter().idEqualTo(itemId).count() > 0;
+          if (!isLinked &&
+              item.path != collection.path &&
+              item.parentPath != collection.path) {
             return;
           }
           final needsStorageReference =
@@ -2467,9 +2470,13 @@ class IsarMediaRepository implements MediaRepository {
             ..lastViewedAt = viewedAt
             ..lastViewedItemId = itemId;
           await _isar.mediaCollections.put(collection);
-          await CollectionItemLinkService(
-            _isar,
-          ).linkCollectionInTransaction(collection);
+          // 棚全体の修復は項目数に比例するので、呼び出し側が省ける。閲覧中の
+          // 項目がつながっていないときは、指定にかかわらず修復する。
+          if (repairLinks || !isLinked) {
+            await CollectionItemLinkService(
+              _isar,
+            ).linkCollectionInTransaction(collection);
+          }
           if (needsStorageReference) {
             await _upsertStorageRefForCollectionInTxn(collection);
           }
