@@ -58,7 +58,7 @@ final class PasscodeNotifierProvider
   }
 }
 
-String _$passcodeNotifierHash() => r'e4d56d50d562fda52ae334d98cd1ddbde8e6a404';
+String _$passcodeNotifierHash() => r'055e9431fc3a38b78fd98c4cebb18d9d05eee24d';
 
 final class PasscodeNotifierFamily extends $Family
     with
