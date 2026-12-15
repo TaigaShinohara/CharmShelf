@@ -2,12 +2,16 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../gen_l10n/app_localizations.dart';
+import '../config/app_config.dart';
 import '../error/app_error.dart';
 import '../error/result.dart';
 import '../logger/app_logger.dart';
@@ -30,6 +34,13 @@ class LocalNotificationService {
   static LocalNotificationService get instance => _instance;
 
   factory LocalNotificationService() => _instance;
+
+  // Android のチャンネル ID。変えると利用者の通知設定が失われる。
+  static const _progressChannelId = 'progress_channel';
+  static const _defaultChannelId = 'default_channel';
+  static const _scheduledChannelId = 'scheduled_channel';
+
+  static const _nativeChannel = MethodChannel('com.tsmusic.privateshelf/saf');
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -95,6 +106,12 @@ class LocalNotificationService {
         _launchPayload = launchDetails?.notificationResponse?.payload;
         AppLogger.i(LogTag.notification, '通知からアプリを起動, ペイロード: $_launchPayload');
       }
+
+      // 言語はアプリの停止中にも実行中にも変わるので、両方で名前を合わせる。
+      await _syncChannelNames();
+      WidgetsBinding.instance.addObserver(
+        _LocaleChangeObserver(_syncChannelNames),
+      );
 
       _isInitialized = true;
       AppLogger.i(LogTag.notification, '通知サービスを初期化完了');
@@ -193,8 +210,8 @@ class LocalNotificationService {
 
     try {
       final androidDetails = AndroidNotificationDetails(
-        channelId ?? 'progress_channel',
-        channelName ?? '進捗通知',
+        channelId ?? _progressChannelId,
+        channelName ?? _channelNames()[_progressChannelId]!,
         importance: Importance.low, // 音を鳴らさない
         priority: Priority.low,
         showProgress: true,
@@ -243,8 +260,8 @@ class LocalNotificationService {
 
     try {
       final androidDetails = AndroidNotificationDetails(
-        channelId ?? 'default_channel',
-        channelName ?? 'デフォルト',
+        channelId ?? _defaultChannelId,
+        channelName ?? _channelNames()[_defaultChannelId]!,
         importance: Importance.high,
         priority: Priority.high,
       );
@@ -289,8 +306,8 @@ class LocalNotificationService {
       await _ensureTimezoneInitialized();
 
       final androidDetails = AndroidNotificationDetails(
-        channelId ?? 'scheduled_channel',
-        channelName ?? 'スケジュール通知',
+        channelId ?? _scheduledChannelId,
+        channelName ?? _channelNames()[_scheduledChannelId]!,
         importance: Importance.high,
         priority: Priority.high,
       );
@@ -340,6 +357,36 @@ class LocalNotificationService {
     }
   }
 
+  /// 端末の言語でのチャンネル名（ID から名前）。対応外の言語は日本語になる。
+  Map<String, String> _channelNames() {
+    final l10n = lookupAppLocalizations(
+      basicLocaleListResolution(
+        WidgetsBinding.instance.platformDispatcher.locales,
+        AppConfig.supportedLocales,
+      ),
+    );
+    return {
+      _progressChannelId: l10n.notificationChannelProgress,
+      _defaultChannelId: l10n.notificationChannelGeneral,
+      _scheduledChannelId: l10n.notificationChannelScheduled,
+    };
+  }
+
+  /// 作成済みの Android チャンネルの名前を端末の言語に合わせる。
+  ///
+  /// プラグインは通知を出すときも `createNotificationChannel` でも既存の名前を
+  /// 変えないため、ネイティブ側で差し替える。失敗しても通知は使える。
+  Future<void> _syncChannelNames() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _nativeChannel.invokeMethod<void>('syncNotificationChannelNames', {
+        'names': _channelNames(),
+      });
+    } catch (e, st) {
+      AppLogger.w(LogTag.notification, '通知チャンネル名の更新に失敗', e, st);
+    }
+  }
+
   Future<void> _ensureInitialized() async {
     if (!_isInitialized) {
       if (kDebugMode) {
@@ -369,6 +416,15 @@ class LocalNotificationService {
       rethrow;
     }
   }
+}
+
+class _LocaleChangeObserver with WidgetsBindingObserver {
+  _LocaleChangeObserver(this._onChanged);
+
+  final Future<void> Function() _onChanged;
+
+  @override
+  void didChangeLocales(List<Locale>? locales) => unawaited(_onChanged());
 }
 
 @riverpod

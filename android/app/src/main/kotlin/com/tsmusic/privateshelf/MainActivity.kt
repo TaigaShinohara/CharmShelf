@@ -163,6 +163,16 @@ class MainActivity: AudioServiceFragmentActivity() {
                     showPickerNotification(title, body)
                     result.success(true)
                 }
+                "syncNotificationChannelNames" -> {
+                    val names = call.argument<Map<String, String>>("names")
+                    if (names == null) {
+                        result.error("INVALID_ARGS", "names is null", null)
+                        return@setMethodCallHandler
+                    }
+                    createPickerNotificationChannel()
+                    renameNotificationChannels(names)
+                    result.success(true)
+                }
                 "cancelPickerNotification" -> {
                     cancelPickerNotification()
                     result.success(true)
@@ -238,13 +248,25 @@ class MainActivity: AudioServiceFragmentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 PICKER_NOTIFICATION_CHANNEL_ID,
-                "インポート復帰",
+                getString(R.string.picker_return_channel_name),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "ファイルピッカーからアプリに戻るための通知"
+                description = getString(R.string.picker_return_channel_description)
                 setShowBadge(false)
             }
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.createNotificationChannel(channel)
+        }
+    }
+
+    // 作成済みチャンネルの名前だけを差し替える。未作成のものは作らない。
+    // 同じ ID で登録し直しても、利用者が変えた通知設定は保たれる。
+    private fun renameNotificationChannels(names: Map<String, String>) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        for ((id, name) in names) {
+            val channel = manager.getNotificationChannel(id) ?: continue
+            channel.name = name
             manager.createNotificationChannel(channel)
         }
     }
