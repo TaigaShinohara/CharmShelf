@@ -16,7 +16,7 @@ final class PasscodeNotifierProvider
     extends $NotifierProvider<PasscodeNotifier, PasscodeState> {
   PasscodeNotifierProvider._({
     required PasscodeNotifierFamily super.from,
-    required PasscodeMode super.argument,
+    required (PasscodeMode, {Object? screen}) super.argument,
   }) : super(
          retry: null,
          name: r'passcodeNotifierProvider',
@@ -32,7 +32,7 @@ final class PasscodeNotifierProvider
   String toString() {
     return r'passcodeNotifierProvider'
         ''
-        '($argument)';
+        '$argument';
   }
 
   @$internal
@@ -58,7 +58,7 @@ final class PasscodeNotifierProvider
   }
 }
 
-String _$passcodeNotifierHash() => r'eced8814ded39f1c0405c789b49fb6b164df65af';
+String _$passcodeNotifierHash() => r'e4d56d50d562fda52ae334d98cd1ddbde8e6a404';
 
 final class PasscodeNotifierFamily extends $Family
     with
@@ -67,7 +67,7 @@ final class PasscodeNotifierFamily extends $Family
           PasscodeState,
           PasscodeState,
           PasscodeState,
-          PasscodeMode
+          (PasscodeMode, {Object? screen})
         > {
   PasscodeNotifierFamily._()
     : super(
@@ -78,18 +78,19 @@ final class PasscodeNotifierFamily extends $Family
         isAutoDispose: true,
       );
 
-  PasscodeNotifierProvider call(PasscodeMode mode) =>
-      PasscodeNotifierProvider._(argument: mode, from: this);
+  PasscodeNotifierProvider call(PasscodeMode mode, {Object? screen}) =>
+      PasscodeNotifierProvider._(argument: (mode, screen: screen), from: this);
 
   @override
   String toString() => r'passcodeNotifierProvider';
 }
 
 abstract class _$PasscodeNotifier extends $Notifier<PasscodeState> {
-  late final _$args = ref.$arg as PasscodeMode;
-  PasscodeMode get mode => _$args;
+  late final _$args = ref.$arg as (PasscodeMode, {Object? screen});
+  PasscodeMode get mode => _$args.$1;
+  Object? get screen => _$args.screen;
 
-  PasscodeState build(PasscodeMode mode);
+  PasscodeState build(PasscodeMode mode, {Object? screen});
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
@@ -102,6 +103,9 @@ abstract class _$PasscodeNotifier extends $Notifier<PasscodeState> {
               Object?,
               Object?
             >;
-    return element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(
+      ref,
+      () => build(_$args.$1, screen: _$args.screen),
+    );
   }
 }

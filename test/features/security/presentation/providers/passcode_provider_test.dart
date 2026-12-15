@@ -276,4 +276,68 @@ void main() {
     expect(container.read(provider).isSuccess, isTrue);
     verify(() => repository.setPasscode('2468')).called(1);
   });
+
+  group('PIN画面が重なっているときの失敗記録', () {
+    const key = SecureStorageKeys.pinLockoutState;
+    late Map<String, String> stored;
+
+    setUp(() {
+      stored = {
+        key: jsonEncode({
+          'version': 1,
+          'failedAttempts': 5,
+          'lockoutUntil': DateTime.now().toUtc().toIso8601String(),
+        }),
+      };
+      when(
+        () => storage.read(key: key),
+      ).thenAnswer((_) async => Result.success(stored[key]));
+      when(
+        () => storage.write(
+          key: key,
+          value: any(named: 'value'),
+        ),
+      ).thenAnswer((invocation) async {
+        stored[key] = invocation.namedArguments[#value] as String;
+        return Result.success(null);
+      });
+    });
+
+    Future<void> openScreen(WidgetTester tester, String screen) async {
+      container.listen(
+        passcodeNotifierProvider(PasscodeMode.unlock, screen: screen),
+        (_, _) {},
+        fireImmediately: true,
+      );
+      await tester.pump(const Duration(milliseconds: 10));
+    }
+
+    String? storedUntil() =>
+        (jsonDecode(stored[key]!) as Map<String, dynamic>)['lockoutUntil']
+            as String?;
+
+    testWidgets('先の画面の期限切れは、後の画面が掛け直したロックを消さない', (tester) async {
+      container = createContainer();
+      await openScreen(tester, 'prompt');
+      await tester.pump(const Duration(seconds: 10));
+      await openScreen(tester, 'lock');
+
+      await tester.pump(const Duration(seconds: 21));
+      expect(storedUntil(), isNotNull);
+
+      await tester.pump(const Duration(seconds: 10));
+      expect(storedUntil(), isNull);
+      container.dispose();
+    });
+
+    testWidgets('ほかの画面が記録を消した後は、期限切れで書き戻さない', (tester) async {
+      container = createContainer();
+      await openScreen(tester, 'prompt');
+      stored.clear();
+
+      await tester.pump(const Duration(seconds: 31));
+      expect(stored, isEmpty);
+      container.dispose();
+    });
+  });
 }

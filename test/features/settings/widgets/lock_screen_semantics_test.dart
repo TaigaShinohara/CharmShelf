@@ -17,7 +17,7 @@ class _Privacy extends PrivacySettingsNotifier {
 
 class _Passcode extends PasscodeNotifier {
   @override
-  PasscodeState build(PasscodeMode mode) =>
+  PasscodeState build(PasscodeMode mode, {Object? screen}) =>
       PasscodeState(mode: mode, isSecurityStateReady: true);
 }
 
@@ -37,9 +37,7 @@ void main() {
         ProviderScope(
           overrides: [
             privacySettingsNotifierProvider.overrideWith(_Privacy.new),
-            passcodeNotifierProvider(
-              PasscodeMode.unlock,
-            ).overrideWith(_Passcode.new),
+            passcodeNotifierProvider.overrideWith2((_) => _Passcode()),
           ],
           child: MaterialApp(
             locale: const Locale('ja'),
