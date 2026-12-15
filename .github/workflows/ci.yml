@@ -27,6 +27,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
+          # Android dependencies of pub plugins are chosen by pubspec.lock,
+          # which the default key does not include.
+          cache-dependency-path: |
+            **/*.gradle*
+            **/gradle.properties
+            **/gradle-wrapper.properties
+            pubspec.lock
       - name: Install shell for distribution-wrapper regression tests
         run: |
           sudo apt-get update -qq
