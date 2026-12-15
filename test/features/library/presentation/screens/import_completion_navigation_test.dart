@@ -21,7 +21,6 @@ import 'package:private_shelf/features/library/presentation/providers/import_res
 import 'package:private_shelf/features/library/presentation/providers/media_filter_provider.dart';
 import 'package:private_shelf/features/library/presentation/screens/import_results_screen.dart';
 import 'package:private_shelf/features/library/presentation/screens/import_selection_screen.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 
 class _Repository extends Mock implements MediaRepository {}
@@ -41,7 +40,7 @@ class _CompletedFlow extends ImportFlowNotifier {
 
 class _Filter extends MediaFilterNotifier {
   @override
-  MediaFilter build(AppMode mode) => const MediaFilter(isHidden: false);
+  MediaFilter build() => const MediaFilter(isHidden: false);
 }
 
 class _Fixture {
@@ -205,7 +204,7 @@ Future<void> _pump(
         importResultRevisionProvider.overrideWith(
           (ref) => const Stream.empty(),
         ),
-        mediaFilterNotifierProvider(AppMode.internal).overrideWith(_Filter.new),
+        mediaFilterNotifierProvider.overrideWith(_Filter.new),
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -403,9 +402,7 @@ void main() {
               final container = ProviderScope.containerOf(
                 tester.element(find.byType(ImportSelectionScreen)),
               );
-              final filterProvider = mediaFilterNotifierProvider(
-                AppMode.internal,
-              );
+              final filterProvider = mediaFilterNotifierProvider;
               final subscription = container.listen(filterProvider, (_, _) {});
               addTearDown(subscription.close);
               container
@@ -539,7 +536,7 @@ void main() {
         tester.element(find.byType(ImportSelectionScreen)),
       );
       final subscription = container.listen(
-        mediaFilterNotifierProvider(AppMode.internal),
+        mediaFilterNotifierProvider,
         (_, _) {},
       );
       addTearDown(subscription.close);
@@ -548,7 +545,7 @@ void main() {
       expect(find.byType(ImportSelectionScreen), findsNothing);
       expect(
         container
-            .read(mediaFilterNotifierProvider(AppMode.internal))
+            .read(mediaFilterNotifierProvider)
             .parentPath,
         fixture.folder.path,
       );

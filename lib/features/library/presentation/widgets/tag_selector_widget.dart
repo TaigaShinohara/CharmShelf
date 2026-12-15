@@ -14,7 +14,6 @@ import 'package:private_shelf/features/library/domain/models/tag.dart';
 import 'package:private_shelf/features/library/domain/models/tag_facet.dart';
 import 'package:private_shelf/features/library/application/use_cases/tag_use_cases.dart';
 import 'package:private_shelf/features/library/presentation/providers/collection_provider.dart';
-import 'package:private_shelf/features/library/presentation/providers/external_library_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_view_model.dart';
 import 'package:private_shelf/features/library/presentation/providers/tag_facet_view_model.dart';
 import 'package:private_shelf/features/library/presentation/providers/tag_view_model.dart';
@@ -300,9 +299,6 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
     final path = widget.item.collection.value?.path;
     if (path != null) ref.invalidate(collectionNotifierProvider(path));
     ref.invalidate(libraryViewModelProvider);
-    ref.invalidate(externalFolderListProvider);
-    ref.invalidate(externalFolderItemsProvider);
-    ref.invalidate(externalRootItemsProvider);
     widget.onTagChanged?.call();
   }
 

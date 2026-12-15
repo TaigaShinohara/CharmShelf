@@ -11,7 +11,6 @@ import 'package:private_shelf/features/library/presentation/providers/tag_view_m
 import 'package:private_shelf/features/library/presentation/styles/media_tier_styles.dart';
 import 'package:private_shelf/features/library/presentation/styles/tag_styles.dart';
 import 'package:private_shelf/features/security/presentation/utils/security_action_guard.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/secret_mode_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 import 'package:private_shelf/shared/icons/library_action_icons.dart';
@@ -19,14 +18,9 @@ import 'package:private_shelf/shared/widgets/feedback/app_menu_action_feedback.d
 import 'package:private_shelf/shared/widgets/tag/app_tag.dart';
 
 class FilterSheet extends ConsumerStatefulWidget {
-  final AppMode mode;
+  const FilterSheet({super.key});
 
-  const FilterSheet({super.key, required this.mode});
-
-  static Future<void> show(
-    BuildContext context, {
-    required AppMode mode,
-  }) async {
+  static Future<void> show(BuildContext context) async {
     FocusManager.instance.primaryFocus?.unfocus();
     await Future<void>.delayed(Duration.zero);
     if (!context.mounted) return;
@@ -37,7 +31,7 @@ class FilterSheet extends ConsumerStatefulWidget {
       useSafeArea: true,
       requestFocus: false,
       backgroundColor: Colors.transparent,
-      builder: (context) => FilterSheet(mode: mode),
+      builder: (context) => const FilterSheet(),
     );
   }
 
@@ -54,7 +48,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
   void initState() {
     super.initState();
     // 初期のグローバルフィルター状態をドラフトとして複製
-    _draftFilter = ref.read(mediaFilterNotifierProvider(widget.mode));
+    _draftFilter = ref.read(mediaFilterNotifierProvider);
   }
 
   @override
@@ -121,7 +115,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
 
   void _applyAndClose() {
     final notifier = ref.read(
-      mediaFilterNotifierProvider(widget.mode).notifier,
+      mediaFilterNotifierProvider.notifier,
     );
     notifier.applyFilterConditions(_draftFilter);
     Navigator.of(context).pop();

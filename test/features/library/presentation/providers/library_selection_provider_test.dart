@@ -8,7 +8,6 @@ import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_selection_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/media_filter_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/secret_mode_provider.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 
 class _SecretMode extends SecretMode {
   @override
@@ -29,7 +28,7 @@ void main() {
   tearDown(() => container.dispose());
 
   MediaFilterNotifier filterNotifier() =>
-      container.read(mediaFilterNotifierProvider(AppMode.internal).notifier);
+      container.read(mediaFilterNotifierProvider.notifier);
 
   LibrarySelectionState selection() =>
       container.read(librarySelectionNotifierProvider);

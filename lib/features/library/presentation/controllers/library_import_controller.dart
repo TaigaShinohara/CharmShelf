@@ -10,7 +10,6 @@ import 'package:private_shelf/features/library/presentation/models/import_catalo
 import 'package:private_shelf/features/library/presentation/providers/media_filter_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/internal_import_service_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/sync_progress_provider.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 
 part 'library_import_controller.g.dart';
 
@@ -44,7 +43,7 @@ class LibraryImportController extends _$LibraryImportController {
       final isCatalog = catalogOptions.isCatalog;
 
       final parentPath = ref
-          .read(mediaFilterNotifierProvider(AppMode.internal))
+          .read(mediaFilterNotifierProvider)
           .parentPath;
       final importService = await ref.read(
         internalImportServiceProvider.future,
@@ -82,7 +81,7 @@ class LibraryImportController extends _$LibraryImportController {
     final registerChildFolders = catalogOptions.registerChildFolders;
 
     final parentPath = ref
-        .read(mediaFilterNotifierProvider(AppMode.internal))
+        .read(mediaFilterNotifierProvider)
         .parentPath;
     final importService = await ref.read(internalImportServiceProvider.future);
     notifier.reset();

@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
@@ -25,7 +24,6 @@ import 'package:private_shelf/features/library/domain/repositories/media_reposit
 import 'package:private_shelf/features/library/presentation/providers/secret_mode_provider.dart';
 import 'package:private_shelf/features/library/presentation/widgets/resume_banner.dart';
 import 'package:private_shelf/features/settings/domain/models/privacy_settings.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/features/settings/presentation/providers/privacy_settings_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -41,7 +39,6 @@ const _panel = ValueKey('resume-panel');
 const _jaName = '春の家族旅行で何度も見返したい写真と旅の記録をまとめた長いファイル名・先頭が同じ別資料と区別する末尾-A.pdf';
 const _enName =
     'Family spring trip photographs and memories with a deliberately long name shared by another document-distinct-ending-A.pdf';
-final _mode = StateProvider<AppMode>((ref) => AppMode.internal);
 
 class _MockMediaRepository extends Mock implements MediaRepository {}
 
@@ -131,7 +128,6 @@ class _Harness {
       overrides: [
         mediaRepositoryProvider.overrideWith((ref) async => repository),
         appDocumentsPathSyncProvider.overrideWith((ref) => '/tmp'),
-        appModeProvider.overrideWith((ref) => ref.watch(_mode)),
         secretModeProvider.overrideWith(_Secret.new),
         privacySettingsNotifierProvider.overrideWith(
           () => _Privacy(secretThumbnail),
@@ -395,7 +391,6 @@ void main() {
       expect(h.opened.single.initialItem, same(h.item));
       expect(h.opened.single.sourceContext!.parentPath, h.item.parentPath);
       expect(h.opened.single.sourceContext!.kind, ViewerSourceKind.folder);
-      expect(h.opened.single.sourceContext!.appMode, AppMode.internal);
       expect(h.itemReads, [3, 3]);
       h.router.pop();
       await tester.pumpAndSettle();
@@ -552,7 +547,6 @@ void main() {
 
   for (final cancellation in [
     'tab round trip',
-    'mode round trip',
     'secret round trip',
     'target change',
     'route pop',
@@ -585,11 +579,6 @@ void main() {
         if (cancellation == 'tab round trip') {
           h.container.read(currentTabIndexProvider.notifier).goToHome();
           h.container.read(currentTabIndexProvider.notifier).goToLibrary();
-        } else if (cancellation == 'mode round trip') {
-          h.container.read(_mode.notifier).state = AppMode.external;
-          h.container.read(appModeProvider);
-          h.container.read(_mode.notifier).state = AppMode.internal;
-          h.container.read(appModeProvider);
         } else if (cancellation == 'secret round trip') {
           final secret =
               h.container.read(secretModeProvider.notifier) as _Secret;

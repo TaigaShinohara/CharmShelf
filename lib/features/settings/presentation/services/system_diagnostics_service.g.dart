@@ -42,7 +42,7 @@ final class SystemDiagnosticsServiceProvider
 }
 
 String _$systemDiagnosticsServiceHash() =>
-    r'0c8a81ef7a02eb7625f71093772189471e0a7dd0';
+    r'a5d0016bb89d7bef3cec7f84d65f3d698924cd46';
 
 abstract class _$SystemDiagnosticsService extends $Notifier<void> {
   void build();

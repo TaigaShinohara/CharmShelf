@@ -10,30 +10,23 @@ part of 'media_filter_provider.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(MediaFilterNotifier)
-final mediaFilterNotifierProvider = MediaFilterNotifierFamily._();
+final mediaFilterNotifierProvider = MediaFilterNotifierProvider._();
 
 final class MediaFilterNotifierProvider
     extends $NotifierProvider<MediaFilterNotifier, MediaFilter> {
-  MediaFilterNotifierProvider._({
-    required MediaFilterNotifierFamily super.from,
-    required AppMode super.argument,
-  }) : super(
-         retry: null,
-         name: r'mediaFilterNotifierProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
+  MediaFilterNotifierProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'mediaFilterNotifierProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
 
   @override
   String debugGetCreateSourceHash() => _$mediaFilterNotifierHash();
-
-  @override
-  String toString() {
-    return r'mediaFilterNotifierProvider'
-        ''
-        '($argument)';
-  }
 
   @$internal
   @override
@@ -46,51 +39,13 @@ final class MediaFilterNotifierProvider
       providerOverride: $SyncValueProvider<MediaFilter>(value),
     );
   }
-
-  @override
-  bool operator ==(Object other) {
-    return other is MediaFilterNotifierProvider && other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
 }
 
 String _$mediaFilterNotifierHash() =>
-    r'20c77c6d234560083678714181cffc5d6a778c00';
-
-final class MediaFilterNotifierFamily extends $Family
-    with
-        $ClassFamilyOverride<
-          MediaFilterNotifier,
-          MediaFilter,
-          MediaFilter,
-          MediaFilter,
-          AppMode
-        > {
-  MediaFilterNotifierFamily._()
-    : super(
-        retry: null,
-        name: r'mediaFilterNotifierProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  MediaFilterNotifierProvider call(AppMode mode) =>
-      MediaFilterNotifierProvider._(argument: mode, from: this);
-
-  @override
-  String toString() => r'mediaFilterNotifierProvider';
-}
+    r'528df7ea6ebb8c99e7055345ae0198e020b0f7ef';
 
 abstract class _$MediaFilterNotifier extends $Notifier<MediaFilter> {
-  late final _$args = ref.$arg as AppMode;
-  AppMode get mode => _$args;
-
-  MediaFilter build(AppMode mode);
+  MediaFilter build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
@@ -103,6 +58,6 @@ abstract class _$MediaFilterNotifier extends $Notifier<MediaFilter> {
               Object?,
               Object?
             >;
-    return element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(ref, build);
   }
 }

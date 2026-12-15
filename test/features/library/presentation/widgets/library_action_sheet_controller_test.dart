@@ -12,17 +12,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:private_shelf/core/error/result.dart';
 import 'package:private_shelf/features/library/domain/models/collection.dart';
-import 'package:private_shelf/features/library/domain/models/media_filter.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/application/use_cases/archive_media_item_use_case.dart';
 import 'package:private_shelf/features/library/application/use_cases/remove_external_folder_reference_use_case.dart';
 import 'package:private_shelf/features/library/application/use_cases/toggle_hidden_use_case.dart';
 import 'package:private_shelf/features/library/presentation/providers/collection_provider.dart';
-import 'package:private_shelf/features/library/presentation/providers/external_library_provider.dart';
+import 'package:private_shelf/features/library/presentation/providers/external_folder_remover_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_view_model.dart';
 import 'package:private_shelf/features/library/presentation/providers/media_filter_provider.dart';
 import 'package:private_shelf/features/library/presentation/widgets/action_sheet/controllers/library_action_sheet_controller.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 import 'package:private_shelf/shared/widgets/feedback/app_snackbar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -66,14 +64,11 @@ class _RecordingLibraryViewModel extends LibraryViewModel {
   }
 }
 
-class _RecordingExternalFolderList extends ExternalFolderList {
-  _RecordingExternalFolderList(this.outcome);
+class _RecordingExternalFolderRemover implements ExternalFolderRemover {
+  _RecordingExternalFolderRemover(this.outcome);
 
   final RemoveExternalFolderReferenceOutcome outcome;
   int removeCallCount = 0;
-
-  @override
-  FutureOr<List<MediaCollection>> build() => [];
 
   @override
   Future<RemoveExternalFolderReferenceOutcome> removeFolder(
@@ -82,14 +77,6 @@ class _RecordingExternalFolderList extends ExternalFolderList {
     removeCallCount++;
     return outcome;
   }
-}
-
-class _ExternalFolderFilter extends MediaFilterNotifier {
-  @override
-  MediaFilter build(AppMode mode) => const MediaFilter(
-    parentPath: 'content://provider/root',
-    sourceType: MediaSourceType.externalReference,
-  );
 }
 
 void main() {
@@ -316,8 +303,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('外部フォルダ参照解除後は表示中のフォルダを抜けて成功を表示する', (tester) async {
-    final folders = _RecordingExternalFolderList(
+  testWidgets('外部フォルダ参照解除後は成功を表示する', (tester) async {
+    final folders = _RecordingExternalFolderRemover(
       const RemoveExternalFolderReferenceOutcome(
         permissionCleanupPending: false,
       ),
@@ -331,21 +318,14 @@ void main() {
     await tester.tap(find.widgetWithText(ElevatedButton, '参照のみ削除'));
     await tester.pumpAndSettle();
 
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(Scaffold)),
-    );
     expect(folders.removeCallCount, 1);
-    expect(
-      container.read(mediaFilterNotifierProvider(AppMode.external)).parentPath,
-      isNull,
-    );
     expect(find.byKey(const ValueKey('action-menu')), findsNothing);
     expect(find.text('参照を削除しました'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
   });
 
   testWidgets('権限の後片付けが残った場合は正直な完了通知を表示する', (tester) async {
-    final folders = _RecordingExternalFolderList(
+    final folders = _RecordingExternalFolderRemover(
       const RemoveExternalFolderReferenceOutcome(
         permissionCleanupPending: true,
       ),
@@ -426,14 +406,14 @@ void main() {
         tester.element(find.byType(Scaffold).first),
       );
       container
-          .read(mediaFilterNotifierProvider(AppMode.internal).notifier)
+          .read(mediaFilterNotifierProvider.notifier)
           .updateParentPath('folder');
       await tester.tap(find.text(l10n.settingsFileActionShow));
       await tester.pumpAndSettle();
 
       expect(
         container
-            .read(mediaFilterNotifierProvider(AppMode.internal))
+            .read(mediaFilterNotifierProvider)
             .parentPath,
         isNull,
       );
@@ -566,7 +546,7 @@ Widget _testApp({
   );
 }
 
-Widget _decatalogifyTestApp(_RecordingExternalFolderList folders) {
+Widget _decatalogifyTestApp(_RecordingExternalFolderRemover folders) {
   final collection = MediaCollection()
     ..id = 10
     ..path = 'content://provider/root'
@@ -575,10 +555,7 @@ Widget _decatalogifyTestApp(_RecordingExternalFolderList folders) {
 
   return ProviderScope(
     overrides: [
-      externalFolderListProvider.overrideWith(() => folders),
-      mediaFilterNotifierProvider(
-        AppMode.external,
-      ).overrideWith(_ExternalFolderFilter.new),
+      externalFolderRemoverProvider.overrideWithValue(folders),
     ],
     child: MaterialApp(
       locale: const Locale('ja'),
@@ -589,7 +566,6 @@ Widget _decatalogifyTestApp(_RecordingExternalFolderList folders) {
       supportedLocales: AppLocalizations.supportedLocales,
       home: Consumer(
         builder: (context, ref, _) {
-          ref.watch(mediaFilterNotifierProvider(AppMode.external));
           return Scaffold(
             body: Builder(
               builder: (context) => Center(

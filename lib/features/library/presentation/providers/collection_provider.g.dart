@@ -51,7 +51,7 @@ final class CollectionNotifierProvider
 }
 
 String _$collectionNotifierHash() =>
-    r'7f45746af2eeb23b04bf2499cd9927be231f839f';
+    r'25ef705b9a401694834905777ea61539a5278daf';
 
 final class CollectionNotifierFamily extends $Family
     with

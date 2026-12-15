@@ -28,8 +28,6 @@ import 'package:private_shelf/core/logger/log_tag.dart';
 import 'package:private_shelf/features/library/presentation/providers/media_item_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_view_model.dart';
 import 'package:private_shelf/features/library/presentation/providers/collection_provider.dart';
-import 'package:private_shelf/features/library/presentation/providers/external_library_provider.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/features/settings/presentation/providers/privacy_settings_provider.dart';
 
 import '../../domain/models/media_item.dart';
@@ -1353,13 +1351,6 @@ class PlayerNotifier extends _$PlayerNotifier {
       ref.invalidate(mediaItemProvider(item.id));
       ref.invalidate(libraryViewModelProvider);
       ref.invalidate(collectionNotifierProvider(item.path));
-      // 外部参照の場合はフォルダアイテムも更新
-      if (item.requiresSourceAccess) {
-        final parentPath = item.parentPath;
-        if (parentPath != null) {
-          ref.invalidate(externalFolderItemsProvider(parentPath));
-        }
-      }
 
       return Result.success(null);
     } catch (e, st) {
@@ -1484,8 +1475,7 @@ class PlayerNotifier extends _$PlayerNotifier {
       }
     }
 
-    final mode = _modeFromSourceType(currentItem.sourceType);
-    final currentFilter = ref.read(mediaFilterNotifierProvider(mode));
+    final currentFilter = ref.read(mediaFilterNotifierProvider);
     final isRoot = _isRootLevel(currentItem.parentPath);
     final repository = await ref.read(mediaRepositoryProvider.future);
     final result = await repository.getAll(
@@ -1521,12 +1511,6 @@ class PlayerNotifier extends _$PlayerNotifier {
 
   bool _isRootLevel(String? parentPath) {
     return parentPath == null || parentPath.isEmpty;
-  }
-
-  AppMode _modeFromSourceType(MediaSourceType sourceType) {
-    return sourceType == MediaSourceType.externalReference
-        ? AppMode.external
-        : AppMode.internal;
   }
 
   bool _isSamePlaybackType(MediaItem target, MediaItem current) {

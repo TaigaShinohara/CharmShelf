@@ -25,7 +25,6 @@ import '../core/system/system_ui_service.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/theme_provider.dart';
 import '../core/theme/app_skeletonizer_config.dart';
-import '../features/settings/presentation/providers/app_mode_provider.dart';
 import '../features/settings/presentation/providers/locale_provider.dart';
 import '../shared/widgets/feedback/app_snackbar.dart';
 
@@ -46,7 +45,6 @@ class MyApp extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     final router = ref.watch(routerProvider);
     final title = ref.watch(appNameProvider);
-    final isExternalMode = ref.watch(isExternalModeProvider);
 
     // DIPオーバーライド設定の解決
     final dip = DipRuntimeOverrides.read(ref);
@@ -58,12 +56,10 @@ class MyApp extends ConsumerWidget {
       theme: AppTheme.lightWith(
         primaryColor: dip.customColors?.primaryColor,
         secondaryColor: dip.customColors?.secondaryColor,
-        isExternalMode: isExternalMode,
       ),
       darkTheme: AppTheme.darkWith(
         primaryColor: dip.customColors?.primaryColor,
         secondaryColor: dip.customColors?.secondaryColor,
-        isExternalMode: isExternalMode,
       ),
       themeMode: themeMode,
       routerConfig: router,

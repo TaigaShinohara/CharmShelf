@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:private_shelf/features/library/domain/models/media_filter.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/catalog_viewer_items_provider.dart';
 import 'package:private_shelf/features/library/presentation/widgets/viewer/media_viewer_bottom_overlay.dart';
 
@@ -73,7 +72,6 @@ void main() {
               sourceContext: ViewerSourceContext.catalog(
                 items: [resumed],
                 parentPath: 'catalog',
-                appMode: AppMode.internal,
                 catalogFilter: filter,
               ),
             ),
@@ -224,9 +222,7 @@ void main() {
         viewingHistoryRepositoryProvider.overrideWith(
           (ref) async => openedHistory,
         ),
-        mediaFilterNotifierProvider(
-          AppMode.internal,
-        ).overrideWith(_ExcludedResumeFilter.new),
+        mediaFilterNotifierProvider.overrideWith(_ExcludedResumeFilter.new),
         mediaItemProvider(resumed.id).overrideWith((ref) => target!.item),
       ],
     );
@@ -245,7 +241,6 @@ void main() {
             initialItem: target!.item,
             sourceContext: const ViewerSourceContext.folder(
               parentPath: folderPath,
-              appMode: AppMode.internal,
             ),
           ),
         ),
@@ -451,7 +446,7 @@ class _OpenedHistoryRepository extends Mock
 
 class _ExcludedResumeFilter extends MediaFilterNotifier {
   @override
-  MediaFilter build(AppMode mode) => const MediaFilter(
+  MediaFilter build() => const MediaFilter(
     parentPath: 'library/catalog',
     sourceType: MediaSourceType.localCopy,
     searchQuery: 'not-this-file',

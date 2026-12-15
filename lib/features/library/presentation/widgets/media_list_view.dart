@@ -13,18 +13,13 @@ import 'package:private_shelf/features/library/presentation/providers/media_filt
 import 'package:private_shelf/features/library/presentation/providers/media_item_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/tree_view_state_provider.dart';
 import 'package:private_shelf/features/library/presentation/widgets/media_list_tile.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 import 'package:private_shelf/shared/widgets/catalog_tile.dart';
 
-import 'package:private_shelf/features/library/presentation/widgets/collection_action_sheet.dart';
-import 'package:private_shelf/features/library/presentation/widgets/file_action_sheet.dart';
 import 'package:private_shelf/features/library/presentation/widgets/tree_folder_node.dart';
-import 'package:private_shelf/shared/widgets/sheets/app_bottom_sheet.dart';
 
 class MediaListView extends ConsumerWidget {
   final List<MediaItem> items;
-  final AppMode? appMode;
   final Widget? header;
   final MediaFilter? filterOverride;
   final ScrollController? controller;
@@ -32,7 +27,6 @@ class MediaListView extends ConsumerWidget {
   const MediaListView({
     super.key,
     required this.items,
-    this.appMode,
     this.header,
     this.filterOverride,
     this.controller,
@@ -54,10 +48,8 @@ class MediaListView extends ConsumerWidget {
         platform == TargetPlatform.windows ||
         platform == TargetPlatform.linux;
 
-    final mode = (appMode ?? ref.watch(appModeProvider))!;
     final filter =
-        filterOverride ??
-        ref.watch<MediaFilter>(mediaFilterNotifierProvider(mode));
+        filterOverride ?? ref.watch<MediaFilter>(mediaFilterNotifierProvider);
     final parentPathKey = filter.parentPath ?? 'root';
 
     if (items.isEmpty) {
@@ -65,7 +57,6 @@ class MediaListView extends ConsumerWidget {
     }
 
     final isTreeMode =
-        mode == AppMode.internal &&
         !filter.onlyCatalogs &&
         (filter.searchQuery == null || filter.searchQuery!.isEmpty);
     final treeItems = isTreeMode
@@ -80,7 +71,7 @@ class MediaListView extends ConsumerWidget {
       minThumbLength: minScrollbarThumbLength,
       child: ListView.separated(
         controller: controller,
-        key: PageStorageKey('media_tree_list_${mode.name}_$parentPathKey'),
+        key: PageStorageKey('media_tree_list_$parentPathKey'),
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 96),
         itemCount:
@@ -106,7 +97,6 @@ class MediaListView extends ConsumerWidget {
               key: ValueKey('flat_${item.id}'),
               item: item,
               contextItems: items,
-              mode: mode,
             );
           }
         },
@@ -118,31 +108,21 @@ class MediaListView extends ConsumerWidget {
 class _SelectableMediaListTile extends ConsumerWidget {
   final MediaItem item;
   final List<MediaItem>? contextItems;
-  final AppMode mode;
 
   const _SelectableMediaListTile({
     super.key,
     required this.item,
     this.contextItems,
-    required this.mode,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isInternal = mode == AppMode.internal;
-
-    final isSelected = isInternal
-        ? ref.watch(
-            librarySelectionNotifierProvider.select(
-              (s) => s.isSelected(item.id),
-            ),
-          )
-        : false;
-    final isSelectionMode = isInternal
-        ? ref.watch(
-            librarySelectionNotifierProvider.select((s) => s.isSelectionMode),
-          )
-        : false;
+    final isSelected = ref.watch(
+      librarySelectionNotifierProvider.select((s) => s.isSelected(item.id)),
+    );
+    final isSelectionMode = ref.watch(
+      librarySelectionNotifierProvider.select((s) => s.isSelectionMode),
+    );
     final isSimpleDisplay = ref.watch(globalSimpleDisplayProvider);
 
     final collection = item.collection.value;
@@ -167,16 +147,15 @@ class _SelectableMediaListTile extends ConsumerWidget {
             ref: ref,
             folder: item,
             collection: collection,
-            mode: mode,
           );
         } else {
           ref
-              .read(mediaFilterNotifierProvider(mode).notifier)
+              .read(mediaFilterNotifierProvider.notifier)
               .updateParentPath(item.path);
         }
       } else if (item.type == MediaType.file) {
         ref.invalidate(mediaItemProvider(item.id));
-        final filter = ref.read(mediaFilterNotifierProvider(mode));
+        final filter = ref.read(mediaFilterNotifierProvider);
         final isFiltered =
             (filter.searchQuery != null && filter.searchQuery!.isNotEmpty) ||
             (filter.tagIds != null && filter.tagIds!.isNotEmpty) ||
@@ -185,13 +164,9 @@ class _SelectableMediaListTile extends ConsumerWidget {
             filter.mediaTypes != null ||
             filter.hasTags != null;
 
-        final sourceContext =
-            (isFiltered || mode == AppMode.external) && contextItems != null
+        final sourceContext = isFiltered && contextItems != null
             ? ViewerSourceContext.customList(contextItems!)
-            : ViewerSourceContext.folder(
-                parentPath: item.parentPath,
-                appMode: mode,
-              );
+            : ViewerSourceContext.folder(parentPath: item.parentPath);
 
         MediaViewerRoute(
           id: item.id,
@@ -204,21 +179,7 @@ class _SelectableMediaListTile extends ConsumerWidget {
     }
 
     void handleLongPress() {
-      if (isInternal) {
-        toggleSelection();
-      } else {
-        showAppBottomSheet(
-          context,
-          showCloseButton: true,
-          child: representsCollection
-              ? CollectionActionSheet(
-                  collectionPath: item.path,
-                  initialTitle: collection.title,
-                  item: item,
-                )
-              : FileActionSheet(item: item),
-        );
-      }
+      toggleSelection();
     }
 
     if (representsCollection) {

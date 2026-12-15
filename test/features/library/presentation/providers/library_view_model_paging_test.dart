@@ -11,13 +11,12 @@ import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/repositories/media_repository.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_view_model.dart';
 import 'package:private_shelf/features/library/presentation/providers/media_filter_provider.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 
 class _Repository extends Mock implements MediaRepository {}
 
 class _Filter extends MediaFilterNotifier {
   @override
-  MediaFilter build(AppMode mode) =>
+  MediaFilter build() =>
       const MediaFilter(rootOnly: true, sourceType: MediaSourceType.localCopy);
 }
 
@@ -52,7 +51,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         appDocumentsPathSyncProvider.overrideWith((ref) => '/tmp'),
-        mediaFilterNotifierProvider(AppMode.internal).overrideWith(_Filter.new),
+        mediaFilterNotifierProvider.overrideWith(_Filter.new),
         getMediaStreamUseCaseProvider.overrideWith(
           (ref) => GetMediaStreamUseCase(Future.value(repository)),
         ),
@@ -96,7 +95,7 @@ void main() {
     ).called(1);
 
     container
-        .read(mediaFilterNotifierProvider(AppMode.internal).notifier)
+        .read(mediaFilterNotifierProvider.notifier)
         .updateSearchTarget(SearchTarget.filesIncluded);
     expect(
       await container.read(libraryViewModelProvider.future),
@@ -104,7 +103,7 @@ void main() {
     );
 
     container
-        .read(mediaFilterNotifierProvider(AppMode.internal).notifier)
+        .read(mediaFilterNotifierProvider.notifier)
         .updateSearchQuery('item');
     expect(
       await container.read(libraryViewModelProvider.future),
@@ -125,7 +124,7 @@ void main() {
     expect(requestedLimits.last, 280);
 
     container
-        .read(mediaFilterNotifierProvider(AppMode.internal).notifier)
+        .read(mediaFilterNotifierProvider.notifier)
         .endSearch();
     expect(
       await container.read(libraryViewModelProvider.future),
@@ -133,7 +132,7 @@ void main() {
     );
     expect(requestedLimits.last, 480);
     container
-        .read(mediaFilterNotifierProvider(AppMode.internal).notifier)
+        .read(mediaFilterNotifierProvider.notifier)
         .updateSearchQuery('item');
     expect(
       await container.read(libraryViewModelProvider.future),
@@ -141,7 +140,7 @@ void main() {
     );
 
     container
-        .read(mediaFilterNotifierProvider(AppMode.internal).notifier)
+        .read(mediaFilterNotifierProvider.notifier)
         .updateOnlyCatalogs(true);
     expect(
       await container.read(libraryViewModelProvider.future),
@@ -150,7 +149,7 @@ void main() {
     expect(requestedLimits.last, 80);
 
     container
-        .read(mediaFilterNotifierProvider(AppMode.internal).notifier)
+        .read(mediaFilterNotifierProvider.notifier)
         .updateSearchTarget(SearchTarget.filesIncluded);
     expect(
       await container.read(libraryViewModelProvider.future),
@@ -159,7 +158,7 @@ void main() {
     expect(requestedLimits.last, 80);
 
     container
-        .read(mediaFilterNotifierProvider(AppMode.internal).notifier)
+        .read(mediaFilterNotifierProvider.notifier)
         .updateSearchQuery('');
     expect(
       await container.read(libraryViewModelProvider.future),
@@ -205,9 +204,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           appDocumentsPathSyncProvider.overrideWith((ref) => '/tmp'),
-          mediaFilterNotifierProvider(
-            AppMode.internal,
-          ).overrideWith(_Filter.new),
+          mediaFilterNotifierProvider.overrideWith(_Filter.new),
           getMediaStreamUseCaseProvider.overrideWith(
             (ref) => GetMediaStreamUseCase(Future.value(repository)),
           ),
@@ -225,7 +222,7 @@ void main() {
           .loadMore();
       await started.future;
       container
-          .read(mediaFilterNotifierProvider(AppMode.internal).notifier)
+          .read(mediaFilterNotifierProvider.notifier)
           .updateSearchQuery('search');
       expect(await container.read(libraryViewModelProvider.future), [
         searchItem,
@@ -277,7 +274,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         appDocumentsPathSyncProvider.overrideWith((ref) => '/tmp'),
-        mediaFilterNotifierProvider(AppMode.internal).overrideWith(_Filter.new),
+        mediaFilterNotifierProvider.overrideWith(_Filter.new),
         getMediaStreamUseCaseProvider.overrideWith(
           (ref) => GetMediaStreamUseCase(Future.value(repository)),
         ),
@@ -290,7 +287,7 @@ void main() {
     await container.read(libraryViewModelProvider.future);
 
     container
-        .read(mediaFilterNotifierProvider(AppMode.internal).notifier)
+        .read(mediaFilterNotifierProvider.notifier)
         .updateTagIds([1]);
     expect(
       await container.read(libraryViewModelProvider.future),
@@ -307,7 +304,7 @@ void main() {
     expect(requestedFilters.last.limit, 280);
 
     container
-        .read(mediaFilterNotifierProvider(AppMode.internal).notifier)
+        .read(mediaFilterNotifierProvider.notifier)
         .updateTiers([2]);
     expect(
       await container.read(libraryViewModelProvider.future),

@@ -18,7 +18,6 @@ import '../../../library/presentation/providers/external_thumbnail_provider.dart
 import '../../../library/presentation/providers/player_notifier.dart';
 import '../../../library/presentation/providers/secret_mode_provider.dart';
 import '../../../library/presentation/providers/viewing_history_provider.dart';
-import '../../../settings/presentation/providers/app_mode_provider.dart';
 import '../../../settings/presentation/providers/privacy_settings_provider.dart';
 
 class LastOpenedFileCard extends ConsumerStatefulWidget {
@@ -43,20 +42,15 @@ class _LastOpenedFileCardState extends ConsumerState<LastOpenedFileCard> {
         viewingHistoryRepositoryProvider.future,
       );
       if (!mounted) return;
-      final mode = ref.read(appModeProvider);
-      final sourceType = mode == AppMode.internal
-          ? MediaSourceType.localCopy
-          : MediaSourceType.externalReference;
       final hidden = ref.read(secretModeProvider).value ?? false;
       final item = await repository.resolve(
         requestedUid ?? '',
-        sourceType: sourceType,
+        sourceType: MediaSourceType.localCopy,
         includeHidden: hidden,
       );
       if (!mounted) return;
-      // A lock/mode change while the asynchronous check runs invalidates it.
-      if (mode != ref.read(appModeProvider) ||
-          hidden != (ref.read(secretModeProvider).value ?? false)) {
+      // A lock change while the asynchronous check runs invalidates it.
+      if (hidden != (ref.read(secretModeProvider).value ?? false)) {
         return;
       }
       if (item == null) {
@@ -88,20 +82,16 @@ class _LastOpenedFileCardState extends ConsumerState<LastOpenedFileCard> {
     if (_opening) return;
     setState(() => _opening = true);
     try {
-      final mode = ref.read(appModeProvider);
       final hidden = ref.read(secretModeProvider).value ?? false;
       final repository = await ref.read(
         viewingHistoryRepositoryProvider.future,
       );
       final item = await repository.resolve(
         widget.item.uid ?? '',
-        sourceType: mode == AppMode.internal
-            ? MediaSourceType.localCopy
-            : MediaSourceType.externalReference,
+        sourceType: MediaSourceType.localCopy,
         includeHidden: hidden,
       );
       if (!mounted ||
-          mode != ref.read(appModeProvider) ||
           hidden != (ref.read(secretModeProvider).value ?? false)) {
         return;
       }

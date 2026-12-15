@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar/isar.dart';
 import 'package:mocktail/mocktail.dart';
@@ -19,7 +18,6 @@ import 'package:private_shelf/features/library/domain/models/tag_facet.dart';
 import 'package:private_shelf/features/library/domain/repositories/media_repository.dart';
 import 'package:private_shelf/features/library/presentation/providers/catalog_resume_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/secret_mode_provider.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 
 class _Repository extends Mock implements MediaRepository {}
 
@@ -62,7 +60,6 @@ class _Secret extends SecretMode {
   void replace(AsyncValue<bool> value) => state = value;
 }
 
-final _modeProvider = StateProvider((ref) => AppMode.internal);
 const _request = (
   collectionId: 10,
   collectionPath: 'library/series',
@@ -162,7 +159,6 @@ class _Fixture {
     overrides: [
       mediaRepositoryProvider.overrideWith((ref) async => repository),
       secretModeProvider.overrideWith(() => secret ?? _Secret()),
-      appModeProvider.overrideWith((ref) => ref.watch(_modeProvider)),
     ],
   );
 
@@ -764,28 +760,6 @@ void main() {
           const AsyncLoading<bool>().copyWithPrevious(const AsyncData(true)),
         );
         expect(await container.read(provider.future), isNull);
-      },
-    );
-
-    test(
-      'mode change discards a delayed read, including return to internal',
-      () async {
-        final pending = Completer<Result<MediaItem?, AppError>>();
-        when(
-          () => fixture.repository.getById(any()),
-        ).thenAnswer((_) => pending.future);
-        keepAlive();
-        await _settle();
-        container.read(_modeProvider.notifier).state = AppMode.external;
-        expect(await container.read(provider.future), isNull);
-        pending.complete(Result.success(fixture.item));
-        await _settle();
-        expect(container.read(provider).value, isNull);
-        when(
-          () => fixture.repository.getById(any()),
-        ).thenAnswer((_) async => Result.success(fixture.item));
-        container.read(_modeProvider.notifier).state = AppMode.internal;
-        expect(await container.read(provider.future), isNotNull);
       },
     );
 

@@ -33,55 +33,9 @@ final class LibraryViewModelProvider
   LibraryViewModel create() => LibraryViewModel();
 }
 
-String _$libraryViewModelHash() => r'7fc1856aada8728a651422e93bea167520ed052c';
+String _$libraryViewModelHash() => r'b97b1c77c55ce74e0c9e58198cf1c4af6348fd3f';
 
 abstract class _$LibraryViewModel extends $AsyncNotifier<List<MediaItem>> {
-  FutureOr<List<MediaItem>> build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<AsyncValue<List<MediaItem>>, List<MediaItem>>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<AsyncValue<List<MediaItem>>, List<MediaItem>>,
-              AsyncValue<List<MediaItem>>,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
-@ProviderFor(ExternalLibraryViewModel)
-final externalLibraryViewModelProvider = ExternalLibraryViewModelProvider._();
-
-final class ExternalLibraryViewModelProvider
-    extends $AsyncNotifierProvider<ExternalLibraryViewModel, List<MediaItem>> {
-  ExternalLibraryViewModelProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'externalLibraryViewModelProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$externalLibraryViewModelHash();
-
-  @$internal
-  @override
-  ExternalLibraryViewModel create() => ExternalLibraryViewModel();
-}
-
-String _$externalLibraryViewModelHash() =>
-    r'dec482f42dcce96d97db050c73ec8f6b5ff4844b';
-
-abstract class _$ExternalLibraryViewModel
-    extends $AsyncNotifier<List<MediaItem>> {
   FutureOr<List<MediaItem>> build();
   @$mustCallSuper
   @override

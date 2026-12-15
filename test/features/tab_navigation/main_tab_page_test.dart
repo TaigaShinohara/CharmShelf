@@ -11,7 +11,6 @@ import 'package:private_shelf/core/providers/path_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/media_filter_provider.dart';
 import 'package:private_shelf/features/home/presentation/providers/personal_library_state_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/viewing_history_provider.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/features/settings/presentation/settings_page.dart';
 import 'package:private_shelf/features/tab_navigation/presentation/main_tab_page.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
@@ -303,7 +302,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(MainTabPage)),
       );
-      final filter = mediaFilterNotifierProvider(AppMode.internal);
+      final filter = mediaFilterNotifierProvider;
       container.read(filter.notifier).updateParentPath('library/folder');
       await tester.pump();
       expect(container.read(filter).parentPath, 'library/folder');

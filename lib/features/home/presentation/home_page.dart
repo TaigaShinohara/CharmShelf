@@ -41,7 +41,6 @@ import '../../../shared/widgets/tutorial/tutorial_overlay.dart';
 import '../../library/domain/models/collection.dart';
 import '../../library/presentation/providers/media_filter_provider.dart';
 import '../../library/presentation/widgets/library_mode_title.dart';
-import '../../settings/presentation/providers/app_mode_provider.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -135,10 +134,6 @@ class _HomePageState extends ConsumerState<HomePage> {
     final libraryItemsAsync = ref.watch(homeLibraryItemsProvider);
     final personalState = ref.watch(personalLibraryStateProvider);
     _listenHomeSectionErrors(context);
-    ref.listen(appModeProvider, (prev, next) {
-      if (prev == next) return;
-      AppLogger.i(LogTag.navigation, 'ホームモード切替: ${prev?.name} -> ${next.name}');
-    });
 
     final page = Scaffold(
       body: ErrorBoundary(
@@ -634,18 +629,14 @@ Future<void> _handleCollectionTap(
   if (!context.mounted) return;
 
   try {
-    final mode = collection.isExternal ? AppMode.external : AppMode.internal;
-    await ref.read(appModeAsyncProvider.notifier).setMode(mode);
-    if (!context.mounted) return;
-
     if (collection.type == CollectionType.file) {
       final parentDir = p.dirname(collection.path);
       ref
-          .read(mediaFilterNotifierProvider(mode).notifier)
+          .read(mediaFilterNotifierProvider.notifier)
           .updateParentPath(parentDir == '.' ? null : parentDir);
     } else {
       ref
-          .read(mediaFilterNotifierProvider(mode).notifier)
+          .read(mediaFilterNotifierProvider.notifier)
           .updateParentPath(collection.path);
     }
 

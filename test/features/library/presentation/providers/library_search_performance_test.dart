@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:private_shelf/features/library/presentation/providers/media_filter_provider.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 
 void main() {
   test('Search query updates performance with 10000 rapid inputs', () {
@@ -13,14 +12,14 @@ void main() {
     // update query multiple times to simulate typing
     for (var i = 0; i < 10000; i++) {
       container
-          .read(mediaFilterNotifierProvider(AppMode.internal).notifier)
+          .read(mediaFilterNotifierProvider.notifier)
           .updateSearchQuery('query $i');
     }
 
     stopwatch.stop();
 
     final finalQuery = container
-        .read(mediaFilterNotifierProvider(AppMode.internal))
+        .read(mediaFilterNotifierProvider)
         .searchQuery;
 
     expect(finalQuery, 'query 9999');

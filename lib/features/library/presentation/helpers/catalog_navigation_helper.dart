@@ -14,7 +14,6 @@ import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/models/viewer_source_context.dart';
 import 'package:private_shelf/features/library/presentation/providers/media_filter_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/media_item_provider.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 
 final _catalogOpenRequests = Expando<Object>('catalogOpenRequests');
 
@@ -47,7 +46,6 @@ Future<void> openFolderCatalogViewer({
   required WidgetRef ref,
   required MediaItem folder,
   required MediaCollection collection,
-  required AppMode mode,
   VoidCallback? onEmpty,
 }) async {
   final navigator = Navigator.of(context);
@@ -56,7 +54,7 @@ Future<void> openFolderCatalogViewer({
   final request = Object();
   _catalogOpenRequests[navigator] = request;
   final sourceRoute = ModalRoute.of(context);
-  final currentFilter = ref.read(mediaFilterNotifierProvider(mode));
+  final currentFilter = ref.read(mediaFilterNotifierProvider);
   final progress = OverlayEntry(
     builder: (_) => const Positioned(
       top: 0,
@@ -98,15 +96,12 @@ Future<void> openFolderCatalogViewer({
   ) {
     if (before != after) cancelOpen();
   });
-  final modeSubscription = ref.listenManual(appModeProvider, (before, after) {
+  final filterSubscription = ref.listenManual(mediaFilterNotifierProvider, (
+    before,
+    after,
+  ) {
     if (before != after) cancelOpen();
   });
-  final filterSubscription = ref.listenManual(
-    mediaFilterNotifierProvider(mode),
-    (before, after) {
-      if (before != after) cancelOpen();
-    },
-  );
 
   try {
     final repository = await ref.read(mediaRepositoryProvider.future);
@@ -140,7 +135,7 @@ Future<void> openFolderCatalogViewer({
         !context.mounted ||
         !navigator.mounted ||
         (sourceRoute != null && !sourceRoute.isCurrent) ||
-        ref.read(mediaFilterNotifierProvider(mode)) != currentFilter) {
+        ref.read(mediaFilterNotifierProvider) != currentFilter) {
       return;
     }
 
@@ -158,7 +153,7 @@ Future<void> openFolderCatalogViewer({
     );
     if (initialItem == null) {
       ref
-          .read(mediaFilterNotifierProvider(mode).notifier)
+          .read(mediaFilterNotifierProvider.notifier)
           .updateParentPath(folder.path);
       onEmpty?.call();
       return;
@@ -174,7 +169,6 @@ Future<void> openFolderCatalogViewer({
           items: [initialItem],
           catalogFilter: catalogFilter,
           parentPath: folder.path,
-          appMode: mode,
         ),
       ),
     ).push<void>(context);
@@ -193,7 +187,6 @@ Future<void> openFolderCatalogViewer({
     }
   } finally {
     tabSubscription.close();
-    modeSubscription.close();
     filterSubscription.close();
     sourceRoute?.unregisterPopEntry(popEntry);
     popEntry.canPopNotifier.dispose();

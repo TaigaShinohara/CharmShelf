@@ -4,27 +4,18 @@ import 'dart:ui' show Rect;
 import 'package:path/path.dart' as p;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import 'package:private_shelf/core/logger/app_logger.dart';
-import 'package:private_shelf/core/logger/log_tag.dart';
 import 'package:private_shelf/core/providers/path_provider.dart';
 import 'package:private_shelf/core/services/private_storage_service.dart';
-import 'package:private_shelf/features/library/data/repositories/media_repository_provider.dart';
-import 'package:private_shelf/features/library/domain/models/collection.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/models/media_filter.dart';
 import 'package:private_shelf/features/library/domain/models/tag.dart';
-import 'package:private_shelf/features/library/domain/repositories/media_repository.dart';
 import 'package:private_shelf/features/library/application/use_cases/get_media_stream_use_case.dart';
-import 'package:private_shelf/features/library/application/use_cases/bulk_update_tags_use_case.dart';
 import 'package:private_shelf/features/library/presentation/controllers/library_batch_action_controller.dart';
 import 'package:private_shelf/features/library/presentation/controllers/library_import_controller.dart';
 import 'package:private_shelf/features/library/presentation/controllers/library_item_operation_controller.dart';
 import 'package:private_shelf/features/library/presentation/models/import_catalog_options.dart';
-import 'package:private_shelf/features/library/presentation/providers/collection_provider.dart';
-import 'package:private_shelf/features/library/presentation/providers/external_library_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_selection_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/media_filter_provider.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 
 part 'library_view_model.g.dart';
 
@@ -60,7 +51,7 @@ class LibraryViewModel extends _$LibraryViewModel {
   FutureOr<List<MediaItem>> build() async {
     _buildGeneration++;
     // 内部用のフィルタを監視
-    final filter = ref.watch(mediaFilterNotifierProvider(AppMode.internal));
+    final filter = ref.watch(mediaFilterNotifierProvider);
     if (_lastFilter != filter) {
       if (_lastFilter != null && (_lastFilter!.searchQuery?.isEmpty ?? true)) {
         _browseFilter = _lastFilter!.copyWith(searchTarget: null);
@@ -388,302 +379,6 @@ class LibraryViewModel extends _$LibraryViewModel {
     await ref
         .read(libraryItemOperationControllerProvider.notifier)
         .setAsFolderCover(item);
-  }
-
-  Future<void> refresh() async {
-    state = const AsyncValue.loading();
-    ref.invalidateSelf();
-    await future;
-  }
-}
-
-@Riverpod(keepAlive: true)
-class ExternalLibraryViewModel extends _$ExternalLibraryViewModel {
-  final Set<int> _selectedIds = {};
-  final Set<String> _selectedCollectionPaths = {};
-  bool _isSelectionMode = false;
-
-  bool get isSelectionMode => _isSelectionMode;
-  Set<int> get selectedIds => _selectedIds;
-  Set<String> get selectedCollectionPaths => _selectedCollectionPaths;
-  int get selectionCount =>
-      _selectedIds.length + _selectedCollectionPaths.length;
-
-  @override
-  FutureOr<List<MediaItem>> build() {
-    final filter = ref.watch(mediaFilterNotifierProvider(AppMode.external));
-
-    final itemsAsync = ref.watch(
-      externalFolderItemsProvider(filter.parentPath),
-    );
-
-    return itemsAsync.when(
-      data: (items) => items,
-      loading: () => [],
-      error: (_, _) => [],
-    );
-  }
-
-  void toggleSelectionMode() {
-    _isSelectionMode = !_isSelectionMode;
-    if (!_isSelectionMode) {
-      _selectedIds.clear();
-      _selectedCollectionPaths.clear();
-    }
-    ref.notifyListeners();
-  }
-
-  void toggleSelection(int id) {
-    if (_selectedIds.contains(id)) {
-      _selectedIds.remove(id);
-    } else {
-      _selectedIds.add(id);
-    }
-    ref.notifyListeners();
-  }
-
-  void clearSelection() {
-    _selectedIds.clear();
-    _selectedCollectionPaths.clear();
-    _isSelectionMode = false;
-    ref.notifyListeners();
-  }
-
-  void deselectAll() {
-    _selectedIds.clear();
-    _selectedCollectionPaths.clear();
-    ref.notifyListeners();
-  }
-
-  bool get areAllVisibleItemsSelected {
-    final items = state.value;
-    if (items == null || items.isEmpty) return false;
-    return items.every((item) => _selectedIds.contains(item.id));
-  }
-
-  void selectAllVisibleItems() {
-    final items = state.value;
-    if (items == null || items.isEmpty) return;
-    _isSelectionMode = true;
-    _selectedIds
-      ..clear()
-      ..addAll(items.map((item) => item.id));
-    ref.notifyListeners();
-  }
-
-  bool areAllVisibleContentSelected({
-    required Iterable<int> visibleItemIds,
-    required Iterable<String> visibleCollectionPaths,
-  }) {
-    final itemIds = visibleItemIds.toList(growable: false);
-    final collectionPaths = visibleCollectionPaths.toList(growable: false);
-    if (itemIds.isEmpty && collectionPaths.isEmpty) return false;
-    return itemIds.every(_selectedIds.contains) &&
-        collectionPaths.every(_selectedCollectionPaths.contains);
-  }
-
-  void selectVisibleContent({
-    required Iterable<int> visibleItemIds,
-    required Iterable<String> visibleCollectionPaths,
-  }) {
-    final itemIds = visibleItemIds.toList(growable: false);
-    final collectionPaths = visibleCollectionPaths.toList(growable: false);
-    if (itemIds.isEmpty && collectionPaths.isEmpty) return;
-    _isSelectionMode = true;
-    _selectedIds
-      ..clear()
-      ..addAll(itemIds);
-    _selectedCollectionPaths
-      ..clear()
-      ..addAll(collectionPaths);
-    ref.notifyListeners();
-  }
-
-  void toggleCollectionSelection(String path) {
-    if (_selectedCollectionPaths.contains(path)) {
-      _selectedCollectionPaths.remove(path);
-    } else {
-      _selectedCollectionPaths.add(path);
-    }
-    ref.notifyListeners();
-  }
-
-  bool get canApplyBulkTags {
-    if (_selectedIds.isEmpty && _selectedCollectionPaths.isEmpty) return false;
-    final items =
-        state.value?.where((item) => _selectedIds.contains(item.id)).toList() ??
-        [];
-    if (_selectedIds.isNotEmpty) {
-      if (items.isEmpty) return false;
-      final allItemsAreCatalogs = items.every(
-        (item) => _isCatalogCollection(item.collection.value, item.path),
-      );
-      if (!allItemsAreCatalogs) return false;
-    }
-    if (_selectedCollectionPaths.isNotEmpty) {
-      final folders = ref.read(externalFolderListProvider).value ?? [];
-      final registeredPaths = folders
-          .where((collection) => collection.isCatalog)
-          .map((collection) => collection.path)
-          .toSet();
-      if (!_selectedCollectionPaths.every(registeredPaths.contains)) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  bool get canApplyBulkTier => canApplyBulkTags;
-
-  Future<void> bulkUpdateTags(List<Tag> tags, {required bool add}) async {
-    if (_selectedIds.isEmpty && _selectedCollectionPaths.isEmpty) return;
-
-    final items =
-        state.value?.where((item) => _selectedIds.contains(item.id)).toList() ??
-        [];
-
-    if (items.isEmpty && _selectedCollectionPaths.isEmpty) return;
-
-    final targetCollectionPaths = _selectedCollectionPaths.toSet();
-    targetCollectionPaths.addAll(items.map((item) => item.path));
-    AppLogger.i(
-      LogTag.storage,
-      'Bulk update tags requested: mode=external, selectedItems=${items.length}, selectedCollections=${_selectedCollectionPaths.length}, selectedTags=${tags.length}, add=$add',
-    );
-
-    final result = await ref
-        .read(bulkUpdateTagsUseCaseProvider)
-        .invoke(
-          items: items,
-          tags: tags,
-          add: add,
-          collectionPaths: _selectedCollectionPaths.toList(growable: false),
-        );
-
-    if (result.isFailure) {
-      AppLogger.e(LogTag.storage, 'Bulk update tags (external) failed');
-      throw result.errorOrNull!;
-    }
-
-    for (final path in targetCollectionPaths) {
-      ref.invalidate(collectionNotifierProvider(path));
-    }
-    clearSelection();
-    ref.invalidateSelf();
-    ref.invalidate(externalFolderListProvider);
-    AppLogger.i(
-      LogTag.storage,
-      'Bulk update tags completed: mode=external, updatedCollections=${targetCollectionPaths.length}, selectedTags=${tags.length}',
-    );
-  }
-
-  Future<void> bulkUpdateTier(MediaTier tier) async {
-    if (_selectedIds.isEmpty && _selectedCollectionPaths.isEmpty) return;
-
-    final items =
-        state.value?.where((item) => _selectedIds.contains(item.id)).toList() ??
-        [];
-
-    if (items.isEmpty && _selectedCollectionPaths.isEmpty) return;
-
-    final repo = await ref.read(mediaRepositoryProvider.future);
-    final collections = await _collectTargetCollections(items, repo);
-
-    if (collections.isEmpty) {
-      return;
-    }
-
-    for (final collection in collections) {
-      if (collection.tier == tier.value) continue;
-      collection.tier = tier.value;
-      collection.updatedAt = DateTime.now();
-      final saveResult = await repo.saveCollection(collection);
-      if (saveResult.isFailure) {
-        AppLogger.e(
-          LogTag.storage,
-          'Bulk update tier (external) failed: ${saveResult.errorOrNull}',
-        );
-        throw saveResult.errorOrNull!;
-      }
-    }
-
-    for (final collection in collections) {
-      ref.invalidate(collectionNotifierProvider(collection.path));
-    }
-    clearSelection();
-    ref.invalidateSelf();
-    ref.invalidate(externalFolderListProvider);
-  }
-
-  Future<MediaCollection?> _resolveWorkCollection(
-    MediaItem item,
-    MediaRepository repo,
-    Map<String, MediaCollection?> lookupCache,
-  ) async {
-    await item.collection.load();
-    final linkedCollection = item.collection.value;
-    if (_isCatalogCollection(linkedCollection, item.path)) {
-      return linkedCollection;
-    }
-    return _loadCollectionByPath(item.path, repo, lookupCache);
-  }
-
-  Future<MediaCollection?> _loadCollectionByPath(
-    String path,
-    MediaRepository repo,
-    Map<String, MediaCollection?> lookupCache,
-  ) async {
-    final cached = lookupCache[path];
-    if (lookupCache.containsKey(path)) {
-      return cached;
-    }
-
-    final byPath = await repo.getCollectionByPath(path);
-    final collection = byPath.dataOrNull;
-    if (_isCatalogCollection(collection, path)) {
-      lookupCache[path] = collection;
-      return collection;
-    }
-    lookupCache[path] = null;
-    return null;
-  }
-
-  bool _isCatalogCollection(MediaCollection? collection, String path) {
-    return collection != null &&
-        collection.path == path &&
-        collection.isCatalog;
-  }
-
-  Future<List<MediaCollection>> _collectTargetCollections(
-    List<MediaItem> items,
-    MediaRepository repo,
-  ) async {
-    final lookupCache = <String, MediaCollection?>{};
-    final collectionsByPath = <String, MediaCollection>{};
-
-    final fromItems = await Future.wait(
-      items.map((item) => _resolveWorkCollection(item, repo, lookupCache)),
-    );
-    for (final collection in fromItems) {
-      if (collection != null) {
-        collectionsByPath[collection.path] = collection;
-      }
-    }
-
-    if (_selectedCollectionPaths.isNotEmpty) {
-      final fromPaths = await Future.wait(
-        _selectedCollectionPaths.map(
-          (path) => _loadCollectionByPath(path, repo, lookupCache),
-        ),
-      );
-      for (final collection in fromPaths) {
-        if (collection != null) {
-          collectionsByPath[collection.path] = collection;
-        }
-      }
-    }
-
-    return collectionsByPath.values.toList(growable: false);
   }
 
   Future<void> refresh() async {

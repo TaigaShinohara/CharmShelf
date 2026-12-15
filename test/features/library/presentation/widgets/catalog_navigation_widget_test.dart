@@ -18,7 +18,6 @@ import 'package:private_shelf/features/library/presentation/providers/collection
 import 'package:private_shelf/features/library/presentation/providers/media_filter_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_view_settings_provider.dart';
 import 'package:private_shelf/features/library/presentation/widgets/media_list_view.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 import 'package:private_shelf/shared/widgets/catalog_tile.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,7 +35,7 @@ class _Collection extends CollectionNotifier {
 
 class _Filter extends MediaFilterNotifier {
   @override
-  MediaFilter build(AppMode mode) => const MediaFilter(
+  MediaFilter build() => const MediaFilter(
     rootOnly: true,
     sourceType: MediaSourceType.localCopy,
     sortOrder: SortOrder.nameAsc,
@@ -116,9 +115,7 @@ void main() {
             hapticsEnabledProvider.overrideWith((ref) => false),
             globalSimpleDisplayProvider.overrideWith((ref) => true),
             mediaRepositoryProvider.overrideWith((ref) async => repository),
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _Filter()),
+            mediaFilterNotifierProvider.overrideWith(() => _Filter()),
             collectionNotifierProvider(
               collection.path,
             ).overrideWith(() => _Collection(collection)),

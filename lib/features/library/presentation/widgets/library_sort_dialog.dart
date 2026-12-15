@@ -2,18 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:private_shelf/features/library/domain/models/media_filter.dart';
 import 'package:private_shelf/features/library/presentation/providers/media_filter_provider.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 import 'package:private_shelf/shared/widgets/dialogs/selection_dialog.dart';
 
 /// ライブラリのソート順を選択するダイアログを表示するヘルパー関数
-Future<void> showLibrarySortDialog(
-  BuildContext context,
-  WidgetRef ref, {
-  required AppMode mode,
-}) async {
+Future<void> showLibrarySortDialog(BuildContext context, WidgetRef ref) async {
   final l10n = AppLocalizations.of(context)!;
-  final filter = ref.read(mediaFilterNotifierProvider(mode));
+  final filter = ref.read(mediaFilterNotifierProvider);
 
   final options = [
     SelectionOption<SortOrder>(
@@ -67,7 +62,7 @@ Future<void> showLibrarySortDialog(
 
   if (selected != null && context.mounted) {
     await ref
-        .read(mediaFilterNotifierProvider(mode).notifier)
+        .read(mediaFilterNotifierProvider.notifier)
         .updateSortOrder(selected);
   }
 }

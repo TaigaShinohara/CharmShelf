@@ -6,7 +6,6 @@ import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/models/viewer_source_context.dart';
 import 'package:private_shelf/features/library/presentation/providers/viewer_pages_provider.dart';
 import 'package:private_shelf/features/library/presentation/screens/media_viewer_screen.dart';
-import 'package:private_shelf/features/settings/domain/models/app_mode.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 
 void main() {
@@ -22,7 +21,6 @@ void main() {
       final catalogContext = ViewerSourceContext.catalog(
         items: [catalogItem],
         parentPath: 'folder1',
-        appMode: AppMode.internal,
       );
 
       expect(recentContext.kind, ViewerSourceKind.recent);
@@ -31,7 +29,6 @@ void main() {
       expect(singleContext.kind, ViewerSourceKind.single);
       expect(catalogContext.kind, ViewerSourceKind.catalog);
       expect(catalogContext.parentPath, 'folder1');
-      expect(catalogContext.appMode, AppMode.internal);
 
       expect(recentContext, equals(const ViewerSourceContext.recent()));
       expect(recentContext, isNot(equals(folderContext)));

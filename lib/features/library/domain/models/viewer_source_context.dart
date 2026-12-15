@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'media_filter.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
-import 'package:private_shelf/features/settings/domain/models/app_mode.dart';
 
 /// ビューワーの起動元コンテキスト種別
 enum ViewerSourceKind {
@@ -19,7 +18,6 @@ enum ViewerSourceKind {
 class ViewerSourceContext {
   final ViewerSourceKind kind;
   final String? parentPath;
-  final AppMode? appMode;
   final String? tagName;
   final List<MediaItem>? customItems;
   final MediaFilter? catalogFilter;
@@ -27,21 +25,14 @@ class ViewerSourceContext {
   const ViewerSourceContext._({
     required this.kind,
     this.parentPath,
-    this.appMode,
     this.tagName,
     this.customItems,
     this.catalogFilter,
   });
 
   /// フォルダ内アイテムを対象とする
-  const ViewerSourceContext.folder({
-    required String? parentPath,
-    AppMode? appMode,
-  }) : this._(
-         kind: ViewerSourceKind.folder,
-         parentPath: parentPath,
-         appMode: appMode,
-       );
+  const ViewerSourceContext.folder({required String? parentPath})
+    : this._(kind: ViewerSourceKind.folder, parentPath: parentPath);
 
   /// ホーム画面の「最近のアイテム」を対象とする
   const ViewerSourceContext.recent() : this._(kind: ViewerSourceKind.recent);
@@ -62,12 +53,10 @@ class ViewerSourceContext {
   const ViewerSourceContext.catalog({
     required List<MediaItem> items,
     required String parentPath,
-    required AppMode appMode,
     MediaFilter? catalogFilter,
   }) : this._(
          kind: ViewerSourceKind.catalog,
          parentPath: parentPath,
-         appMode: appMode,
          customItems: items,
          catalogFilter: catalogFilter,
        );
@@ -82,7 +71,6 @@ class ViewerSourceContext {
           runtimeType == other.runtimeType &&
           kind == other.kind &&
           parentPath == other.parentPath &&
-          appMode == other.appMode &&
           tagName == other.tagName &&
           catalogFilter == other.catalogFilter &&
           listEquals(customItems, other.customItems);
@@ -91,7 +79,6 @@ class ViewerSourceContext {
   int get hashCode => Object.hash(
     kind,
     parentPath,
-    appMode,
     tagName,
     catalogFilter,
     customItems == null ? null : Object.hashAll(customItems!),

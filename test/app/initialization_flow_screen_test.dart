@@ -9,7 +9,6 @@ import 'package:private_shelf/core/providers/tab_navigation_provider.dart';
 import 'package:private_shelf/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:private_shelf/features/samples/data/sample_preview_service.dart';
 import 'package:private_shelf/features/samples/presentation/sample_preview_screen.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/features/settings/presentation/providers/privacy_settings_provider.dart';
 import 'package:private_shelf/features/settings/presentation/tutorial_list_page.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
@@ -45,14 +44,6 @@ class _OnboardingFlow extends InitializationFlowNotifier {
     // The widget contract is under test; the real ready screen has its own
     // repository integration tests and need not be mounted here.
   }
-}
-
-class _InternalMode extends AppModeAsync {
-  @override
-  Future<AppMode> build() async => AppMode.internal;
-
-  @override
-  Future<bool> setMode(AppMode mode) async => true;
 }
 
 class _MissingSampleBundle extends CachingAssetBundle {
@@ -138,7 +129,6 @@ void main() {
               () => _PendingSecurityGuard(Future.value(false)),
             ),
             initializationFlowAsyncProvider.overrideWith(() => flow),
-            appModeAsyncProvider.overrideWith(_InternalMode.new),
             hapticsEnabledProvider.overrideWith((ref) => false),
           ],
           child: _localized(
@@ -199,7 +189,6 @@ void main() {
                 () => _PendingSecurityGuard(Future.value(false)),
               ),
               initializationFlowAsyncProvider.overrideWith(() => flow),
-              appModeAsyncProvider.overrideWith(_InternalMode.new),
               hapticsEnabledProvider.overrideWith((ref) => false),
               samplePreviewServiceProvider.overrideWith(
                 (ref) => SamplePreviewService(_MissingSampleBundle()),

@@ -46,4 +46,4 @@ final class RecentMediaProvider
   }
 }
 
-String _$recentMediaHash() => r'6c19361ada4750bbdcf246cd37f885a47c9a24e1';
+String _$recentMediaHash() => r'b681267798a38749c933d0bd8d839b71bed0c213';
