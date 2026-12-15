@@ -327,8 +327,12 @@ class CollectionNotifier extends _$CollectionNotifier {
   Future<void> catalogify() => _keepAliveDuring(() => _catalogify());
 
   Future<void> _catalogify() async {
-    final collection = await _ensureCollection();
+    // 監視せずに呼ばれると state は空なので、保存済みの棚は DB から読む。
+    // 作り直すと同じパスの棚が置き換わり、別名やメモ、チャームが消える。
     final repository = await ref.read(mediaRepositoryProvider.future);
+    final existing = await repository.getCollectionByPath(path);
+    if (existing.isFailure) throw existing.errorOrNull!;
+    final collection = existing.dataOrNull ?? await _ensureCollection();
     collection.isCatalog = true;
     if (collection.coverImagePath == null &&
         (collection.type == CollectionType.folder ||
