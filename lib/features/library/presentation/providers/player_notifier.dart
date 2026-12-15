@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:private_shelf/core/feedback/feedback_providers.dart';
 import 'package:private_shelf/core/feedback/sound_service.dart';
 import 'package:chewie/chewie.dart';
@@ -30,6 +31,7 @@ import 'package:private_shelf/features/library/presentation/providers/collection
 import 'package:private_shelf/features/library/presentation/providers/external_library_provider.dart';
 import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/features/settings/presentation/providers/privacy_settings_provider.dart';
+
 import '../../domain/models/media_item.dart';
 
 part 'player_notifier.g.dart';
@@ -140,6 +142,12 @@ class PlayerNotifier extends _$PlayerNotifier {
   /// 再生中の項目を読み込んだ元のファイル。再試行で同じファイルを使う。
   File? _playbackFile;
 
+  /// 再生のためにアプリが外部ファイルから作った一時コピー。
+  ///
+  /// 利用者の元のファイルは入らない。再生が終わる・別の項目へ移る・
+  /// エラーになるときに消す。
+  String? _ownedTempCopy;
+
   /// 直近に再生を頼まれた項目。[state] へ反映される前から参照できる。
   MediaItem? _requestedItem;
 
@@ -201,6 +209,7 @@ class PlayerNotifier extends _$PlayerNotifier {
         await noisySub?.cancel();
         await interruptSub?.cancel();
         await _disposePlayback(vpc, cc, ap);
+        await _releaseOwnedTempCopy();
         if (soundOwner != null) {
           soundService?.resumeAfterMediaPlayback(soundOwner);
         }
@@ -305,6 +314,8 @@ class PlayerNotifier extends _$PlayerNotifier {
     await _audioPlayerStateSubscription?.cancel();
     _audioPlayerStateSubscription = null;
     await _disposePlayback(oldVpc, oldCc, oldAp);
+    // 前の項目のために作った一時コピーは、プレイヤーを閉じた後に消す。
+    await _releaseOwnedTempCopy();
     await soundsReleased;
     if (sessionId != _playSessionId) return;
 
@@ -383,6 +394,10 @@ class PlayerNotifier extends _$PlayerNotifier {
           final tempPath = await storageService.copyToTemp(uri, fileName);
           if (tempPath == null) {
             throw Exception('外部オーディオファイルの一時コピーに失敗しました: ${item.path}');
+          }
+          if (!await _adoptTempCopy(tempPath, uri, sessionId)) {
+            await _disposePlayback(null, null, audioPlayer);
+            return;
           }
           await audioPlayer.setFilePath(tempPath, tag: mediaItemTag);
         } else {
@@ -465,6 +480,7 @@ class PlayerNotifier extends _$PlayerNotifier {
           if (tempPath == null) {
             throw Exception('外部動画ファイルの一時コピーに失敗しました: ${item.path}');
           }
+          if (!await _adoptTempCopy(tempPath, uri, sessionId)) return;
           vpc = VideoPlayerController.file(File(tempPath));
         } else if (item.requiresSourceAccess && file != null) {
           vpc = VideoPlayerController.file(file);
@@ -544,6 +560,9 @@ class PlayerNotifier extends _$PlayerNotifier {
         );
       }
       await _disposePlayback(vpcToDispose, ccToDispose, apToDispose);
+      // 初期化に失敗した再生のコピーは使い道がない。別の再生が始まっている
+      // ときは、その再生が前の持ち主の後始末として消す。
+      if (sessionId == _playSessionId) await _releaseOwnedTempCopy();
     }
   }
 
@@ -1008,6 +1027,7 @@ class PlayerNotifier extends _$PlayerNotifier {
     await noisySub?.cancel();
     await interruptSub?.cancel();
     await _disposePlayback(vpc, cc, ap);
+    await _releaseOwnedTempCopy();
     if (soundOwner != null) {
       _soundService?.resumeAfterMediaPlayback(soundOwner);
     }
@@ -1512,6 +1532,51 @@ class PlayerNotifier extends _$PlayerNotifier {
     if (current.isAudio) return target.isAudio;
     if (current.isVideo) return target.isVideo;
     return target.isAudio || target.isVideo;
+  }
+
+  /// [copyToTemp] が返した [tempPath] を、この再生の一時コピーとして記録する。
+  ///
+  /// 元のファイルをそのまま返した場合（iOS や file スキーム）は記録しない。
+  /// 待っているうちに別の再生へ移っていたときは、コピーを消して false を返す。
+  Future<bool> _adoptTempCopy(
+    String tempPath,
+    Uri source,
+    int sessionId,
+  ) async {
+    final isCopy = await _isManagedTempCopy(tempPath, source);
+    if (sessionId != _playSessionId) {
+      if (isCopy) await _deleteManagedTempCopy(tempPath);
+      return false;
+    }
+    if (isCopy) _ownedTempCopy = tempPath;
+    return true;
+  }
+
+  /// アプリが `external_view` に作ったコピーだけを対象にする。
+  Future<bool> _isManagedTempCopy(String path, Uri source) async {
+    if (source.isScheme('file') && p.equals(source.toFilePath(), path)) {
+      return false;
+    }
+    final tempDir = await getTemporaryDirectory();
+    return p.isWithin(p.join(tempDir.path, 'external_view'), path);
+  }
+
+  Future<void> _releaseOwnedTempCopy() async {
+    final path = _ownedTempCopy;
+    _ownedTempCopy = null;
+    if (path != null) await _deleteManagedTempCopy(path);
+  }
+
+  Future<void> _deleteManagedTempCopy(String path) async {
+    try {
+      final tempDir = await getTemporaryDirectory();
+      if (!p.isWithin(p.join(tempDir.path, 'external_view'), path)) return;
+      final file = File(path);
+      if (await file.exists()) await file.delete();
+    } catch (e, st) {
+      // 一時ファイルの削除失敗は再生に影響しないため、警告ログだけ残す
+      AppLogger.w(LogTag.app, '再生用の一時ファイルの削除に失敗しました: $path', e, st);
+    }
   }
 
   Future<void> _initializeVideoController(
