@@ -746,5 +746,55 @@ class ReferenceMigrationService {
         await isar.referenceMigrations.put(record);
       });
     }
+    await discardAbandonedCopies();
+  }
+
+  /// 再開されることのない「放棄」した計画の作業コピーを消す。記録は残す。
+  ///
+  /// 対象の項目が外部参照のうちは残す。元ファイルが読めなくなっていれば、
+  /// このコピーが唯一の複製になり得る。登録を解除した項目の分も、解除の確認で
+  /// 途中コピーを保持すると伝えているので残す。
+  Future<void> discardAbandonedCopies() async {
+    final abandoned = <ReferenceMigration, Map<String, dynamic>>{};
+    final keptIds = <dynamic>{};
+    Iterable<dynamic> itemIds(Map<dynamic, dynamic> data) =>
+        (data['before']['items'] as List).map((row) => row['id']);
+    for (final record in await isar.referenceMigrations.where().findAll()) {
+      final data = jsonDecode(record.snapshot) as Map;
+      if (data['removed'] == true) keptIds.addAll(itemIds(data));
+      if (data['abandoned'] == true) abandoned[record] = _decode(record);
+    }
+    if (abandoned.isEmpty) return;
+    final external = await isar.mediaItems
+        .filter()
+        .sourceTypeEqualTo(MediaSourceType.externalReference)
+        .findAll();
+    keptIds.addAll(external.map((i) => i.id));
+    final keptSources = external.map((i) => i.path).toSet();
+    for (final MapEntry(key: record, value: data) in abandoned.entries) {
+      final targets = Map<String, String>.from(data['targets'] as Map);
+      if (itemIds(data).any(keptIds.contains) ||
+          targets.keys.any(keptSources.contains)) {
+        continue;
+      }
+      // Both roots carry this record's key (checked by _decode).
+      for (final path in <String>{
+        '.trash/${record.key}',
+        for (final target in targets.values) ...[
+          'library/${target.split('/')[1]}',
+          'library/${target.split('/')[1]}.partial',
+        ],
+      }) {
+        final absolute = await _owned(path);
+        final type = await FileSystemEntity.type(absolute, followLinks: false);
+        if (type == FileSystemEntityType.directory) {
+          await Directory(
+            absolute,
+          ).delete(recursive: true); // audit: allow-file-io
+        } else if (type == FileSystemEntityType.file) {
+          await File(absolute).delete();
+        }
+      }
+    }
   }
 }

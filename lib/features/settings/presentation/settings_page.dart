@@ -65,6 +65,7 @@ class SettingsPage extends ConsumerWidget {
     final build = ref.watch(buildNumberProvider);
     final themeMode = ref.watch(themeModeProvider);
     final hapticsEnabled = ref.watch(hapticsEnabledProvider);
+    final soundEnabled = ref.watch(soundEnabledProvider);
     final currentLocale = ref.watch(appLocaleProvider);
     final viewerPageDirection = ref.watch(viewerPageDirectionProvider);
     return Scaffold(
@@ -146,6 +147,15 @@ class SettingsPage extends ConsumerWidget {
                           .read(hapticsEnabledAsyncProvider.notifier)
                           .setValue(v),
                     ),
+                  SettingsSwitchTile(
+                    key: const ValueKey('settings-sound'),
+                    icon: Icons.volume_up_outlined,
+                    title: l10n.settingsSound,
+                    value: soundEnabled,
+                    onChanged: (v) => ref
+                        .read(soundEnabledAsyncProvider.notifier)
+                        .setValue(v),
+                  ),
                   const ImportNotificationPermissionTile(),
                 ],
               ),

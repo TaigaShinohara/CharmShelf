@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:isar/isar.dart' hide Collection;
+import 'package:path/path.dart' as p;
 
 import '../../domain/models/collection.dart';
 import '../../domain/models/library_backup.dart';
@@ -310,6 +311,9 @@ class LibraryBackupDatabase {
         for (final item in itemByUid.values)
           if (!item.isTrashed && !item.isMissing) item.path,
       };
+      // Collected so the user learns every conflict at once. Throwing after a
+      // loop rolls back everything this transaction wrote.
+      final conflicts = <LibraryRestoreConflictEntry>[];
       for (final record in _records(document, 'items')) {
         final uid = record['uid'] as String;
         final isContext =
@@ -347,9 +351,8 @@ class LibraryBackupDatabase {
           ..trashPath = _remapOptional(record, 'trashPath', remapPath)
           ..trashRootPath = _remapOptional(record, 'trashRootPath', remapPath);
         if (!item.isTrashed && !item.isMissing && !ownedFiles.add(item.path)) {
-          throw const FormatException(
-            'A restored item conflicts with existing data',
-          );
+          conflicts.add(await _conflictAt(item.path));
+          continue;
         }
         await isar.mediaItems.put(item);
         if (isContext) {
@@ -367,6 +370,7 @@ class LibraryBackupDatabase {
           item.addedAt,
         );
       }
+      if (conflicts.isNotEmpty) throw LibraryRestoreConflict(conflicts);
       for (final record in _records(document, 'collections')) {
         final uid = record['uid'] as String;
         final existing = collectionByUid[uid];
@@ -422,9 +426,8 @@ class LibraryBackupDatabase {
             .pathEqualTo(collection.path)
             .findFirst();
         if (collision != null) {
-          throw const FormatException(
-            'A restored shelf conflicts with existing data',
-          );
+          conflicts.add(await _conflictAt(collection.path));
+          continue;
         }
         await isar.mediaCollections.put(collection);
         collection.tags.addAll(
@@ -459,6 +462,7 @@ class LibraryBackupDatabase {
           collection.createdAt,
         );
       }
+      if (conflicts.isNotEmpty) throw LibraryRestoreConflict(conflicts);
       for (final record in _records(document, 'history')) {
         final uid = record['itemUid'] as String;
         if (!newItemUids.contains(uid)) continue;
@@ -479,6 +483,23 @@ class LibraryBackupDatabase {
       await beforeCommit?.call();
     });
     return LibraryRestoreResult(addedItems: added, skippedItems: skipped);
+  }
+
+  /// Describes the record that already uses [path], as the library titles it.
+  Future<LibraryRestoreConflictEntry> _conflictAt(String path) async {
+    final shelf = await isar.mediaCollections
+        .where()
+        .pathEqualTo(path)
+        .findFirst();
+    final items = await isar.mediaItems.where().pathEqualTo(path).findAll();
+    final alias = shelf?.alias;
+    final title = alias != null && alias.isNotEmpty ? alias : shelf?.title;
+    return LibraryRestoreConflictEntry(
+      name: title != null && title.isNotEmpty ? title : p.posix.basename(path),
+      isHidden:
+          (shelf?.isHidden ?? false) || items.any((item) => item.isHidden),
+      isTrashed: shelf?.isTrashed ?? false,
+    );
   }
 
   Future<void> _storageRef(

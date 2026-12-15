@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 既定はアプリの他の文言と同じく日本語。英語は values-en。 -->
+<resources>
+    <string name="picker_return_channel_name">インポート復帰</string>
+    <string name="picker_return_channel_description">ファイルピッカーからアプリに戻るための通知</string>
+</resources>

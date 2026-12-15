@@ -150,6 +150,7 @@ void main() {
         'books/work',
         itemId: any(named: 'itemId'),
         viewedAt: any(named: 'viewedAt'),
+        repairLinks: any(named: 'repairLinks'),
       ),
     ).thenAnswer((_) {
       saveCount++;
@@ -201,7 +202,57 @@ void main() {
         'books/work',
         itemId: 101,
         viewedAt: any(named: 'viewedAt'),
+        repairLinks: false,
       ),
     ).called(1);
+  });
+
+  test('棚全体のリンク修復は、保存に成功するまでと、棚が変わったときに頼む', () async {
+    final repository = _MockMediaRepository();
+    final requests = <(String, bool)>[];
+    var succeeds = false;
+    when(
+      () => repository.updateCollectionLastViewed(
+        any(),
+        itemId: any(named: 'itemId'),
+        viewedAt: any(named: 'viewedAt'),
+        repairLinks: any(named: 'repairLinks'),
+      ),
+    ).thenAnswer((invocation) async {
+      requests.add((
+        invocation.positionalArguments.first as String,
+        invocation.namedArguments[#repairLinks] as bool,
+      ));
+      return Result<bool, AppError>.success(succeeds);
+    });
+    final container = ProviderContainer(
+      overrides: [
+        mediaRepositoryProvider.overrideWith((ref) async => repository),
+      ],
+    );
+    addTearDown(container.dispose);
+    final subscription = container.listen(
+      mediaViewerViewModelProvider,
+      (_, _) {},
+    );
+    addTearDown(subscription.close);
+    final viewModel = container.read(mediaViewerViewModelProvider.notifier);
+    MediaItem page(int id, String folder) => MediaItem()
+      ..id = id
+      ..path = '$folder/$id.png'
+      ..parentPath = folder;
+
+    await viewModel.saveLastViewedAt(page(1, 'books/a'));
+    succeeds = true;
+    await viewModel.saveLastViewedAt(page(2, 'books/a'));
+    await viewModel.saveLastViewedAt(page(3, 'books/a'));
+    await viewModel.saveLastViewedAt(page(4, 'books/b'));
+
+    expect(requests, [
+      ('books/a', true),
+      ('books/a', true),
+      ('books/a', false),
+      ('books/b', true),
+    ]);
   });
 }

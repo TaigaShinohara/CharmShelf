@@ -68,6 +68,28 @@ Widget _localized(Widget home) => MaterialApp(
 );
 
 void main() {
+  testWidgets('起動中の読み上げは表示言語に合わせる', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final pending = Completer<bool>();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          securityGuardProvider.overrideWith(
+            () => _PendingSecurityGuard(pending.future),
+          ),
+        ],
+        child: _localized(const InitializationFlowScreen()),
+      ),
+    );
+    await tester.pump();
+
+    expect(
+      find.bySemanticsLabel('Checking your data safely…'),
+      findsOneWidget,
+    );
+    semantics.dispose();
+  });
+
   testWidgets('初期化画面は動画スプラッシュを重複生成しない', (tester) async {
     final pending = Completer<bool>();
     await tester.pumpWidget(

@@ -92,11 +92,15 @@ class LibraryActionHandler {
     );
     if (!confirmed || !context.mounted) return;
 
+    // 処理中に選択を解除するとメニューが消え、ref は使えなくなる。
+    // 残りの項目まで進めるため、画面より長く生きる container を使う。
+    final container = ProviderScope.containerOf(context, listen: false);
+
     var completed = 0;
     Object? firstError;
     for (final item in items) {
       try {
-        final notifier = ref.read(
+        final notifier = container.read(
           collectionNotifierProvider(item.path).notifier,
         );
         if (decatalogify) {
@@ -117,13 +121,20 @@ class LibraryActionHandler {
     }
 
     if (completed == items.length) {
+      // 途中で選択を抜けていたら、その後に選び直した内容は消さない。
       if (isInternal) {
-        ref.read(libraryViewModelProvider.notifier).clearSelection();
-        ref.invalidate(libraryViewModelProvider);
+        if (context.mounted) {
+          container.read(libraryViewModelProvider.notifier).clearSelection();
+        }
+        container.invalidate(libraryViewModelProvider);
       } else {
-        ref.read(externalLibraryViewModelProvider.notifier).clearSelection();
-        ref.invalidate(externalLibraryViewModelProvider);
-        ref.invalidate(externalFolderListProvider);
+        if (context.mounted) {
+          container
+              .read(externalLibraryViewModelProvider.notifier)
+              .clearSelection();
+        }
+        container.invalidate(externalLibraryViewModelProvider);
+        container.invalidate(externalFolderListProvider);
       }
       if (context.mounted) {
         AppSnackBarMessenger.of(context).showSnackBar(
