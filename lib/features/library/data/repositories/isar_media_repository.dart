@@ -458,10 +458,9 @@ class IsarMediaRepository implements MediaRepository {
     final pageFilter = filter.copyWith(limit: limit);
     if (!_usesCatalogSearch(filter) &&
         !await _hasPinnedItemsForFilter(filter)) {
-      final query = _buildMediaQuery(filter);
       if (filter.sortOrder == SortOrder.addedDesc) {
         final items = await _executeDefaultCandidates(
-          query,
+          filter,
           limit,
           offset: offset,
         );
@@ -469,7 +468,7 @@ class IsarMediaRepository implements MediaRepository {
       }
       if (_supportsDatabaseSort(filter.sortOrder)) {
         final items = await _executeDatabaseSorted(
-          query,
+          _buildMediaQuery(filter),
           filter.sortOrder,
           limit,
           offset: offset,
@@ -913,14 +912,16 @@ class IsarMediaRepository implements MediaRepository {
       }
     }
 
-    // 対応する MediaItem を取得
+    // 対応する MediaItem を path の索引で取得する。全項目を全カタログの
+    // パスと比べない。結果の順序は後段のソートで決まる。
     var itemQuery = _isar.mediaItems
-        .filter()
-        .isTrashedEqualTo(false)
+        .where()
         .anyOf(
           searchPaths.toList(growable: false),
           (q, String p) => q.pathEqualTo(p),
-        );
+        )
+        .filter()
+        .isTrashedEqualTo(false);
 
     // 非表示・アーカイブフィルターの適用
     if (filter.isArchived != null) {
@@ -991,16 +992,29 @@ class IsarMediaRepository implements MediaRepository {
     );
   }
 
+  /// [atPaths] を渡すと、そのパスの項目だけを path の索引で引いてから
+  /// 同じ条件で絞り込む。空のリストは渡さない（全件が対象になる）。
   QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition> _buildMediaQuery(
-    MediaFilter? filter,
-  ) {
+    MediaFilter? filter, {
+    List<String>? atPaths,
+  }) {
+    assert(atPaths == null || atPaths.isNotEmpty);
     final searching = filter?.searchQuery?.trim().isNotEmpty == true;
     // 検索中の範囲は、通常一覧のカタログ表示設定と独立して適用する。
     final restrictToHierarchy =
         filter != null &&
         (searching ? filter.searchWithinParent : !filter.onlyCatalogs);
-    final indexedParentPath = restrictToHierarchy ? filter.parentPath : null;
-    var query = indexedParentPath != null
+    final indexedParentPath = atPaths == null && restrictToHierarchy
+        ? filter.parentPath
+        : null;
+    var query = atPaths != null
+        ? _isar.mediaItems
+              .where()
+              .anyOf(atPaths, (q, String path) => q.pathEqualTo(path))
+              .filter()
+              .isTrashedEqualTo(false)
+              .idGreaterThan(-1)
+        : indexedParentPath != null
         ? _isar.mediaItems
               .where()
               .parentPathEqualTo(indexedParentPath)
@@ -1145,7 +1159,7 @@ class IsarMediaRepository implements MediaRepository {
             sortOrder == SortOrder.addedDesc)) {
       final hasPinned = await _hasPinnedItemsForFilter(filter);
       final items = sortOrder == SortOrder.addedDesc
-          ? await _executeDefaultCandidates(query, limit)
+          ? await _executeDefaultCandidates(filter, limit)
           : await _executeDatabaseSorted(query, sortOrder, limit);
       if (!hasPinned) {
         return _sortAndLoadItems(
@@ -1205,7 +1219,7 @@ class IsarMediaRepository implements MediaRepository {
   /// Each category contributes at most one page. Cutting a single date-sorted
   /// query first would lose older folders/catalogs that precede newer files.
   Future<List<MediaItem>> _executeDefaultCandidates(
-    QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition> query,
+    MediaFilter? filter,
     int limit, {
     int offset = 0,
   }) async {
@@ -1215,45 +1229,61 @@ class IsarMediaRepository implements MediaRepository {
         .isTrashedEqualTo(false)
         .pathProperty()
         .findAll();
-    final ordinary = catalogPaths.isEmpty
-        ? query
-        : query.not().anyOf(
-            catalogPaths,
-            (q, String path) => q.pathEqualTo(path),
-          );
+    final ordinary = _buildMediaQuery(filter);
+    // カタログは path の索引で引く。全項目を全カタログのパスと比べない。
+    final catalogs = catalogPaths.isEmpty
+        ? null
+        : _buildMediaQuery(filter, atPaths: catalogPaths);
     final result = <MediaItem>[];
     var skip = offset;
     Future<void> takeCategory(
-      QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition> category,
-    ) async {
+      QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition> category, {
+      Set<Id> excludedIds = const {},
+    }) async {
       final remaining = limit - result.length;
       if (remaining <= 0) return;
       if (skip > 0) {
-        final count = await category.count();
+        // excludedIds は category に含まれる項目だけを指す。
+        final count = await category.count() - excludedIds.length;
         if (skip >= count) {
           skip -= count;
           return;
         }
       }
-      result.addAll(
-        await category
-            .sortByAddedAtDesc()
-            .thenByPath()
-            .thenByUid()
-            .offset(skip)
-            .limit(remaining)
-            .findAll(),
-      );
+      final sorted = category.sortByAddedAtDesc().thenByPath().thenByUid();
+      if (excludedIds.isEmpty) {
+        result.addAll(await sorted.offset(skip).limit(remaining).findAll());
+      } else {
+        // 除く項目の数だけ多く ID を読めば、ページ分が必ず残る。
+        final ids = await sorted
+            .limit(skip + remaining + excludedIds.length)
+            .idProperty()
+            .findAll();
+        final pageIds = ids
+            .where((id) => !excludedIds.contains(id))
+            .skip(skip)
+            .take(remaining)
+            .toList(growable: false);
+        final page = await _isar.mediaItems.getAll(pageIds);
+        result.addAll(page.nonNulls);
+      }
       skip = 0;
     }
 
-    await takeCategory(ordinary.typeEqualTo(MediaType.folder));
-    if (catalogPaths.isNotEmpty) {
+    Future<void> takeOrdinary(MediaType type) async {
+      if (result.length >= limit) return;
+      final excludedIds = catalogs == null
+          ? <Id>[]
+          : await catalogs.typeEqualTo(type).idProperty().findAll();
       await takeCategory(
-        query.anyOf(catalogPaths, (q, String path) => q.pathEqualTo(path)),
+        ordinary.typeEqualTo(type),
+        excludedIds: excludedIds.toSet(),
       );
     }
-    await takeCategory(ordinary.typeEqualTo(MediaType.file));
+
+    await takeOrdinary(MediaType.folder);
+    if (catalogs != null) await takeCategory(catalogs);
+    await takeOrdinary(MediaType.file);
     return result;
   }
 
