@@ -379,112 +379,102 @@ void main() {
     },
   );
 
-  test(
-    'roundtrip preserves content, organization, hierarchy, trash and history; repeat is idempotent',
-    () async {
-      final archive = await exporter.createBackup();
-      final prepared = await importer.prepareRestore(archive);
-      expect(await target.mediaItems.count(), 0); // preview is read-only
-      expect(prepared.itemCount, 3);
-      expect(prepared.fileCount, 2); // cache and cover files are not user media
-      final result = await importer.restore(
-        prepared,
-        folderName: '復元 2026年10月2日',
-      );
-      expect(result.addedItems, 3);
-      final photo = (await target.mediaItems
-          .filter()
-          .uidEqualTo('photo-uid')
-          .findFirst())!;
-      expect(
-        await File(p.join(targetRoot.path, photo.path)).readAsString(),
-        'my private photo',
-      );
-      expect(photo.isFavorite && photo.isHidden && photo.isArchived, isTrue);
-      expect(
-        await File(
-          p.join(targetRoot.path, photo.thumbnailPath!),
-        ).readAsString(),
-        'thumbnail',
-      );
-      expect(photo.parentPath, isNotNull);
-      await photo.collection.load();
-      final shelf = photo.collection.value!;
-      expect(shelf.alias, 'Morning lake');
-      expect(shelf.notes, 'morning lake with family');
-      expect(
-        shelf.isPinned &&
-            shelf.isFavorite &&
-            shelf.isHidden &&
-            shelf.isArchived,
-        isTrue,
-      );
-      expect(shelf.lastViewedItemId, photo.id);
-      expect(
-        shelf.lastViewedAt!.millisecondsSinceEpoch,
-        date.millisecondsSinceEpoch,
-      );
-      expect(shelf.tier, 5);
-      expect(
-        await File(
-          p.join(targetRoot.path, shelf.coverImagePath!),
-        ).readAsString(),
-        'custom cover',
-      );
-      await shelf.tags.load();
-      final child = shelf.tags.single;
-      final parent = await target.tags.get(child.parentId!);
-      expect(parent!.name, 'Family');
-      expect(child.name, 'summer2026');
-      expect(child.ancestorIds, [parent.id]);
-      expect(child.usageCount, 1);
-      expect(child.isHidden, isTrue);
-      final facet = await target.tagFacets.get(child.facetId!);
-      expect(facet!.name, 'Travel');
-      expect(facet.sortOrder, 7);
-      expect(facet.colorValue, 0xffaabbcc);
-      final empty = (await target.mediaItems
-          .filter()
-          .uidEqualTo('empty-uid')
-          .findFirst())!;
-      expect(
-        await Directory(p.join(targetRoot.path, empty.path)).exists(),
-        isTrue,
-      );
-      final trash = (await target.mediaItems
-          .filter()
-          .uidEqualTo('trash-uid')
-          .findFirst())!;
-      expect(trash.isTrashed && trash.isTrashRoot, isTrue);
-      expect(
-        await File(p.join(targetRoot.path, trash.trashPath!)).readAsString(),
-        'recoverable trash',
-      );
-      expect(
-        (await target.viewingHistorys.where().findFirst())!.itemUid,
-        photo.uid,
-      );
-      final beforeFiles = await libraryFiles();
-      final beforeCount = await target.mediaItems.count();
-      // The current user edit must win over an older backup.
-      shelf.notes = 'my newer edit';
-      await target.writeTxn(() async {
-        await target.mediaCollections.put(shelf);
-      });
-      final again = await importer.restore(
-        await importer.prepareRestore(archive),
-      );
-      expect(again.addedItems, 0);
-      expect(again.skippedItems, 3);
-      expect(await target.mediaItems.count(), beforeCount);
-      expect(await libraryFiles(), beforeFiles);
-      expect(
-        (await target.mediaCollections.get(shelf.id))!.notes,
-        'my newer edit',
-      );
-      await exporter.disposeExport(archive);
-    },
-  );
+  test('roundtrip preserves content, organization, hierarchy, trash and history; repeat is idempotent', () async {
+    final archive = await exporter.createBackup();
+    final prepared = await importer.prepareRestore(archive);
+    expect(await target.mediaItems.count(), 0); // preview is read-only
+    expect(prepared.itemCount, 3);
+    expect(prepared.fileCount, 2); // cache and cover files are not user media
+    final result = await importer.restore(
+      prepared,
+      folderName: '復元 2026年10月2日',
+    );
+    expect(result.addedItems, 3);
+    final photo = (await target.mediaItems
+        .filter()
+        .uidEqualTo('photo-uid')
+        .findFirst())!;
+    expect(
+      await File(p.join(targetRoot.path, photo.path)).readAsString(),
+      'my private photo',
+    );
+    expect(photo.isFavorite && photo.isHidden && photo.isArchived, isTrue);
+    expect(
+      await File(p.join(targetRoot.path, photo.thumbnailPath!)).readAsString(),
+      'thumbnail',
+    );
+    expect(photo.parentPath, isNotNull);
+    await photo.collection.load();
+    final shelf = photo.collection.value!;
+    expect(shelf.alias, 'Morning lake');
+    expect(shelf.notes, 'morning lake with family');
+    expect(
+      shelf.isPinned && shelf.isFavorite && shelf.isHidden && shelf.isArchived,
+      isTrue,
+    );
+    expect(shelf.lastViewedItemId, photo.id);
+    expect(
+      shelf.lastViewedAt!.millisecondsSinceEpoch,
+      date.millisecondsSinceEpoch,
+    );
+    expect(shelf.tier, 5);
+    expect(
+      await File(p.join(targetRoot.path, shelf.coverImagePath!)).readAsString(),
+      'custom cover',
+    );
+    await shelf.tags.load();
+    final child = shelf.tags.single;
+    final parent = await target.tags.get(child.parentId!);
+    expect(parent!.name, 'Family');
+    expect(child.name, 'summer2026');
+    expect(child.ancestorIds, [parent.id]);
+    expect(child.usageCount, 1);
+    expect(child.isHidden, isTrue);
+    final facet = await target.tagFacets.get(child.facetId!);
+    expect(facet!.name, 'Travel');
+    expect(facet.sortOrder, 7);
+    expect(facet.colorValue, 0xffaabbcc);
+    final empty = (await target.mediaItems
+        .filter()
+        .uidEqualTo('empty-uid')
+        .findFirst())!;
+    expect(
+      await Directory(p.join(targetRoot.path, empty.path)).exists(),
+      isTrue,
+    );
+    final trash = (await target.mediaItems
+        .filter()
+        .uidEqualTo('trash-uid')
+        .findFirst())!;
+    expect(trash.isTrashed && trash.isTrashRoot, isTrue);
+    expect(
+      await File(p.join(targetRoot.path, trash.trashPath!)).readAsString(),
+      'recoverable trash',
+    );
+    expect(
+      (await target.viewingHistorys.where().findFirst())!.itemUid,
+      photo.uid,
+    );
+    final beforeFiles = await libraryFiles();
+    final beforeCount = await target.mediaItems.count();
+    // The current user edit must win over an older backup.
+    shelf.notes = 'my newer edit';
+    await target.writeTxn(() async {
+      await target.mediaCollections.put(shelf);
+    });
+    final again = await importer.restore(
+      await importer.prepareRestore(archive),
+    );
+    expect(again.addedItems, 0);
+    expect(again.skippedItems, 3);
+    expect(await target.mediaItems.count(), beforeCount);
+    expect(await libraryFiles(), beforeFiles);
+    expect(
+      (await target.mediaCollections.get(shelf.id))!.notes,
+      'my newer edit',
+    );
+    await exporter.disposeExport(archive);
+  });
 
   test(
     'canceling preview and operation leaves existing data unchanged',
@@ -521,9 +511,8 @@ void main() {
       );
       await expectExistingUnchanged();
       expect(
-        (await importer.restore(
-          await importer.prepareRestore(archive),
-        )).addedItems,
+        (await importer.restore(await importer.prepareRestore(archive)))
+            .addedItems,
         3,
       );
       expect(
@@ -552,60 +541,52 @@ void main() {
         throwsFormatException,
       );
       final prepared = await importer.prepareRestore(archive);
-      await File(
-        p.join(prepared.directory.path, 'library/photo.txt'),
-      ).writeAsString('changed');
+      await File(p.join(prepared.directory.path, 'library/photo.txt'))
+          .writeAsString('changed');
       await expectLater(importer.restore(prepared), throwsFormatException);
       await prepared.dispose();
       await expectExistingUnchanged();
     },
   );
 
-  test(
-    'path traversal and malicious hierarchy are rejected before file publication',
-    () async {
-      await seedExisting();
-      final archive = await exporter.createBackup();
-      final original = await LibraryBackupArchive.verify(archive);
-      final document = jsonDecode(jsonEncode(original)) as Map<String, dynamic>;
-      (document['files'] as List).first['path'] = 'library/../../outside.txt';
-      final malformed = File(p.join(workspace.path, 'malformed.tagshelf'));
-      final manifest = utf8.encode(jsonEncode(document));
-      final length = ByteData(4)..setUint32(0, manifest.length);
-      await malformed.writeAsBytes([
-        ...utf8.encode('TSHELF1\n'),
-        ...length.buffer.asUint8List(),
-        ...sha256.convert(manifest).bytes,
-        ...manifest,
-      ]);
-      await expectLater(
-        importer.prepareRestore(malformed),
-        throwsFormatException,
-      );
-      final cycle = jsonDecode(jsonEncode(original)) as Map<String, dynamic>;
-      final empty = (cycle['items'] as List).firstWhere(
-        (item) => item['type'] == 'folder',
-      );
-      empty['parentPath'] = empty['path'];
-      expect(
-        () => LibraryBackupArchive.validateDocument(cycle),
-        throwsFormatException,
-      );
-      final duplicate =
-          jsonDecode(jsonEncode(original)) as Map<String, dynamic>;
-      final tags = duplicate['tags'] as List;
-      tags[1]['name'] = tags[0]['name'];
-      expect(
-        () => LibraryBackupArchive.validateDocument(duplicate),
-        throwsFormatException,
-      );
-      await expectExistingUnchanged();
-      expect(
-        await File(p.join(workspace.path, 'outside.txt')).exists(),
-        isFalse,
-      );
-    },
-  );
+  test('path traversal and malicious hierarchy are rejected before file publication', () async {
+    await seedExisting();
+    final archive = await exporter.createBackup();
+    final original = await LibraryBackupArchive.verify(archive);
+    final document = jsonDecode(jsonEncode(original)) as Map<String, dynamic>;
+    (document['files'] as List).first['path'] = 'library/../../outside.txt';
+    final malformed = File(p.join(workspace.path, 'malformed.tagshelf'));
+    final manifest = utf8.encode(jsonEncode(document));
+    final length = ByteData(4)..setUint32(0, manifest.length);
+    await malformed.writeAsBytes([
+      ...utf8.encode('TSHELF1\n'),
+      ...length.buffer.asUint8List(),
+      ...sha256.convert(manifest).bytes,
+      ...manifest,
+    ]);
+    await expectLater(
+      importer.prepareRestore(malformed),
+      throwsFormatException,
+    );
+    final cycle = jsonDecode(jsonEncode(original)) as Map<String, dynamic>;
+    final empty = (cycle['items'] as List).firstWhere(
+      (item) => item['type'] == 'folder',
+    );
+    empty['parentPath'] = empty['path'];
+    expect(
+      () => LibraryBackupArchive.validateDocument(cycle),
+      throwsFormatException,
+    );
+    final duplicate = jsonDecode(jsonEncode(original)) as Map<String, dynamic>;
+    final tags = duplicate['tags'] as List;
+    tags[1]['name'] = tags[0]['name'];
+    expect(
+      () => LibraryBackupArchive.validateDocument(duplicate),
+      throwsFormatException,
+    );
+    await expectExistingUnchanged();
+    expect(await File(p.join(workspace.path, 'outside.txt')).exists(), isFalse);
+  });
 
   test(
     'legacy external references cannot produce a silently incomplete backup',
@@ -662,9 +643,8 @@ void main() {
   });
 
   test('empty trash folder remains recoverable after restore', () async {
-    await Directory(
-      p.join(sourceRoot.path, '.trash/empty-op/data'),
-    ).create(recursive: true);
+    await Directory(p.join(sourceRoot.path, '.trash/empty-op/data'))
+        .create(recursive: true);
     await source.writeTxn(() async {
       await source.mediaItems.put(
         MediaItem()
@@ -723,9 +703,8 @@ void main() {
       await journal.writeAsString(jsonEncode({'namespace': namespace}));
       final again = await importer.createBackup();
       expect(
-        await File(
-          p.join(targetRoot.path, shelf.coverImagePath!),
-        ).readAsString(),
+        await File(p.join(targetRoot.path, shelf.coverImagePath!))
+            .readAsString(),
         'custom cover',
       );
       expect(
@@ -801,78 +780,70 @@ void main() {
     expect((await target.tags.get(family.id))!.parentId, personal.id);
   });
 
-  test(
-    'backup publication preserves existing files and removes failed owned partials',
-    () async {
-      final destination = await Directory(
-        p.join(workspace.path, 'chosen-folder'),
-      ).create();
-      final archive = await exporter.createBackup();
-      await content(destination, 'existing.tagshelf', 'do not overwrite');
-      await expectLater(
-        LibraryBackupDestination.save(
-          archive: archive,
-          folder: Uri.directory(destination.path),
-          fileName: 'existing.tagshelf',
-          isAndroid: false,
-        ),
-        throwsA(isA<FileSystemException>()),
-      );
-      expect(
-        await File(
-          p.join(destination.path, 'existing.tagshelf'),
-        ).readAsString(),
-        'do not overwrite',
-      );
-      await LibraryBackupDestination.save(
+  test('backup publication preserves existing files and removes failed owned partials', () async {
+    final destination = await Directory(p.join(workspace.path, 'chosen-folder'))
+        .create();
+    final archive = await exporter.createBackup();
+    await content(destination, 'existing.tagshelf', 'do not overwrite');
+    await expectLater(
+      LibraryBackupDestination.save(
         archive: archive,
         folder: Uri.directory(destination.path),
-        fileName: 'completed.tagshelf',
+        fileName: 'existing.tagshelf',
         isAndroid: false,
-      );
-      expect(
-        await LibraryBackupArchive.verify(
-          File(p.join(destination.path, 'completed.tagshelf')),
-        ),
-        isA<Map<String, dynamic>>(),
-      );
-      await expectLater(
-        LibraryBackupDestination.save(
-          archive: File(p.join(workspace.path, 'missing-source')),
-          folder: Uri.directory(destination.path),
-          fileName: 'failed.tagshelf',
-          isAndroid: false,
-        ),
-        throwsA(isA<FileSystemException>()),
-      );
-      expect(
-        await File(p.join(destination.path, 'failed.tagshelf')).exists(),
-        isFalse,
-      );
-      expect(
-        await destination
-            .list()
-            .where((entity) => entity.path.endsWith('.part'))
-            .isEmpty,
-        isTrue,
-      );
-    },
-  );
+      ),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(
+      await File(p.join(destination.path, 'existing.tagshelf')).readAsString(),
+      'do not overwrite',
+    );
+    await LibraryBackupDestination.save(
+      archive: archive,
+      folder: Uri.directory(destination.path),
+      fileName: 'completed.tagshelf',
+      isAndroid: false,
+    );
+    expect(
+      await LibraryBackupArchive.verify(
+        File(p.join(destination.path, 'completed.tagshelf')),
+      ),
+      isA<Map<String, dynamic>>(),
+    );
+    await expectLater(
+      LibraryBackupDestination.save(
+        archive: File(p.join(workspace.path, 'missing-source')),
+        folder: Uri.directory(destination.path),
+        fileName: 'failed.tagshelf',
+        isAndroid: false,
+      ),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(
+      await File(p.join(destination.path, 'failed.tagshelf')).exists(),
+      isFalse,
+    );
+    expect(
+      await destination
+          .list()
+          .where((entity) => entity.path.endsWith('.part'))
+          .isEmpty,
+      isTrue,
+    );
+  });
 
   test(
     'recursive cleanup rejects user folders and symbolic link destinations',
     () async {
-      final user = await Directory(
-        p.join(targetRoot.path, 'library/my-folder'),
-      ).create(recursive: true);
+      final user = await Directory(p.join(targetRoot.path, 'library/my-folder'))
+          .create(recursive: true);
       await content(targetRoot, 'library/my-folder/file.txt', 'keep');
       await expectLater(
         LibraryBackupWorkspace.removeStaging(targetRoot, user),
         throwsA(isA<FileSystemException>()),
       );
-      final work = await Directory(
-        p.join(targetRoot.path, '.backup-work'),
-      ).create();
+      final work = await Directory(p.join(targetRoot.path, '.backup-work'))
+          .create();
       final link = Link(p.join(work.path, 'work-malicious'));
       await link.create(user.path);
       await expectLater(
@@ -980,9 +951,8 @@ void main() {
         'N contents',
       );
       expect(
-        await File(
-          p.join(targetRoot.path, restored.thumbnailPath!),
-        ).readAsString(),
+        await File(p.join(targetRoot.path, restored.thumbnailPath!))
+            .readAsString(),
         'N thumbnail',
       );
       return restored;
@@ -1022,15 +992,12 @@ void main() {
         (await restoredShelf(restored)).coverImagePath,
         'covers/current.png',
       );
-      expect(
-        [
-          await for (final entity in Directory(
-            p.join(targetRoot.path, 'covers'),
-          ).list(recursive: true))
-            if (entity is File) p.basename(entity.path),
-        ],
-        isNot(contains('C.png')),
-      );
+      expect([
+        await for (final entity in Directory(
+          p.join(targetRoot.path, 'covers'),
+        ).list(recursive: true))
+          if (entity is File) p.basename(entity.path),
+      ], isNot(contains('C.png')));
     });
   });
 
@@ -1057,6 +1024,85 @@ void main() {
     );
     await prepared.dispose();
     await expectExistingUnchanged();
+  });
+
+  group('対応していない版のバックアップ', () {
+    /// 中身のファイルはそのままに、先頭の情報だけを差し替える。
+    Future<File> rewrite(
+      File archive,
+      void Function(Map<String, dynamic> document) change,
+    ) async {
+      final bytes = await archive.readAsBytes();
+      final oldLength = ByteData.sublistView(bytes, 8, 12).getUint32(0);
+      final document = jsonDecode(
+        utf8.decode(bytes.sublist(44, 44 + oldLength)),
+      ) as Map<String, dynamic>;
+      change(document);
+      final manifest = utf8.encode(jsonEncode(document));
+      final length = ByteData(4)..setUint32(0, manifest.length);
+      return File(p.join(workspace.path, 'rewritten.tagshelf')).writeAsBytes([
+        ...bytes.sublist(0, 8),
+        ...length.buffer.asUint8List(),
+        ...sha256.convert(manifest).bytes,
+        ...manifest,
+        ...bytes.sublist(44 + oldLength),
+      ]);
+    }
+
+    final rejected = throwsA(
+      isA<FormatException>().having(
+        (error) => error.message,
+        'message',
+        'Unsupported backup version',
+      ),
+    );
+
+    Future<void> expectNoStagedFiles() async {
+      final work = Directory(p.join(targetRoot.path, '.backup-work'));
+      expect(await work.list(recursive: true).toList(), isEmpty);
+    }
+
+    test('版が同じなら、書き直したバックアップも復元の準備ができる', () async {
+      // 下の拒否が、書き直し方ではなく版の違いによることを確かめる。
+      final archive = await rewrite(await exporter.createBackup(), (_) {});
+
+      final prepared = await importer.prepareRestore(archive);
+
+      expect(prepared.document['version'], 1);
+      await prepared.dispose();
+    });
+
+    final changes = <String, void Function(Map<String, dynamic>)>{
+      '新しい版': (document) => document['version'] = 2,
+      '古い版': (document) => document['version'] = 0,
+      '文字列の版': (document) => document['version'] = '1',
+      '版がない': (document) => document.remove('version'),
+      '別の形式': (document) => document['format'] = 'Other library',
+    };
+    for (final MapEntry(:key, :value) in changes.entries) {
+      test('$keyは、何も書き込まずに断る', () async {
+        await seedExisting();
+        final archive = await rewrite(await exporter.createBackup(), value);
+
+        await expectLater(importer.prepareRestore(archive), rejected);
+
+        await expectExistingUnchanged();
+        await expectNoStagedFiles();
+      });
+    }
+
+    test('準備した後に版が変わっていたら、復元しない', () async {
+      await seedExisting();
+      final prepared = await importer.prepareRestore(
+        await exporter.createBackup(),
+      );
+      prepared.document['version'] = 2;
+
+      await expectLater(importer.restore(prepared), rejected);
+
+      await prepared.dispose();
+      await expectExistingUnchanged();
+    });
   });
 
   group('復元が競合したら、何が重なったかを伝える', () {
@@ -1139,9 +1185,7 @@ void main() {
       expect(await target.tags.count(), 0);
       expect(await libraryFiles(), ['library/photo.txt']);
       expect(
-        await Directory(
-          p.join(targetRoot.path, '.backup-work'),
-        ).list().isEmpty,
+        await Directory(p.join(targetRoot.path, '.backup-work')).list().isEmpty,
         isTrue,
       );
 

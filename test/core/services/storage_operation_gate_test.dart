@@ -1,5 +1,8 @@
 import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:private_shelf/core/error/app_error.dart';
+import 'package:private_shelf/core/error/result.dart';
 import 'package:private_shelf/core/services/storage_operation_gate.dart';
 
 void main() {
@@ -66,4 +69,28 @@ void main() {
       await StorageOperationGate.run(() async {});
     },
   );
+
+  test('処理が失敗しても、ゲートを解放する', () async {
+    Future<void> fail() async => throw StateError('broken');
+
+    await expectLater(StorageOperationGate.run(fail), throwsStateError);
+    expect(StorageOperationGate.isBusy, isFalse);
+    await expectLater(StorageOperationGate.maintenance(fail), throwsStateError);
+    expect(StorageOperationGate.isBusy, isFalse);
+  });
+
+  test('Resultを返す処理は、断られたときも例外でなく失敗を返す', () async {
+    StorageOperationGate.recoveryRequired = true;
+    var ran = false;
+
+    final result = await StorageOperationGate.runResult<int>(() async {
+      ran = true;
+      return Result<int, AppError>.success(1);
+    });
+
+    expect(ran, isFalse);
+    final error = result.errorOrNull!;
+    expect(error.category, ErrorCategory.file);
+    expect(error.originalError, isA<StorageOperationBusy>());
+  });
 }
