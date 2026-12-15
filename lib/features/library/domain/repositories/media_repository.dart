@@ -317,6 +317,7 @@ abstract class MediaRepository {
   Future<Result<MediaCollection?, AppError>> getCollectionById(int id);
 
   /// フォルダ直下のサマリー情報（件数・代表画像）を高速に取得
+  /// 一覧と揃えるため、ごみ箱とアーカイブ済みの項目は含めない。
   Future<Result<FolderSummary, AppError>> getFolderSummary(
     String folderPath, {
     bool? isHidden,
