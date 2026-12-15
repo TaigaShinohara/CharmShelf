@@ -2,13 +2,13 @@
 
 import PackageDescription
 
-// TagShelf requests notifications, camera, and photo-library permissions only.
+// CharmShelf requests notifications and photo-library permissions only.
 let permissionDefines: [CSetting] = [
   .define("PERMISSION_EVENTS", to: "0"),
   .define("PERMISSION_EVENTS_FULL_ACCESS", to: "0"),
   .define("PERMISSION_REMINDERS", to: "0"),
   .define("PERMISSION_CONTACTS", to: "0"),
-  .define("PERMISSION_CAMERA", to: "1"),
+  .define("PERMISSION_CAMERA", to: "0"),
   .define("PERMISSION_MICROPHONE", to: "0"),
   .define("PERMISSION_SPEECH_RECOGNIZER", to: "0"),
   .define("PERMISSION_PHOTOS", to: "1"),

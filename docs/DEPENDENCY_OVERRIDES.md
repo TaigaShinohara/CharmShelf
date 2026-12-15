@@ -16,7 +16,6 @@
 | flutter_local_notifications | 22.3.3 | Android/iOS/macOS/Linux/Windows/Web | 公式runtimeを保持し、Linux8.0.2へのpathとFlutterFramework単一リンクのmanifest差分を維持。platform_interface12/timezone0.11を同一graphで検証。単一リンク構成を公式版で検証後に復帰 |
 | flutter_local_notifications_linux | 8.0.2 | Linux | DBus0.8の制約は公式対応済み、runtime/pubspecも原版一致。wire-value回帰を保持し、通知parentと同じgraphを候補計算へ渡すためpath参照を維持 |
 | in_app_review | 2.0.12 | Android/iOS | 現行ストアSDK互換。公式版検証後に復帰 |
-| image_picker_ios | 0.8.13+13 | iOS | 公式Swift/ObjCの2target SwiftPM構成を保持し、non-frozen camera enumの未知値だけrearへfallbackする。既知front/rearと権限・公開APIは維持。上流に同等対応が入ったら復帰 |
 | local_auth_darwin | 2.0.5 | iOS/macOS | 現行Xcode/認証API互換。公式版検証後に復帰 |
 | open_file_android | 1.1.0 | Android | 外部アプリへ渡す権限を、受け取るActivityへの読み取りだけにする（上流は対応する全アプリへ読み書きを付与し取り消さない）。公式版が同じ範囲に限るようになれば復帰 |
 | open_file_ios | 1.1.0 | iOS | 公式runtimeへrebaseし、FlutterFramework単一リンクのSwiftPM構成を維持。公式版で同等構成を検証後に復帰 |
@@ -57,20 +56,23 @@ python3 scripts/maintenance/check_patch_records.py
 
 [第三者ライセンス一覧](../THIRD_PARTY_NOTICES.md)とアプリ内の完全なnotice snapshotも更新してください。[native由来情報](NATIVE_PROVENANCE.md)にはIsar・PDFiumの取得元とnotice再生成手順を記載しています。Isar Androidバイナリ固有の変更は[16KB対応の記録](../patches/isar_flutter_libs/ANDROID_16KB_BUILD.md)を確認してください。
 
-## iOSのカメラ・マイク利用目的文を残す理由
+## iOSのカメラ・マイク利用目的文と image_picker の削除
 
-`ios/Runner/Info.plist` と `en.lproj`・`ja.lproj` の `InfoPlist.strings` にある `NSCameraUsageDescription` と `NSMicrophoneUsageDescription` は、アプリ自身にカメラ撮影・録音の機能がなくても残しています。`scripts/maintenance/check_ios_archive.py` は、この2つを含む5つの利用目的文が、Archive内でソースと一致することを検査します。
+アプリにはカメラ撮影・録音の画面がなく、`lib/` は `image_picker` を呼びませんでした。そこで `image_picker`（`image_picker_ios`・`image_picker_android` ほかplatform実装を含む）を `pubspec.yaml` から外し、`image_picker_ios` のパッチ（`patches/image_picker_ios`）も削除しました。あわせて、`Info.plist` と `en.lproj`・`ja.lproj` の `InfoPlist.strings` から `NSCameraUsageDescription` と `NSMicrophoneUsageDescription` を外しています。
 
-- カメラ: 同梱する2つのiOSプラグインが `AVCaptureDevice` を参照します。`image_picker_ios` は `CameraPermissionChecker.swift` で撮影権限の確認・要求を行い、`permission_handler_apple` は固定許可リスト（[Package.swift](../patches/permission_handler_apple/ios/permission_handler_apple/Package.swift)）の `PERMISSION_CAMERA=1` で `AudioVideoPermissionStrategy` を有効にしています。バイナリにこの参照が残る間にキーを消すと、App Storeへのアップロード時に「Missing Purpose String（ITMS-90683）」で止まるおそれがあります。
-- マイク: `permission_handler_apple`（`PERMISSION_MICROPHONE=0`）と `audio_session`（`AUDIO_SESSION_MICROPHONE=0`）は、マイク関連のコードをコンパイルから外しています。ただし、`image_picker_ios` の撮影ピッカーは動画に音声を含めて録画できます。アプリ側の `lib/` は `image_picker` を呼びませんが、依存とプラグインは残っているため、実際のArchiveでApp Storeの検証を通すまで、キーを消しても安全とは扱いません。
+以前この2つのキーを残していた理由は、バイナリに残るカメラ・マイクAPIの参照が、`NSCameraUsageDescription` なしでApp Storeへアップロードされると「Missing Purpose String（ITMS-90683）」になるおそれがあったためです。参照の出どころは次の3つで、いずれも解消しました。
 
-アプリ内にカメラ撮影・録音の画面はなく、起動時にも権限は要求しません。権限ダイアログは、将来ピッカーの撮影機能を呼んだときに限って、このキーの文言で表示されます。
+- `image_picker_ios`: `CameraPermissionChecker.swift` で撮影権限を確認・要求し、撮影ピッカーは動画に音声を含められました。パッチごと削除しました。
+- `permission_handler_apple`: 固定許可リスト（[Package.swift](../patches/permission_handler_apple/ios/permission_handler_apple/Package.swift)）の `PERMISSION_CAMERA=1` が `AudioVideoPermissionStrategy` のカメラ分岐を有効にしていました。`lib/` は `Permission.camera` を使わないため、`0` にしました。`PERMISSION_MICROPHONE` は元から `0` です。
+- `audio_session`: `AUDIO_SESSION_MICROPHONE=0` で、マイク関連のコードを元からコンパイルから外しています。
 
-審査で理由を質問されたら、上記を答えとします。キーを消せるのは、次をまとめて行い、Archiveの検証まで通したときです。
+削除の時点で、解決済みの依存を調べ、ほかにカメラ・マイクAPIを参照するiOSプラグインがないことを確かめています（`file_picker_darwin` なども対象）。Androidは、`image_picker_android` のmanifestが足していたのは `FileProvider` とGoogle Play servicesのフォトピッカー用 `service` だけで、`uses-permission` はなく、アプリの `AndroidManifest.xml` にも `CAMERA` はありません。権限は変わりません。
 
-- `image_picker` を `pubspec.yaml` と統合テストから外し、`image_picker_ios` のパッチ（上の台帳・`patches/`・`path_override_upstream_hashes.json`）を整理する。
-- `permission_handler_apple` の `PERMISSION_CAMERA` を `0` にする。
-- `check_ios_archive.py` の検査対象から2つのキーを外し、Info.plistと両言語の `InfoPlist.strings` から消す。
+`scripts/maintenance/check_ios_archive.py` は、残る3つの利用目的文（`NSPhotoLibraryUsageDescription`・`NSPhotoLibraryAddUsageDescription`・`NSFaceIDUsageDescription`）がArchive内でソースと一致することを検査します。
+
+ライセンスの扱い: `image_picker` 系の8パッケージと、`image_picker` だけが必要としていた推移依存の `file_selector_linux`・`file_selector_macos`・`file_selector_platform_interface`・`file_selector_windows`（計12個、`pubspec.lock` から消えたもの）は、Flutter Authorsの3-clause BSDを同梱していました。依存から外したので、[第三者ライセンス一覧](../THIRD_PARTY_NOTICES.md)、`assets/licenses/third_party_notices.json`、`assets/licenses/ios_native_licenses.json` から該当エントリを外しています。同じライセンス文は `flutter.dev` の他パッケージが引き続き同梱しています。`image_picker_ios` パッチの基準版（0.8.13+13）、公式archiveのSHA-256（`57255225702ace8c81b8d92c1de6a04b60ee9befa6dab242b10a7612116886fd`）、ファイルごとの由来hashは、削除前のGit履歴（`scripts/maintenance/path_override_upstream_hashes.json` と `patches/image_picker_ios/README.patch.md`）に残っています。
+
+審査で理由を質問されたら、上記を答えとします。将来、撮影や録音を使う依存を足すときは、先にカメラ・マイクの利用目的文（Info.plistと両言語の `InfoPlist.strings`）を戻し、`check_ios_archive.py` の検査対象にも加えてください。
 
 ## material_ui・cupertino_ui
 

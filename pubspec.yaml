@@ -86,7 +86,6 @@ dependencies:
 
   # アプリ情報
   package_info_plus: ^10.2.2
-  image_picker: ^1.2.4
 
   # ローカル通知
   flutter_local_notifications:
@@ -181,8 +180,6 @@ dependency_overrides:
     path: patches/flutter_image_compress_common
   flutter_local_notifications_linux:
     path: patches/flutter_local_notifications_linux
-  image_picker_ios:
-    path: patches/image_picker_ios
   local_auth_darwin:
     path: patches/local_auth_darwin
   objective_c:

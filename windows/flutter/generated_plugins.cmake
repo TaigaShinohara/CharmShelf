@@ -6,7 +6,6 @@ list(APPEND FLUTTER_PLUGIN_LIST
   app_links
   connectivity_plus
   downloadsfolder
-  file_selector_windows
   flutter_secure_storage_windows
   flutter_timezone
   isar_flutter_libs

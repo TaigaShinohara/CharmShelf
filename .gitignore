@@ -78,7 +78,6 @@ android/.cxx/
 
 # Generated files
 # 依存パッチの公開APIソース。アプリ側のbuild_runnerでは生成されない。
-!patches/image_picker_ios/lib/src/messages.g.dart
 !patches/local_auth_darwin/lib/src/messages.g.dart
 *.mocks.dart
 lib/gen_l10n/

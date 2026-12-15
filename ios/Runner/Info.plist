@@ -71,13 +71,9 @@
 		<key>UIApplicationSupportsIndirectInputEvents</key>
 		<true/>
 
-		<!-- Camera and microphone purpose strings are kept although the app has no
-		     capture screen: bundled plugins reference the camera API (ITMS-90683).
-		     See docs/DEPENDENCY_OVERRIDES.md before removing them. -->
-		<key>NSCameraUsageDescription</key>
-		<string>CharmShelf uses the camera to take photos and videos for your library.</string>
-		<key>NSMicrophoneUsageDescription</key>
-		<string>Microphone access is used to include audio when recording a video for your library.</string>
+		<!-- No camera or microphone purpose strings: no bundled plugin links the
+		     capture APIs. Add them back before adding one that does (ITMS-90683).
+		     See docs/DEPENDENCY_OVERRIDES.md. -->
 		<key>NSPhotoLibraryUsageDescription</key>
 		<string>CharmShelf accesses your photo library so you can select photos and videos to import.</string>
 		<key>NSPhotoLibraryAddUsageDescription</key>
