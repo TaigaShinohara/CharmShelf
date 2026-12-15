@@ -2,6 +2,22 @@ require "tempfile"
 
 default_platform(:ios)
 
+# レーン内の sh は fastlane/ で走り、__dir__ もそこからの相対になる。
+# 読み込み時に絶対パスへ固定し、scripts/ を使う処理はこのフォルダで実行する。
+CHARMSHELF_ROOT = File.expand_path("..", __dir__)
+
+# 版を確認したFlutterと別のFlutterでビルドしないよう、実行ファイルを1つに決めて返す。
+# 選ぶ順は scripts/maintenance/check_flutter_version.sh と同じ（FLUTTER_BIN、次にPATH）。
+def checked_flutter_bin
+  configured = ENV["FLUTTER_BIN"].to_s
+  candidates = configured.empty? ? ENV["PATH"].to_s.split(File::PATH_SEPARATOR).map { |dir| File.join(dir, "flutter") } : [configured]
+  flutter = candidates.map { |path| File.expand_path(path, CHARMSHELF_ROOT) }.find { |path| File.file?(path) && File.executable?(path) }
+  UI.user_error!("Flutter SDKが見つかりません。bash scripts/install_flutter_sdk.sh で固定版を用意し、FLUTTER_BINを指定してください") unless flutter
+
+  sh("env", "FLUTTER_BIN=#{flutter}", "bash", "scripts/maintenance/check_flutter_version.sh")
+  flutter
+end
+
 def android_application_id
   ENV["ANDROID_APPLICATION_ID"].to_s.empty? ? "org.charmshelf.opensource" : ENV["ANDROID_APPLICATION_ID"]
 end
@@ -36,11 +52,10 @@ def ios_api_key
 end
 
 def build_ios_release(api_key: nil)
-  sh("python3", "scripts/check_distribution_config.py", "ios")
-  project_root = File.expand_path("..", __dir__)
   build_started_at = Time.now
-  Dir.chdir(project_root) do
-    sh("bash", "scripts/maintenance/check_flutter_version.sh")
+  Dir.chdir(CHARMSHELF_ROOT) do
+    sh("python3", "scripts/check_distribution_config.py", "ios")
+    flutter = checked_flutter_bin
     sh(
       "xcodebuild", "-resolvePackageDependencies",
       "-workspace", "ios/Runner.xcworkspace", "-scheme", "Runner",
@@ -102,7 +117,7 @@ def build_ios_release(api_key: nil)
 
       update_code_signing_settings(
         use_automatic_signing: false,
-        path: File.join(project_root, "ios/Runner.xcodeproj"),
+        path: File.join(CHARMSHELF_ROOT, "ios/Runner.xcodeproj"),
         profile_name: profile_name,
         profile_uuid: profile_uuid,
         bundle_identifier: app_identifier,
@@ -123,49 +138,51 @@ def build_ios_release(api_key: nil)
         signingStyle: "manual",
         teamID: team_identifier
       }
-      export_options_path = File.join(project_root, "build/ios/ExportOptions.plist")
+      export_options_path = File.join(CHARMSHELF_ROOT, "build/ios/ExportOptions.plist")
       FileUtils.mkdir_p(File.dirname(export_options_path))
       File.write(export_options_path, export_options.to_plist)
       
-      sh("flutter", "build", "ipa", "--release", 
+      sh(flutter, "build", "ipa", "--release", 
          "--dart-define=ENV=production", 
          "--build-number=#{build_number}",
          "--export-options-plist=#{export_options_path}")
     else
       # ローカル環境ではプロジェクト設定（通常はAutomatic）に従う。
-      sh("flutter", "build", "ipa", "--release", "--dart-define=ENV=production", "--build-number=#{build_number}")
+      sh(flutter, "build", "ipa", "--release", "--dart-define=ENV=production", "--build-number=#{build_number}")
     end
 
     sh("python3", "scripts/maintenance/check_ios_archive.py", "build/ios/archive/Runner.xcarchive")
   end
-  ipa_paths = Dir.glob(File.join(project_root, "build/ios/ipa/*.ipa"))
+  ipa_paths = Dir.glob(File.join(CHARMSHELF_ROOT, "build/ios/ipa/*.ipa"))
   UI.user_error!("検証対象のIPAを1件に特定できません") unless ipa_paths.length == 1
   UI.user_error!("今回のビルドで生成されたIPAではありません") if File.mtime(ipa_paths.first) < build_started_at
   ipa_paths.first
 end
 
 def build_android_aab
-  sh("python3", "scripts/check_distribution_config.py", "android")
-  sh("bash scripts/maintenance/check_flutter_version.sh")
-  sh("flutter pub get")
-  sh("git diff --exit-code -- pubspec.lock")
-  sh("python3 scripts/maintenance/check_path_override_upstream.py")
-  sh("flutter build appbundle --release --dart-define=ENV=production")
-  aab_path = "build/app/outputs/bundle/release/app-release.aab"
-  sh("jarsigner -verify #{aab_path}", log: false)
-  certificate = sh("keytool -printcert -jarfile #{aab_path}", log: false)
-  UI.user_error!("Debug certificate must never sign a release bundle") if certificate.include?("Android Debug")
+  Dir.chdir(CHARMSHELF_ROOT) do
+    sh("python3", "scripts/check_distribution_config.py", "android")
+    flutter = checked_flutter_bin
+    sh(flutter, "pub", "get")
+    sh("git diff --exit-code -- pubspec.lock")
+    sh("python3 scripts/maintenance/check_path_override_upstream.py")
+    sh(flutter, "build", "appbundle", "--release", "--dart-define=ENV=production")
+    aab_path = "build/app/outputs/bundle/release/app-release.aab"
+    sh("jarsigner -verify #{aab_path}", log: false)
+    certificate = sh("keytool -printcert -jarfile #{aab_path}", log: false)
+    UI.user_error!("Debug certificate must never sign a release bundle") if certificate.include?("Android Debug")
 
-  actual_fingerprints = certificate.scan(/SHA256:\s*([0-9A-F:]+)/i).flatten.map(&:upcase).uniq
-  expected_fingerprint_path = "android/upload_certificate.sha256"
-  UI.user_error!("Release bundle must have exactly one signing certificate") unless actual_fingerprints.length == 1
-  UI.user_error!("Expected upload certificate fingerprint is missing") unless File.file?(expected_fingerprint_path)
+    actual_fingerprints = certificate.scan(/SHA256:\s*([0-9A-F:]+)/i).flatten.map(&:upcase).uniq
+    expected_fingerprint_path = "android/upload_certificate.sha256"
+    UI.user_error!("Release bundle must have exactly one signing certificate") unless actual_fingerprints.length == 1
+    UI.user_error!("Expected upload certificate fingerprint is missing") unless File.file?(expected_fingerprint_path)
 
-  expected_fingerprint = File.read(expected_fingerprint_path).strip.upcase
-  actual_fingerprint = actual_fingerprints.first
-  UI.user_error!("Release bundle was signed by an unexpected certificate") unless actual_fingerprint == expected_fingerprint
-  sh("python3 scripts/maintenance/check_android_bundle.py #{aab_path}")
-  UI.success!("Release bundle signature verified: #{actual_fingerprint}")
+    expected_fingerprint = File.read(expected_fingerprint_path).strip.upcase
+    actual_fingerprint = actual_fingerprints.first
+    UI.user_error!("Release bundle was signed by an unexpected certificate") unless actual_fingerprint == expected_fingerprint
+    sh("python3 scripts/maintenance/check_android_bundle.py #{aab_path}")
+    UI.success!("Release bundle signature verified: #{actual_fingerprint}")
+  end
 end
 
 platform :android do
@@ -215,7 +232,7 @@ end
 
 platform :ios do
   lane :beta do
-    sh("python3", "scripts/check_distribution_config.py", "ios")
+    sh("python3", File.join(CHARMSHELF_ROOT, "scripts/check_distribution_config.py"), "ios")
     api_key = ios_api_key
     ipa_path = build_ios_release(api_key: api_key)
 
@@ -237,7 +254,7 @@ platform :ios do
   end
 
   lane :release do
-    sh("python3", "scripts/check_distribution_config.py", "ios")
+    sh("python3", File.join(CHARMSHELF_ROOT, "scripts/check_distribution_config.py"), "ios")
     api_key = ios_api_key
     ipa_path = build_ios_release(api_key: api_key)
     upload_to_app_store(

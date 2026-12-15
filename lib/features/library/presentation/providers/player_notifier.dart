@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:private_shelf/core/feedback/feedback_providers.dart';
 import 'package:private_shelf/core/feedback/sound_service.dart';
 import 'package:chewie/chewie.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -215,42 +216,48 @@ class PlayerNotifier extends _$PlayerNotifier {
       });
 
       _interruptionSubscription?.cancel();
-      _interruptionSubscription = session.interruptionEventStream.listen((
-        event,
-      ) {
-        if (event.begin) {
-          switch (event.type) {
-            case AudioInterruptionType.duck:
-              if (state.audioPlayer != null) {
-                unawaited(state.audioPlayer!.setVolume(state.volume * 0.5));
-              }
-              break;
-            case AudioInterruptionType.pause:
-            case AudioInterruptionType.unknown:
-              AppLogger.i(LogTag.app, '割り込み検知のため自動一時停止します');
-              unawaited(pause());
-              break;
-          }
-        } else {
-          switch (event.type) {
-            case AudioInterruptionType.duck:
-              if (state.audioPlayer != null) {
-                unawaited(
-                  state.audioPlayer!.setVolume(
-                    state.isMuted ? 0 : state.volume,
-                  ),
-                );
-              }
-              break;
-            case AudioInterruptionType.pause:
-            case AudioInterruptionType.unknown:
-              break;
-          }
-        }
-      });
+      _interruptionSubscription = session.interruptionEventStream.listen(
+        handleInterruption,
+      );
       _isAudioSessionConfigured = true;
     } catch (e, st) {
       AppLogger.w(LogTag.app, 'AudioSessionの初期化に失敗しました', e, st);
+    }
+  }
+
+  /// ほかのアプリの音声による割り込みへの対応。
+  @visibleForTesting
+  void handleInterruption(AudioInterruptionEvent event) {
+    if (event.begin) {
+      switch (event.type) {
+        case AudioInterruptionType.duck:
+          if (state.audioPlayer != null) {
+            unawaited(
+              state.audioPlayer!.setVolume(
+                state.isMuted ? 0 : state.volume * 0.5,
+              ),
+            );
+          }
+          break;
+        case AudioInterruptionType.pause:
+        case AudioInterruptionType.unknown:
+          AppLogger.i(LogTag.app, '割り込み検知のため自動一時停止します');
+          unawaited(pause());
+          break;
+      }
+    } else {
+      switch (event.type) {
+        case AudioInterruptionType.duck:
+          if (state.audioPlayer != null) {
+            unawaited(
+              state.audioPlayer!.setVolume(state.isMuted ? 0 : state.volume),
+            );
+          }
+          break;
+        case AudioInterruptionType.pause:
+        case AudioInterruptionType.unknown:
+          break;
+      }
     }
   }
 
