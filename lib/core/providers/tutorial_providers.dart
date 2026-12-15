@@ -38,6 +38,10 @@ class TutorialState extends _$TutorialState {
     }
   }
 
+  /// 案内の既読だけを未読へ戻す。
+  ///
+  /// 初回設定の完了（onboarding_completed）は消さない。消すと次の起動で
+  /// 初回の流れ（Androidでは旧データの引き継ぎ選択を含む）をやり直させる。
   Future<void> resetAll() async {
     final operation = ref.keepAlive();
     try {
@@ -46,7 +50,6 @@ class TutorialState extends _$TutorialState {
         (key) =>
             (key.startsWith('tutorial.') && key.endsWith('.completed')) ||
             key.startsWith('feature_tooltip.') ||
-            key == AppPreferences.onboardingCompletedKey ||
             key == AppPreferences.importPickerGuideDismissedKey,
       );
 
