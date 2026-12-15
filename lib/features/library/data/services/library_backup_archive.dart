@@ -274,23 +274,15 @@ abstract final class LibraryBackupArchive {
   /// Files in a validated [document] that no record points to, and that
   /// folder sync would therefore list as new items once they are restored.
   static Set<String> unregisteredFiles(Map<String, dynamic> document) {
-    final items = (document['items'] as List).cast<Map<String, dynamic>>();
-    final itemsByPath = {for (final item in items) item['path']: item};
     final referenced = <String>{};
-    for (final item in items) {
+    for (final item
+        in (document['items'] as List).cast<Map<String, dynamic>>()) {
       final thumbnail = optionalText(item, 'thumbnailPath');
       if (thumbnail != null) referenced.add(thumbnail);
-      if (item['type'] != 'file') continue;
-      if (item['isTrashed'] != true) {
+      // A trashed file lives in the Trash, which sync does not scan. A file
+      // at its original path is another file.
+      if (item['type'] == 'file' && item['isTrashed'] != true) {
         referenced.add(item['path'] as String);
-        continue;
-      }
-      // A trashed file lives in the Trash. A file at its original path is
-      // another file. A missing record may have no Trash location at all.
-      try {
-        referenced.add(trashLocation(item, itemsByPath));
-      } on FormatException {
-        if (item['isMissing'] != true) rethrow;
       }
     }
     for (final collection

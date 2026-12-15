@@ -537,6 +537,42 @@ void main() {
       }
     });
 
+    test('復元先のごみ箱に同じ項目があっても、記録のないファイルは残す', () async {
+      await write('library/removed.txt', 'put back by hand');
+      await write('.trash/op/removed.txt', 'trashed');
+      await write('library/added.txt', 'registered');
+      final removed = record('removed', 'library/removed.txt')
+        ..isTrashed = true
+        ..isTrashRoot = true
+        ..trashRootPath = 'library/removed.txt'
+        ..trashPath = '.trash/op/removed.txt'
+        ..trashedAt = DateTime(2026, 10, 2);
+      await source.writeTxn(() async {
+        await source.mediaItems.put(removed);
+        await source.mediaItems.put(record('added', 'library/added.txt'));
+      });
+      final onDevice = File(p.join(targetRoot.path, '.trash/op/removed.txt'));
+      await onDevice.parent.create(recursive: true);
+      await onDevice.writeAsString('trashed');
+      await target.writeTxn(
+        () => target.mediaItems.put(removed..id = Isar.autoIncrement),
+      );
+
+      final sourceBackup = LibraryBackupService(source, sourceRoot);
+      final targetBackup = LibraryBackupService(target, targetRoot);
+      final archive = await sourceBackup.createBackup();
+      final result = await targetBackup.restore(
+        await targetBackup.prepareRestore(archive),
+      );
+      await sourceBackup.disposeExport(archive);
+
+      expect(result.addedItems, 1);
+      expect(result.unregisteredFiles, 1);
+      final kept = (await textFiles(targetRoot))['put back by hand'];
+      expect(kept, hasLength(1));
+      expect(hidden(kept!.single), isTrue);
+    });
+
     test('記録のある棚が指すファイルは、場所を変えない', () async {
       await write('library/shelved.txt', 'shelf without item record');
       await write('library/cover.txt', 'used as cover');
