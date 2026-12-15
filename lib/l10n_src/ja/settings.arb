@@ -36,7 +36,7 @@
   "settingsImportNotificationEnabled": "取り込み通知を許可しました",
   "settingsImportNotificationDenied": "通知は許可されませんでした。通知なしで取り込みを続けられます。",
   "settingsImportNotificationSettingsFailed": "端末の設定画面を開けませんでした",
-  "settingsSound": "サウンド",
+  "settingsSound": "効果音",
   "settingsBackup": "バックアップ",
   "settingsBackupCreate": "チャームやメモをバックアップ",
   "settingsBackupCreateSubtitle": "パスワードで保護したファイルを作り、端末の外へ保存します",

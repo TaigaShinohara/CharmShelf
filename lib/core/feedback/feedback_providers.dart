@@ -54,7 +54,10 @@ bool hapticsEnabled(Ref ref) {
   return isEnabled;
 }
 
-@riverpod
+/// 効果音の設定。利用者が変えるまではテンプレートの `sound.enabled` に従う。
+///
+/// 画面を開いていない場面（PIN解除など）の再生でも読むため保持する。
+@Riverpod(keepAlive: true)
 class SoundEnabledAsync extends _$SoundEnabledAsync
     with SettingNotifierMixin<bool> {
   @override
@@ -64,7 +67,7 @@ class SoundEnabledAsync extends _$SoundEnabledAsync
   String get key => 'sound_enabled';
 
   @override
-  bool get defaultValue => true;
+  bool get defaultValue => FeatureFlags.enableSound;
 
   @override
   bool readFromPrefs(SharedPreferences prefs) =>
@@ -78,7 +81,8 @@ class SoundEnabledAsync extends _$SoundEnabledAsync
 
 @riverpod
 bool soundEnabled(Ref ref) {
-  return ref.watch(soundEnabledAsyncProvider).value ?? true;
+  return ref.watch(soundEnabledAsyncProvider).value ??
+      FeatureFlags.enableSound;
 }
 
 @Riverpod(keepAlive: true)
