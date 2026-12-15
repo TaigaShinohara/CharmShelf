@@ -152,10 +152,7 @@ void main() {
 
   test('閲覧した棚と同じパスの項目は、親の棚から移す', () async {
     final parent = shelf('library/folder');
-    final own = shelf(
-      'library/folder/a.jpg',
-      type: CollectionType.file,
-    );
+    final own = shelf('library/folder/a.jpg', type: CollectionType.file);
     final item = file('library/folder/a.jpg', parent: 'library/folder');
     await seed({
       parent: [item],
