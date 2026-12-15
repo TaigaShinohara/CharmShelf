@@ -30,6 +30,7 @@ pub.devでは開発終了（discontinued）と表示される。
 - `SharedStoragePlugin.kt`: 構成変更で再接続したとき、Activity結果の受け取りを再開する。
 - `DocumentCommon.kt`: ファイルの大きさは `OpenableColumns.SIZE` から読み、providerが返さない場合は `null` にする（`DocumentFile.length()` は0を返す）。大きさ不明の遠隔ファイルを空ファイルとして取り込まないため。
 - `StorageAccessFrameworkConstant.kt`: `cancelAllRequests` の定数を追加した。
+- `DocumentCommon.kt` / `DocumentFileApi.kt`: `listFiles` は、カーソルなし・`EXTRA_ERROR`・列挙中の例外を `LIST_FILES_FAILED` のストリームエラーで返す。上流はカーソルなしを空のフォルダとして返し、欠けた一覧を完全な一覧として扱わせるため。
 
 `pubspec.lock` は公式archiveにないファイル。`example/` は同梱しない。
 
