@@ -38,9 +38,7 @@ void main() {
     WidgetTester tester, {
     required bool hapticsEnabled,
   }) async {
-    SharedPreferences.setMockInitialValues({
-      'haptics_enabled': hapticsEnabled,
-    });
+    SharedPreferences.setMockInitialValues({'haptics_enabled': hapticsEnabled});
     final prefs = await SharedPreferences.getInstance();
     final router = GoRouter(
       routes: [GoRoute(path: '/', builder: (_, _) => const SizedBox())],
