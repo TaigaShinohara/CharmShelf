@@ -57,6 +57,21 @@ python3 scripts/maintenance/check_patch_records.py
 
 [第三者ライセンス一覧](../THIRD_PARTY_NOTICES.md)とアプリ内の完全なnotice snapshotも更新してください。[native由来情報](NATIVE_PROVENANCE.md)にはIsar・PDFiumの取得元とnotice再生成手順を記載しています。Isar Androidバイナリ固有の変更は[16KB対応の記録](../patches/isar_flutter_libs/ANDROID_16KB_BUILD.md)を確認してください。
 
+## iOSのカメラ・マイク利用目的文を残す理由
+
+`ios/Runner/Info.plist` と `en.lproj`・`ja.lproj` の `InfoPlist.strings` にある `NSCameraUsageDescription` と `NSMicrophoneUsageDescription` は、アプリ自身にカメラ撮影・録音の機能がなくても残しています。`scripts/maintenance/check_ios_archive.py` は、この2つを含む5つの利用目的文が、Archive内でソースと一致することを検査します。
+
+- カメラ: 同梱する2つのiOSプラグインが `AVCaptureDevice` を参照します。`image_picker_ios` は `CameraPermissionChecker.swift` で撮影権限の確認・要求を行い、`permission_handler_apple` は固定許可リスト（[Package.swift](../patches/permission_handler_apple/ios/permission_handler_apple/Package.swift)）の `PERMISSION_CAMERA=1` で `AudioVideoPermissionStrategy` を有効にしています。バイナリにこの参照が残る間にキーを消すと、App Storeへのアップロード時に「Missing Purpose String（ITMS-90683）」で止まるおそれがあります。
+- マイク: `permission_handler_apple`（`PERMISSION_MICROPHONE=0`）と `audio_session`（`AUDIO_SESSION_MICROPHONE=0`）は、マイク関連のコードをコンパイルから外しています。ただし、`image_picker_ios` の撮影ピッカーは動画に音声を含めて録画できます。アプリ側の `lib/` は `image_picker` を呼びませんが、依存とプラグインは残っているため、実際のArchiveでApp Storeの検証を通すまで、キーを消しても安全とは扱いません。
+
+アプリ内にカメラ撮影・録音の画面はなく、起動時にも権限は要求しません。権限ダイアログは、将来ピッカーの撮影機能を呼んだときに限って、このキーの文言で表示されます。
+
+審査で理由を質問されたら、上記を答えとします。キーを消せるのは、次をまとめて行い、Archiveの検証まで通したときです。
+
+- `image_picker` を `pubspec.yaml` と統合テストから外し、`image_picker_ios` のパッチ（上の台帳・`patches/`・`path_override_upstream_hashes.json`）を整理する。
+- `permission_handler_apple` の `PERMISSION_CAMERA` を `0` にする。
+- `check_ios_archive.py` の検査対象から2つのキーを外し、Info.plistと両言語の `InfoPlist.strings` から消す。
+
 ## material_ui・cupertino_ui
 
 Flutter 3.50で `package:flutter/material.dart` と `cupertino.dart` が非推奨になったため、アプリは `material_ui`・`cupertino_ui` を使います。
