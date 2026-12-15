@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:private_shelf/core/feedback/feedback_providers.dart';
+import 'package:private_shelf/core/theme/app_theme.dart';
 import 'package:private_shelf/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 
@@ -23,10 +24,12 @@ Widget subject({
   bool accessibleNavigation = false,
   double textScale = 1,
   Locale locale = const Locale('ja'),
+  ThemeData? theme,
 }) => ProviderScope(
   overrides: [hapticsEnabledProvider.overrideWith((ref) => false)],
   child: MaterialApp(
     locale: locale,
+    theme: theme,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     builder: (context, child) => MediaQuery(
@@ -76,6 +79,18 @@ Future<void> _tap(WidgetTester tester, Key key) async {
   expect(finder.hitTestable(), findsOneWidget);
   await tester.tap(finder);
   await tester.pumpAndSettle();
+}
+
+/// 画面内へ寄せたあと、隠れておらず、48×48 以上で押せることを確かめる。
+Future<void> _expectTapTarget(WidgetTester tester, Key key) async {
+  final target = find.byKey(key);
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+  expect(target.hitTestable(), findsOneWidget, reason: '$key');
+  final size = tester.getSize(target);
+  const minimum = kMinInteractiveDimension;
+  expect(size.width, greaterThanOrEqualTo(minimum), reason: '$key');
+  expect(size.height, greaterThanOrEqualTo(minimum), reason: '$key');
 }
 
 Finder get _motions => find.byWidgetPredicate((widget) {
@@ -254,6 +269,8 @@ void main() {
               onTrySample: () => samples++,
               textScale: 2,
               locale: Locale(locale),
+              // golden を除く CI でも、製品の見た目のまま押せるか確かめる。
+              theme: AppTheme.light,
             ),
           );
           expect(
@@ -263,8 +280,7 @@ void main() {
             32,
           );
           for (final action in [_next, _sample, _guide]) {
-            await tester.ensureVisible(find.byKey(action));
-            expect(find.byKey(action).hitTestable(), findsOneWidget);
+            await _expectTapTarget(tester, action);
           }
           for (final message in [
             _l10n(tester).onboardingCollectMessage,
@@ -277,16 +293,19 @@ void main() {
           await _tap(tester, _guide);
           for (var page = 0; page < 3; page++) {
             _expectGuidePage(tester, page);
+            await _expectTapTarget(tester, _closeGuide);
             await tester.drag(_page(page), const Offset(0, -1200));
             await tester.pumpAndSettle();
             expect(tester.takeException(), isNull);
             if (page == 0) {
-              await _tap(tester, const ValueKey('onboarding-catalog-music'));
+              const music = ValueKey('onboarding-catalog-music');
+              await _expectTapTarget(tester, music);
+              await _tap(tester, music);
             }
             if (page > 0) {
-              await tester.ensureVisible(find.byKey(_previous));
-              expect(find.byKey(_previous).hitTestable(), findsOneWidget);
+              await _expectTapTarget(tester, _previous);
             }
+            await _expectTapTarget(tester, _next);
             await _tap(tester, _next);
           }
           await _tap(tester, _sample);
