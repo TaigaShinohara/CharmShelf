@@ -29,7 +29,7 @@ argument `tagshelfSyntheticStorageMigration=true`. Cleanup touches only five kno
 preference files and three known synthetic aliases inside that APK's UID. The
 TagShelf application package is never opened.
 
-Use Flutter 3.47.8 and the repository Android toolchain. Check running builds and
+Use the Flutter version pinned in `pubspec.yaml` and the repository Android toolchain. Check running builds and
 resources first and keep the repository Gradle memory/worker limits. Do not run
 concurrent builds. The build-only task, from `android/`, is:
 
