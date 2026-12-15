@@ -29,12 +29,25 @@ class IsarMigrationHelper {
   /// バージョンの保存に失敗しても起動は止めない。その場合は次の起動で同じ
   /// 移行を繰り返すため、各マイグレーションは何度実行しても同じ結果になる
   /// （冪等な）処理にすること。
+  ///
+  /// 記録が今の版より新しい（新しいアプリで開いた後に古いアプリで開いた）ときは、
+  /// 何もせず記録も書き換えない。書き戻すと、次に新しいアプリで開いたとき、移行済みの
+  /// データに同じ移行がもう一度かかる。例外にすると起動できなくなるため、止めない。
   Future<void> runMigrations() async {
     final prefs = await SharedPreferences.getInstance();
     final storedVersion = prefs.getInt(_schemaVersionKey) ?? 0;
 
     if (storedVersion == currentSchemaVersion) {
       AppLogger.d(LogTag.db, 'マイグレーション不要 (version: $currentSchemaVersion)');
+      return;
+    }
+
+    if (storedVersion > currentSchemaVersion) {
+      AppLogger.w(
+        LogTag.db,
+        '記録されたバージョン v$storedVersion は、このアプリの v$currentSchemaVersion '
+        'より新しいため、マイグレーションを行わず記録も変更しません',
+      );
       return;
     }
 
