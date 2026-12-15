@@ -15,6 +15,8 @@ Start with [the setup guide](../docs/SETUP_GUIDE.md). Use Flutter 3.50.3 and its
 | `python3 scripts/maintenance/check_private_content.py --sources-only` | Check first-party source for private data without printing values |
 | `python3 scripts/maintenance/check_public_snapshot.py` | Verify the indexed publication boundary and generated asset hashes |
 | `python3 scripts/maintenance/check_secrets.py` | Scan indexed source and all Git history with checksum-pinned Gitleaks |
+| `cd android && ./gradlew -Ptarget-platform=android-arm64 :app:minifyReleaseWithR8` | Run release R8 shrinking only; needs no signing and writes no APK or AAB |
+| `python3 scripts/maintenance/check_r8_output.py --unshrunk DEBUG_APK --shrunk DEX_DIR_OR_APK` | Verify that names looked up at runtime survive R8 and every app keep rule matches a class |
 | `python3 scripts/maintenance/check_dart_format.py` | Check formatting of Dart files that are new or were formatted on `origin/main` |
 | `bash scripts/maintenance/check_clean_checkout.sh` | Fail on modified or untracked files that are not ignored (CI runs it after setup and builds) |
 | `bash scripts/quiet_check.sh COMMAND ARG...` | Save verbose output privately and preserve the command exit code |

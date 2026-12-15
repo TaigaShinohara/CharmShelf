@@ -980,14 +980,146 @@ void main() {
     await expectLater(
       LibraryBackupDatabase(target).merge(prepared.document, remap),
       throwsA(
-        isA<FormatException>().having(
-          (error) => error.message,
-          'message',
-          'A restored item conflicts with existing data',
+        isA<LibraryRestoreConflict>().having(
+          (error) => error.entries.single.name,
+          'name',
+          'My existing file',
         ),
       ),
     );
     await prepared.dispose();
     await expectExistingUnchanged();
+  });
+
+  group('復元が競合したら、何が重なったかを伝える', () {
+    // バックアップと同じファイルを持つ端末で、整理情報だけが別の記録になっている。
+    Future<void> seedOwnRecord(
+      Isar database,
+      Directory root, {
+      required String uid,
+      required String shelfUid,
+      required String path,
+      String? alias,
+      bool hidden = false,
+      bool trashed = false,
+    }) async {
+      await content(root, path, 'device copy');
+      await database.writeTxn(() async {
+        final item = MediaItem()
+          ..uid = uid
+          ..path = path
+          ..isHidden = hidden
+          ..isTrashed = trashed
+          ..addedAt = date
+          ..updatedAt = date;
+        await database.mediaItems.put(item);
+        final shelf = MediaCollection()
+          ..uid = shelfUid
+          ..path = path
+          ..title = p.basename(path)
+          ..alias = alias
+          ..type = CollectionType.file
+          ..isHidden = hidden
+          ..isTrashed = trashed
+          ..createdAt = date
+          ..updatedAt = date;
+        await database.mediaCollections.put(shelf);
+        shelf.items.add(item);
+        await shelf.items.save();
+      });
+    }
+
+    Future<void> seedDevicePhoto({
+      String? alias,
+      bool hidden = false,
+      bool trashed = false,
+    }) => seedOwnRecord(
+      target,
+      targetRoot,
+      uid: 'photo-uid',
+      shelfUid: 'device-shelf',
+      path: 'library/photo.txt',
+      alias: alias,
+      hidden: hidden,
+      trashed: trashed,
+    );
+
+    Future<LibraryRestoreConflict> restoreExpectingConflict() async {
+      final prepared = await importer.prepareRestore(
+        await exporter.createBackup(),
+      );
+      try {
+        await importer.restore(prepared);
+      } on LibraryRestoreConflict catch (conflict) {
+        return conflict;
+      }
+      fail('The restore should have reported a conflict');
+    }
+
+    test('端末側の呼び名を返し、何も追加せず、解消すればやり直せる', () async {
+      await seedDevicePhoto(alias: 'Lake on this device');
+      final conflict = await restoreExpectingConflict();
+
+      final entry = conflict.entries.single;
+      expect(entry.name, 'Lake on this device');
+      expect(entry.isHidden, isFalse);
+      expect(entry.isTrashed, isFalse);
+      expect('$conflict', isNot(contains('Lake')));
+      expect('$conflict', isNot(contains('photo')));
+      expect(await target.mediaItems.count(), 1);
+      expect(await target.mediaCollections.count(), 1);
+      expect(await target.tags.count(), 0);
+      expect(await libraryFiles(), ['library/photo.txt']);
+      expect(
+        await Directory(
+          p.join(targetRoot.path, '.backup-work'),
+        ).list().isEmpty,
+        isTrue,
+      );
+
+      // 端末側の項目を完全に削除した後は、同じバックアップを追加できる。
+      await target.writeTxn(() async {
+        await target.mediaItems.clear();
+        await target.mediaCollections.clear();
+      });
+      await File(p.join(targetRoot.path, 'library/photo.txt')).delete();
+      final result = await importer.restore(
+        await importer.prepareRestore(await exporter.createBackup()),
+      );
+      expect(result.addedItems, 3);
+    });
+
+    test('非表示とごみ箱の中かどうかを添える', () async {
+      await seedDevicePhoto(hidden: true, trashed: true);
+      final entry = (await restoreExpectingConflict()).entries.single;
+      expect(entry.name, 'photo.txt');
+      expect(entry.isHidden, isTrue);
+      expect(entry.isTrashed, isTrue);
+    });
+
+    test('重なった項目は、まとめて返す', () async {
+      await seedOwnRecord(
+        source,
+        sourceRoot,
+        uid: 'second-uid',
+        shelfUid: 'second-shelf',
+        path: 'library/second.txt',
+      );
+      await seedOwnRecord(
+        target,
+        targetRoot,
+        uid: 'second-uid',
+        shelfUid: 'device-second-shelf',
+        path: 'library/second.txt',
+      );
+      await seedDevicePhoto();
+      final conflict = await restoreExpectingConflict();
+      expect(
+        conflict.entries.map((entry) => entry.name),
+        unorderedEquals(['photo.txt', 'second.txt']),
+      );
+      expect(await target.mediaItems.count(), 2);
+      expect(await target.mediaCollections.count(), 2);
+    });
   });
 }

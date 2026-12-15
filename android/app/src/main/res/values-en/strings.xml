@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="picker_return_channel_name">Return from import</string>
+    <string name="picker_return_channel_description">Notification for returning to the app from the file picker</string>
+</resources>
