@@ -34,12 +34,8 @@ class AppTheme {
   static ThemeData lightWith({
     Color? primaryColor,
     Color? secondaryColor,
-    bool isExternalMode = false,
   }) {
-    // 外部参照モードの場合はオレンジ、それ以外は引数またはデフォルト
-    final primary = isExternalMode
-        ? Colors.orange
-        : (primaryColor ?? AppColors.primary);
+    final primary = primaryColor ?? AppColors.primary;
     final secondary = secondaryColor ?? AppColors.secondary;
     final cacheKey = (primary.toARGB32(), secondary.toARGB32());
     final cached = _lightThemeCache[cacheKey];
@@ -123,12 +119,8 @@ class AppTheme {
   static ThemeData darkWith({
     Color? primaryColor,
     Color? secondaryColor,
-    bool isExternalMode = false,
   }) {
-    // 外部参照モードの場合はオレンジ、それ以外は引数またはデフォルト
-    final primary = isExternalMode
-        ? Colors.orange
-        : (primaryColor ?? AppColors.primary);
+    final primary = primaryColor ?? AppColors.primary;
     final secondary = secondaryColor ?? AppColors.secondary;
     final cacheKey = (primary.toARGB32(), secondary.toARGB32());
     final cached = _darkThemeCache[cacheKey];

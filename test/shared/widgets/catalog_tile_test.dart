@@ -14,7 +14,6 @@ import 'package:private_shelf/features/library/presentation/providers/collection
 import 'package:private_shelf/features/library/presentation/providers/library_view_settings_provider.dart';
 import 'package:private_shelf/features/library/presentation/widgets/media_list_view.dart';
 import 'package:private_shelf/features/settings/domain/models/privacy_settings.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/features/settings/presentation/providers/privacy_settings_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 import 'package:private_shelf/shared/widgets/catalog_tile.dart';
@@ -100,7 +99,6 @@ Future<void> _pump(
               child: throughLibrary
                   ? MediaListView(
                       items: [item],
-                      appMode: AppMode.internal,
                       filterOverride: const MediaFilter(onlyCatalogs: true),
                     )
                   : ListView(

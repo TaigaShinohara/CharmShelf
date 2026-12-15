@@ -5,7 +5,6 @@ import 'package:private_shelf/features/library/domain/models/media_filter.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/models/media_items_snapshot.dart';
 import 'package:private_shelf/features/library/presentation/widgets/media_list_view.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 
 /// Keeps only the current browse list mounted while a search replaces it.
 /// Its scroll position is detached from NestedScrollView while it is hidden.
@@ -80,7 +79,6 @@ class _RetainedLibraryListState extends State<RetainedLibraryList> {
       _browseList = MediaListView(
         items: _browseItems!,
         header: widget.header,
-        appMode: AppMode.internal,
         filterOverride: scope,
         controller: _controller,
       );

@@ -99,7 +99,7 @@ class IsarMigrationHelper {
 ///
 /// ```dart
 /// Future<void> _migrateToV2() async {
-///   final isar = await IsarService.instance();
+///   final isar = await ref.read(isarProvider.future);
 ///
 ///   // 既存の全レコードを更新
 ///   await isar.writeTxn(() async {
@@ -120,7 +120,7 @@ class IsarMigrationHelper {
 ///
 /// ```dart
 /// Future<void> _migrateToV3() async {
-///   final isar = await IsarService.instance();
+///   final isar = await ref.read(isarProvider.future);
 ///
 ///   // 1. 古いコレクションからデータを読み取り
 ///   final oldData = await isar.oldCollection.where().findAll();
@@ -145,7 +145,7 @@ class IsarMigrationHelper {
 /// スキーマを変更する際は、以下の手順に従ってください:
 ///
 /// 1. データモデル（@collection）を変更
-/// 2. `IsarService.instance()` のコレクションリストを更新
+/// 2. `lib/core/providers/isar_provider.dart` の `Isar.open` のスキーマリストを更新
 /// 3. `IsarMigrationHelper.currentSchemaVersion` を上げる
 /// 4. `_migrateToVersion` に新しいケースを追加
 /// 5. マイグレーション処理を実装

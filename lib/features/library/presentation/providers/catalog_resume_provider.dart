@@ -9,7 +9,6 @@ import 'package:private_shelf/features/library/domain/models/media_filter.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/repositories/media_repository.dart';
 import 'package:private_shelf/features/library/presentation/providers/secret_mode_provider.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 
 typedef CatalogResumeRequest = ({
   int collectionId,
@@ -155,10 +154,9 @@ bool _collectionAvailable(
 
 final catalogResumeTargetProvider = StreamProvider.autoDispose
     .family<CatalogResumeTarget?, CatalogResumeRequest>((ref, request) {
-      final mode = ref.watch(appModeProvider);
       final secret = ref.watch(secretModeProvider);
       final repositoryFuture = ref.watch(mediaRepositoryProvider.future);
-      if (mode != AppMode.internal || secret.isLoading || secret.hasError) {
+      if (secret.isLoading || secret.hasError) {
         return Stream.value(null);
       }
       final includeHidden = secret.value;

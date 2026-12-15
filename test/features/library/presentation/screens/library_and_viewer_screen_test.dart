@@ -16,7 +16,6 @@ import 'package:private_shelf/features/library/domain/models/selected_document.d
 import 'package:private_shelf/features/library/presentation/helpers/system_file_picker.dart';
 import 'package:private_shelf/features/library/domain/repositories/media_repository.dart';
 import 'package:private_shelf/features/library/domain/models/viewer_source_context.dart';
-import 'package:private_shelf/features/library/presentation/providers/external_library_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/collection_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/folder_summary_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_view_model.dart';
@@ -39,21 +38,19 @@ import 'package:private_shelf/features/library/presentation/widgets/filter_sheet
 import 'package:private_shelf/features/library/presentation/widgets/unsupported_file_view.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_view_settings_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_selection_provider.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/shared/widgets/dialogs/paged_dialog.dart';
 import 'package:private_shelf/shared/widgets/states/error_state_widget.dart';
+
 import '../../../../helpers/test_helpers.dart';
 import '../../../../shared/finders.dart' as shared_find;
 
 class _TestMediaFilterNotifier extends MediaFilterNotifier {
   @override
-  MediaFilter build(AppMode mode) {
-    return MediaFilter(
+  MediaFilter build() {
+    return const MediaFilter(
       rootOnly: true,
       onlyCatalogs: true,
-      sourceType: mode == AppMode.internal
-          ? MediaSourceType.localCopy
-          : MediaSourceType.externalReference,
+      sourceType: MediaSourceType.localCopy,
     );
   }
 }
@@ -85,33 +82,29 @@ class _CancelledSystemPicker extends SystemFilePicker {
 
 class _TestMediaFilterAllNotifier extends MediaFilterNotifier {
   @override
-  MediaFilter build(AppMode mode) {
-    return MediaFilter(
+  MediaFilter build() {
+    return const MediaFilter(
       rootOnly: true,
       onlyCatalogs: false,
-      sourceType: mode == AppMode.internal
-          ? MediaSourceType.localCopy
-          : MediaSourceType.externalReference,
+      sourceType: MediaSourceType.localCopy,
     );
   }
 }
 
 class _TestMediaFilterGridNotifier extends MediaFilterNotifier {
   @override
-  MediaFilter build(AppMode mode) {
-    return MediaFilter(
+  MediaFilter build() {
+    return const MediaFilter(
       rootOnly: true,
       onlyCatalogs: false,
-      sourceType: mode == AppMode.internal
-          ? MediaSourceType.localCopy
-          : MediaSourceType.externalReference,
+      sourceType: MediaSourceType.localCopy,
     );
   }
 }
 
 class _TestMediaFilterSearchNotifier extends MediaFilterNotifier {
   @override
-  MediaFilter build(AppMode mode) {
+  MediaFilter build() {
     return const MediaFilter(
       rootOnly: true,
       searchQuery: 'missing',
@@ -126,7 +119,7 @@ class _SeededMediaFilterNotifier extends MediaFilterNotifier {
   final MediaFilter initialFilter;
 
   @override
-  MediaFilter build(AppMode mode) => initialFilter;
+  MediaFilter build() => initialFilter;
 }
 
 class _RecoveryLibraryViewModel extends LibraryViewModel {
@@ -136,7 +129,7 @@ class _RecoveryLibraryViewModel extends LibraryViewModel {
 
   @override
   FutureOr<List<MediaItem>> build() {
-    final filter = ref.watch(mediaFilterNotifierProvider(AppMode.internal));
+    final filter = ref.watch(mediaFilterNotifierProvider);
     return hasMatch(filter) ? _buildManyMediaItems(1) : <MediaItem>[];
   }
 }
@@ -146,7 +139,7 @@ class _TestMediaFilterConditionsNotifier extends MediaFilterNotifier {
   final bool searching;
 
   @override
-  MediaFilter build(AppMode mode) {
+  MediaFilter build() {
     return MediaFilter(
       rootOnly: true,
       searchQuery: searching ? 'sample' : null,
@@ -164,7 +157,7 @@ class _TestMediaFilterConditionsNotifier extends MediaFilterNotifier {
 
 class _TestMediaFilterFolderPathNotifier extends MediaFilterNotifier {
   @override
-  MediaFilter build(AppMode mode) {
+  MediaFilter build() {
     return const MediaFilter(
       rootOnly: false,
       parentPath: 'subfolder',
@@ -179,7 +172,7 @@ class _DelayedSearchLibrary extends LibraryViewModel {
   final Future<List<MediaItem>> result;
   @override
   FutureOr<List<MediaItem>> build() {
-    final filter = ref.watch(mediaFilterNotifierProvider(AppMode.internal));
+    final filter = ref.watch(mediaFilterNotifierProvider);
     return (filter.searchQuery?.isNotEmpty ?? false) ? result : <MediaItem>[];
   }
 }
@@ -218,21 +211,6 @@ class _TestLibraryViewModelLoading extends LibraryViewModel {
   FutureOr<List<MediaItem>> build() => Completer<List<MediaItem>>().future;
 }
 
-class _TestExternalFolderItemsLoading extends ExternalFolderItems {
-  @override
-  FutureOr<List<MediaItem>> build(String? folderPath) =>
-      Completer<List<MediaItem>>().future;
-}
-
-class _TestExternalFolderItemsWithItems extends ExternalFolderItems {
-  _TestExternalFolderItemsWithItems(this.items);
-
-  final List<MediaItem> items;
-
-  @override
-  FutureOr<List<MediaItem>> build(String? folderPath) => items;
-}
-
 class _TestCollectionNotifier extends CollectionNotifier {
   _TestCollectionNotifier(this.collection);
 
@@ -269,9 +247,9 @@ void main() {
             systemFilePickerIsAndroidProvider.overrideWithValue(true),
             systemFilePickerProvider.overrideWithValue(picker),
             hapticsEnabledProvider.overrideWith((ref) => false),
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(_TestMediaFilterAllNotifier.new),
+            mediaFilterNotifierProvider.overrideWith(
+              _TestMediaFilterAllNotifier.new,
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelWithItems(_buildManyMediaItems(2)),
             ),
@@ -309,9 +287,9 @@ void main() {
           overrides: [
             systemFilePickerIsAndroidProvider.overrideWithValue(true),
             systemFilePickerProvider.overrideWithValue(picker),
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(_TestMediaFilterAllNotifier.new),
+            mediaFilterNotifierProvider.overrideWith(
+              _TestMediaFilterAllNotifier.new,
+            ),
             libraryViewModelProvider.overrideWith(
               _TestLibraryViewModelSuccess.new,
             ),
@@ -354,9 +332,9 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(_TestMediaFilterAllNotifier.new),
+            mediaFilterNotifierProvider.overrideWith(
+              _TestMediaFilterAllNotifier.new,
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelWithItems(_buildManyMediaItems(40)),
             ),
@@ -398,27 +376,24 @@ void main() {
         ..sourceType = MediaSourceType.localCopy;
       final repository = _MockMediaRepository();
       final feedbackService = _MockFeedbackService();
-      when(
-        () => repository.getByPath('subfolder'),
-      ).thenAnswer((_) async => Result.success(item));
+      when(() => repository.getByPath('subfolder'))
+          .thenAnswer((_) async => Result.success(item));
       when(() => feedbackService.lightImpact()).thenAnswer((_) async {});
 
       await tester.pumpWidget(
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterFolderPathNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterFolderPathNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelSuccess(),
             ),
-            collectionNotifierProvider(
-              'subfolder',
-            ).overrideWith(() => _TestCollectionNotifier(collection)),
-            folderSummaryProvider(
-              'subfolder',
-            ).overrideWith((ref) async => const FolderSummary()),
+            collectionNotifierProvider('subfolder')
+                .overrideWith(() => _TestCollectionNotifier(collection)),
+            folderSummaryProvider('subfolder')
+                .overrideWith((ref) async => const FolderSummary()),
             mediaRepositoryProvider.overrideWith((ref) async => repository),
             feedbackServiceProvider.overrideWith((ref) => feedbackService),
             appDocumentsPathSyncProvider.overrideWith((ref) => '/tmp'),
@@ -477,15 +452,14 @@ void main() {
             child: InternalLibraryScreen(),
           ),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterFolderPathNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterFolderPathNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelWithItems(_buildManyMediaItems(40)),
             ),
-            collectionNotifierProvider(
-              'subfolder',
-            ).overrideWith(() => _TestCollectionNotifier(collection)),
+            collectionNotifierProvider('subfolder')
+                .overrideWith(() => _TestCollectionNotifier(collection)),
             catalogResumeTargetProvider((
               collectionId: collection.id,
               collectionPath: collection.path,
@@ -528,9 +502,9 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterAllNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterAllNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelSuccess(),
             ),
@@ -597,9 +571,9 @@ void main() {
             child: InternalLibraryScreen(),
           ),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterAllNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterAllNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelSuccess(),
             ),
@@ -633,9 +607,9 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterSearchNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterSearchNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelSuccess(),
             ),
@@ -692,9 +666,9 @@ void main() {
           createProviderApp(
             const InternalLibraryScreen(),
             overrides: [
-              mediaFilterNotifierProvider(
-                AppMode.internal,
-              ).overrideWith(() => _SeededMediaFilterNotifier(initial)),
+              mediaFilterNotifierProvider.overrideWith(
+                () => _SeededMediaFilterNotifier(initial),
+              ),
               libraryViewModelProvider.overrideWith(
                 () => _RecoveryLibraryViewModel(
                   hasMatch: (filter) => filter == expected,
@@ -715,10 +689,7 @@ void main() {
         final container = ProviderScope.containerOf(
           tester.element(find.byType(InternalLibraryScreen)),
         );
-        expect(
-          container.read(mediaFilterNotifierProvider(AppMode.internal)),
-          expected,
-        );
+        expect(container.read(mediaFilterNotifierProvider), expected);
         expect(find.text('条件に一致するアイテムがありません'), findsNothing);
         expect(find.byType(MediaListTile), findsOneWidget);
         expect(tester.takeException(), isNull);
@@ -738,9 +709,9 @@ void main() {
           createProviderApp(
             const InternalLibraryScreen(),
             overrides: [
-              mediaFilterNotifierProvider(
-                AppMode.internal,
-              ).overrideWith(() => _SeededMediaFilterNotifier(initial)),
+              mediaFilterNotifierProvider.overrideWith(
+                () => _SeededMediaFilterNotifier(initial),
+              ),
               libraryViewModelProvider.overrideWith(
                 _TestLibraryViewModelSuccess.new,
               ),
@@ -776,10 +747,7 @@ void main() {
         final container = ProviderScope.containerOf(
           tester.element(find.byType(InternalLibraryScreen)),
         );
-        expect(
-          container.read(mediaFilterNotifierProvider(AppMode.internal)),
-          initial,
-        );
+        expect(container.read(mediaFilterNotifierProvider), initial);
         expect(tester.widget<TextField>(field).controller!.text, isEmpty);
         expect(find.byType(LinearProgressIndicator), findsNothing);
         expect(tester.takeException(), isNull);
@@ -799,9 +767,9 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _SeededMediaFilterNotifier(initial)),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _SeededMediaFilterNotifier(initial),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _RecoveryLibraryViewModel(
                 hasMatch: (filter) => !filter.onlyCatalogs,
@@ -838,10 +806,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(InternalLibraryScreen)),
       );
-      expect(
-        container.read(mediaFilterNotifierProvider(AppMode.internal)),
-        expected,
-      );
+      expect(container.read(mediaFilterNotifierProvider), expected);
       expect(find.byType(MediaListTile), findsOneWidget);
       expect(find.text('条件に一致するアイテムがありません'), findsNothing);
       expect(tester.takeException(), isNull);
@@ -857,9 +822,9 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _SeededMediaFilterNotifier(initial)),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _SeededMediaFilterNotifier(initial),
+            ),
             libraryViewModelProvider.overrideWith(
               _TestLibraryViewModelSuccess.new,
             ),
@@ -885,7 +850,7 @@ void main() {
         tester.element(find.byType(InternalLibraryScreen)),
       );
       expect(
-        container.read(mediaFilterNotifierProvider(AppMode.internal)),
+        container.read(mediaFilterNotifierProvider),
         initial.copyWith(isHidden: false),
       );
       expect(find.byKey(const ValueKey('empty-library-add')), findsOneWidget);
@@ -909,9 +874,9 @@ void main() {
           const InternalLibraryScreen(),
           overrides: [
             hapticsEnabledProvider.overrideWith((ref) => false),
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _SeededMediaFilterNotifier(initial)),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _SeededMediaFilterNotifier(initial),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _RecoveryLibraryViewModel(
                 hasMatch: (filter) {
@@ -938,10 +903,7 @@ void main() {
         tester.element(find.byType(InternalLibraryScreen)),
       );
       final expected = initial.copyWith(searchWithinParent: false);
-      expect(
-        container.read(mediaFilterNotifierProvider(AppMode.internal)),
-        expected,
-      );
+      expect(container.read(mediaFilterNotifierProvider), expected);
 
       await tester.tap(
         find.descendant(
@@ -951,10 +913,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(attempts, 2);
-      expect(
-        container.read(mediaFilterNotifierProvider(AppMode.internal)),
-        expected,
-      );
+      expect(container.read(mediaFilterNotifierProvider), expected);
       expect(find.byType(ErrorStateWidget), findsNothing);
       expect(find.byType(MediaListTile), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -965,9 +924,9 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelLoading(),
             ),
@@ -984,9 +943,9 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterAllNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterAllNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelSuccess(),
             ),
@@ -1042,14 +1001,16 @@ void main() {
       expect(find.text('並べ替え設定'), findsOneWidget);
     });
 
-    testWidgets('カタログタブ選択時でもルートでは戻るボタンを表示せずCharmShelfタイトルを維持する', (tester) async {
+    testWidgets('カタログタブ選択時でもルートでは戻るボタンを表示せずCharmShelfタイトルを維持する', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelSuccess(),
             ),
@@ -1069,9 +1030,9 @@ void main() {
         createProviderApp(
           const _PushInternalLibraryHarness(),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelSuccess(),
             ),
@@ -1089,9 +1050,9 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterFolderPathNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterFolderPathNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelSuccess(),
             ),
@@ -1109,9 +1070,9 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterAllNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterAllNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelSuccess(),
             ),
@@ -1133,9 +1094,9 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterAllNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterAllNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelSuccess(),
             ),
@@ -1162,9 +1123,9 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterConditionsNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterConditionsNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelSuccess(),
             ),
@@ -1189,9 +1150,9 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterAllNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterAllNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _DelayedSearchLibrary(pending.future),
             ),
@@ -1217,9 +1178,9 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterAllNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterAllNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelSuccess(),
             ),
@@ -1244,12 +1205,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
 
       final container = ProviderScope.containerOf(tester.element(field));
-      expect(
-        container
-            .read(mediaFilterNotifierProvider(AppMode.internal))
-            .searchQuery,
-        isNull,
-      );
+      expect(container.read(mediaFilterNotifierProvider).searchQuery, isNull);
 
       tester.testTextInput.updateEditingValue(
         const TextEditingValue(
@@ -1262,12 +1218,7 @@ void main() {
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(
-        container
-            .read(mediaFilterNotifierProvider(AppMode.internal))
-            .searchQuery,
-        'に',
-      );
+      expect(container.read(mediaFilterNotifierProvider).searchQuery, 'に');
       expect(find.byType(LinearProgressIndicator), findsNothing);
     });
 
@@ -1276,9 +1227,9 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterAllNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterAllNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelSuccess(),
             ),
@@ -1309,9 +1260,9 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterAllNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterAllNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelSuccess(),
             ),
@@ -1335,22 +1286,12 @@ void main() {
       await tester.enterText(field, '風景');
       await tester.pump(const Duration(milliseconds: 100));
       final container = ProviderScope.containerOf(tester.element(field));
-      expect(
-        container
-            .read(mediaFilterNotifierProvider(AppMode.internal))
-            .searchQuery,
-        isNull,
-      );
+      expect(container.read(mediaFilterNotifierProvider).searchQuery, isNull);
 
       await tester.testTextInput.receiveAction(TextInputAction.search);
       await tester.pump();
 
-      expect(
-        container
-            .read(mediaFilterNotifierProvider(AppMode.internal))
-            .searchQuery,
-        '風景',
-      );
+      expect(container.read(mediaFilterNotifierProvider).searchQuery, '風景');
       expect(find.byType(LinearProgressIndicator), findsNothing);
     });
 
@@ -1359,9 +1300,9 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterAllNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterAllNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelSuccess(),
             ),
@@ -1380,12 +1321,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(InternalLibraryScreen)),
       );
-      expect(
-        container
-            .read(mediaFilterNotifierProvider(AppMode.internal))
-            .searchQuery,
-        isNull,
-      );
+      expect(container.read(mediaFilterNotifierProvider).searchQuery, isNull);
       expect(find.byTooltip('ライブラリを検索'), findsOneWidget);
     });
 
@@ -1394,9 +1330,9 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterAllNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterAllNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelSuccess(),
             ),
@@ -1414,21 +1350,14 @@ void main() {
         tester.element(find.byType(InternalLibraryScreen)),
       );
       expect(
-        container
-            .read(mediaFilterNotifierProvider(AppMode.internal))
-            .searchQuery,
+        container.read(mediaFilterNotifierProvider).searchQuery,
         'temporary',
       );
 
       await tester.tap(find.byTooltip('消去'));
       await tester.pump();
 
-      expect(
-        container
-            .read(mediaFilterNotifierProvider(AppMode.internal))
-            .searchQuery,
-        isNull,
-      );
+      expect(container.read(mediaFilterNotifierProvider).searchQuery, isNull);
     });
 
     testWidgets('条件をすべて解除すると検索語を含む条件が一括で消える', (tester) async {
@@ -1436,9 +1365,9 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterConditionsNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterConditionsNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelSuccess(),
             ),
@@ -1454,9 +1383,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(InternalLibraryScreen)),
       );
-      final filter = container.read(
-        mediaFilterNotifierProvider(AppMode.internal),
-      );
+      final filter = container.read(mediaFilterNotifierProvider);
       expect(filter.searchQuery, isNull);
       expect(filter.tiers, isNull);
       expect(filter.hasTags, isNull);
@@ -1471,7 +1398,7 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            mediaFilterNotifierProvider(AppMode.internal).overrideWith(
+            mediaFilterNotifierProvider.overrideWith(
               () => _TestMediaFilterConditionsNotifier(searching: false),
             ),
             libraryViewModelProvider.overrideWith(
@@ -1491,12 +1418,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(InternalLibraryScreen)),
       );
-      expect(
-        container
-            .read(mediaFilterNotifierProvider(AppMode.internal))
-            .onlyCatalogs,
-        isFalse,
-      );
+      expect(container.read(mediaFilterNotifierProvider).onlyCatalogs, isFalse);
     });
 
     testWidgets('検索中の棚情報限定は表示設定を変えず検索語を保持して解除できる', (tester) async {
@@ -1504,9 +1426,9 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterConditionsNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterConditionsNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelSuccess(),
             ),
@@ -1523,9 +1445,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(InternalLibraryScreen)),
       );
-      final filter = container.read(
-        mediaFilterNotifierProvider(AppMode.internal),
-      );
+      final filter = container.read(mediaFilterNotifierProvider);
       expect(filter.effectiveSearchTarget, SearchTarget.filesIncluded);
       expect(filter.searchQuery, 'sample');
       expect(filter.onlyCatalogs, isTrue);
@@ -1537,9 +1457,9 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterAllNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterAllNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelWithItems(_buildManyMediaItems(10000)),
             ),
@@ -1564,12 +1484,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(InternalLibraryScreen)),
       );
-      expect(
-        container
-            .read(mediaFilterNotifierProvider(AppMode.internal))
-            .searchQuery,
-        'item',
-      );
+      expect(container.read(mediaFilterNotifierProvider).searchQuery, 'item');
       expect(find.byType(LinearProgressIndicator), findsNothing);
     });
 
@@ -1587,9 +1502,9 @@ void main() {
           const InternalLibraryScreen(),
           overrides: [
             globalViewModeProvider.overrideWith((ref) => ViewMode.grid),
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterGridNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterGridNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelWithItems([item]),
             ),
@@ -1620,10 +1535,9 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            appModeProvider.overrideWith((ref) => AppMode.internal),
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterAllNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterAllNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelWithItems([item]),
             ),
@@ -1672,10 +1586,9 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            appModeProvider.overrideWith((ref) => AppMode.internal),
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterAllNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterAllNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelWithItems([item]),
             ),
@@ -1718,9 +1631,7 @@ void main() {
       expect(find.byType(TextField), findsOneWidget);
       expect(find.text('selection'), findsOneWidget);
       expect(
-        container
-            .read(mediaFilterNotifierProvider(AppMode.internal))
-            .searchQuery,
+        container.read(mediaFilterNotifierProvider).searchQuery,
         'selection',
       );
     });
@@ -1738,11 +1649,10 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            appModeProvider.overrideWith((ref) => AppMode.internal),
             globalViewModeProvider.overrideWith((ref) => ViewMode.grid),
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterGridNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterGridNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelWithItems([item]),
             ),
@@ -1781,11 +1691,10 @@ void main() {
         createProviderApp(
           const InternalLibraryScreen(),
           overrides: [
-            appModeProvider.overrideWith((ref) => AppMode.internal),
             globalViewModeProvider.overrideWith((ref) => ViewMode.list),
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterAllNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterAllNotifier(),
+            ),
             libraryViewModelProvider.overrideWith(
               () => _TestLibraryViewModelWithItems([item]),
             ),
@@ -1846,9 +1755,6 @@ void main() {
         createProviderApp(
           MediaViewerScreen(initialItem: item),
           overrides: [
-            externalFolderItemsProvider(
-              item.parentPath,
-            ).overrideWith(() => _TestExternalFolderItemsLoading()),
             appDocumentsPathSyncProvider.overrideWith((ref) => '/tmp'),
           ],
         ),
@@ -1897,9 +1803,6 @@ void main() {
         createProviderApp(
           MediaViewerScreen(initialItem: item),
           overrides: [
-            externalFolderItemsProvider(
-              item.parentPath,
-            ).overrideWith(() => _TestExternalFolderItemsWithItems([item])),
             appDocumentsPathSyncProvider.overrideWith((ref) => '/tmp'),
           ],
         ),
@@ -1951,9 +1854,7 @@ void main() {
         createProviderApp(
           Consumer(
             builder: (context, ref, _) {
-              final filter = ref.watch(
-                mediaFilterNotifierProvider(AppMode.internal),
-              );
+              final filter = ref.watch(mediaFilterNotifierProvider);
               return Scaffold(
                 body: Column(
                   children: [
@@ -1966,7 +1867,6 @@ void main() {
                             sourceContext: ViewerSourceContext.catalog(
                               items: [item],
                               parentPath: 'catalog',
-                              appMode: AppMode.internal,
                             ),
                           ),
                         ),
@@ -1979,9 +1879,9 @@ void main() {
             },
           ),
           overrides: [
-            mediaFilterNotifierProvider(
-              AppMode.internal,
-            ).overrideWith(() => _TestMediaFilterNotifier()),
+            mediaFilterNotifierProvider.overrideWith(
+              () => _TestMediaFilterNotifier(),
+            ),
             appDocumentsPathSyncProvider.overrideWith((ref) => '/tmp'),
           ],
         ),
@@ -2013,9 +1913,9 @@ void main() {
           child: createProviderApp(
             const InternalLibraryScreen(),
             overrides: [
-              mediaFilterNotifierProvider(
-                AppMode.internal,
-              ).overrideWith(() => _TestMediaFilterAllNotifier()),
+              mediaFilterNotifierProvider.overrideWith(
+                () => _TestMediaFilterAllNotifier(),
+              ),
               libraryViewModelProvider.overrideWith(
                 () => _TestLibraryViewModelSuccess(),
               ),

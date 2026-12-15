@@ -21,7 +21,7 @@ import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/application/use_cases/archive_media_item_use_case.dart';
 import 'package:private_shelf/features/library/application/use_cases/toggle_hidden_use_case.dart';
 import 'package:private_shelf/features/library/presentation/providers/collection_provider.dart';
-import 'package:private_shelf/features/library/presentation/providers/external_library_provider.dart';
+import 'package:private_shelf/features/library/presentation/providers/external_folder_remover_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_selection_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_view_model.dart';
 import 'package:private_shelf/features/library/presentation/providers/media_item_provider.dart';
@@ -33,7 +33,6 @@ import 'package:private_shelf/features/library/presentation/screens/move_destina
 import 'package:private_shelf/features/library/presentation/widgets/tag_selector_widget.dart';
 import 'package:private_shelf/features/security/presentation/providers/security_repository_provider.dart';
 import 'package:private_shelf/features/settings/presentation/privacy_settings_page.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/features/settings/presentation/providers/privacy_settings_provider.dart';
 import 'package:private_shelf/features/home/presentation/providers/archived_collections_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
@@ -52,36 +51,23 @@ class LibraryActionSheetController {
     MediaCollection collection,
   ) async {
     Navigator.pop(context);
-    final mode = collection.isExternal ? AppMode.external : AppMode.internal;
-    await ref.read(appModeAsyncProvider.notifier).setMode(mode);
     ref
-        .read(mediaFilterNotifierProvider(mode).notifier)
+        .read(mediaFilterNotifierProvider.notifier)
         .updateParentPath(collection.path);
     ref.read(currentTabIndexProvider.notifier).goToLibrary();
   }
 
   /// 複数選択モードへの切り替え
   void selectItem(BuildContext context, MediaItem item) {
-    final mode = ref.read(appModeProvider);
-    if (mode == AppMode.external) {
-      final vm = ref.read(externalLibraryViewModelProvider.notifier);
-      if (!vm.isSelectionMode) {
-        vm.toggleSelectionMode();
-      }
-      if (!vm.selectedIds.contains(item.id)) {
-        vm.toggleSelection(item.id);
-      }
-    } else {
-      final selectionState = ref.read(librarySelectionNotifierProvider);
-      final selectionNotifier = ref.read(
-        librarySelectionNotifierProvider.notifier,
-      );
-      if (!selectionState.isSelectionMode) {
-        selectionNotifier.toggleSelectionMode();
-      }
-      if (!selectionState.selectedIds.contains(item.id)) {
-        selectionNotifier.toggleSelection(item.id);
-      }
+    final selectionState = ref.read(librarySelectionNotifierProvider);
+    final selectionNotifier = ref.read(
+      librarySelectionNotifierProvider.notifier,
+    );
+    if (!selectionState.isSelectionMode) {
+      selectionNotifier.toggleSelectionMode();
+    }
+    if (!selectionState.selectedIds.contains(item.id)) {
+      selectionNotifier.toggleSelection(item.id);
     }
     Navigator.pop(context);
   }
@@ -261,9 +247,8 @@ class LibraryActionSheetController {
           final container = ProviderScope.containerOf(context, listen: false);
           final messenger = AppSnackBarMessenger.of(context);
           Navigator.pop(context); // シートを閉じる
-          final currentMode = ref.read(appModeProvider);
           ref
-              .read(mediaFilterNotifierProvider(currentMode).notifier)
+              .read(mediaFilterNotifierProvider.notifier)
               .updateParentPath(targetPath);
 
           messenger.showSnackBar(
@@ -335,9 +320,8 @@ class LibraryActionSheetController {
           final container = ProviderScope.containerOf(context, listen: false);
           final messenger = AppSnackBarMessenger.of(context);
           Navigator.pop(context); // シートを閉じる
-          final currentMode = ref.read(appModeProvider);
           ref
-              .read(mediaFilterNotifierProvider(currentMode).notifier)
+              .read(mediaFilterNotifierProvider.notifier)
               .updateParentPath(newParentPath);
           messenger.showSnackBar(
             SnackBar(
@@ -346,9 +330,8 @@ class LibraryActionSheetController {
                 label: l10n.settingsFileActionShow,
                 onPressed: () {
                   messenger.hideCurrentSnackBar();
-                  final mode = container.read(appModeProvider);
                   container
-                      .read(mediaFilterNotifierProvider(mode).notifier)
+                      .read(mediaFilterNotifierProvider.notifier)
                       .updateParentPath(newParentPath);
                 },
               ),
@@ -828,18 +811,9 @@ class LibraryActionSheetController {
         var permissionCleanupPending = false;
         if (isExternal) {
           final outcome = await ref
-              .read(externalFolderListProvider.notifier)
+              .read(externalFolderRemoverProvider)
               .removeFolder(collection);
           permissionCleanupPending = outcome.permissionCleanupPending;
-          final filter = ref.read(
-            mediaFilterNotifierProvider(AppMode.external),
-          );
-          if (filter.parentPath == collection.path) {
-            ref
-                .read(mediaFilterNotifierProvider(AppMode.external).notifier)
-                .updateParentPath(null);
-          }
-          ref.invalidate(externalLibraryViewModelProvider);
           ref.invalidate(libraryViewModelProvider);
         } else {
           await ref

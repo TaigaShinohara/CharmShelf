@@ -8,7 +8,6 @@ import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/repositories/media_repository.dart';
 import 'package:private_shelf/features/library/data/repositories/media_repository_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_view_model.dart';
-import 'package:private_shelf/features/library/presentation/providers/external_library_provider.dart';
 
 part 'collection_provider.g.dart';
 
@@ -141,9 +140,6 @@ class CollectionNotifier extends _$CollectionNotifier {
 
   void _invalidateLibraryLists() {
     ref.invalidate(libraryViewModelProvider);
-    ref.invalidate(externalFolderListProvider);
-    ref.invalidate(externalFolderItemsProvider);
-    ref.invalidate(externalRootItemsProvider);
   }
 
   Future<void> togglePin() => _keepAliveDuring(() => _togglePin());

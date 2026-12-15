@@ -10,7 +10,7 @@ import 'package:private_shelf/core/providers/shared_preferences_provider.dart';
 import 'package:private_shelf/features/settings/data/repositories/privacy_repository.dart';
 import 'package:private_shelf/features/settings/presentation/providers/privacy_settings_provider.dart';
 import 'package:private_shelf/features/settings/presentation/providers/locale_provider.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
+import 'package:private_shelf/features/settings/presentation/providers/show_hidden_files_provider.dart';
 import 'package:private_shelf/features/security/domain/repositories/security_repository.dart';
 import 'package:private_shelf/features/security/presentation/providers/security_repository_provider.dart';
 import 'package:private_shelf/features/security/presentation/providers/security_guard_provider.dart';
@@ -24,7 +24,7 @@ class _RealSettingsProbe extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(themeModeAsyncProvider);
     ref.watch(appLocaleAsyncProvider);
-    ref.watch(appModeAsyncProvider);
+    ref.watch(showHiddenFilesAsyncProvider);
     ref.watch(privacySettingsNotifierProvider);
     ref.watch(securityGuardProvider);
     ref.watch(pendingDeepLinkLocationProvider);
@@ -66,7 +66,7 @@ void main() {
       SharedPreferences.setMockInitialValues({
         'theme_mode': ThemeMode.dark.index,
         'app_locale': 'en',
-        'app_mode': AppMode.external.index,
+        'show_hidden_files': true,
         'privacy_settings': '{"isAppLockEnabled":true}',
         'import_flow_draft_session_v1': 'old draft',
       });
@@ -100,10 +100,7 @@ void main() {
         await container.read(appLocaleAsyncProvider.future),
         const Locale('en'),
       );
-      expect(
-        await container.read(appModeAsyncProvider.future),
-        AppMode.external,
-      );
+      expect(await container.read(showHiddenFilesAsyncProvider.future), isTrue);
       expect(
         (await container.read(
           privacySettingsNotifierProvider.future,
@@ -125,8 +122,8 @@ void main() {
       );
       expect(await container.read(appLocaleAsyncProvider.future), isNull);
       expect(
-        await container.read(appModeAsyncProvider.future),
-        AppMode.internal,
+        await container.read(showHiddenFilesAsyncProvider.future),
+        isFalse,
       );
       expect(
         (await container.read(

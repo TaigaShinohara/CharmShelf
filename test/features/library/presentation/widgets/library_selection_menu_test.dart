@@ -9,7 +9,6 @@ import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_selection_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_view_model.dart';
 import 'package:private_shelf/features/library/presentation/widgets/library_selection_menu.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 
 import '../../../../helpers/test_helpers.dart';
 
@@ -45,7 +44,7 @@ void main() {
     ];
     await tester.pumpWidget(
       createProviderApp(
-        const LibrarySelectionMenu(mode: AppMode.internal),
+        const LibrarySelectionMenu(),
         overrides: [
           libraryViewModelProvider.overrideWith(
             () => _MockLibraryViewModel(items),
@@ -76,7 +75,7 @@ void main() {
     final model = _PartialLibraryViewModel(items);
     await tester.pumpWidget(
       createProviderApp(
-        const LibrarySelectionMenu(mode: AppMode.internal),
+        const LibrarySelectionMenu(),
         overrides: [libraryViewModelProvider.overrideWith(() => model)],
       ),
     );
@@ -110,7 +109,7 @@ void main() {
     final items = [createItem(id: 1, path: 'book', isCatalog: true)];
     await tester.pumpWidget(
       createProviderApp(
-        LibrarySelectionMenu(mode: AppMode.internal, actionHandler: handler),
+        LibrarySelectionMenu(actionHandler: handler),
         overrides: [
           libraryViewModelProvider.overrideWith(
             () => _MockLibraryViewModel(items),
@@ -141,54 +140,6 @@ void main() {
     }
   });
 
-  testWidgets('外部ではタグとティアを表示し内部専用操作を出さない', (tester) async {
-    final handler = _RecordingActionHandler();
-    final items = [createItem(id: 1, path: 'book', isCatalog: true)];
-    await tester.pumpWidget(
-      createProviderApp(
-        LibrarySelectionMenu(mode: AppMode.external, actionHandler: handler),
-        overrides: [
-          externalLibraryViewModelProvider.overrideWith(
-            () => _MockExternalViewModel(items),
-          ),
-        ],
-      ),
-    );
-    await tester.pumpAndSettle();
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(LibrarySelectionMenu)),
-    );
-    container
-        .read(externalLibraryViewModelProvider.notifier)
-        .toggleSelection(1);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.more_vert));
-    await tester.pumpAndSettle();
-    final entries = tester
-        .widgetList<AppPopupMenuItem<String>>(
-          find.byType(AppPopupMenuItem<String>),
-        )
-        .toList();
-    expect(entries.map((item) => item.value), [
-      'all',
-      'catalog',
-      'uncatalog',
-      'tag',
-      'tier',
-    ]);
-    expect(
-      entries.singleWhere((item) => item.value == 'catalog').enabled,
-      isFalse,
-    );
-    expect(entries.singleWhere((item) => item.value == 'tag').enabled, isTrue);
-    final tier = find.byWidgetPredicate(
-      (widget) => widget is AppPopupMenuItem<String> && widget.value == 'tier',
-    );
-    await tester.tap(tier);
-    await tester.pumpAndSettle();
-    expect(handler.calls, ['tier']);
-  });
-
   group('LibrarySelectionMenu - タグボタンのカタログ限定有効化テスト', () {
     testWidgets('アイテムが選択されていない場合、タグボタンは無効', (tester) async {
       final items = [
@@ -197,7 +148,7 @@ void main() {
 
       await tester.pumpWidget(
         createProviderApp(
-          const LibrarySelectionMenu(mode: AppMode.internal),
+          const LibrarySelectionMenu(),
           overrides: [
             libraryViewModelProvider.overrideWith(
               () => _MockLibraryViewModel(items),
@@ -233,7 +184,7 @@ void main() {
 
       await tester.pumpWidget(
         createProviderApp(
-          const LibrarySelectionMenu(mode: AppMode.internal),
+          const LibrarySelectionMenu(),
           overrides: [
             libraryViewModelProvider.overrideWith(
               () => _MockLibraryViewModel(items),
@@ -273,7 +224,7 @@ void main() {
 
       await tester.pumpWidget(
         createProviderApp(
-          const LibrarySelectionMenu(mode: AppMode.internal),
+          const LibrarySelectionMenu(),
           overrides: [
             libraryViewModelProvider.overrideWith(
               () => _MockLibraryViewModel(items),
@@ -314,7 +265,7 @@ void main() {
 
       await tester.pumpWidget(
         createProviderApp(
-          const LibrarySelectionMenu(mode: AppMode.internal),
+          const LibrarySelectionMenu(),
           overrides: [
             libraryViewModelProvider.overrideWith(
               () => _MockLibraryViewModel(items),
@@ -362,7 +313,7 @@ void main() {
               data: MediaQuery.of(
                 context,
               ).copyWith(textScaler: const TextScaler.linear(2)),
-              child: const LibrarySelectionMenu(mode: AppMode.internal),
+              child: const LibrarySelectionMenu(),
             ),
           ),
           overrides: [
@@ -434,20 +385,12 @@ class _MockLibrarySelectionNotifier extends LibrarySelectionNotifier {
   LibrarySelectionState build() => _initialState;
 }
 
-class _MockExternalViewModel extends ExternalLibraryViewModel {
-  _MockExternalViewModel(this.items);
-  final List<MediaItem> items;
-  @override
-  Future<List<MediaItem>> build() async => items;
-}
-
 class _RecordingActionHandler extends LibraryActionHandler {
   final calls = <String>[];
   @override
   Future<void> handleBulkCatalog(
     BuildContext context,
-    WidgetRef ref,
-    AppMode mode, {
+    WidgetRef ref, {
     required bool decatalogify,
   }) async {
     calls.add(decatalogify ? 'uncatalog' : 'catalog');
@@ -457,7 +400,6 @@ class _RecordingActionHandler extends LibraryActionHandler {
   Future<void> showBulkTagSelectorSheet(
     BuildContext context,
     WidgetRef ref,
-    AppMode mode,
   ) async {
     calls.add('tag');
   }
@@ -466,7 +408,6 @@ class _RecordingActionHandler extends LibraryActionHandler {
   Future<void> handleBulkMove(
     BuildContext context,
     WidgetRef ref,
-    AppMode mode,
   ) async {
     calls.add('move');
   }
@@ -475,7 +416,6 @@ class _RecordingActionHandler extends LibraryActionHandler {
   Future<void> handleBulkDuplicate(
     BuildContext context,
     WidgetRef ref,
-    AppMode mode,
   ) async {
     calls.add('copy');
   }
@@ -484,16 +424,7 @@ class _RecordingActionHandler extends LibraryActionHandler {
   Future<void> handleBulkDownload(
     BuildContext context,
     WidgetRef ref,
-    AppMode mode,
   ) async {
     calls.add('save');
-  }
-
-  @override
-  Future<void> showExternalBulkTierDialog(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
-    calls.add('tier');
   }
 }

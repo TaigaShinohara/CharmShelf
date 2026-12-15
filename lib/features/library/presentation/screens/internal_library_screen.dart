@@ -32,7 +32,6 @@ import 'package:private_shelf/features/library/presentation/widgets/library_disc
 import 'package:private_shelf/features/library/presentation/widgets/media_grid.dart';
 import 'package:private_shelf/features/library/presentation/widgets/media_list_view.dart';
 import 'package:private_shelf/features/library/presentation/widgets/resume_banner.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/features/settings/presentation/providers/feature_customization_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/folder_sync_provider.dart';
 import 'package:private_shelf/core/theme/app_tokens.dart';
@@ -104,7 +103,7 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
       if (!mounted) return;
       setState(() => _isSearchPending = false);
       ref
-          .read(mediaFilterNotifierProvider(AppMode.internal).notifier)
+          .read(mediaFilterNotifierProvider.notifier)
           .updateSearchQuery(value.text);
     });
   }
@@ -115,7 +114,7 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
       setState(() => _isSearchPending = false);
     }
     ref
-        .read(mediaFilterNotifierProvider(AppMode.internal).notifier)
+        .read(mediaFilterNotifierProvider.notifier)
         .updateSearchQuery(query);
   }
 
@@ -143,7 +142,7 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
     _suppressSearchControllerUpdates = false;
     _debounce?.cancel();
     ref
-        .read(mediaFilterNotifierProvider(AppMode.internal).notifier)
+        .read(mediaFilterNotifierProvider.notifier)
         .endSearch();
   }
 
@@ -160,14 +159,14 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
   void _clearSearch() {
     _clearSearchInput();
     ref
-        .read(mediaFilterNotifierProvider(AppMode.internal).notifier)
+        .read(mediaFilterNotifierProvider.notifier)
         .endSearch();
   }
 
   void _clearSearchAndFilters() {
     _clearSearchInput();
     ref
-        .read(mediaFilterNotifierProvider(AppMode.internal).notifier)
+        .read(mediaFilterNotifierProvider.notifier)
         .clearDiscoveryConditions();
   }
 
@@ -253,13 +252,13 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
     }
     if (filter.parentPath == null) return;
     ref.read(backNavigationRevisionProvider.notifier).markHandled();
-    ref.read(mediaFilterNotifierProvider(AppMode.internal).notifier).goUp();
+    ref.read(mediaFilterNotifierProvider.notifier).goUp();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final filter = ref.watch(mediaFilterNotifierProvider(AppMode.internal));
+    final filter = ref.watch(mediaFilterNotifierProvider);
     final discoveryConditions = LibraryDiscoveryConditions(
       filter: filter,
       defaultHiddenFilter: (ref.watch(secretModeProvider).value ?? false)
@@ -359,12 +358,12 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
                 onSearchSubmitted: _submitSearch,
                 onSearchTargetChanged: (target) => ref
                     .read(
-                      mediaFilterNotifierProvider(AppMode.internal).notifier,
+                      mediaFilterNotifierProvider.notifier,
                     )
                     .updateSearchTarget(target),
                 onSearchScopeChanged: (withinParent) => ref
                     .read(
-                      mediaFilterNotifierProvider(AppMode.internal).notifier,
+                      mediaFilterNotifierProvider.notifier,
                     )
                     .updateSearchWithinParent(withinParent),
                 onOpenFilter: () => _actionHandler.handleMenuAction(
@@ -372,7 +371,6 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
                   context,
                   ref,
                   filter,
-                  AppMode.internal,
                 ),
                 actions: _buildActions(context, ref, filter),
                 bottom: (filter.parentPath != null)
@@ -399,9 +397,7 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
                               onPathSelected: (path) {
                                 ref
                                     .read(
-                                      mediaFilterNotifierProvider(
-                                        AppMode.internal,
-                                      ).notifier,
+                                      mediaFilterNotifierProvider.notifier,
                                     )
                                     .updateParentPath(path);
                               },
@@ -435,7 +431,6 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
                         asyncItems.isLoading,
                   ),
                   ActiveConditionChips(
-                    mode: AppMode.internal,
                     filter: filter,
                     sortOrderLabel: filter.sortOrder.localizedLabel(context),
                     onClearAll: _clearSearchAndFilters,
@@ -591,10 +586,7 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
           tooltip: l10n.commonCancel,
           onPressed: () => vm.clearSelection(),
         ),
-        LibrarySelectionMenu(
-          mode: AppMode.internal,
-          actionHandler: _actionHandler,
-        ),
+        LibrarySelectionMenu(actionHandler: _actionHandler),
       ];
     }
 
@@ -615,7 +607,6 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
           context,
           ref,
           filter,
-          AppMode.internal,
         ),
         itemBuilder: (context) => [
           AppPopupMenuItem.text(
@@ -734,7 +725,7 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
 
     if (conditions.hasConditions) {
       final notifier = ref.read(
-        mediaFilterNotifierProvider(AppMode.internal).notifier,
+        mediaFilterNotifierProvider.notifier,
       );
       return LibraryDiscoveryEmptyState(
         conditions: conditions,

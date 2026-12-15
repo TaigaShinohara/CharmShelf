@@ -13,7 +13,6 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:private_shelf/core/theme/app_theme.dart';
 import 'package:private_shelf/features/library/data/services/external_storage_service.dart';
 import 'package:private_shelf/features/library/data/repositories/viewing_history_repository.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -73,7 +72,7 @@ class _CancelledSystemPicker extends SystemFilePicker {
 
 class _HomeMediaFilter extends MediaFilterNotifier {
   @override
-  MediaFilter build(AppMode mode) => const MediaFilter(rootOnly: true);
+  MediaFilter build() => const MediaFilter(rootOnly: true);
 }
 
 class _HomeNavigationObserver extends NavigatorObserver {
@@ -99,9 +98,7 @@ ProviderContainer _homeActionContainer({
   overrides: [
     systemFilePickerIsAndroidProvider.overrideWithValue(isAndroid),
     systemFilePickerProvider.overrideWithValue(picker),
-    mediaFilterNotifierProvider(
-      AppMode.internal,
-    ).overrideWith(_HomeMediaFilter.new),
+    mediaFilterNotifierProvider.overrideWith(_HomeMediaFilter.new),
     importFlowNotifierProvider.overrideWith(() {
       onImportFlowRead();
       throw StateError('A cancelled picker must not start an import');
@@ -868,7 +865,6 @@ Widget _homeApp({
       ),
     if (repository != null)
       viewingHistoryRepositoryProvider.overrideWith((ref) async => repository),
-    appModeProvider.overrideWith((ref) => AppMode.internal),
     hapticsEnabledProvider.overrideWith((ref) => false),
     if (documentsPath != null)
       appDocumentsPathSyncProvider.overrideWithValue(documentsPath),

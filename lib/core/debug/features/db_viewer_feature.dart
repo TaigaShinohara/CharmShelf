@@ -58,7 +58,7 @@ class _DbViewerPanelState extends ConsumerState<_DbViewerPanel> {
       // アプリで使用しているコレクションを明示的に列挙する必要がある
       final collections = <_CollectionInfo>[];
 
-      // IsarServiceから利用可能なコレクション情報を取得
+      // 利用可能なコレクション情報を取得
       // 実際のコレクションはアプリによって異なるため、
       // ここでは一般的な情報を表示
 

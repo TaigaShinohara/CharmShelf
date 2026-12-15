@@ -9,7 +9,6 @@ import 'package:private_shelf/features/library/domain/models/media_filter.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/application/use_cases/get_favorite_collections_use_case.dart';
 import 'package:private_shelf/features/library/data/repositories/media_repository_provider.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:path/path.dart' as p;
 
 part 'favorite_collections_provider.g.dart';
@@ -18,7 +17,6 @@ part 'favorite_collections_provider.g.dart';
 Stream<List<MediaCollection>> favoriteCollections(
   Ref ref,
 ) async* {
-  final mode = ref.watch(appModeProvider);
   try {
     final repository = await ref.watch(mediaRepositoryProvider.future);
     if (!ref.mounted) return;
@@ -28,10 +26,8 @@ Stream<List<MediaCollection>> favoriteCollections(
     if (!ref.mounted) return;
     final collectionStream = useCase.watch();
     final itemStream = repository.watchAll(
-      filter: MediaFilter(
-        sourceType: mode == AppMode.external
-            ? MediaSourceType.externalReference
-            : MediaSourceType.localCopy,
+      filter: const MediaFilter(
+        sourceType: MediaSourceType.localCopy,
         isArchived: false,
         isHidden: false,
         isFavorite: true,
@@ -53,11 +49,9 @@ Stream<List<MediaCollection>> favoriteCollections(
         final entry = MediaCollection()
           ..path = item.path
           ..title = p.basename(item.path)
-          ..type = item.sourceType == MediaSourceType.externalReference
-              ? CollectionType.externalFolder
-              : (item.type == MediaType.folder
-                    ? CollectionType.folder
-                    : CollectionType.file)
+          ..type = item.type == MediaType.folder
+              ? CollectionType.folder
+              : CollectionType.file
           ..coverImagePath =
               item.thumbnailPath ?? (item.isImage ? item.path : null)
           ..isFavorite = true
@@ -68,9 +62,7 @@ Stream<List<MediaCollection>> favoriteCollections(
     }
 
     final collectionSubscription = collectionStream.listen((value) {
-      collections = mode == AppMode.external
-          ? value.where((c) => c.isExternal).toList()
-          : value.where((c) => !c.isExternal).toList();
+      collections = value.where((c) => !c.isExternal).toList();
       emit();
     }, onError: controller.addError);
     final itemSubscription = itemStream.listen((value) {
@@ -93,7 +85,7 @@ Stream<List<MediaCollection>> favoriteCollections(
       original: error,
       stackTrace: stack,
       context: 'favoriteCollectionsProvider.catch',
-    ).withAdditionalData({'mode': mode.name});
+    );
     AppLogger.e(LogTag.provider, 'お気に入りコレクション取得で例外発生', error, stack);
     throw appError;
   }

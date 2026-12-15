@@ -13,7 +13,6 @@ import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/repositories/media_repository.dart';
 import 'package:private_shelf/features/library/presentation/providers/media_filter_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/secret_mode_provider.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 
 class _Repository extends Mock implements MediaRepository {}
 
@@ -38,7 +37,7 @@ void main() {
   });
 
   test('初期状態はデフォルトのMediaFilterであること', () {
-    final state = container.read(mediaFilterNotifierProvider(AppMode.internal));
+    final state = container.read(mediaFilterNotifierProvider);
     expect(
       state,
       const MediaFilter(rootOnly: true, sourceType: MediaSourceType.localCopy),
@@ -53,7 +52,7 @@ void main() {
 
     await scopedContainer.read(secretModeProvider.future);
     final state = scopedContainer.read(
-      mediaFilterNotifierProvider(AppMode.internal),
+      mediaFilterNotifierProvider,
     );
 
     expect(state.isHidden, isNull);
@@ -61,41 +60,41 @@ void main() {
 
   test('updateSearchQueryで検索クエリが更新されること', () {
     final notifier = container.read(
-      mediaFilterNotifierProvider(AppMode.internal).notifier,
+      mediaFilterNotifierProvider.notifier,
     );
     notifier.updateSearchQuery('test');
 
-    final state = container.read(mediaFilterNotifierProvider(AppMode.internal));
+    final state = container.read(mediaFilterNotifierProvider);
     expect(state.searchQuery, 'test');
   });
 
   test('空白だけの検索クエリは未指定へ正規化されること', () {
     final notifier = container.read(
-      mediaFilterNotifierProvider(AppMode.internal).notifier,
+      mediaFilterNotifierProvider.notifier,
     );
     notifier.updateSearchQuery('  test  ');
     expect(
-      container.read(mediaFilterNotifierProvider(AppMode.internal)).searchQuery,
+      container.read(mediaFilterNotifierProvider).searchQuery,
       'test',
     );
 
     notifier.updateSearchQuery('   ');
     expect(
-      container.read(mediaFilterNotifierProvider(AppMode.internal)).searchQuery,
+      container.read(mediaFilterNotifierProvider).searchQuery,
       isNull,
     );
   });
 
   test('検索対象をカタログのみへ切り替えられること', () {
     final notifier = container.read(
-      mediaFilterNotifierProvider(AppMode.internal).notifier,
+      mediaFilterNotifierProvider.notifier,
     );
 
     notifier.updateSearchTarget(SearchTarget.catalogsOnly);
 
     expect(
       container
-          .read(mediaFilterNotifierProvider(AppMode.internal))
+          .read(mediaFilterNotifierProvider)
           .searchTarget,
       SearchTarget.catalogsOnly,
     );
@@ -104,12 +103,12 @@ void main() {
   for (final onlyCatalogs in [false, true]) {
     test('検索の初期対象は一覧onlyCatalogs=$onlyCatalogsでもファイルを含む', () {
       final notifier = container.read(
-        mediaFilterNotifierProvider(AppMode.internal).notifier,
+        mediaFilterNotifierProvider.notifier,
       );
       notifier.updateOnlyCatalogs(onlyCatalogs);
       notifier.updateSearchQuery('旅行');
       final state = container.read(
-        mediaFilterNotifierProvider(AppMode.internal),
+        mediaFilterNotifierProvider,
       );
       expect(state.searchTarget, isNull);
       expect(state.effectiveSearchTarget, SearchTarget.filesIncluded);
@@ -119,7 +118,7 @@ void main() {
 
   test('検索中の明示対象は入力と一覧表示変更後も維持される', () {
     final notifier = container.read(
-      mediaFilterNotifierProvider(AppMode.internal).notifier,
+      mediaFilterNotifierProvider.notifier,
     );
     notifier.updateSearchTarget(SearchTarget.catalogsOnly);
     notifier.updateSearchQuery('旅行');
@@ -127,7 +126,7 @@ void main() {
     notifier.updateSearchQuery('資料');
     expect(
       container
-          .read(mediaFilterNotifierProvider(AppMode.internal))
+          .read(mediaFilterNotifierProvider)
           .effectiveSearchTarget,
       SearchTarget.catalogsOnly,
     );
@@ -135,14 +134,14 @@ void main() {
 
   test('検索終了はクエリと対象だけを解除し一覧条件を保持する', () {
     final notifier = container.read(
-      mediaFilterNotifierProvider(AppMode.internal).notifier,
+      mediaFilterNotifierProvider.notifier,
     );
     notifier.updateOnlyCatalogs(true);
     notifier.updateIsFavorite(true);
     notifier.updateSearchQuery('旅行');
     notifier.updateSearchTarget(SearchTarget.catalogsOnly);
     notifier.endSearch();
-    final state = container.read(mediaFilterNotifierProvider(AppMode.internal));
+    final state = container.read(mediaFilterNotifierProvider);
     expect(state.searchQuery, isNull);
     expect(state.searchTarget, isNull);
     expect(state.effectiveSearchTarget, SearchTarget.filesIncluded);
@@ -154,12 +153,12 @@ void main() {
 
   test('updateSortOrderでソート順が更新されること', () {
     final notifier = container.read(
-      mediaFilterNotifierProvider(AppMode.internal).notifier,
+      mediaFilterNotifierProvider.notifier,
     );
     const newOrder = SortOrder.dateAsc;
     notifier.updateSortOrder(newOrder);
 
-    final state = container.read(mediaFilterNotifierProvider(AppMode.internal));
+    final state = container.read(mediaFilterNotifierProvider);
     expect(state.sortOrder, newOrder);
   });
 
@@ -177,7 +176,7 @@ void main() {
     addTearDown(scopedContainer.dispose);
     await scopedContainer.read(secretModeProvider.future);
     final notifications = <MediaFilter>[];
-    final provider = mediaFilterNotifierProvider(AppMode.internal);
+    final provider = mediaFilterNotifierProvider;
     final subscription = scopedContainer.listen(
       provider,
       (_, next) => notifications.add(next),
@@ -210,7 +209,7 @@ void main() {
       ],
     );
     addTearDown(scopedContainer.dispose);
-    final provider = mediaFilterNotifierProvider(AppMode.internal);
+    final provider = mediaFilterNotifierProvider;
     final subscription = scopedContainer.listen(provider, (_, _) {});
     addTearDown(subscription.close);
     final notifier = scopedContainer.read(provider.notifier);
@@ -228,14 +227,14 @@ void main() {
 
   test('resetで初期状態に戻ること', () {
     final notifier = container.read(
-      mediaFilterNotifierProvider(AppMode.internal).notifier,
+      mediaFilterNotifierProvider.notifier,
     );
     notifier.updateSearchQuery('test');
     notifier.updateSortOrder(SortOrder.dateAsc);
 
     notifier.reset();
 
-    final state = container.read(mediaFilterNotifierProvider(AppMode.internal));
+    final state = container.read(mediaFilterNotifierProvider);
     expect(
       state,
       const MediaFilter(rootOnly: true, sourceType: MediaSourceType.localCopy),
@@ -244,7 +243,7 @@ void main() {
 
   test('条件の全解除は表示位置と並び順を保持し全絞り込みを解除する', () {
     final notifier = container.read(
-      mediaFilterNotifierProvider(AppMode.internal).notifier,
+      mediaFilterNotifierProvider.notifier,
     );
     notifier.updateSearchQuery('query');
     notifier.updateTiers([1, 2]);
@@ -257,7 +256,7 @@ void main() {
 
     notifier.clearDiscoveryConditions();
 
-    final state = container.read(mediaFilterNotifierProvider(AppMode.internal));
+    final state = container.read(mediaFilterNotifierProvider);
     expect(state.searchQuery, isNull);
     expect(state.tiers, isNull);
     expect(state.hasTags, isNull);
@@ -271,7 +270,7 @@ void main() {
 
   test('フィルター条件一式を一度に反映できる', () {
     final notifier = container.read(
-      mediaFilterNotifierProvider(AppMode.internal).notifier,
+      mediaFilterNotifierProvider.notifier,
     );
 
     notifier.applyFilterConditions(
@@ -285,7 +284,7 @@ void main() {
       ),
     );
 
-    final state = container.read(mediaFilterNotifierProvider(AppMode.internal));
+    final state = container.read(mediaFilterNotifierProvider);
     expect(state.tagIds, [1]);
     expect(state.excludedTagIds, [2]);
     expect(state.tiers, [3]);
@@ -296,37 +295,37 @@ void main() {
 
   test('フィルター解除は検索語を保持する', () {
     final notifier = container.read(
-      mediaFilterNotifierProvider(AppMode.internal).notifier,
+      mediaFilterNotifierProvider.notifier,
     );
     notifier.updateSearchQuery('keep');
     notifier.updateTiers([1]);
 
     notifier.clearFilterConditions();
 
-    final state = container.read(mediaFilterNotifierProvider(AppMode.internal));
+    final state = container.read(mediaFilterNotifierProvider);
     expect(state.searchQuery, 'keep');
     expect(state.tiers, isNull);
   });
 
   test('updateParentPathで内部ストレージのlibraryルートがnullに正規化されること', () {
     final notifier = container.read(
-      mediaFilterNotifierProvider(AppMode.internal).notifier,
+      mediaFilterNotifierProvider.notifier,
     );
     notifier.updateParentPath('library/folderA');
     expect(
-      container.read(mediaFilterNotifierProvider(AppMode.internal)).parentPath,
+      container.read(mediaFilterNotifierProvider).parentPath,
       'library/folderA',
     );
 
     notifier.updateParentPath('library');
     expect(
-      container.read(mediaFilterNotifierProvider(AppMode.internal)).parentPath,
+      container.read(mediaFilterNotifierProvider).parentPath,
       isNull,
     );
 
     notifier.updateParentPath('library/');
     expect(
-      container.read(mediaFilterNotifierProvider(AppMode.internal)).parentPath,
+      container.read(mediaFilterNotifierProvider).parentPath,
       isNull,
     );
   });

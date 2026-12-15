@@ -1,8 +1,8 @@
 import 'device_file_actions.dart';
 import 'system_file_picker.dart';
+
 import 'dart:io';
-import 'package:private_shelf/features/library/presentation/styles/media_tier_styles.dart';
-import 'package:private_shelf/shared/icons/library_action_icons.dart';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/shared/widgets/feedback/app_snackbar.dart';
@@ -19,7 +19,6 @@ import 'package:private_shelf/features/library/presentation/helpers/import_picke
 import 'package:private_shelf/features/library/presentation/providers/import_flow_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_view_model.dart';
 import 'package:private_shelf/features/library/presentation/providers/collection_provider.dart';
-import 'package:private_shelf/features/library/presentation/providers/external_library_provider.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_view_settings_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/media_filter_provider.dart';
@@ -36,7 +35,6 @@ import 'package:private_shelf/features/library/presentation/widgets/folder_picke
 import 'package:private_shelf/features/library/presentation/widgets/filter_sheet.dart';
 import 'package:private_shelf/features/library/presentation/widgets/library_sort_dialog.dart';
 import 'package:private_shelf/features/library/data/services/external_storage_service.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 
 /// ライブラリ画面のダイアログ起動・メニュー操作・一括操作などのアクションハンドラー
@@ -46,37 +44,20 @@ class LibraryActionHandler {
   /// 選択中の項目を一括でカタログ化／解除する。
   Future<void> handleBulkCatalog(
     BuildContext context,
-    WidgetRef ref,
-    AppMode mode, {
+    WidgetRef ref, {
     required bool decatalogify,
   }) async {
     final l10n = AppLocalizations.of(context)!;
-    final isInternal = mode == AppMode.internal;
-    final items = isInternal
-        ? (ref.read(libraryViewModelProvider).value ?? [])
-              .where(
-                (item) => ref
-                    .read(libraryViewModelProvider.notifier)
-                    .selectedIds
-                    .contains(item.id),
-              )
-              .toList()
-        : (ref.read(externalLibraryViewModelProvider).value ?? [])
-              .where(
-                (item) => ref
-                    .read(externalLibraryViewModelProvider.notifier)
-                    .selectedIds
-                    .contains(item.id),
-              )
-              .toList();
-    final externalCollectionSelections = !isInternal
-        ? ref
-              .read(externalLibraryViewModelProvider.notifier)
-              .selectedCollectionPaths
-        : const <String>{};
+    final items = (ref.read(libraryViewModelProvider).value ?? [])
+        .where(
+          (item) => ref
+              .read(libraryViewModelProvider.notifier)
+              .selectedIds
+              .contains(item.id),
+        )
+        .toList();
 
-    if (items.isEmpty && externalCollectionSelections.isEmpty) return;
-    if (externalCollectionSelections.isNotEmpty) return;
+    if (items.isEmpty) return;
 
     final catalogStates = items.map(_isCatalogItem).toList(growable: false);
     final allEligible =
@@ -122,20 +103,10 @@ class LibraryActionHandler {
 
     if (completed == items.length) {
       // 途中で選択を抜けていたら、その後に選び直した内容は消さない。
-      if (isInternal) {
-        if (context.mounted) {
-          container.read(libraryViewModelProvider.notifier).clearSelection();
-        }
-        container.invalidate(libraryViewModelProvider);
-      } else {
-        if (context.mounted) {
-          container
-              .read(externalLibraryViewModelProvider.notifier)
-              .clearSelection();
-        }
-        container.invalidate(externalLibraryViewModelProvider);
-        container.invalidate(externalFolderListProvider);
+      if (context.mounted) {
+        container.read(libraryViewModelProvider.notifier).clearSelection();
       }
+      container.invalidate(libraryViewModelProvider);
       if (context.mounted) {
         AppSnackBarMessenger.of(context).showSnackBar(
           SnackBar(
@@ -163,36 +134,15 @@ class LibraryActionHandler {
     }
   }
 
-  bool canBulkCatalog(
-    WidgetRef ref,
-    AppMode mode, {
-    required bool decatalogify,
-  }) {
-    final isInternal = mode == AppMode.internal;
-    final items = isInternal
-        ? (ref.read(libraryViewModelProvider).value ?? [])
-              .where(
-                (item) => ref
-                    .read(libraryViewModelProvider.notifier)
-                    .selectedIds
-                    .contains(item.id),
-              )
-              .toList()
-        : (ref.read(externalLibraryViewModelProvider).value ?? [])
-              .where(
-                (item) => ref
-                    .read(externalLibraryViewModelProvider.notifier)
-                    .selectedIds
-                    .contains(item.id),
-              )
-              .toList();
-    if (!isInternal &&
-        ref
-            .read(externalLibraryViewModelProvider.notifier)
-            .selectedCollectionPaths
-            .isNotEmpty) {
-      return false;
-    }
+  bool canBulkCatalog(WidgetRef ref, {required bool decatalogify}) {
+    final items = (ref.read(libraryViewModelProvider).value ?? [])
+        .where(
+          (item) => ref
+              .read(libraryViewModelProvider.notifier)
+              .selectedIds
+              .contains(item.id),
+        )
+        .toList();
     return items.isNotEmpty &&
         items.every((item) => _isCatalogItem(item) == decatalogify);
   }
@@ -232,12 +182,12 @@ class LibraryActionHandler {
                 trailing: FilledButton(
                   style: decatalogify
                       ? FilledButton.styleFrom(
-                          backgroundColor: Theme.of(
-                            dialogContext,
-                          ).colorScheme.error,
-                          foregroundColor: Theme.of(
-                            dialogContext,
-                          ).colorScheme.onError,
+                          backgroundColor: Theme.of(dialogContext)
+                              .colorScheme
+                              .error,
+                          foregroundColor: Theme.of(dialogContext)
+                              .colorScheme
+                              .onError,
                         )
                       : null,
                   onPressed: () => Navigator.pop(dialogContext, true),
@@ -276,69 +226,18 @@ class LibraryActionHandler {
     }
   }
 
-  Future<void> showExternalBulkTierDialog(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
-    final vm = ref.read(externalLibraryViewModelProvider.notifier);
-    if (!vm.canApplyBulkTier) return;
-    final l10n = AppLocalizations.of(context)!;
-    final result = await showDialog<MediaTier>(
-      context: context,
-      builder: (context) => AlertDialog(
-        actionsAlignment: MainAxisAlignment.spaceBetween,
-        title: Text(l10n.librarySelectTier),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: MediaTier.values
-                .map(
-                  (tier) => ListTile(
-                    leading: Icon(
-                      LibraryActionIcons.rank,
-                      color: tier.color(context),
-                    ),
-                    title: Text(tier.localizedLabel(context)),
-                    onTap: () => Navigator.pop(context, tier),
-                  ),
-                )
-                .toList(),
-          ),
-        ),
-        actions: [
-          DialogCloseButton(
-            onPressed: () => Navigator.pop(context),
-            semanticLabel: l10n.commonCancel,
-          ),
-        ],
-      ),
-    );
-
-    if (result != null) {
-      try {
-        await vm.bulkUpdateTier(result);
-      } catch (error) {
-        if (context.mounted) showErrorSnackBar(context, error);
-      }
-    }
-  }
-
   /// 一括タグ設定シートの表示と適用
   Future<void> showBulkTagSelectorSheet(
     BuildContext context,
     WidgetRef ref,
-    AppMode mode,
   ) async {
     final l10n = AppLocalizations.of(context)!;
-    final isInternal = mode == AppMode.internal;
-    final canApply = isInternal
-        ? ref.read(libraryViewModelProvider.notifier).canApplyBulkTags
-        : ref.read(externalLibraryViewModelProvider.notifier).canApplyBulkTags;
+    final canApply = ref
+        .read(libraryViewModelProvider.notifier)
+        .canApplyBulkTags;
     if (!canApply) return;
 
-    final selectedIds = isInternal
-        ? ref.read(libraryViewModelProvider.notifier).selectedIds
-        : ref.read(externalLibraryViewModelProvider.notifier).selectedIds;
+    final selectedIds = ref.read(libraryViewModelProvider.notifier).selectedIds;
 
     if (selectedIds.isEmpty) return;
 
@@ -357,15 +256,9 @@ class LibraryActionHandler {
             '一括タグ更新を開始: selectedItems=${selectedIds.length}, selectedTags=${tags.length}',
           );
           try {
-            if (isInternal) {
-              await ref
-                  .read(libraryViewModelProvider.notifier)
-                  .bulkUpdateTags(tags, add: true);
-            } else {
-              await ref
-                  .read(externalLibraryViewModelProvider.notifier)
-                  .bulkUpdateTags(tags, add: true);
-            }
+            await ref
+                .read(libraryViewModelProvider.notifier)
+                .bulkUpdateTags(tags, add: true);
             if (context.mounted) {
               AppSnackBarMessenger.of(context).showSnackBar(
                 SnackBar(content: Text(l10n.libraryBulkTagUpdateSuccess)),
@@ -480,12 +373,7 @@ class LibraryActionHandler {
   }
 
   /// 一括ダウンロードの実行
-  Future<void> handleBulkDownload(
-    BuildContext context,
-    WidgetRef ref,
-    AppMode mode,
-  ) async {
-    final isInternal = mode == AppMode.internal;
+  Future<void> handleBulkDownload(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context)!;
     final vm = ref.read(libraryViewModelProvider.notifier);
     final selectedIds = vm.selectedIds.toList();
@@ -495,19 +383,17 @@ class LibraryActionHandler {
     if (!confirmed || !context.mounted) return;
 
     try {
-      if (isInternal) {
-        await vm.downloadItems(selectedIds);
-        if (context.mounted) {
-          final destination = getDownloadDestinationText(context, l10n);
-          AppSnackBarMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                l10n.libraryDownloadSuccessWithDestination(destination),
-              ),
-              behavior: SnackBarBehavior.floating,
+      await vm.downloadItems(selectedIds);
+      if (context.mounted) {
+        final destination = getDownloadDestinationText(context, l10n);
+        AppSnackBarMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n.libraryDownloadSuccessWithDestination(destination),
             ),
-          );
-        }
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
       }
     } catch (error, stack) {
       AppLogger.e(LogTag.ui, '一括ダウンロードに失敗', error, stack);
@@ -518,14 +404,8 @@ class LibraryActionHandler {
   }
 
   /// 一括移動の実行
-  Future<void> handleBulkMove(
-    BuildContext context,
-    WidgetRef ref,
-    AppMode mode,
-  ) async {
+  Future<void> handleBulkMove(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context)!;
-    final isInternal = mode == AppMode.internal;
-    if (!isInternal) return;
 
     final vm = ref.read(libraryViewModelProvider.notifier);
     final selectedIds = vm.selectedIds.toList();
@@ -629,14 +509,8 @@ class LibraryActionHandler {
   }
 
   /// 一括複製の実行
-  Future<void> handleBulkDuplicate(
-    BuildContext context,
-    WidgetRef ref,
-    AppMode mode,
-  ) async {
+  Future<void> handleBulkDuplicate(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context)!;
-    final isInternal = mode == AppMode.internal;
-    if (!isInternal) return;
 
     final selectedIds = ref
         .read(libraryViewModelProvider.notifier)
@@ -667,9 +541,7 @@ class LibraryActionHandler {
                 onPressed: () {
                   messenger.hideCurrentSnackBar();
                   ref
-                      .read(
-                        mediaFilterNotifierProvider(AppMode.internal).notifier,
-                      )
+                      .read(mediaFilterNotifierProvider.notifier)
                       .updateParentPath(newParentPath);
                 },
               ),
@@ -692,29 +564,28 @@ class LibraryActionHandler {
     BuildContext context,
     WidgetRef ref,
     MediaFilter filter,
-    AppMode mode,
   ) async {
     try {
       if (value == 'filter') {
-        await FilterSheet.show(context, mode: mode);
+        await FilterSheet.show(context);
       } else if (value == 'sort') {
-        await showLibrarySortDialog(context, ref, mode: mode);
+        await showLibrarySortDialog(context, ref);
       } else if (value == 'view_mode') {
         final current = ref.read(globalViewModeProvider);
         await ref
-            .read(mediaFilterNotifierProvider(mode).notifier)
+            .read(mediaFilterNotifierProvider.notifier)
             .updateViewMode(
               current == ViewMode.grid ? ViewMode.list : ViewMode.grid,
             );
       } else if (value == 'simple_display') {
         final current = ref.read(globalSimpleDisplayProvider);
         await ref
-            .read(mediaFilterNotifierProvider(mode).notifier)
+            .read(mediaFilterNotifierProvider.notifier)
             .updateSimpleDisplay(!current);
       } else if (value == 'catalog_display') {
         final current = filter.onlyCatalogs;
         ref
-            .read(mediaFilterNotifierProvider(mode).notifier)
+            .read(mediaFilterNotifierProvider.notifier)
             .updateOnlyCatalogs(!current);
       } else if (value == 'secret_mode') {
         final isSecretMode = ref.read(secretModeProvider).value ?? false;
@@ -726,15 +597,13 @@ class LibraryActionHandler {
       } else if (value == 'archive') {
         final ok = await SecurityActionGuard.requireAuth(context, ref);
         if (!ok || !context.mounted) return;
-        Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const ArchiveScreen()));
+        Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const ArchiveScreen()));
       } else if (value == 'trash') {
         final ok = await SecurityActionGuard.requireAuth(context, ref);
         if (!ok || !context.mounted) return;
-        Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const TrashScreen()));
+        Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const TrashScreen()));
       } else if (value == 'tags') {
         Navigator.of(
           context,
@@ -762,9 +631,7 @@ class LibraryActionHandler {
           (value == 'import_folder' ||
               value == 'import_file' ||
               value == 'import_source')) {
-        final target = ref
-            .read(mediaFilterNotifierProvider(AppMode.internal))
-            .parentPath;
+        final target = ref.read(mediaFilterNotifierProvider).parentPath;
         if (value == 'import_source') {
           await showDeviceFileActions(context, ref, targetParentPath: target);
         } else {
@@ -787,9 +654,7 @@ class LibraryActionHandler {
           pick: storageService.pickFolder,
         );
         if (uri != null && context.mounted) {
-          final filter = ref.read(
-            mediaFilterNotifierProvider(AppMode.internal),
-          );
+          final filter = ref.read(mediaFilterNotifierProvider);
           ref
               .read(importFlowNotifierProvider.notifier)
               .startScan(uri, targetParentPath: filter.parentPath);
@@ -805,9 +670,7 @@ class LibraryActionHandler {
         );
         final paths = picked?.map((f) => f.path).whereType<String>().toList();
         if (paths != null && paths.isNotEmpty && context.mounted) {
-          final filter = ref.read(
-            mediaFilterNotifierProvider(AppMode.internal),
-          );
+          final filter = ref.read(mediaFilterNotifierProvider);
           ref
               .read(importFlowNotifierProvider.notifier)
               .startFilesScan(paths, targetParentPath: filter.parentPath);

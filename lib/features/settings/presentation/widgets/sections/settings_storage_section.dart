@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:private_shelf/core/feedback/snackbar_service.dart';
 import 'package:private_shelf/core/services/local_storage_manager.dart';
 import 'package:private_shelf/features/library/data/repositories/media_repository_provider.dart';
-import 'package:private_shelf/features/library/presentation/providers/external_library_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/folder_sync_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/import_flow_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_view_model.dart';
@@ -355,8 +354,6 @@ class _SettingsStorageSectionState
     ref.invalidate(folderSyncNotifierProvider);
     ref.invalidate(mediaRepositoryProvider);
     ref.invalidate(libraryViewModelProvider);
-    ref.invalidate(externalFolderListProvider);
-    ref.invalidate(externalRootItemsProvider);
     ref.invalidate(trashedMediaRootsProvider);
     ref.invalidate(tagListViewModelProvider);
     ref.invalidate(favoriteCollectionsProvider);

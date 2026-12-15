@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:private_shelf/core/providers/shared_preferences_provider.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
+import 'package:private_shelf/features/settings/presentation/providers/show_hidden_files_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Preferences extends Mock implements SharedPreferences {}
@@ -18,12 +18,8 @@ void main() {
     preferences = _Preferences();
     writeStarted = Completer<void>();
     nativeWrite = Completer<bool>();
-    when(
-      () => preferences.getInt('app_mode'),
-    ).thenReturn(AppMode.external.index);
-    when(
-      () => preferences.setInt('app_mode', AppMode.internal.index),
-    ).thenAnswer((_) {
+    when(() => preferences.getBool('show_hidden_files')).thenReturn(true);
+    when(() => preferences.setBool('show_hidden_files', false)).thenAnswer((_) {
       writeStarted.complete();
       return nativeWrite.future;
     });
@@ -36,27 +32,25 @@ void main() {
     ],
   );
 
-  test('unobserved app mode save completes before automatic disposal', () async {
+  test('unobserved setting save completes before automatic disposal', () async {
     final container = createContainer();
     addTearDown(container.dispose);
 
-    // Onboarding reads the real notifier and calls setMode without a listener.
+    // A caller can read the real notifier and save without a listener.
     final operation = container
-        .read(appModeAsyncProvider.notifier)
-        .setMode(AppMode.internal);
+        .read(showHiddenFilesAsyncProvider.notifier)
+        .setValue(false);
     final completed = expectLater(operation, completion(isTrue));
     await writeStarted.future.timeout(const Duration(seconds: 3));
     await container.pump();
-    final aliveDuringWrite = container.exists(appModeAsyncProvider);
+    final aliveDuringWrite = container.exists(showHiddenFilesAsyncProvider);
 
     nativeWrite.complete(true);
     await completed;
     expect(aliveDuringWrite, isTrue);
-    verify(
-      () => preferences.setInt('app_mode', AppMode.internal.index),
-    ).called(1);
+    verify(() => preferences.setBool('show_hidden_files', false)).called(1);
     await container.pump();
-    expect(container.exists(appModeAsyncProvider), isFalse);
+    expect(container.exists(showHiddenFilesAsyncProvider), isFalse);
   });
 
   test(
@@ -64,17 +58,17 @@ void main() {
     () async {
       final container = createContainer();
       addTearDown(container.dispose);
-      final subscription = container.listen(appModeAsyncProvider, (_, _) {});
-      await container.read(appModeAsyncProvider.future);
+      final subscription = container.listen(showHiddenFilesAsyncProvider, (_, _) {});
+      await container.read(showHiddenFilesAsyncProvider.future);
       subscription.close();
 
       final operation = container
-          .read(appModeAsyncProvider.notifier)
-          .setMode(AppMode.internal);
+          .read(showHiddenFilesAsyncProvider.notifier)
+          .setValue(false);
       final completed = expectLater(operation, completion(isFalse));
       await writeStarted.future.timeout(const Duration(seconds: 3));
       await container.pump();
-      final aliveDuringWrite = container.exists(appModeAsyncProvider);
+      final aliveDuringWrite = container.exists(showHiddenFilesAsyncProvider);
 
       nativeWrite.completeError(
         StateError('synthetic preference write failed'),
@@ -82,26 +76,26 @@ void main() {
       await completed;
       expect(aliveDuringWrite, isTrue);
       await container.pump();
-      expect(container.exists(appModeAsyncProvider), isFalse);
+      expect(container.exists(showHiddenFilesAsyncProvider), isFalse);
     },
   );
 
-  test('failed observed save retains the previous app mode', () async {
+  test('failed observed save retains the previous value', () async {
     final container = createContainer();
     addTearDown(container.dispose);
-    final subscription = container.listen(appModeAsyncProvider, (_, _) {});
+    final subscription = container.listen(showHiddenFilesAsyncProvider, (_, _) {});
     addTearDown(subscription.close);
-    expect(await container.read(appModeAsyncProvider.future), AppMode.external);
+    expect(await container.read(showHiddenFilesAsyncProvider.future), true);
 
     final operation = container
-        .read(appModeAsyncProvider.notifier)
-        .setMode(AppMode.internal);
+        .read(showHiddenFilesAsyncProvider.notifier)
+        .setValue(false);
     final completed = expectLater(operation, completion(isFalse));
     await writeStarted.future.timeout(const Duration(seconds: 3));
     nativeWrite.completeError(StateError('synthetic preference write failed'));
     await completed;
 
-    expect(container.read(appModeAsyncProvider).value, AppMode.external);
+    expect(container.read(showHiddenFilesAsyncProvider).value, true);
   });
 
   for (final writeFails in [false, true]) {
@@ -114,12 +108,12 @@ void main() {
         addTearDown(() {
           if (!disposed) container.dispose();
         });
-        container.listen(appModeAsyncProvider, (_, _) {});
-        await container.read(appModeAsyncProvider.future);
+        container.listen(showHiddenFilesAsyncProvider, (_, _) {});
+        await container.read(showHiddenFilesAsyncProvider.future);
 
         final operation = container
-            .read(appModeAsyncProvider.notifier)
-            .setMode(AppMode.internal);
+            .read(showHiddenFilesAsyncProvider.notifier)
+            .setValue(false);
         final completed = expectLater(operation, completion(!writeFails));
         await writeStarted.future.timeout(const Duration(seconds: 3));
         container.dispose();
@@ -134,7 +128,7 @@ void main() {
         }
         await completed;
         verify(
-          () => preferences.setInt('app_mode', AppMode.internal.index),
+          () => preferences.setBool('show_hidden_files', false),
         ).called(1);
       },
     );

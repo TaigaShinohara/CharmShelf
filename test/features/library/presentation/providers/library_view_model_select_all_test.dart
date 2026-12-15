@@ -12,13 +12,12 @@ import 'package:private_shelf/features/library/domain/repositories/media_reposit
 import 'package:private_shelf/features/library/presentation/providers/library_selection_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_view_model.dart';
 import 'package:private_shelf/features/library/presentation/providers/media_filter_provider.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 
 class _Repository extends Mock implements MediaRepository {}
 
 class _Filter extends MediaFilterNotifier {
   @override
-  MediaFilter build(AppMode mode) =>
+  MediaFilter build() =>
       const MediaFilter(rootOnly: true, sourceType: MediaSourceType.localCopy);
 }
 
@@ -52,7 +51,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         appDocumentsPathSyncProvider.overrideWith((ref) => '/tmp'),
-        mediaFilterNotifierProvider(AppMode.internal).overrideWith(_Filter.new),
+        mediaFilterNotifierProvider.overrideWith(_Filter.new),
         getMediaStreamUseCaseProvider.overrideWith(
           (ref) => GetMediaStreamUseCase(Future.value(repository)),
         ),
@@ -134,7 +133,7 @@ void main() {
         .selectAllMatchingItems();
     await Future<void>.delayed(Duration.zero);
     container
-        .read(mediaFilterNotifierProvider(AppMode.internal).notifier)
+        .read(mediaFilterNotifierProvider.notifier)
         .updateSearchQuery('item');
     gate.complete();
     await selecting.timeout(const Duration(seconds: 2));

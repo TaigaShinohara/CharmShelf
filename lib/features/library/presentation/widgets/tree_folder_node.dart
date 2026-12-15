@@ -11,12 +11,8 @@ import 'package:private_shelf/features/library/presentation/providers/media_filt
 import 'package:private_shelf/features/library/presentation/providers/media_item_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/tree_view_state_provider.dart';
 import 'package:private_shelf/features/library/presentation/widgets/media_list_tile.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
-import 'package:private_shelf/features/library/presentation/widgets/collection_action_sheet.dart';
-import 'package:private_shelf/features/library/presentation/widgets/file_action_sheet.dart';
 import 'package:private_shelf/shared/widgets/catalog_tile.dart';
-import 'package:private_shelf/shared/widgets/sheets/app_bottom_sheet.dart';
 
 /// スムーズなアニメーション展開とネストされたグループ背景・接続線を持つ階層ツリーノード
 class TreeFolderNode extends ConsumerWidget {
@@ -35,22 +31,14 @@ class TreeFolderNode extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mode = ref.watch(appModeProvider);
-    final isInternal = mode == AppMode.internal;
     final isFolder = item.type == MediaType.folder;
 
-    final isSelected = isInternal
-        ? ref.watch(
-            librarySelectionNotifierProvider.select(
-              (s) => s.isSelected(item.id),
-            ),
-          )
-        : false;
-    final isSelectionMode = isInternal
-        ? ref.watch(
-            librarySelectionNotifierProvider.select((s) => s.isSelectionMode),
-          )
-        : false;
+    final isSelected = ref.watch(
+      librarySelectionNotifierProvider.select((s) => s.isSelected(item.id)),
+    );
+    final isSelectionMode = ref.watch(
+      librarySelectionNotifierProvider.select((s) => s.isSelectionMode),
+    );
     final isSimpleDisplay = ref.watch(globalSimpleDisplayProvider);
 
     final isExpanded = isFolder
@@ -83,11 +71,10 @@ class TreeFolderNode extends ConsumerWidget {
             ref: ref,
             folder: item,
             collection: collection,
-            mode: mode,
           );
         } else {
           ref
-              .read(mediaFilterNotifierProvider(mode).notifier)
+              .read(mediaFilterNotifierProvider.notifier)
               .updateParentPath(item.path);
         }
       } else if (item.type == MediaType.file) {
@@ -98,7 +85,6 @@ class TreeFolderNode extends ConsumerWidget {
             initialItem: item,
             sourceContext: ViewerSourceContext.folder(
               parentPath: item.parentPath,
-              appMode: mode,
             ),
           ),
         ).push(context);
@@ -106,21 +92,7 @@ class TreeFolderNode extends ConsumerWidget {
     }
 
     void handleLongPress() {
-      if (isInternal) {
-        toggleSelection();
-      } else {
-        showAppBottomSheet(
-          context,
-          showCloseButton: true,
-          child: representsCollection
-              ? CollectionActionSheet(
-                  collectionPath: item.path,
-                  initialTitle: collection.title,
-                  item: item,
-                )
-              : FileActionSheet(item: item),
-        );
-      }
+      toggleSelection();
     }
 
     void toggleExpand() {

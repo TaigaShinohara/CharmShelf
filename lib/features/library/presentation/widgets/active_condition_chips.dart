@@ -8,21 +8,18 @@ import 'package:private_shelf/features/library/presentation/providers/tag_facet_
 import 'package:private_shelf/features/library/presentation/providers/tag_view_model.dart';
 import 'package:private_shelf/features/library/presentation/styles/tag_styles.dart';
 import 'package:private_shelf/features/library/presentation/styles/media_tier_styles.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 import 'package:private_shelf/shared/widgets/tag/app_tag.dart';
 
 class ActiveConditionChips extends ConsumerWidget {
   const ActiveConditionChips({
     super.key,
-    required this.mode,
     required this.filter,
     required this.sortOrderLabel,
     this.onClearAll,
     this.showSearchQuery = true,
   });
 
-  final AppMode mode;
   final MediaFilter filter;
   final String sortOrderLabel;
   final VoidCallback? onClearAll;
@@ -30,7 +27,7 @@ class ActiveConditionChips extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final notifier = ref.read(mediaFilterNotifierProvider(mode).notifier);
+    final notifier = ref.read(mediaFilterNotifierProvider.notifier);
     final l10n = AppLocalizations.of(context)!;
     final chips = <Widget>[];
 

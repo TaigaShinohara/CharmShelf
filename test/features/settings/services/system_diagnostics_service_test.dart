@@ -10,7 +10,6 @@ import 'package:private_shelf/features/permission/data/repositories/permission_r
 import 'package:private_shelf/features/permission/domain/repositories/permission_repository.dart';
 import 'package:private_shelf/features/settings/data/repositories/privacy_repository.dart';
 import 'package:private_shelf/features/settings/presentation/services/system_diagnostics_service.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/features/settings/presentation/providers/feature_customization_provider.dart';
 import 'package:private_shelf/features/settings/presentation/providers/locale_provider.dart';
 import 'package:private_shelf/features/settings/presentation/providers/show_hidden_files_provider.dart';
@@ -66,7 +65,6 @@ void main() {
           appVersionProvider.overrideWithValue('1.2.3'),
           buildNumberProvider.overrideWithValue('45'),
           themeModeProvider.overrideWith((ref) => ThemeMode.dark),
-          appModeProvider.overrideWith((ref) => AppMode.internal),
           hapticsEnabledProvider.overrideWith((ref) => true),
           appLocaleProvider.overrideWith((ref) => const Locale('ja')),
           folderManagementEnabledProvider.overrideWith((ref) => true),
@@ -85,7 +83,6 @@ void main() {
       expect(report, contains('Generated At: '));
       expect(report, contains('Platform: '));
       expect(report, contains('App Version: 1.2.3 (45)'));
-      expect(report, contains('Storage Mode: internal'));
       expect(report, contains('Theme Mode: dark'));
       expect(report, contains('Locale: ja'));
       expect(report, contains('Haptics: true'));

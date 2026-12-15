@@ -11,7 +11,6 @@ import 'package:private_shelf/features/library/domain/repositories/media_reposit
 import 'package:private_shelf/features/library/presentation/providers/library_selection_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_view_model.dart';
 import 'package:private_shelf/features/library/presentation/widgets/library_selection_menu.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 
 import '../../../../helpers/test_helpers.dart';
 
@@ -86,7 +85,7 @@ void main() {
             );
             widgetRef.watch(libraryViewModelProvider);
             return selecting
-                ? const LibrarySelectionMenu(mode: AppMode.internal)
+                ? const LibrarySelectionMenu()
                 : const SizedBox.shrink();
           },
         ),

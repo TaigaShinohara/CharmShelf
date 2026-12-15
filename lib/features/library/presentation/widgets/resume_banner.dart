@@ -13,7 +13,6 @@ import 'package:private_shelf/features/library/presentation/providers/external_t
 import 'package:private_shelf/features/library/presentation/providers/catalog_resume_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/secret_mode_provider.dart';
 import 'package:private_shelf/core/providers/tab_navigation_provider.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/features/settings/presentation/providers/privacy_settings_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 
@@ -98,7 +97,6 @@ class _ResumeBannerState extends ConsumerState<ResumeBanner> {
     final request = _request;
     if (_openingToken != null || request == null) return;
     final token = Object();
-    final mode = ref.read(appModeProvider);
     final includeHidden = ref.read(secretModeProvider).asData?.value ?? false;
     final tab = ref.read(currentTabIndexProvider);
     final route = ModalRoute.of(context);
@@ -114,7 +112,6 @@ class _ResumeBannerState extends ConsumerState<ResumeBanner> {
         mounted &&
         identical(_openingToken, token) &&
         _request == request &&
-        mode == ref.read(appModeProvider) &&
         includeHidden ==
             (ref.read(secretModeProvider).asData?.value ?? false) &&
         tab == ref.read(currentTabIndexProvider) &&
@@ -149,7 +146,6 @@ class _ResumeBannerState extends ConsumerState<ResumeBanner> {
           initialItem: target.item,
           sourceContext: ViewerSourceContext.folder(
             parentPath: target.item.parentPath,
-            appMode: mode,
           ),
         ),
       ).push<void>(context);
@@ -174,9 +170,6 @@ class _ResumeBannerState extends ConsumerState<ResumeBanner> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(appModeProvider, (before, after) {
-      if (before != after) _cancelOpening();
-    });
     ref.listen(secretModeProvider, (before, after) {
       if (before != after) _cancelOpening();
     });

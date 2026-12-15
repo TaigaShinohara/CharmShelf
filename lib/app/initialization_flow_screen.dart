@@ -24,7 +24,6 @@ import '../features/home/presentation/home_page.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/security/presentation/providers/security_guard_provider.dart';
 import '../features/tab_navigation/presentation/main_tab_page.dart';
-import '../features/settings/presentation/providers/app_mode_provider.dart';
 import '../features/library/presentation/providers/data_restore_provider.dart';
 import '../features/library/presentation/screens/data_restore_screen.dart';
 import '../gen_l10n/app_localizations.dart';
@@ -152,7 +151,6 @@ class InitializationFlowScreen extends ConsumerWidget {
         onRetry: () => ref.invalidate(initializationFlowAsyncProvider),
       ),
       data: (state) {
-        final mode = ref.watch(appModeProvider);
         return AnimatedSwitcher(
           duration: const Duration(milliseconds: 300),
           child: switch (state) {
@@ -216,10 +214,6 @@ class InitializationFlowScreen extends ConsumerWidget {
                     ),
                   );
                   if (!context.mounted) return;
-                  await ref
-                      .read(appModeAsyncProvider.notifier)
-                      .setMode(AppMode.internal);
-                  if (!context.mounted) return;
                   if (addFiles == true) {
                     ref
                         .read(pendingLibraryLaunchActionProvider.notifier)
@@ -237,11 +231,6 @@ class InitializationFlowScreen extends ConsumerWidget {
                     .read(pendingLibraryLaunchActionProvider.notifier)
                     .requestImportFile();
                 unawaited(() async {
-                  // 最終CTAは内部ライブラリの追加メニューへ直結するため、
-                  // チュートリアル再実行前のモードに左右されないようにする。
-                  await ref
-                      .read(appModeAsyncProvider.notifier)
-                      .setMode(AppMode.internal);
                   await ref
                       .read(initializationFlowAsyncProvider.notifier)
                       .completeOnboarding();
@@ -251,7 +240,7 @@ class InitializationFlowScreen extends ConsumerWidget {
             InitFlowState.ready =>
               FeatureFlags.enableTabBar
                   ? const MainTabPage(key: ValueKey('tabs'))
-                  : HomePage(key: ValueKey('home-${mode.name}')),
+                  : const HomePage(key: ValueKey('home')),
           },
         );
       },

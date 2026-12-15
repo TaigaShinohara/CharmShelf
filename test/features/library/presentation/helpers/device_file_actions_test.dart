@@ -16,7 +16,6 @@ import 'package:private_shelf/features/library/presentation/helpers/library_acti
 import 'package:private_shelf/features/library/presentation/providers/media_filter_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/import_flow_provider.dart';
 import 'package:private_shelf/features/library/presentation/screens/import_selection_screen.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 import 'package:private_shelf/shared/widgets/feedback/app_snackbar.dart';
 
@@ -118,7 +117,7 @@ class _Flow extends ImportFlowNotifier {
 
 class _Filter extends MediaFilterNotifier {
   @override
-  MediaFilter build(AppMode mode) =>
+  MediaFilter build() =>
       const MediaFilter(parentPath: 'destination');
 }
 
@@ -141,9 +140,7 @@ void main() {
           systemFilePickerProvider.overrideWithValue(picker),
           systemFilePickerIsAndroidProvider.overrideWithValue(true),
           if (flow != null) importFlowNotifierProvider.overrideWith(() => flow),
-          mediaFilterNotifierProvider(
-            AppMode.internal,
-          ).overrideWith(_Filter.new),
+          mediaFilterNotifierProvider.overrideWith(_Filter.new),
           hapticsEnabledProvider.overrideWith((ref) => false),
         ],
         child: MaterialApp(

@@ -8,20 +8,17 @@ import 'package:private_shelf/features/library/domain/models/media_filter.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_view_model.dart';
 import 'package:private_shelf/features/library/presentation/providers/media_filter_provider.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/features/library/presentation/screens/internal_library_screen.dart';
 
 import '../helpers/test_helpers.dart';
 
 class _AllMediaFilterNotifier extends MediaFilterNotifier {
   @override
-  MediaFilter build(AppMode mode) {
-    return MediaFilter(
+  MediaFilter build() {
+    return const MediaFilter(
       rootOnly: true,
       onlyCatalogs: false,
-      sourceType: mode == AppMode.internal
-          ? MediaSourceType.localCopy
-          : MediaSourceType.externalReference,
+      sourceType: MediaSourceType.localCopy,
     );
   }
 }
@@ -67,9 +64,7 @@ void main() {
         locale: locale,
         overrides: [
           hapticsEnabledProvider.overrideWith((ref) => false),
-          mediaFilterNotifierProvider(
-            AppMode.internal,
-          ).overrideWith(_AllMediaFilterNotifier.new),
+          mediaFilterNotifierProvider.overrideWith(_AllMediaFilterNotifier.new),
           libraryViewModelProvider.overrideWith(
             () => _LibraryViewModelWithItems(items),
           ),

@@ -9,20 +9,15 @@ import 'package:private_shelf/features/library/presentation/providers/library_vi
 import 'package:private_shelf/features/library/presentation/providers/media_filter_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/media_item_provider.dart';
 import 'package:private_shelf/features/library/presentation/widgets/media_item_card.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 
 import 'package:private_shelf/features/library/presentation/providers/library_selection_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_view_settings_provider.dart';
-import 'package:private_shelf/features/library/presentation/widgets/collection_action_sheet.dart';
-import 'package:private_shelf/features/library/presentation/widgets/file_action_sheet.dart';
-import 'package:private_shelf/shared/widgets/sheets/app_bottom_sheet.dart';
 
 class MediaGrid extends ConsumerWidget {
-  const MediaGrid({super.key, this.items, this.appMode, this.header});
+  const MediaGrid({super.key, this.items, this.header});
 
   final List<MediaItem>? items;
-  final AppMode? appMode;
   final Widget? header;
 
   @override
@@ -35,10 +30,9 @@ class MediaGrid extends ConsumerWidget {
         .clamp(minScrollbarThickness, maxScrollbarThickness)
         .toDouble();
 
-    final mode = (appMode ?? ref.watch(appModeProvider))!;
     final isSimpleDisplay = ref.watch(globalSimpleDisplayProvider);
     final parentPathKey = ref.watch(
-      mediaFilterNotifierProvider(mode).select((f) => f.parentPath ?? 'root'),
+      mediaFilterNotifierProvider.select((f) => f.parentPath ?? 'root'),
     );
 
     final asyncItems = items == null
@@ -60,7 +54,7 @@ class MediaGrid extends ConsumerWidget {
         );
 
         final onlyCatalogs = ref.watch(
-          mediaFilterNotifierProvider(mode).select((f) => f.onlyCatalogs),
+          mediaFilterNotifierProvider.select((f) => f.onlyCatalogs),
         );
         List<MediaItem>? folders;
         List<MediaItem>? files;
@@ -90,7 +84,7 @@ class MediaGrid extends ConsumerWidget {
             thickness: scrollbarThickness,
             minThumbLength: minScrollbarThumbLength,
             child: ListView.builder(
-              key: PageStorageKey('media_grid_${mode.name}_$parentPathKey'),
+              key: PageStorageKey('media_grid_$parentPathKey'),
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(3, 12, 3, 96),
               itemCount:
@@ -106,7 +100,6 @@ class MediaGrid extends ConsumerWidget {
                     rowIndex: contentRowIndex,
                     crossAxisCount: crossAxisCount,
                     contextItems: items,
-                    mode: mode,
                   ),
                 );
               },
@@ -124,9 +117,7 @@ class MediaGrid extends ConsumerWidget {
           thickness: scrollbarThickness,
           minThumbLength: minScrollbarThumbLength,
           child: CustomScrollView(
-            key: PageStorageKey(
-              'media_grid_sections_${mode.name}_$parentPathKey',
-            ),
+            key: PageStorageKey('media_grid_sections_$parentPathKey'),
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               if (header != null) SliverToBoxAdapter(child: header),
@@ -148,7 +139,6 @@ class MediaGrid extends ConsumerWidget {
                           rowIndex: rowIndex,
                           crossAxisCount: crossAxisCount,
                           contextItems: items,
-                          mode: mode,
                         ),
                       );
                     },
@@ -180,7 +170,6 @@ class MediaGrid extends ConsumerWidget {
                           rowIndex: rowIndex,
                           crossAxisCount: crossAxisCount,
                           contextItems: items,
-                          mode: mode,
                         ),
                       );
                     },
@@ -209,14 +198,12 @@ class _MediaGridRow extends StatelessWidget {
     required this.rowIndex,
     required this.crossAxisCount,
     required this.contextItems,
-    required this.mode,
   });
 
   final List<MediaItem> items;
   final int rowIndex;
   final int crossAxisCount;
   final List<MediaItem> contextItems;
-  final AppMode mode;
 
   @override
   Widget build(BuildContext context) {
@@ -243,7 +230,6 @@ class _MediaGridRow extends StatelessWidget {
       key: ValueKey(item.id),
       item: item,
       contextItems: contextItems,
-      mode: mode,
     );
   }
 }
@@ -280,31 +266,21 @@ class _SectionHeader extends StatelessWidget {
 class _SelectableMediaGridTile extends ConsumerWidget {
   final MediaItem item;
   final List<MediaItem>? contextItems;
-  final AppMode mode;
 
   const _SelectableMediaGridTile({
     super.key,
     required this.item,
     this.contextItems,
-    required this.mode,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isInternal = mode == AppMode.internal;
-
-    final isSelected = isInternal
-        ? ref.watch(
-            librarySelectionNotifierProvider.select(
-              (s) => s.isSelected(item.id),
-            ),
-          )
-        : false;
-    final isSelectionMode = isInternal
-        ? ref.watch(
-            librarySelectionNotifierProvider.select((s) => s.isSelectionMode),
-          )
-        : false;
+    final isSelected = ref.watch(
+      librarySelectionNotifierProvider.select((s) => s.isSelected(item.id)),
+    );
+    final isSelectionMode = ref.watch(
+      librarySelectionNotifierProvider.select((s) => s.isSelectionMode),
+    );
 
     return MediaItemCard(
       item: item,
@@ -327,16 +303,15 @@ class _SelectableMediaGridTile extends ConsumerWidget {
               ref: ref,
               folder: item,
               collection: collection,
-              mode: mode,
             );
           } else {
             ref
-                .read(mediaFilterNotifierProvider(mode).notifier)
+                .read(mediaFilterNotifierProvider.notifier)
                 .updateParentPath(item.path);
           }
         } else if (item.type == MediaType.file) {
           ref.invalidate(mediaItemProvider(item.id));
-          final filter = ref.read(mediaFilterNotifierProvider(mode));
+          final filter = ref.read(mediaFilterNotifierProvider);
           final isFiltered =
               (filter.searchQuery != null && filter.searchQuery!.isNotEmpty) ||
               (filter.tagIds != null && filter.tagIds!.isNotEmpty) ||
@@ -345,13 +320,9 @@ class _SelectableMediaGridTile extends ConsumerWidget {
               filter.mediaTypes != null ||
               filter.hasTags != null;
 
-          final sourceContext =
-              (isFiltered || mode == AppMode.external) && contextItems != null
+          final sourceContext = isFiltered && contextItems != null
               ? ViewerSourceContext.customList(contextItems!)
-              : ViewerSourceContext.folder(
-                  parentPath: item.parentPath,
-                  appMode: mode,
-                );
+              : ViewerSourceContext.folder(parentPath: item.parentPath);
 
           MediaViewerRoute(
             id: item.id,
@@ -363,28 +334,9 @@ class _SelectableMediaGridTile extends ConsumerWidget {
         }
       },
       onLongPress: () {
-        if (isInternal) {
-          ref
-              .read(librarySelectionNotifierProvider.notifier)
-              .toggleSelection(item.id);
-        } else {
-          final effectiveCollection = item.collection.value;
-          final representsCollection =
-              effectiveCollection != null &&
-              effectiveCollection.path == item.path &&
-              effectiveCollection.isCatalog;
-          showAppBottomSheet(
-            context,
-            showCloseButton: true,
-            child: representsCollection
-                ? CollectionActionSheet(
-                    collectionPath: item.path,
-                    initialTitle: effectiveCollection.title,
-                    item: item,
-                  )
-                : FileActionSheet(item: item),
-          );
-        }
+        ref
+            .read(librarySelectionNotifierProvider.notifier)
+            .toggleSelection(item.id);
       },
     );
   }

@@ -10,7 +10,6 @@ import '../../../../core/logger/log_tag.dart';
 import '../../../../core/providers/package_info_provider.dart';
 import '../../../../core/theme/theme_provider.dart';
 import '../../../permission/data/repositories/permission_repository_impl.dart';
-import '../providers/app_mode_provider.dart';
 import '../providers/feature_customization_provider.dart';
 import '../providers/locale_provider.dart';
 import '../providers/show_hidden_files_provider.dart';
@@ -27,7 +26,6 @@ class SystemDiagnosticsService extends _$SystemDiagnosticsService {
   Future<String> generateReport() async {
     final now = DateTime.now().toUtc().toIso8601String();
     final themeMode = ref.read(themeModeProvider);
-    final appMode = ref.read(appModeProvider);
     final hapticsEnabled = ref.read(hapticsEnabledProvider);
     final currentLocale = ref.read(appLocaleProvider);
     final version = ref.read(appVersionProvider);
@@ -68,7 +66,6 @@ class SystemDiagnosticsService extends _$SystemDiagnosticsService {
       'Platform: $platformName',
       'App Version: $version ($build)',
       'Build Mode: $buildMode',
-      'Storage Mode: ${appMode.name}',
       'Theme Mode: ${themeMode.name}',
       'Locale: $localeStr',
       'Haptics: $hapticsEnabled',

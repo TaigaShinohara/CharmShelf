@@ -194,7 +194,7 @@ final date = MockDataHelper.randomDate();''',
       await Future.delayed(const Duration(milliseconds: 500));
 
       // 実際の実装では、ここでデータベースにデータを挿入
-      // 例: await IsarService.instance.isar?.writeTxn(() async { ... });
+      // 例: await (await ref.read(isarProvider.future)).writeTxn(() async { ... });
 
       DipActionLog.success('$type データを $_count 件生成しました', tag: 'MockData');
 

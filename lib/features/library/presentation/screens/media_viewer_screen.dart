@@ -27,7 +27,6 @@ import 'package:private_shelf/features/library/presentation/providers/viewer_pag
 import 'package:private_shelf/features/library/presentation/providers/library_view_model.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_view_settings_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/external_file_preview_provider.dart';
-import 'package:private_shelf/features/library/presentation/providers/external_library_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:private_shelf/features/library/presentation/widgets/video_player_view.dart';
 import 'package:private_shelf/features/library/presentation/widgets/audio_player_view.dart';
@@ -48,7 +47,6 @@ import 'package:private_shelf/features/library/presentation/widgets/player_commo
 import 'package:private_shelf/features/library/presentation/utils/image_cache_helper.dart';
 import 'package:private_shelf/features/library/domain/models/viewer_source_context.dart';
 import 'package:private_shelf/features/home/presentation/providers/recent_media_provider.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/features/library/presentation/widgets/unsupported_file_view.dart';
 import 'package:private_shelf/features/library/presentation/services/viewer_preload_coordinator.dart';
 import 'package:private_shelf/features/library/presentation/services/viewer_image_cache_lease.dart';
@@ -427,12 +425,8 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
         case ViewerSourceKind.single:
           return _buildViewerBody(context, [item]);
         case ViewerSourceKind.folder:
-          if (sourceContext.appMode == AppMode.external ||
-              item.requiresSourceAccess) {
-            return _buildExternalViewer(
-              context,
-              parentPath: sourceContext.parentPath ?? item.parentPath,
-            );
+          if (item.requiresSourceAccess) {
+            return _buildViewerBody(context, [item]);
           }
           return _buildInternalViewer(context);
         case ViewerSourceKind.favorites:
@@ -441,21 +435,10 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
       }
     }
 
-    final isExternal = item.requiresSourceAccess;
-    if (isExternal) {
-      return _buildExternalViewer(context, parentPath: item.parentPath);
+    if (item.requiresSourceAccess) {
+      return _buildViewerBody(context, [item]);
     }
     return _buildInternalViewer(context);
-  }
-
-  Widget _buildExternalViewer(BuildContext context, {String? parentPath}) {
-    final folderItemsAsync = ref.watch(externalFolderItemsProvider(parentPath));
-
-    return folderItemsAsync.when(
-      loading: () => _buildLoadingScaffold(context),
-      error: (err, _) => _buildErrorScaffold(context, err),
-      data: (items) => _buildViewerBody(context, items),
-    );
   }
 
   Widget _buildInternalViewer(BuildContext context) {
@@ -1458,13 +1441,12 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
   void _handleBackToCatalogContents() {
     final sourceContext = widget.sourceContext;
     if (sourceContext?.kind != ViewerSourceKind.catalog ||
-        sourceContext?.parentPath == null ||
-        sourceContext?.appMode == null) {
+        sourceContext?.parentPath == null) {
       return;
     }
     ref
-        .read(mediaFilterNotifierProvider(sourceContext!.appMode!).notifier)
-        .updateParentPath(sourceContext.parentPath);
+        .read(mediaFilterNotifierProvider.notifier)
+        .updateParentPath(sourceContext!.parentPath);
     _handleClosePressed();
   }
 

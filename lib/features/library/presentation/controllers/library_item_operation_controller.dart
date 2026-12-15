@@ -21,12 +21,10 @@ import 'package:private_shelf/features/library/application/use_cases/move_media_
 import 'package:private_shelf/features/library/application/use_cases/restore_trashed_media_use_case.dart';
 import 'package:private_shelf/features/library/application/use_cases/update_media_use_case.dart';
 import 'package:private_shelf/features/library/presentation/providers/collection_provider.dart';
-import 'package:private_shelf/features/library/presentation/providers/external_library_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_selection_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_view_model.dart';
 import 'package:private_shelf/features/library/presentation/providers/media_filter_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/sync_progress_provider.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 
 part 'library_item_operation_controller.g.dart';
 
@@ -43,15 +41,8 @@ class LibraryItemOperationController extends _$LibraryItemOperationController {
   /// 新規フォルダを作成する
   Future<void> createFolder(String name) async {
     final parentPath = ref
-        .read(mediaFilterNotifierProvider(AppMode.internal))
+        .read(mediaFilterNotifierProvider)
         .parentPath;
-
-    final mode = ref.read(appModeProvider);
-    if (mode != AppMode.internal) {
-      final error = AppError.validation('フォルダ作成は内部モードでのみ可能です。');
-      AppLogger.e(LogTag.storage, 'createFolder failed: Validation error');
-      throw error;
-    }
 
     AppLogger.d(LogTag.storage, 'フォルダ作成開始: $name (parent: $parentPath)');
     final result = await ref
@@ -76,9 +67,7 @@ class LibraryItemOperationController extends _$LibraryItemOperationController {
     String? newParentPath, {
     bool showProgress = true,
   }) async {
-    final mode = ref.read(appModeProvider);
-    if (mode != AppMode.internal ||
-        item.sourceType != MediaSourceType.localCopy) {
+    if (item.sourceType != MediaSourceType.localCopy) {
       final error = AppError.validation('移動は内部モードのアイテムのみ可能です。');
       AppLogger.e(LogTag.storage, 'moveItem failed: Validation error');
       throw error;
@@ -126,9 +115,7 @@ class LibraryItemOperationController extends _$LibraryItemOperationController {
 
   /// アイテムを複製する
   Future<void> duplicateItem(MediaItem item, {String? targetParentPath}) async {
-    final mode = ref.read(appModeProvider);
-    if (mode != AppMode.internal ||
-        item.sourceType != MediaSourceType.localCopy) {
+    if (item.sourceType != MediaSourceType.localCopy) {
       final error = AppError.validation('複製は内部モードのアイテムのみ可能です。');
       AppLogger.e(LogTag.storage, 'duplicateItem failed: Validation error');
       throw error;
@@ -156,9 +143,7 @@ class LibraryItemOperationController extends _$LibraryItemOperationController {
 
   /// アイテム名を変更する
   Future<void> renameItem(MediaItem item, String newName) async {
-    final mode = ref.read(appModeProvider);
-    if (mode != AppMode.internal ||
-        item.sourceType != MediaSourceType.localCopy) {
+    if (item.sourceType != MediaSourceType.localCopy) {
       final error = AppError.validation('名前変更は内部モードのアイテムのみ可能です。');
       AppLogger.e(LogTag.storage, 'renameItem failed: Validation error');
       throw error;
@@ -320,13 +305,6 @@ class LibraryItemOperationController extends _$LibraryItemOperationController {
     );
 
     if (result is Success) {
-      if (item.sourceType == MediaSourceType.externalReference) {
-        ref.invalidate(externalFolderListProvider);
-        ref.invalidate(externalFolderItemsProvider(item.parentPath));
-        ref.invalidate(externalRootItemsProvider);
-        ref.invalidate(collectionNotifierProvider(item.path));
-      }
-
       progressNotifier.setStatus(SyncStatus.idle);
       ref.invalidate(libraryViewModelProvider);
     } else if (result is Failure<void, AppError>) {
@@ -351,12 +329,6 @@ class LibraryItemOperationController extends _$LibraryItemOperationController {
         .read(restoreTrashedMediaUseCaseProvider)
         .invoke(item);
     if (result.isFailure) throw result.errorOrNull!;
-    if (item.sourceType == MediaSourceType.externalReference) {
-      ref.invalidate(externalFolderListProvider);
-      ref.invalidate(externalFolderItemsProvider(item.parentPath));
-      ref.invalidate(externalRootItemsProvider);
-      ref.invalidate(collectionNotifierProvider(item.path));
-    }
     ref.invalidate(libraryViewModelProvider);
   }
 

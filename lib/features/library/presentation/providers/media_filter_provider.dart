@@ -3,7 +3,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:private_shelf/features/library/data/repositories/media_repository_provider.dart';
 import 'package:private_shelf/features/library/domain/models/media_filter.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 
 import 'secret_mode_provider.dart';
 import 'library_view_settings_provider.dart';
@@ -16,13 +15,7 @@ const librarySearchDebounce = Duration(milliseconds: 180);
 @riverpod
 class MediaFilterNotifier extends _$MediaFilterNotifier {
   @override
-  MediaFilter build(AppMode mode) {
-    // モードに応じた初期設定
-    final sourceType = switch (mode) {
-      AppMode.internal => MediaSourceType.localCopy,
-      AppMode.external => MediaSourceType.externalReference,
-    };
-
+  MediaFilter build() {
     final isHiddenModeOn = ref.read(secretModeProvider).value ?? false;
 
     ref.listen(secretModeProvider, (_, next) {
@@ -32,7 +25,7 @@ class MediaFilterNotifier extends _$MediaFilterNotifier {
 
     return MediaFilter(
       rootOnly: true,
-      sourceType: sourceType,
+      sourceType: MediaSourceType.localCopy,
       isHidden: isHiddenModeOn ? null : false,
     );
   }
@@ -144,9 +137,7 @@ class MediaFilterNotifier extends _$MediaFilterNotifier {
 
   void updateParentPath(String? path) {
     var resolvedPath = (path == null || path.isEmpty) ? null : path;
-    if (resolvedPath != null &&
-        mode == AppMode.internal &&
-        _isInternalLibraryRoot(resolvedPath)) {
+    if (resolvedPath != null && _isInternalLibraryRoot(resolvedPath)) {
       resolvedPath = null;
     }
 
@@ -224,7 +215,7 @@ class MediaFilterNotifier extends _$MediaFilterNotifier {
       return;
     }
 
-    if (mode == AppMode.internal && _isInternalLibraryRoot(parent)) {
+    if (_isInternalLibraryRoot(parent)) {
       updateParentPath(null);
       return;
     }
@@ -239,10 +230,9 @@ class MediaFilterNotifier extends _$MediaFilterNotifier {
   }
 
   void reset() {
-    final sourceType = switch (mode) {
-      AppMode.internal => MediaSourceType.localCopy,
-      AppMode.external => MediaSourceType.externalReference,
-    };
-    state = MediaFilter(rootOnly: true, sourceType: sourceType);
+    state = const MediaFilter(
+      rootOnly: true,
+      sourceType: MediaSourceType.localCopy,
+    );
   }
 }

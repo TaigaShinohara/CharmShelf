@@ -49,4 +49,4 @@ final class FavoriteCollectionsProvider
 }
 
 String _$favoriteCollectionsHash() =>
-    r'0272d6c1c34e7da29dbb10696df4c04ba8e78418';
+    r'cdb7ffe05129cb5a42dce9c9cdce11292bff146d';

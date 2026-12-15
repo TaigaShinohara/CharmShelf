@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import '../helpers/catalog_navigation_helper.dart';
-import '../../../settings/presentation/providers/app_mode_provider.dart';
 
 import 'package:private_shelf/core/router/app_router.dart';
 import 'package:private_shelf/core/error/user_safe_error_message.dart';
@@ -106,7 +105,6 @@ Future<void> openImportedCatalog(
       ref: ref,
       folder: folder,
       collection: collection,
-      mode: AppMode.internal,
       onEmpty: onEmpty,
     );
   } catch (error) {

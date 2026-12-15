@@ -31,7 +31,6 @@ import 'package:private_shelf/features/library/presentation/widgets/media_list_t
 import 'package:private_shelf/features/library/presentation/widgets/library_sort_dialog.dart';
 import 'package:private_shelf/features/library/presentation/widgets/tag_form_sheet.dart';
 import 'package:private_shelf/features/library/presentation/widgets/tag_selector_widget.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 import 'package:private_shelf/shared/widgets/tag/app_tag.dart';
 
@@ -97,7 +96,7 @@ class _Filter extends MediaFilterNotifier {
   _Filter({this.inFolder = false});
   final bool inFolder;
   @override
-  MediaFilter build(AppMode mode) => MediaFilter(
+  MediaFilter build() => MediaFilter(
     parentPath: inFolder ? 'subfolder' : null,
     rootOnly: !inFolder,
     onlyCatalogs: false,
@@ -144,9 +143,7 @@ void main() {
       app(
         const InternalLibraryScreen(),
         overrides: [
-          mediaFilterNotifierProvider(
-            AppMode.internal,
-          ).overrideWith(() => _Filter(inFolder: true)),
+          mediaFilterNotifierProvider.overrideWith(() => _Filter(inFolder: true)),
           libraryViewModelProvider.overrideWith(_Items.new),
           collectionNotifierProvider(
             'subfolder',
@@ -174,9 +171,7 @@ void main() {
       app(
         const InternalLibraryScreen(),
         overrides: [
-          mediaFilterNotifierProvider(
-            AppMode.internal,
-          ).overrideWith(_Filter.new),
+          mediaFilterNotifierProvider.overrideWith(_Filter.new),
           libraryViewModelProvider.overrideWith(_Items.new),
         ],
       ),
@@ -193,12 +188,12 @@ void main() {
   testWidgets('最近見た順の表示と実際のソート設定が一致する', (tester) async {
     final container = ProviderContainer(
       overrides: [
-        mediaFilterNotifierProvider(AppMode.internal).overrideWith(_Filter.new),
+        mediaFilterNotifierProvider.overrideWith(_Filter.new),
       ],
     );
     addTearDown(container.dispose);
     final subscription = container.listen(
-      mediaFilterNotifierProvider(AppMode.internal),
+      mediaFilterNotifierProvider,
       (_, _) {},
       fireImmediately: true,
     );
@@ -211,7 +206,7 @@ void main() {
             builder: (context, ref, _) {
               return TextButton(
                 onPressed: () =>
-                    showLibrarySortDialog(context, ref, mode: AppMode.internal),
+                    showLibrarySortDialog(context, ref),
                 child: const Text('sort'),
               );
             },
@@ -227,7 +222,7 @@ void main() {
     await tester.tap(recent);
     await tester.pumpAndSettle();
     expect(
-      container.read(mediaFilterNotifierProvider(AppMode.internal)).sortOrder,
+      container.read(mediaFilterNotifierProvider).sortOrder,
       SortOrder.lastViewedDesc,
     );
   });
@@ -241,15 +236,12 @@ void main() {
     await tester.pumpWidget(
       app(
         const ActiveConditionChips(
-          mode: AppMode.internal,
           filter: filter,
           sortOrderLabel: '追加順',
           showSearchQuery: false,
         ),
         overrides: [
-          mediaFilterNotifierProvider(
-            AppMode.internal,
-          ).overrideWith(_Filter.new),
+          mediaFilterNotifierProvider.overrideWith(_Filter.new),
         ],
       ),
     );
@@ -273,7 +265,6 @@ void main() {
     await tester.pumpWidget(
       app(
         ActiveConditionChips(
-          mode: AppMode.internal,
           filter: const MediaFilter(
             searchQuery: '旅行',
             onlyCatalogs: true,
@@ -284,9 +275,7 @@ void main() {
           onClearAll: () => cleared = true,
         ),
         overrides: [
-          mediaFilterNotifierProvider(
-            AppMode.internal,
-          ).overrideWith(_Filter.new),
+          mediaFilterNotifierProvider.overrideWith(_Filter.new),
         ],
       ),
     );

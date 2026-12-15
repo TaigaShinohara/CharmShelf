@@ -12,7 +12,6 @@ import '../../../core/providers/unsaved_data_provider.dart';
 import '../../../features/home/presentation/home_page.dart';
 import '../../../features/library/presentation/providers/media_filter_provider.dart';
 import '../../../features/library/presentation/screens/library_screen.dart';
-import '../../../features/settings/presentation/providers/app_mode_provider.dart';
 // import '../../../features/settings/presentation/settings_page.dart'; // Removed
 import '../../../shared/widgets/dialogs/unsaved_data_dialog.dart';
 import '../../../shared/widgets/navigation/app_bottom_navigation.dart';
@@ -104,10 +103,9 @@ class _MainTabPageState extends ConsumerState<MainTabPage> {
 
     if (navigatorState == null) return;
 
-    final libraryMode = index == 0 ? ref.read(appModeProvider) : null;
-    final libraryFolderPath = libraryMode == null
-        ? null
-        : ref.read(mediaFilterNotifierProvider(libraryMode)).parentPath;
+    final libraryFolderPath = index == 0
+        ? ref.read(mediaFilterNotifierProvider).parentPath
+        : null;
 
     // 別画面とライブラリ内のフォルダ階層の両方を確認する
     if (!navigatorState.canPop() && libraryFolderPath == null) {
@@ -135,7 +133,7 @@ class _MainTabPageState extends ConsumerState<MainTabPage> {
     );
     if (libraryFolderPath != null) {
       ref
-          .read(mediaFilterNotifierProvider(libraryMode!).notifier)
+          .read(mediaFilterNotifierProvider.notifier)
           .updateParentPath(null);
     }
   }
@@ -157,7 +155,7 @@ class _MainTabPageState extends ConsumerState<MainTabPage> {
       }
     }
 
-    // ライブラリタブの場合、InternalLibraryScreen / ExternalLibraryScreen 側で
+    // ライブラリタブの場合、InternalLibraryScreen 側で
     // PopScope を設定し、階層移動が必要な場合は canPop: false としてシステムバックをブロック、
     // 戻る処理を行うようになっている。
     // そのため、MainTabPage までポップイベントが到達した場合は、
@@ -185,12 +183,7 @@ class _MainTabPageState extends ConsumerState<MainTabPage> {
         label: l10n.homeTitle,
         icon: Icons.home_outlined,
         selectedIcon: Icons.home,
-        page: Consumer(
-          builder: (context, ref, child) {
-            final mode = ref.watch(appModeProvider);
-            return HomePage(key: ValueKey('home-${mode.name}'));
-          },
-        ),
+        page: const HomePage(key: ValueKey('home')),
         navigatorKey: _navigatorKeys[1],
       ),
     ];

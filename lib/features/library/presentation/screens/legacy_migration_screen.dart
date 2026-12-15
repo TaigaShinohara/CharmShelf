@@ -5,7 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:private_shelf/features/library/data/repositories/media_repository_provider.dart';
 import 'package:private_shelf/core/logger/app_logger.dart';
 import 'package:private_shelf/core/logger/log_tag.dart';
-import '../providers/external_library_provider.dart';
+import '../providers/external_folder_remover_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_storage/shared_storage.dart' as saf;
 
@@ -183,68 +183,60 @@ class _LegacyMigrationScreenState extends ConsumerState<LegacyMigrationScreen> {
   }
 
   Future<void> _resolveReferences() async {
-    final registrationSubscription = ref.listenManual(
-      externalFolderListProvider,
-      (_, _) {},
-    );
-    try {
-      final l10n = AppLocalizations.of(context)!;
-      final folders = await ref.read(legacyLinkedCollectionsProvider.future);
-      final items = await ref.read(legacyLinkedItemsProvider.future);
-      if (!mounted) return;
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(l10n.legacyUnlinkTitle),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.legacyUnlinkBody),
-                for (final folder in folders)
-                  Text(folder.alias ?? folder.title),
-                for (final item in items)
-                  Text(p.basename(Uri.decodeComponent(item.path))),
-              ],
-            ),
+    final l10n = AppLocalizations.of(context)!;
+    final folders = await ref.read(legacyLinkedCollectionsProvider.future);
+    final items = await ref.read(legacyLinkedItemsProvider.future);
+    if (!mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.legacyUnlinkTitle),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.legacyUnlinkBody),
+              for (final folder in folders)
+                Text(folder.alias ?? folder.title),
+              for (final item in items)
+                Text(p.basename(Uri.decodeComponent(item.path))),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l10n.commonCancel),
-            ),
-            if (folders.isNotEmpty || items.isNotEmpty)
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(l10n.legacyUnlinkConfirm),
-              ),
-          ],
         ),
-      );
-      if (confirmed != true || !mounted) return;
-      await StorageOperationGate.maintenance(() async {
-        for (final folder in folders) {
-          await ref
-              .read(externalFolderListProvider.notifier)
-              .removeFolder(folder);
-        }
-        if (items.isNotEmpty) {
-          final repository = await ref.read(mediaRepositoryProvider.future);
-          // Database references only. Never call a use case that deletes source files.
-          final result = await repository.deleteGraph(
-            items.map((item) => item.id).toList(),
-            [],
-          );
-          if (result.isFailure) throw result.errorOrNull!;
-        }
-        ref.invalidate(legacyLinkedCollectionsProvider);
-        ref.invalidate(legacyLinkedItemsProvider);
-        // Removing a reference may release the Documents grant. Reselect it.
-      });
-    } finally {
-      registrationSubscription.close();
-    }
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.commonCancel),
+          ),
+          if (folders.isNotEmpty || items.isNotEmpty)
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l10n.legacyUnlinkConfirm),
+            ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await StorageOperationGate.maintenance(() async {
+      for (final folder in folders) {
+        await ref
+            .read(externalFolderRemoverProvider)
+            .removeFolder(folder);
+      }
+      if (items.isNotEmpty) {
+        final repository = await ref.read(mediaRepositoryProvider.future);
+        // Database references only. Never call a use case that deletes source files.
+        final result = await repository.deleteGraph(
+          items.map((item) => item.id).toList(),
+          [],
+        );
+        if (result.isFailure) throw result.errorOrNull!;
+      }
+      ref.invalidate(legacyLinkedCollectionsProvider);
+      ref.invalidate(legacyLinkedItemsProvider);
+      // Removing a reference may release the Documents grant. Reselect it.
+    });
   }
 
   @override

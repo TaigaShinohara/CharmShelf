@@ -1,6 +1,5 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:private_shelf/features/library/presentation/providers/media_filter_provider.dart';
-import 'package:private_shelf/features/settings/presentation/providers/app_mode_provider.dart';
 
 part 'library_selection_provider.g.dart';
 
@@ -35,10 +34,7 @@ class LibrarySelectionNotifier extends _$LibrarySelectionNotifier {
     // フォルダ・検索・絞り込み・並び順が変わると、選んだ項目が一覧から外れる。
     // 一括操作は一覧にある項目だけを対象にするため、選択を残すと件数だけが
     // 表示され、操作しても何も起きない。
-    ref.listen(
-      mediaFilterNotifierProvider(AppMode.internal),
-      (_, _) => clearSelection(),
-    );
+    ref.listen(mediaFilterNotifierProvider, (_, _) => clearSelection());
     return const LibrarySelectionState();
   }
 
