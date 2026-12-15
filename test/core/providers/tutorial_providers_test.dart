@@ -91,7 +91,7 @@ void main() {
     );
   });
 
-  test('resetAllはすべての案内状態だけを未読へ戻す', () async {
+  test('resetAllは案内状態だけを未読へ戻し、初回設定の完了は残す', () async {
     SharedPreferences.setMockInitialValues({
       'tutorial.library.completed': true,
       'tutorial.home.completed': true,
@@ -113,7 +113,7 @@ void main() {
 
     expect(prefs.getBool('tutorial.library.completed'), isNull);
     expect(prefs.getBool('tutorial.home.completed'), isNull);
-    expect(prefs.getBool(AppPreferences.onboardingCompletedKey), isNull);
+    expect(prefs.getBool(AppPreferences.onboardingCompletedKey), isTrue);
     expect(prefs.getBool(AppPreferences.importPickerGuideDismissedKey), isNull);
     expect(prefs.getBool('feature_tooltip.example.shown'), isNull);
     expect(prefs.getBool('feature_tooltip.example.never'), isNull);

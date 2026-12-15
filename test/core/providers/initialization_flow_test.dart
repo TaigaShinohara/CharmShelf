@@ -10,6 +10,7 @@ import 'package:private_shelf/core/error/app_error.dart';
 import 'package:private_shelf/core/error/result.dart';
 import 'package:private_shelf/core/preferences/app_preferences.dart';
 import 'package:private_shelf/core/providers/shared_preferences_provider.dart';
+import 'package:private_shelf/core/providers/tutorial_providers.dart';
 import 'package:private_shelf/core/services/file_service.dart';
 import 'package:private_shelf/core/services/operation_journal_service.dart';
 import 'package:private_shelf/features/library/data/services/operation_recovery_service.dart';
@@ -78,6 +79,43 @@ void main() {
       expect(
         await container.read(initializationFlowAsyncProvider.future),
         InitFlowState.ready,
+      );
+    });
+  }
+
+  for (final android in [true, false]) {
+    test('チュートリアルをリセットしても次回起動で初回案内へ戻らない (Android=$android)', () async {
+      SharedPreferences.setMockInitialValues({
+        ..._initializedPreferences(),
+        AppPreferences.restorePromptHandledKey: true,
+        AppPreferences.onboardingCompletedKey: true,
+        'tutorial.library.completed': true,
+      });
+      ProviderContainer launch() => ProviderContainer(
+        retry: (_, _) => null,
+        overrides: [
+          freshStartRecoveryRunnerProvider.overrideWithValue(() async => false),
+          dataRestoreIsAndroidProvider.overrideWithValue(android),
+          legacyMigrationRecordProvider.overrideWith((ref) async => null),
+          operationRecoveryEnabledProvider.overrideWithValue(false),
+          storageClearRecoveryEnabledProvider.overrideWithValue(false),
+        ],
+      );
+      final current = launch();
+      addTearDown(current.dispose);
+      await current.read(tutorialStateProvider.notifier).resetAll();
+
+      final restarted = launch();
+      addTearDown(restarted.dispose);
+      expect(
+        await restarted.read(initializationFlowAsyncProvider.future),
+        InitFlowState.ready,
+      );
+      expect(
+        await restarted
+            .read(tutorialStateProvider.notifier)
+            .isCompleted('library'),
+        isFalse,
       );
     });
   }
