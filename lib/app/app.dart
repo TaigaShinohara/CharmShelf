@@ -109,7 +109,7 @@ class MyApp extends ConsumerWidget {
       },
     );
 
-    return DipAppWrapper(child: mainApp);
+    return mainApp;
   }
 }
 
@@ -119,6 +119,10 @@ class MyApp extends ConsumerWidget {
 /// SnackBarと開発者パネル（DIP）のログ通知は最前面のOverlayに出す。この
 /// Overlayをロックの外に置くと、ロック中もロック画面の上に通知が見えてしまう。
 /// ここに置けば、ロック中は他の画面と同じように、ぼかしとロック画面で隠れる。
+///
+/// DIPの3本指ダブルタップ検出もこのOverlayの内側に置く。`MaterialApp`の外側
+/// だとOverlayもNavigatorも祖先にないため、パネルを開けない。Debugビルド以外
+/// では[DipAppWrapper]が何もせず、子をそのまま返す。
 class AppLockShell extends StatelessWidget {
   const AppLockShell({required this.child, super.key});
 
@@ -137,7 +141,7 @@ class AppLockShell extends StatelessWidget {
             lockedBuilder: (context, secureNotifier) => const LockScreen(),
             // OSのTextScalerをそのまま保持する。文字拡大を画面全体で
             // 制限せず、各レイアウト側で大きな文字に適応する。
-            child: AppSnackBarOverlayHost(child: child),
+            child: AppSnackBarOverlayHost(child: DipAppWrapper(child: child)),
           ),
         ),
       ),
