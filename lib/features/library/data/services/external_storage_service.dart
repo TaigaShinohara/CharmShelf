@@ -252,6 +252,7 @@ class ExternalStorageService {
   final int _maxScannedEntryCount;
   final int _maxImportTotalBytes;
   final bool _isIOS;
+  final bool _isAndroid;
 
   /// 起動時のBookmark復元で、期限切れを作り直して保存できなかった件数。
   /// 作り直せないBookmarkは、次回以降の起動でアクセスできなくなる。
@@ -267,7 +268,9 @@ class ExternalStorageService {
     this._maxScannedEntryCount = ImportSafetyPolicy.maxScannedEntryCount,
     this._maxImportTotalBytes = ImportSafetyPolicy.maxTotalBytes,
     bool? isIOS,
-  }) : _isIOS = isIOS ?? Platform.isIOS;
+    bool? isAndroid,
+  }) : _isIOS = isIOS ?? Platform.isIOS,
+       _isAndroid = isAndroid ?? Platform.isAndroid;
 
   /// iOS用のBookmarkキーのプレフィックス
   static const _iosBookmarkPrefix = 'ios_bookmarks_';
@@ -581,7 +584,7 @@ class ExternalStorageService {
 
   /// DB側の削除ジャーナルと連携し、失敗を呼び出し側へ返す厳密な解放処理。
   Future<void> releasePersistedAccess(Uri uri) async {
-    if (Platform.isAndroid) {
+    if (_isAndroid) {
       if (activeImportGrants.any((other) => sharesImportGrant(uri, other)) ||
           ImportSourceRepository(_prefs)
               .read()

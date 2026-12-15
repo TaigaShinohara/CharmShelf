@@ -6,6 +6,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
+import 'package:private_shelf/core/logger/app_logger.dart';
+import 'package:private_shelf/core/logger/log_tag.dart';
 import 'package:private_shelf/core/services/import_safety_policy.dart';
 import 'package:private_shelf/features/library/domain/models/media_format_utils.dart';
 
@@ -160,6 +162,7 @@ class LegacyMigrationService {
     required this.restorePrepared,
     required this.checkReferences,
     this.verifyDatabase,
+    this.releaseAccess,
     this.restoredCatalogTitle = 'Restored CharmShelf',
     this.ensureCapacity = ImportSafetyPolicy.ensureAvailableCapacity,
   });
@@ -170,6 +173,10 @@ class LegacyMigrationService {
   final Future<void> Function(Directory prepared) restorePrepared;
   final Future<void> Function(Uri tree) checkReferences;
   final Future<void> Function(List<String> paths)? verifyDatabase;
+
+  /// Release the persisted grant of a selected tree. The implementation must
+  /// keep a grant that another feature still uses.
+  final Future<void> Function(Uri tree)? releaseAccess;
   bool _busy = false;
   void Function(LegacyPhase phase, int completed, int total)? onProgress;
   File get _journal =>
@@ -250,13 +257,48 @@ class LegacyMigrationService {
     }
   }
 
-  Future<T> _exclusive<T>(Future<T> Function() action) async {
+  /// [selected] is a tree the user just picked for this action.
+  Future<T> _exclusive<T>(Future<T> Function() action, {Uri? selected}) async {
     if (_busy) throw StateError('Migration already running');
     _busy = true;
     try {
-      return await StorageOperationGate.maintenance(action);
+      // Released inside the gate, so no other storage operation is using the
+      // grant. An action the gate refused releases nothing.
+      return await StorageOperationGate.maintenance(() async {
+        try {
+          return await action();
+        } finally {
+          await _releaseUnneededAccess(selected);
+        }
+      });
     } finally {
       _busy = false;
+    }
+  }
+
+  /// The journal decides whether a grant is still needed. Every unfinished
+  /// phase, including a deferred choice, retries or deletes with the stored
+  /// tree and without showing the picker again. Only a completed migration, or
+  /// a selection the journal did not adopt, gives its grant back.
+  Future<void> _releaseUnneededAccess(Uri? selected) async {
+    final release = releaseAccess;
+    if (release == null) return;
+    try {
+      final record = await load();
+      final needed = record == null || record.phase == LegacyPhase.complete
+          ? null
+          : record.tree;
+      final unneeded = {
+        if (record?.phase == LegacyPhase.complete) record!.tree,
+        ?selected,
+      }..remove(needed);
+      for (final tree in unneeded) {
+        await release(tree);
+      }
+    } catch (e, st) {
+      // Never replace the result of the action. An unreadable journal keeps
+      // the grant; a failed release is tried again by the next action.
+      AppLogger.w(LogTag.storage, '旧データのフォルダ権限を解放できませんでした', e, st);
     }
   }
 
@@ -307,7 +349,7 @@ class LegacyMigrationService {
     await _save(record);
     if (previous != null) await _cleanup(previous);
     return record;
-  });
+  }, selected: tree);
 
   Future<void> finishCleanup() => _exclusive(() async {
     final record = await load();
@@ -328,7 +370,7 @@ class LegacyMigrationService {
           record.phase == LegacyPhase.confirmDeletion ||
           record.phase == LegacyPhase.deleting,
     );
-  });
+  }, selected: tree);
 
   /// Leave a restore that has not reached the library yet. Only the private
   /// working copies are removed; the original files are never touched, and
