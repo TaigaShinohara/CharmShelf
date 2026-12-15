@@ -164,6 +164,67 @@ void main() {
     });
   }
 
+  testWidgets('a finished restore asks before touching the originals', (
+    tester,
+  ) async {
+    record.phase = LegacyPhase.confirmDeletion;
+    var continued = 0;
+    when(() => service.deleteRestoredOriginals()).thenAnswer((_) async {
+      record.phase = LegacyPhase.complete;
+      return record;
+    });
+    await show(tester, onDeferred: () {}, onCompleted: () => continued++);
+    expect(find.text('データを引き継ぎました'), findsOneWidget);
+    expect(find.text('再試行'), findsNothing);
+    expect(find.text('CharmShelfを始める'), findsNothing);
+    expect(find.text('あとで決める'), findsNothing);
+    await tester.ensureVisible(find.text('元のデータを削除する'));
+    await tester.tap(find.text('元のデータを削除する'));
+    await tester.pumpAndSettle();
+    expect(find.text('以前のデータを削除しますか？'), findsOneWidget);
+    await tester.tap(find.text('キャンセル'));
+    await tester.pumpAndSettle();
+    verifyNever(() => service.deleteRestoredOriginals());
+    await tester.tap(find.text('元のデータを削除する'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('削除する'));
+    await tester.pumpAndSettle();
+    verify(() => service.deleteRestoredOriginals()).called(1);
+    verifyNever(() => service.keepOriginals());
+    await tester.ensureVisible(find.text('CharmShelfを始める'));
+    await tester.tap(find.text('CharmShelfを始める'));
+    await tester.pumpAndSettle();
+    expect(continued, 1);
+  });
+
+  testWidgets('the originals can be kept without any deletion', (tester) async {
+    record.phase = LegacyPhase.confirmDeletion;
+    when(() => service.keepOriginals()).thenAnswer((_) async {
+      record.phase = LegacyPhase.complete;
+      return record;
+    });
+    await show(tester);
+    await tester.ensureVisible(find.text('元のデータを残す'));
+    await tester.tap(find.text('元のデータを残す'));
+    await tester.pumpAndSettle();
+    verify(() => service.keepOriginals()).called(1);
+    verifyNever(() => service.deleteRestoredOriginals());
+    expect(find.text('CharmShelfを始める'), findsOneWidget);
+  });
+
+  for (final locale in [const Locale('ja'), const Locale('en')]) {
+    testWidgets('narrow large text originals choice $locale', (tester) async {
+      tester.view.physicalSize = const Size(360, 720);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      record.phase = LegacyPhase.confirmDeletion;
+      await show(tester, scale: 2, locale: locale);
+      await tester.ensureVisible(find.byType(OutlinedButton).last);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('unreadable record exposes retry without folder or skip', (
     tester,
   ) async {

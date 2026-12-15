@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:private_shelf/core/feedback/feedback_providers.dart';
 import 'package:private_shelf/core/feedback/sound_service.dart';
 import 'package:chewie/chewie.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -138,6 +139,12 @@ class PlayerNotifier extends _$PlayerNotifier {
 
   /// 再生中の項目を読み込んだ元のファイル。再試行で同じファイルを使う。
   File? _playbackFile;
+
+  /// 直近に再生を頼まれた項目。[state] へ反映される前から参照できる。
+  MediaItem? _requestedItem;
+
+  /// 自動再生を取りやめた再生セッション。読み込み中に離れた動画に使う。
+  int? _heldSessionId;
   SoundService? _soundService;
   Object? _soundPlaybackOwner;
   StreamSubscription<ja.PlayerState>? _audioPlayerStateSubscription;
@@ -215,42 +222,48 @@ class PlayerNotifier extends _$PlayerNotifier {
       });
 
       _interruptionSubscription?.cancel();
-      _interruptionSubscription = session.interruptionEventStream.listen((
-        event,
-      ) {
-        if (event.begin) {
-          switch (event.type) {
-            case AudioInterruptionType.duck:
-              if (state.audioPlayer != null) {
-                unawaited(state.audioPlayer!.setVolume(state.volume * 0.5));
-              }
-              break;
-            case AudioInterruptionType.pause:
-            case AudioInterruptionType.unknown:
-              AppLogger.i(LogTag.app, '割り込み検知のため自動一時停止します');
-              unawaited(pause());
-              break;
-          }
-        } else {
-          switch (event.type) {
-            case AudioInterruptionType.duck:
-              if (state.audioPlayer != null) {
-                unawaited(
-                  state.audioPlayer!.setVolume(
-                    state.isMuted ? 0 : state.volume,
-                  ),
-                );
-              }
-              break;
-            case AudioInterruptionType.pause:
-            case AudioInterruptionType.unknown:
-              break;
-          }
-        }
-      });
+      _interruptionSubscription = session.interruptionEventStream.listen(
+        handleInterruption,
+      );
       _isAudioSessionConfigured = true;
     } catch (e, st) {
       AppLogger.w(LogTag.app, 'AudioSessionの初期化に失敗しました', e, st);
+    }
+  }
+
+  /// ほかのアプリの音声による割り込みへの対応。
+  @visibleForTesting
+  void handleInterruption(AudioInterruptionEvent event) {
+    if (event.begin) {
+      switch (event.type) {
+        case AudioInterruptionType.duck:
+          if (state.audioPlayer != null) {
+            unawaited(
+              state.audioPlayer!.setVolume(
+                state.isMuted ? 0 : state.volume * 0.5,
+              ),
+            );
+          }
+          break;
+        case AudioInterruptionType.pause:
+        case AudioInterruptionType.unknown:
+          AppLogger.i(LogTag.app, '割り込み検知のため自動一時停止します');
+          unawaited(pause());
+          break;
+      }
+    } else {
+      switch (event.type) {
+        case AudioInterruptionType.duck:
+          if (state.audioPlayer != null) {
+            unawaited(
+              state.audioPlayer!.setVolume(state.isMuted ? 0 : state.volume),
+            );
+          }
+          break;
+        case AudioInterruptionType.pause:
+        case AudioInterruptionType.unknown:
+          break;
+      }
     }
   }
 
@@ -270,6 +283,7 @@ class PlayerNotifier extends _$PlayerNotifier {
     _invalidateVideoTransport();
     _playbackOwner = owner;
     _playbackFile = file;
+    _requestedItem = item;
     final soundOwner = Object();
     _soundPlaybackOwner = soundOwner;
     final soundService = ref.read<SoundService>(soundServiceProvider);
@@ -486,7 +500,7 @@ class PlayerNotifier extends _$PlayerNotifier {
 
         final cc = ChewieController(
           videoPlayerController: vpc,
-          autoPlay: true,
+          autoPlay: sessionId != _heldSessionId,
           looping: false,
           showControls: false,
           aspectRatio: safeAspectRatio,
@@ -645,6 +659,8 @@ class PlayerNotifier extends _$PlayerNotifier {
   /// 再開
   Future<void> resume() async {
     if (!ref.mounted) return;
+    // 読み込み中でも、利用者の再生の指示を自動再生の取りやめより優先する。
+    _heldSessionId = null;
     final intentId = ++_transportIntentId;
     final sessionId = _playSessionId;
     final vpc = state.videoPlayerController;
@@ -927,6 +943,24 @@ class PlayerNotifier extends _$PlayerNotifier {
   /// [owner] が、いまの再生を始めた画面かどうか。
   bool isPlaybackOwner(Object owner) => identical(owner, _playbackOwner);
 
+  /// 動画のページから、再生の操作がないページへ移ったときに呼ぶ。
+  ///
+  /// 映像が見えないまま音だけが流れないように一時停止し、位置は残す。
+  /// 読み込み中の動画は一時停止する相手がまだ無いので、完了しても自動再生
+  /// しないようにする。[owner] の画面が始めた再生か、離れたページの項目
+  /// [leftItemId] の再生だけを対象にする。音声は流れ続けてよい。
+  Future<void> pauseHiddenVideo({
+    required Object owner,
+    required int leftItemId,
+  }) async {
+    final item = _requestedItem ?? state.currentItem;
+    if (item == null || !item.isVideo) return;
+    if (!identical(owner, _playbackOwner) && item.id != leftItemId) return;
+    _heldSessionId = _playSessionId;
+    // 再生を頼んだ直後の state は前の項目のままで、その後始末は play が行う。
+    if (state.currentItem?.id == item.id) await pause();
+  }
+
   /// 再生に失敗した [item] を、前回と同じ条件で読み込み直す。
   ///
   /// 持ち主・表示の状態・元のファイルを引き継ぐ。持ち主を失うと、画面を
@@ -950,6 +984,7 @@ class PlayerNotifier extends _$PlayerNotifier {
     _invalidateVideoTransport();
     _playbackOwner = null;
     _playbackFile = null;
+    _requestedItem = null;
     final soundOwner = _soundPlaybackOwner;
     _soundPlaybackOwner = null;
     _isAutoAdvancingAudio = false;

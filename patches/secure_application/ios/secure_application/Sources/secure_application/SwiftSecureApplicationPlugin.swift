@@ -2,26 +2,36 @@ import Flutter
 import UIKit
 
 public final class SwiftSecureApplicationPlugin: NSObject, FlutterPlugin {
-  private static let colorViewTag = 99699
-  private static let blurViewTag = 99698
+  static let colorViewTag = 99699
+  static let blurViewTag = 99698
 
   private var secured = false
   private var opacity: CGFloat = 0.2
-  private var sceneWillDeactivateObserver: NSObjectProtocol?
+  private var sceneObservers: [NSObjectProtocol] = []
 
   override init() {
     super.init()
-    sceneWillDeactivateObserver = NotificationCenter.default.addObserver(
-      forName: UIScene.willDeactivateNotification,
-      object: nil,
-      queue: .main
-    ) { [weak self] notification in
-      self?.sceneWillDeactivate(notification)
-    }
+    let center = NotificationCenter.default
+    sceneObservers = [
+      center.addObserver(
+        forName: UIScene.willDeactivateNotification,
+        object: nil,
+        queue: .main
+      ) { [weak self] notification in
+        self?.sceneWillDeactivate(notification)
+      },
+      center.addObserver(
+        forName: UIScene.didActivateNotification,
+        object: nil,
+        queue: .main
+      ) { [weak self] notification in
+        self?.sceneDidActivate(notification)
+      },
+    ]
   }
 
   deinit {
-    if let observer = sceneWillDeactivateObserver {
+    for observer in sceneObservers {
       NotificationCenter.default.removeObserver(observer)
     }
   }
@@ -45,12 +55,24 @@ public final class SwiftSecureApplicationPlugin: NSObject, FlutterPlugin {
     addProtectionOverlay(to: window)
   }
 
+  // The cover only hides the inactive snapshot, so it leaves with the scene's
+  // return, whether or not the app is locked. The Flutter gate owns foreground
+  // locking; a cover left here would hide it and swallow the PIN taps.
+  private func sceneDidActivate(_ notification: Notification) {
+    guard let scene = notification.object as? UIWindowScene else { return }
+    Self.removeProtectionViews(from: scene.windows, animated: true)
+  }
+
   private func addProtectionOverlay(to window: UIWindow) {
 
     if let colorView = window.viewWithTag(Self.colorViewTag),
        let blurView = window.viewWithTag(Self.blurViewTag) {
-      window.bringSubviewToFront(colorView)
-      window.bringSubviewToFront(blurView)
+      // A fade-out may still be running: cancel it and cover again.
+      for view in [colorView, blurView] {
+        view.layer.removeAllAnimations()
+        view.alpha = 1
+        window.bringSubviewToFront(view)
+      }
       return
     }
 
@@ -122,7 +144,7 @@ public final class SwiftSecureApplicationPlugin: NSObject, FlutterPlugin {
       result(nil)
     case "lock":
       // The Flutter gate owns foreground locking. Native iOS protection is
-      // applied by the UIScene deactivation observer when a snapshot can occur.
+      // applied and removed by the UIScene observers around a snapshot.
       result(nil)
     case "unlock":
       removeProtectionOverlay(animated: true)
@@ -155,17 +177,17 @@ public final class SwiftSecureApplicationPlugin: NSObject, FlutterPlugin {
       ].compactMap { $0 }
       guard !views.isEmpty else { continue }
 
-      let remove = {
-        for view in views { view.removeFromSuperview() }
-      }
       if animated {
         UIView.animate(
           withDuration: 0.5,
           animations: { for view in views { view.alpha = 0 } },
-          completion: { _ in remove() }
+          // Keep a cover that was restored while it was fading out.
+          completion: { _ in
+            for view in views where view.alpha == 0 { view.removeFromSuperview() }
+          }
         )
       } else {
-        remove()
+        for view in views { view.removeFromSuperview() }
       }
     }
   }
