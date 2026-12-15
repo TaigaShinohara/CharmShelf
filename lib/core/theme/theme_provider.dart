@@ -29,8 +29,8 @@ class ThemeModeAsync extends _$ThemeModeAsync
   }
 
   @override
-  Future<void> writeToPrefs(SharedPreferences prefs, ThemeMode value) async {
-    await prefs.setInt(key, value.index);
+  Future<bool> writeToPrefs(SharedPreferences prefs, ThemeMode value) async {
+    return prefs.setInt(key, value.index);
   }
 }
 

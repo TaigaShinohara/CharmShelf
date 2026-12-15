@@ -33,7 +33,7 @@ final class AppModeAsyncProvider
   AppModeAsync create() => AppModeAsync();
 }
 
-String _$appModeAsyncHash() => r'0362626299338310d65dc26166c4490fd2132f25';
+String _$appModeAsyncHash() => r'e340f1540716834290a6f8337d505c7dd40f8095';
 
 abstract class _$AppModeAsync extends $AsyncNotifier<AppMode> {
   FutureOr<AppMode> build();

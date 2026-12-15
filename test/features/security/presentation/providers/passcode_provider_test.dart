@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -275,6 +276,61 @@ void main() {
 
     expect(container.read(provider).isSuccess, isTrue);
     verify(() => repository.setPasscode('2468')).called(1);
+  });
+
+  group('旧PINの照合中は入力を受け付けない', () {
+    late Completer<Result<bool, AppError>> verification;
+    late PasscodeNotifierProvider stateOf;
+    late PasscodeNotifier notifier;
+
+    setUp(() async {
+      when(
+        () => storage.read(key: SecureStorageKeys.pinLockoutState),
+      ).thenAnswer((_) async => Result.success(null));
+      verification = Completer<Result<bool, AppError>>();
+      when(
+        () => repository.verifyPasscode('1111'),
+      ).thenAnswer((_) => verification.future);
+      container = createContainer();
+      final provider = passcodeNotifierProvider(PasscodeMode.verifyOld);
+      container.listen(provider, (_, _) {}, fireImmediately: true);
+      stateOf = provider;
+      notifier = container.read(provider.notifier);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await enterPin(notifier, const [1, 1, 1, 1]);
+    });
+
+    test('照合中はisProcessingが立ち、桁の削除と再入力で二重に照合されない', () async {
+      expect(container.read(stateOf).isProcessing, isTrue);
+
+      notifier.deleteDigit();
+      notifier.addDigit(1);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(container.read(stateOf).passcode, '1111');
+      verify(() => repository.verifyPasscode(any())).called(1);
+
+      verification.complete(Result.success(true));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final state = container.read(stateOf);
+      expect(state.isProcessing, isFalse);
+      expect(state.hasVerifiedExistingPasscode, isTrue);
+      expect(state.mode, PasscodeMode.setup);
+    });
+
+    test('旧PINが違う場合は照合の完了後に入力を再開できる', () async {
+      verification.complete(Result.success(false));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      final state = container.read(stateOf);
+      expect(state.isProcessing, isFalse);
+      expect(state.errorType, PasscodeError.oldIncorrect);
+      expect(state.failedAttempts, 1);
+      expect(state.hasVerifiedExistingPasscode, isFalse);
+
+      notifier.addDigit(2);
+      expect(container.read(stateOf).passcode, '2');
+    });
   });
 
   group('PIN画面が重なっているときの失敗記録', () {

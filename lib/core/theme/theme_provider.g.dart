@@ -33,7 +33,7 @@ final class ThemeModeAsyncProvider
   ThemeModeAsync create() => ThemeModeAsync();
 }
 
-String _$themeModeAsyncHash() => r'46ac5461d10cf2b75b1c1c700694277ffe22547d';
+String _$themeModeAsyncHash() => r'ac7a15ebf57df2fc8f56b8403c6fdc9eb12e4d6c';
 
 abstract class _$ThemeModeAsync extends $AsyncNotifier<ThemeMode> {
   FutureOr<ThemeMode> build();

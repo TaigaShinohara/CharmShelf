@@ -287,6 +287,9 @@ class PasscodeNotifier extends _$PasscodeNotifier {
 
   Future<void> _verifyOld() async {
     final repository = ref.read(securityRepositoryProvider);
+    // 照合中に桁を消して入力し直すと、同じ照合が重なって走る。
+    // 解除と同じく、照合の間は入力を受け付けない。
+    state = state.copyWith(isProcessing: true);
     final result = await repository.verifyPasscode(state.passcode);
     if (_disposed) return;
     if (result.isSuccess && result.dataOrNull == true) {
@@ -294,6 +297,7 @@ class PasscodeNotifier extends _$PasscodeNotifier {
       state = state.copyWith(
         mode: PasscodeMode.setup,
         passcode: '',
+        isProcessing: false,
         errorType: null,
         failedAttempts: 0,
         lockoutUntil: null,

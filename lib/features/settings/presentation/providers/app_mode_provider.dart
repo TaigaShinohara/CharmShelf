@@ -38,8 +38,8 @@ class AppModeAsync extends _$AppModeAsync with SettingNotifierMixin<AppMode> {
   }
 
   @override
-  Future<void> writeToPrefs(SharedPreferences prefs, AppMode value) async {
-    await prefs.setInt(key, value.index);
+  Future<bool> writeToPrefs(SharedPreferences prefs, AppMode value) async {
+    return prefs.setInt(key, value.index);
   }
 }
 
