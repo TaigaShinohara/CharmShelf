@@ -18,6 +18,7 @@ import 'store_age_gate.dart';
 import '../core/config/app_config.dart';
 import '../core/config/feature_flags.dart';
 import '../core/debug/dip.dart';
+import '../core/feedback/feedback_providers.dart';
 import '../core/providers/package_info_provider.dart';
 import '../core/router/app_router.dart';
 import '../core/system/system_ui_service.dart';
@@ -40,6 +41,8 @@ class MyApp extends ConsumerWidget {
             defaultTargetPlatform == TargetPlatform.iOS)) {
       ref.watch(tipPurchaseServiceProvider);
     }
+    // 設定画面を開かなくても、起動時に触覚の設定を読み込む。
+    ref.listen(hapticsEnabledProvider, (_, _) {});
     final themeMode = ref.watch(themeModeProvider);
     final router = ref.watch(routerProvider);
     final title = ref.watch(appNameProvider);

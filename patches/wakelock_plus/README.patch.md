@@ -21,6 +21,9 @@ Retained local changes:
 - Android applies external KGP on AGP 9 when android.builtInKotlin=false, as the
   consuming Flutter app requests. Upstream only checks the AGP major and would
   skip the required Kotlin plugin in this configuration. JVM 17 is retained.
+- Android adds `org.junit.platform:junit-platform-launcher` as a test runtime
+  dependency. Gradle 9 no longer supplies the launcher, so without it the
+  Robolectric unit tests fail to start. Only the test classpath changes.
 - Apple SwiftPM omits sibling FlutterFramework package/product dependencies so
   the generated app package owns the single Flutter link. Privacy resources and
   native implementations are otherwise upstream-identical.

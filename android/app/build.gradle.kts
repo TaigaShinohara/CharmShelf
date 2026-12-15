@@ -22,7 +22,10 @@ if (hasSigningProperties) {
 }
 val allowDebugReleaseSigning =
     providers.environmentVariable("ALLOW_DEBUG_RELEASE_SIGNING").orNull == "true"
-if (usesOnePassword && externalSigningPath == null && !allowDebugReleaseSigning) {
+// R8の検証（CI・ローカル）は縮小タスクだけを実行し、APK・AABを作らないので署名を要求しない。
+val shrinkCheckOnly =
+    gradle.startParameter.taskNames == listOf(":app:minifyReleaseWithR8")
+if (usesOnePassword && externalSigningPath == null && !allowDebugReleaseSigning && !shrinkCheckOnly) {
     val instructions = "Mac release signing requires 1Password; use python3 scripts/android_signing_1password.py -- COMMAND"
     if (gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }) {
         throw GradleException(instructions)
@@ -50,7 +53,7 @@ val hasAnyEnvironmentSigningValue =
 val hasCompleteEnvironmentSigning =
     environmentSigningValues.values.all { !it.isNullOrBlank() }
 val releaseBuildRequested =
-    gradle.startParameter.taskNames.any { taskName ->
+    !shrinkCheckOnly && gradle.startParameter.taskNames.any { taskName ->
         taskName.contains("release", ignoreCase = true)
     }
 

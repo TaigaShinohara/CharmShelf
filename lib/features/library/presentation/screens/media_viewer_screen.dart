@@ -1283,6 +1283,7 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
       _scheduleNearbyPreparation(pages, index);
       return;
     }
+    final leftItemId = _lastSettledItemId;
     // Mark first so a provider-triggered rebuild cannot recursively commit the
     // same page through another ScrollEndNotification.
     setState(() {
@@ -1300,6 +1301,13 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
     }
     final playRequestGeneration = ++_playRequestGeneration;
     _autoPlayIfNeeded(item, playRequestGeneration);
+    if (leftItemId != null && !item.isVideo && !item.isAudio) {
+      unawaited(
+        ref
+            .read(playerNotifierProvider.notifier)
+            .pauseHiddenVideo(owner: _playbackOwner, leftItemId: leftItemId),
+      );
+    }
     _scheduleNearbyPreparation(pages, index);
   }
 

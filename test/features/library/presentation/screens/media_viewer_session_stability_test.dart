@@ -201,6 +201,7 @@ void main() {
         any(),
         itemId: any(named: 'itemId'),
         viewedAt: any(named: 'viewedAt'),
+        repairLinks: any(named: 'repairLinks'),
       ),
     ).thenAnswer((_) async => Result.success(true));
     when(
@@ -309,6 +310,7 @@ void main() {
         captureAny(),
         itemId: captureAny(named: 'itemId'),
         viewedAt: any(named: 'viewedAt'),
+        repairLinks: any(named: 'repairLinks'),
       ),
     ).captured;
     expect(saves, isNotEmpty);

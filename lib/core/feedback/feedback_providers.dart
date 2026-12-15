@@ -9,7 +9,7 @@ import 'sound_service.dart';
 
 part 'feedback_providers.g.dart';
 
-@riverpod
+@Riverpod(keepAlive: true)
 class HapticsEnabledAsync extends _$HapticsEnabledAsync
     with SettingNotifierMixin<bool> {
   @override
@@ -45,16 +45,16 @@ class HapticsEnabledAsync extends _$HapticsEnabledAsync
   }
 }
 
-@riverpod
+@Riverpod(keepAlive: true)
 bool hapticsEnabled(Ref ref) {
-  final isEnabled =
-      ref.watch(hapticsEnabledAsyncProvider).value ??
-      FeatureFlags.enableHaptics;
-  HapticsService.updateUserEnabled(isEnabled);
-  return isEnabled;
+  // 保存した値を読み終えるまでは振動させない。OFF の利用者を守る。
+  return ref.watch(hapticsEnabledAsyncProvider).value ?? false;
 }
 
-@riverpod
+/// 効果音の設定。利用者が変えるまではテンプレートの `sound.enabled` に従う。
+///
+/// 画面を開いていない場面（PIN解除など）の再生でも読むため保持する。
+@Riverpod(keepAlive: true)
 class SoundEnabledAsync extends _$SoundEnabledAsync
     with SettingNotifierMixin<bool> {
   @override
@@ -64,7 +64,7 @@ class SoundEnabledAsync extends _$SoundEnabledAsync
   String get key => 'sound_enabled';
 
   @override
-  bool get defaultValue => true;
+  bool get defaultValue => FeatureFlags.enableSound;
 
   @override
   bool readFromPrefs(SharedPreferences prefs) =>
@@ -78,7 +78,7 @@ class SoundEnabledAsync extends _$SoundEnabledAsync
 
 @riverpod
 bool soundEnabled(Ref ref) {
-  return ref.watch(soundEnabledAsyncProvider).value ?? true;
+  return ref.watch(soundEnabledAsyncProvider).value ?? FeatureFlags.enableSound;
 }
 
 @Riverpod(keepAlive: true)
