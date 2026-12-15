@@ -534,7 +534,7 @@ void main() {
       await tap(tester, 'Restore from backup');
       await tap(tester, 'Add this backup to my library');
       expect(
-        find.text('Restored. Added 2 items; kept 1 existing items.'),
+        find.text('Restored. Added 2 items; kept 1 existing item.'),
         findsOneWidget,
       );
       expect(find.textContaining('Restoration is complete.'), findsOneWidget);

@@ -1381,12 +1381,11 @@ packages:
     source: hosted
     version: "2.3.0"
   pdfium_dart:
-    dependency: transitive
+    dependency: "direct overridden"
     description:
-      name: pdfium_dart
-      sha256: "3e250021b2f462058aae216837902fdc8b2cb7f0657e4ec2bc9ac541f960ff84"
-      url: "https://pub.dev"
-    source: hosted
+      path: "patches/pdfium_dart"
+      relative: true
+    source: path
     version: "0.4.1"
   pdfium_flutter:
     dependency: transitive

@@ -28,7 +28,7 @@
   "privacyPasscodeRequiredForBiometric": "Please set a passcode before enabling biometrics",
   "privacyPasscodeConfirmTransition": "Proceed to confirmation",
   "privacyPasscodeSetup": "Passcode Setup",
-  "privacyPasscodeAttemptsRemaining": "{count} attempts remaining",
+  "privacyPasscodeAttemptsRemaining": "{count, plural, =1{1 attempt} other{{count} attempts}} remaining",
   "@privacyPasscodeAttemptsRemaining": {
     "description": "Remaining attempts on failure",
     "placeholders": {
