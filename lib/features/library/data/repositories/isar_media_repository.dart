@@ -3158,7 +3158,9 @@ class IsarMediaRepository implements MediaRepository {
             .where()
             .parentPathEqualTo(folderPath)
             .filter()
-            .isTrashedEqualTo(false);
+            .isTrashedEqualTo(false)
+            // 一覧に出ないアーカイブ済みは、件数にも代表画像にも含めない。
+            .isArchivedEqualTo(false);
 
         if (isHidden != null) {
           query = query.isHiddenEqualTo(isHidden);
@@ -3173,6 +3175,7 @@ class IsarMediaRepository implements MediaRepository {
                   .anyOf(paths, (query, String path) => query.pathEqualTo(path))
                   .filter()
                   .isTrashedEqualTo(false)
+                  .isArchivedEqualTo(false)
                   .isCatalogEqualTo(true)
                   .count();
         var folders = 0;
