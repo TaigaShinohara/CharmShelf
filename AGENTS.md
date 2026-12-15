@@ -12,6 +12,7 @@
 - Keep the internal Dart package name `private_shelf` unless a task explicitly requires a migration. The display name is CharmShelf; public build identifiers are separate from the former distribution.
 - Preserve upstream licenses, copyright notices, patch documentation, and provenance hashes when changing `patches/`. Reconcile dependency changes with `docs/DEPENDENCY_OVERRIDES.md`.
 - Normal Debug development requires no API keys or store credentials. Never commit credentials, local auth references, signing assets, personal data, or private logs. See `auth/README.md` for the optional distribution boundary.
+- Format new Dart files and keep formatted ones formatted; CI checks this with `python3 scripts/maintenance/check_dart_format.py`. Do not reformat unrelated files.
 - Run checks proportional to the change. Report what passed and what was not verified; host tests do not establish real-device behavior.
 
 - If the Flutter on PATH does not match the pinned version, run `bash scripts/install_flutter_sdk.sh` (see `docs/SETUP_GUIDE.md`) and use the printed `FLUTTER_BIN`, or prepend its `bin` to the process PATH. Keep SDKs out of `build/`, which `flutter clean` deletes: use the ignored `.toolchains/` default or a location outside the repository. SDKs and local Flutter settings never go into Git. Do not modify global Flutter/JDK settings to repair a local build. A per-process `XDG_CONFIG_HOME` can select temporary Flutter settings on macOS/Linux when no legacy home settings file overrides it.
