@@ -620,7 +620,7 @@ void main() {
 
       expect(find.byType(AlertDialog), findsNothing);
       expect(prefs.getBool('tutorial.library.completed'), isNull);
-      expect(prefs.getBool(AppPreferences.onboardingCompletedKey), isNull);
+      expect(prefs.getBool(AppPreferences.onboardingCompletedKey), isTrue);
       expect(
         prefs.getBool(AppPreferences.importPickerGuideDismissedKey),
         isNull,
