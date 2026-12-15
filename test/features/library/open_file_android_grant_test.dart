@@ -11,10 +11,10 @@ void main() {
 
   setUpAll(() {
     final config = File('.dart_tool/package_config.json').absolute;
-    final json = jsonDecode(config.readAsStringSync()) as Map;
-    final package = (json['packages'] as List).cast<Map>().singleWhere(
-      (entry) => entry['name'] == 'open_file_android',
-    );
+    final json = jsonDecode(config.readAsStringSync()) as Map<String, Object?>;
+    final package = (json['packages'] as List)
+        .cast<Map<String, Object?>>()
+        .singleWhere((entry) => entry['name'] == 'open_file_android');
     final root = Uri.parse('${package['rootUri']}/');
     final plugin = config.uri
         .resolveUri(root)
