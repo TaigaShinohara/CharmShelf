@@ -522,20 +522,19 @@ class TagPresetService {
     });
   }
 
-  Future<TagFacet> _ensureFacet(String name) async {
-    final existing = await _isar.tagFacets
-        .filter()
-        .nameEqualTo(name)
-        .findFirst();
-    if (existing != null) return existing;
+  Future<TagFacet> _ensureFacet(String name) {
+    // name は `replace: true` の一意索引。確認と追加を分けると、その間に
+    // 作られた同名の Facet が黙って置き換わる。
+    return _isar.writeTxn(() async {
+      final existing = await _isar.tagFacets.getByName(name);
+      if (existing != null) return existing;
 
-    final facet = TagFacet()
-      ..name = name
-      ..createdAt = DateTime.now();
-    await _isar.writeTxn(() async {
+      final facet = TagFacet()
+        ..name = name
+        ..createdAt = DateTime.now();
       await _isar.tagFacets.put(facet);
+      return facet;
     });
-    return facet;
   }
 }
 
