@@ -161,6 +161,7 @@ void main() {
     WidgetTester tester, {
     Future<PrivacySettings> Function()? settings,
     bool secretMode = false,
+    Locale locale = const Locale('en'),
   }) async {
     final goRouter = router();
     addTearDown(goRouter.dispose);
@@ -177,7 +178,7 @@ void main() {
           if (secretMode) secretModeProvider.overrideWith(_SecretModeOn.new),
         ],
         child: MaterialApp.router(
-          locale: const Locale('en'),
+          locale: locale,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           routerConfig: goRouter,
@@ -684,6 +685,68 @@ void main() {
       );
     },
   );
+
+  group('読み込めないバックアップの案内', () {
+    for (final (name, error, locale, message) in <(String, Object, String, String)>[
+      (
+        '新しい版は、アプリの更新を案内する（ja）',
+        const LibraryBackupNewerVersion(),
+        'ja',
+        'このバックアップは、新しいバージョンのCharmShelfで作られています。'
+            'CharmShelfを最新版に更新してから、もう一度選んでください。'
+            'ライブラリのデータは変更していません。',
+      ),
+      (
+        '新しい版は、アプリの更新を案内する（en）',
+        const LibraryBackupNewerVersion(),
+        'en',
+        'This backup was made with a newer version of CharmShelf. Update '
+            'CharmShelf to the latest version, then choose it again. Your '
+            'library has not changed.',
+      ),
+      (
+        '壊れたファイルの文は変えない（ja）',
+        const FormatException('damaged'),
+        'ja',
+        'バックアップを確認できませんでした。CharmShelfで作成した完全なバックアップを'
+            '選び直してください。ライブラリのデータは変更していません。',
+      ),
+      (
+        '壊れたファイルの文は変えない（en）',
+        const FormatException('damaged'),
+        'en',
+        'Could not verify the backup. Choose a complete backup created by '
+            'CharmShelf. Your library has not changed.',
+      ),
+    ]) {
+      testWidgets(name, (tester) async {
+        when(
+          () => service.prepareRestore(
+            any(),
+            cancellation: any(named: 'cancellation'),
+            onProgress: any(named: 'onProgress'),
+          ),
+        ).thenAnswer((_) async => throw error);
+        await pump(tester, locale: Locale(locale));
+
+        await tester.ensureVisible(find.byIcon(Icons.restore));
+        await tester.tap(find.byIcon(Icons.restore));
+        await tester.pumpAndSettle();
+
+        expect(find.text(message), findsOneWidget);
+        // 同じファイルを読み直しても結果は変わらないので、選び直しだけを出す。
+        expect(find.byIcon(Icons.folder_open_outlined), findsOneWidget);
+        expect(copies.removed, [chosen.path]);
+        verifyNever(
+          () => service.restore(
+            any(),
+            cancellation: any(named: 'cancellation'),
+            folderName: any(named: 'folderName'),
+          ),
+        );
+      });
+    }
+  });
 
   testWidgets('preview cleanup failure stays usable and can be retried', (
     tester,

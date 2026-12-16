@@ -1,8 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import 'package:private_shelf/core/database/migration_helper.dart';
+import 'package:private_shelf/core/logger/app_logger.dart';
+import 'package:private_shelf/core/logger/log_level.dart';
 
 /// 書き込みを記録し、指定したときは保存を失敗させる。
 class _RecordingStore extends InMemorySharedPreferencesStore {
@@ -68,6 +71,30 @@ void main() {
     await IsarMigrationHelper().runMigrations();
 
     expect(recorded.writes, isEmpty);
+  });
+
+  test('新しい版の記録は書き換えず、移行もしないでログに残す', () async {
+    final recorded = store(current + 1);
+    final lines = <String>[];
+    final originalDebugPrint = debugPrint;
+    final originalLevel = AppLogger.minLevel;
+    debugPrint = (message, {wrapWidth}) => lines.add(message ?? '');
+    AppLogger.setMinLevel(LogLevel.debug);
+    addTearDown(() {
+      debugPrint = originalDebugPrint;
+      AppLogger.setMinLevel(originalLevel);
+    });
+    final helper = IsarMigrationHelper();
+
+    await helper.runMigrations();
+
+    expect(recorded.writes, isEmpty);
+    SharedPreferences.resetStatic();
+    expect(await helper.getStoredSchemaVersion(), current + 1);
+    expect(lines, hasLength(1));
+    expect(lines.single, contains('WARN'));
+    expect(lines.single, contains('v${current + 1}'));
+    expect(lines.single, contains('記録も変更しません'));
   });
 
   test('記録に失敗したら例外を返し、次の起動でやり直す', () async {

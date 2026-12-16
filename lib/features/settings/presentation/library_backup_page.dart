@@ -365,11 +365,15 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
       );
       if (mounted) {
         setState(() {
-          _error = error is FormatException
-              ? l10n.libraryBackupInvalid
-              : l10n.libraryBackupFailed;
+          _error = switch (error) {
+            LibraryBackupNewerVersion() => l10n.libraryBackupNewerVersion,
+            FormatException() => l10n.libraryBackupInvalid,
+            _ => l10n.libraryBackupFailed,
+          };
           _status = null;
-          _invalid = error is FormatException;
+          // Reading the same file again would fail the same way.
+          _invalid =
+              error is FormatException || error is LibraryBackupNewerVersion;
         });
       }
     } finally {
