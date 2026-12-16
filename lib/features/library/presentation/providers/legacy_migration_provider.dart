@@ -14,6 +14,7 @@ import 'package:isar/isar.dart';
 import 'package:private_shelf/core/providers/isar_provider.dart';
 import 'package:private_shelf/core/services/local_storage_manager.dart';
 import 'package:private_shelf/features/library/data/services/data_restore_service.dart';
+import 'package:private_shelf/features/library/data/services/external_storage_service.dart';
 import 'package:private_shelf/features/library/data/services/legacy_migration_service.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/models/storage_ref.dart';
@@ -34,6 +35,10 @@ final legacyMigrationServiceProvider = FutureProvider<LegacyMigrationService>((
     ).legacyRestoredCatalog,
     root: root,
     storage: AndroidLegacyStorage(),
+    releaseAccess: (tree) async {
+      final external = await ref.read(externalStorageServiceProvider.future);
+      await external.releasePersistedAccess(tree);
+    },
     checkReferences: (tree) async {
       final refs = await isar.storageRefs.where().findAll();
       final items = await isar.mediaItems.where().findAll();
