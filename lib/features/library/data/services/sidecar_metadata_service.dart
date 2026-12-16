@@ -491,6 +491,7 @@ class SidecarMetadataService {
         // -------------------------------------------------------------
         // 2. タグ階層関係の復元（パス2: parentKey/parentId から親子・祖先解決）
         // -------------------------------------------------------------
+        final reparentedTags = <Tag>[];
         for (final raw in rawTags) {
           if (raw is! Map<String, dynamic>) continue;
           final key = raw['key'] as String? ?? '';
@@ -506,16 +507,22 @@ class SidecarMetadataService {
           if (parentKey != null && keyToTag.containsKey(parentKey)) {
             final parentTag = keyToTag[parentKey]!;
             tag.parentId = parentTag.id;
-            tag.ancestorIds = [...parentTag.ancestorIds, parentTag.id];
+            reparentedTags.add(tag);
           } else if (version == 1 && raw['parentId'] != null) {
             // v1 後方互換性（数値parentIdが指定されていた場合、該当IDが存在すれば設定）
             final legacyParentId = raw['parentId'] as int;
             final legacyParent = await _isar.tags.get(legacyParentId);
             if (legacyParent != null) {
               tag.parentId = legacyParent.id;
-              tag.ancestorIds = [...legacyParent.ancestorIds, legacyParent.id];
+              reparentedTags.add(tag);
             }
           }
+          await _isar.tags.put(tag);
+        }
+        // サイドカーは子が親より先に並ぶことがある。祖先は、全ての親子関係を
+        // 書き終えてから決める。
+        for (final tag in reparentedTags) {
+          tag.ancestorIds = await _ancestorIdsOf(tag);
           await _isar.tags.put(tag);
         }
 
@@ -540,7 +547,7 @@ class SidecarMetadataService {
           }
           if (parent != null) {
             tag.parentId = parent.id;
-            tag.ancestorIds = [...parent.ancestorIds, parent.id];
+            tag.ancestorIds = await _ancestorIdsOf(tag);
           }
           await _isar.tags.put(tag);
           restoredCount++;
@@ -813,6 +820,23 @@ class SidecarMetadataService {
         ),
       );
     }
+  }
+
+  /// [tag] の祖先を、親を先頭、ルートを末尾にして返す。
+  ///
+  /// 親の `ancestorIds` は、まだ決まっていないか、旧版が逆向きに保存していることが
+  /// あるため、`parentId` をたどって決める。
+  Future<List<int>> _ancestorIdsOf(Tag tag) async {
+    final ancestors = <int>[];
+    final visited = <int>{tag.id};
+    var currentId = tag.parentId;
+    while (currentId != null && visited.add(currentId)) {
+      final ancestor = await _isar.tags.get(currentId);
+      if (ancestor == null) break;
+      ancestors.add(ancestor.id);
+      currentId = ancestor.parentId;
+    }
+    return ancestors;
   }
 
   /// uid は `replace: true` の一意索引なので、使用中の値や空の値のまま

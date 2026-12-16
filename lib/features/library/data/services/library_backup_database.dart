@@ -301,7 +301,7 @@ class LibraryBackupDatabase {
           }
           current = tagById[current.parentId];
         }
-        tag.ancestorIds = ancestors.reversed.toList();
+        tag.ancestorIds = ancestors;
         visiting.remove(tag.id);
         initializedTags.add(tag.id);
       }
