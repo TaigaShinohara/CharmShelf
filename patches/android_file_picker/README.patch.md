@@ -9,6 +9,16 @@ implementation is overridden. Its official Dart API, SAF options, input copying,
 MIME handling, and grant settings are retained. The workspace resolution marker
 is removed from the local pubspec.
 
+`file_picker_platform_interface` 4.4.0 added `allowedExtensions` and 4.5.0 added
+`darwinOptions` to `saveFile()`, and every implementation must declare both in its
+override. `lib/src/file_picker_android.dart` adds the two parameters and ignores
+them, as official 2.4.0 does, and the pubspec requires interface 4.5.0. Nothing
+else is taken from 2.2–2.4: the method channel arguments and the Kotlin save path
+are those of 2.1.1 plus the changes below. `saveFileFromStream()` stays
+unimplemented (`supportsSaveFileFromStream` is `false`).
+`test/features/library/data/services/android_save_file_channel_test.dart` pins the
+`save` call that the app's export sends.
+
 The old TagShelf picker fork implemented `cancelPendingRequest` on the existing
 `miguelruivo.flutter.plugins.filepicker` channel. The app's return notification
 still calls it. Official 2.1.1 lacks the handler, so this fork restores it and

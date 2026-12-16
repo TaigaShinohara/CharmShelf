@@ -681,9 +681,9 @@
   },
   {
     "package": "file_picker_darwin",
-    "version": "2.4.0",
+    "version": "2.4.4",
     "category": "dart",
-    "source": "https://pub.dev/packages/file_picker_darwin/versions/2.4.0",
+    "source": "https://pub.dev/packages/file_picker_darwin/versions/2.4.4",
     "files": [
       {
         "file": "LICENSE",
@@ -694,9 +694,9 @@
   },
   {
     "package": "file_picker_linux",
-    "version": "2.0.2",
+    "version": "2.1.0",
     "category": "dart",
-    "source": "https://pub.dev/packages/file_picker_linux/versions/2.0.2",
+    "source": "https://pub.dev/packages/file_picker_linux/versions/2.1.0",
     "files": [
       {
         "file": "LICENSE",
@@ -707,9 +707,9 @@
   },
   {
     "package": "file_picker_platform_interface",
-    "version": "4.2.0",
+    "version": "4.5.0",
     "category": "dart",
-    "source": "https://pub.dev/packages/file_picker_platform_interface/versions/4.2.0",
+    "source": "https://pub.dev/packages/file_picker_platform_interface/versions/4.5.0",
     "files": [
       {
         "file": "LICENSE",
@@ -720,9 +720,9 @@
   },
   {
     "package": "file_picker_web",
-    "version": "4.2.0",
+    "version": "4.3.0",
     "category": "dart",
-    "source": "https://pub.dev/packages/file_picker_web/versions/4.2.0",
+    "source": "https://pub.dev/packages/file_picker_web/versions/4.3.0",
     "files": [
       {
         "file": "LICENSE",
@@ -3295,9 +3295,9 @@
   },
   {
     "package": "windows_file_picker",
-    "version": "2.0.1",
+    "version": "2.2.0",
     "category": "dart",
-    "source": "https://pub.dev/packages/windows_file_picker/versions/2.0.1",
+    "source": "https://pub.dev/packages/windows_file_picker/versions/2.2.0",
     "files": [
       {
         "file": "LICENSE",

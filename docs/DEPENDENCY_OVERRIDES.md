@@ -10,7 +10,7 @@
 | audio_session | 0.2.4 | iOS | 中断通知の `wasSuspended` 取得を、非推奨キーの置換先へOS版ごとに切り替える。ほかのruntime・manifest・マイク権限の扱いは上流と同じ。公式版が同等の扱いになり、iOSのビルドと音声回帰を検証後に復帰 |
 | objective_c | 9.6.2 | iOS/macOS（build hook） | `hook/build.dart` にコンパイル時のpath置換フラグを足し、生成物にビルド機の個人pathを残さない。`lib/`・`src/` は上流と同じ。公式版の生成物がarchive検査を通ることを確認できたら復帰 |
 | device_info_plus | 13.3.0 | Android/iOS/Desktop/Web | 現行ビルド設定互換、WindowsのWin32Result/bool/文字列・registry3 API対応。公式版検証後に復帰 |
-| android_file_picker | 2.1.1 | Android | parentは公式file_picker13.3.0を採用。アプリ独自cancelPendingRequestと、キャンセル後の旧ActivityResult・IO完了を新しい選択へ混入させない識別を保持。公式実装が同等契約を持ち合成回帰と実機を検証後に復帰 |
+| android_file_picker | 2.1.1 | Android | parentは公式file_picker13.3.0を採用。アプリ独自cancelPendingRequestと、キャンセル後の旧ActivityResult・IO完了を新しい選択へ混入させない識別を保持。`file_picker_platform_interface` 4.5.0向けに `saveFile` のシグネチャだけを合わせる。公式実装が同等契約を持ち合成回帰と実機を検証後に復帰 |
 | flutter_image_compress_common | 1.1.1 | 共通 | SwiftPMでMantle 2.2.0、SDWebImage 5.21.7、ローカルSDWebImageWebPCoder 0.15.0を固定。公式版で同等構成をRelease検証後に復帰 |
 | SDWebImageWebPCoder | 0.15.0 | iOS | pubパッケージではなく、flutter_image_compress_commonがSwiftPMのローカル依存として使うsource。SwiftPM manifestを固定し、ICCProfileの非推奨警告を解消。同パッチを公式版へ戻す時点で見直す |
 | flutter_local_notifications | 22.3.3 | Android/iOS/macOS/Linux/Windows/Web | 公式runtimeを保持し、Linux8.0.2へのpathとFlutterFramework単一リンクのmanifest差分を維持。platform_interface12/timezone0.11を同一graphで検証。単一リンク構成を公式版で検証後に復帰 |
@@ -34,7 +34,7 @@
 
 現行の採用graphは [pubspec.yaml](../pubspec.yaml) と [pubspec.lock](../pubspec.lock) を正本とします。各パッチの変更箇所と上流へ戻す条件は、対応する `patches/` 内の `README.patch*` とライセンスを確認してください。
 
-file_pickerは公式13.3.0のfederated実装を採用します。未使用の旧file_pickerパッチとDKImagePickerController・DKPhotoGallery・SwiftyGifソースは公開スナップショットから除外しています。
+file_pickerは公式13.3.0のfederated実装を採用します。`file_picker_platform_interface` 4.4.0と4.5.0は `saveFile` に引数を足したため、各platform実装は同じ世代へまとめて上げる必要があります（linux 2.1.0、windows 2.2.0、web 4.3.0、darwin 2.4.4、androidはパッチで対応）。darwinは、iOSの保存処理と一時ファイルの扱いを変えないよう、4.5.0対応のbackportである2.4.4に留めています（2.5系以降は `clearTemporaryFiles` の範囲などが変わる）。未使用の旧file_pickerパッチとDKImagePickerController・DKPhotoGallery・SwiftyGifソースは公開スナップショットから除外しています。
 
 ## 更新時の確認
 
