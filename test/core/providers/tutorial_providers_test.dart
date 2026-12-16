@@ -32,7 +32,7 @@ void main() {
             ? notifier.resetAll()
             : notifier.complete('library');
         await container.pump();
-        expect(container.exists(tutorialStateProvider), isTrue);
+        expect(container.read(tutorialStateProvider.exists), isTrue);
 
         loaded.complete(prefs);
         await operation;

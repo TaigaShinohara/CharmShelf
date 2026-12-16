@@ -119,7 +119,7 @@ void main() {
       await pendingContainer.pump();
       subscription.close();
       await pendingContainer.pump();
-      expect(pendingContainer.exists(personalLibraryStateProvider), isFalse);
+      expect(pendingContainer.read(personalLibraryStateProvider.exists), isFalse);
 
       loaded.complete(prefs);
       await Future<void>.delayed(Duration.zero);
