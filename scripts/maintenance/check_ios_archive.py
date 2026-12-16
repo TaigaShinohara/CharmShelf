@@ -60,6 +60,35 @@ def check_sdk_privacy_reasons(app: Path) -> None:
             raise ValueError(f"Unexpected UserDefaults reasons for {sdk}: {reasons}")
 
 
+def inspect_bundled_licenses(app: Path, repo: Path) -> int:
+    # アプリが同梱・表示するのは集約ファイルだけ。ios_native_licenses.json はその生成入力なので、
+    # 同梱物がレビュー済みの集約と一致し、そこへiOSの許諾本文がすべて入っていることを確かめる。
+    notices_path = "assets/licenses/third_party_notices.json"
+    bundled_path = app / "Frameworks/App.framework/flutter_assets" / notices_path
+    if not bundled_path.is_file():
+        raise ValueError(f"Missing bundled license notices: {notices_path}")
+    bundled = json.loads(bundled_path.read_text())
+    expected = json.loads((repo / notices_path).read_text())
+    if not expected or bundled != expected:
+        raise ValueError("Bundled license notices do not match the reviewed asset")
+
+    native = json.loads((repo / "assets/licenses/ios_native_licenses.json").read_text())
+    if not native:
+        raise ValueError("Reviewed iOS native license list is empty")
+    texts: dict[str, list[str]] = {}
+    for notice in bundled:
+        text = notice["text"].replace("\r\n", "\n").replace("\r", "\n")
+        texts.setdefault(notice["package"], []).append(text)
+    missing = sorted(
+        entry["package"] for entry in native
+        if not entry["text"]
+        or not any(entry["text"] in text for text in texts.get(entry["package"], []))
+    )
+    if missing:
+        raise ValueError("iOS native licenses missing from bundled notices: " + ", ".join(missing))
+    return len(native)
+
+
 def inspect_app(app: Path) -> dict:
     repo = Path(__file__).resolve().parents[2]
     info = plistlib.loads((app / "Info.plist").read_bytes())
@@ -107,13 +136,7 @@ def inspect_app(app: Path) -> dict:
             not isinstance(values["NSPrivacyAccessedAPITypes"], list) or not values["NSPrivacyAccessedAPITypes"]
         ):
             raise ValueError(f"Invalid accessed API types in privacy manifest: {manifest.relative_to(app)}")
-    license_path = "assets/licenses/ios_native_licenses.json"
-    bundled_licenses = json.loads(
-        (app / "Frameworks/App.framework/flutter_assets" / license_path).read_text()
-    )
-    expected_licenses = json.loads((repo / license_path).read_text())
-    if not expected_licenses or bundled_licenses != expected_licenses:
-        raise ValueError("Bundled iOS native licenses do not match the reviewed asset")
+    native_license_entries = inspect_bundled_licenses(app, repo)
     return {
         "version": info["CFBundleShortVersionString"],
         "build": info["CFBundleVersion"],
@@ -122,7 +145,7 @@ def inspect_app(app: Path) -> dict:
         "device_family": info["UIDeviceFamily"],
         "isar_symbols": len(required),
         "privacy_manifests": len(manifests),
-        "native_license_entries": len(bundled_licenses),
+        "native_license_entries": native_license_entries,
         "purpose_string_locales": purpose_string_locales,
     }
 
