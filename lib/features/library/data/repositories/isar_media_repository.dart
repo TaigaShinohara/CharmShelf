@@ -2418,6 +2418,7 @@ class IsarMediaRepository implements MediaRepository {
           collection.id: collection.path,
         });
         if (conflicts.isNotEmpty) throw _TrashedCatalogConflict(conflicts);
+        await _ensureInsertDoesNotReplaceInTxn(collection);
         await _isar.mediaCollections.put(collection);
         await collection.tags.save();
         await CollectionItemLinkService(
@@ -2427,6 +2428,22 @@ class IsarMediaRepository implements MediaRepository {
         await _upsertStorageRefForCollectionInTxn(collection);
       });
     }, 'SaveCollection');
+  }
+
+  /// path は一意索引（replace）なので、新しい行として put すると、同じパスの
+  /// カタログが別名・メモ・チャームごと黙って削除される。まだ行がないカタログ
+  /// （新規、または読み込んだ後に削除されたもの）は、パスが空いているときだけ保存する。
+  Future<void> _ensureInsertDoesNotReplaceInTxn(
+    MediaCollection collection,
+  ) async {
+    if (await _isar.mediaCollections.get(collection.id) != null) return;
+    final samePath = await _isar.mediaCollections
+        .where()
+        .pathEqualTo(collection.path)
+        .count();
+    if (samePath > 0) {
+      throw StateError('Another catalog already uses this path');
+    }
   }
 
   @override
