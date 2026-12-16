@@ -8,6 +8,8 @@ import 'package:isar/isar.dart';
 
 import '../repositories/import_source_repository.dart';
 import '../../../../core/providers/isar_provider.dart';
+import '../../../../core/services/local_storage_manager.dart';
+import 'legacy_migration_service.dart';
 import '../../domain/models/collection.dart';
 import '../../domain/models/import_source.dart';
 import '../../domain/models/media_item.dart';
@@ -1553,7 +1555,17 @@ Future<ExternalStorageService> externalStorageService(Ref ref) async {
     secureStorage: ref.read(secureStorageServiceProvider),
   );
   final isarFuture = ref.read(isarProvider.future);
+  final localStorage = ref.read(localStorageManagerProvider);
   service.isAccessInUse = (grant) async {
+    // An unfinished legacy migration retries and deletes with its stored
+    // grant, without showing the picker again.
+    if (grant.isScheme('content') &&
+        await LegacyMigrationService.needsAccess(
+          await localStorage.getPrivateRootDirectory(),
+          grant,
+        )) {
+      return true;
+    }
     // Include hidden, archived and trashed references: they may be restored later.
     final isar = await isarFuture;
     final folders = await isar.mediaCollections
