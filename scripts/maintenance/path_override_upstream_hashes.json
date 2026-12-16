@@ -727,6 +727,11 @@
       "lib/src/lost_file_picker_result.dart": "b4992055f6ed61fccb6da43faa1fde248f16bc4cc12c9b3b0cd2ffafa9b51550"
     },
     "patched_files": {
+      "lib/src/file_picker_android.dart": {
+        "upstream_sha256": "93d7225bf673b5ebf10b8406550bea4368217972082d9c971664ee25173c3dbe",
+        "patched_sha256": "5aef0c2c7bbbbeddae3885f3d4b2e716f260ea65ac30b69a36a9d7e17e0e5cf1",
+        "reason": "Declare the allowedExtensions and darwinOptions parameters that file_picker_platform_interface 4.4.0/4.5.0 added to saveFile; both are ignored and the method channel call is unchanged"
+      },
       "android/src/main/kotlin/com/mr/flutter/plugin/filepicker/FilePickerPlugin.kt": {
         "upstream_sha256": "e3b7c9d16571a3daaebef905f5f1d0a79bc974c731b7c79ece06499c38935cd7",
         "patched_sha256": "23c02cc532da3a23b988664622c66654d60f15b48addff0d26b6e30ddd6546a1",

@@ -64,10 +64,10 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | ffi_leak_tracker | 0.1.2 | dart | [source](https://pub.dev/packages/ffi_leak_tracker/versions/0.1.2) |
 | file | 7.0.1 | dart | [source](https://pub.dev/packages/file/versions/7.0.1) |
 | file_picker | 13.3.0 | dart | [source](https://pub.dev/packages/file_picker/versions/13.3.0) |
-| file_picker_darwin | 2.4.0 | dart | [source](https://pub.dev/packages/file_picker_darwin/versions/2.4.0) |
-| file_picker_linux | 2.0.2 | dart | [source](https://pub.dev/packages/file_picker_linux/versions/2.0.2) |
-| file_picker_platform_interface | 4.2.0 | dart | [source](https://pub.dev/packages/file_picker_platform_interface/versions/4.2.0) |
-| file_picker_web | 4.2.0 | dart | [source](https://pub.dev/packages/file_picker_web/versions/4.2.0) |
+| file_picker_darwin | 2.4.4 | dart | [source](https://pub.dev/packages/file_picker_darwin/versions/2.4.4) |
+| file_picker_linux | 2.1.0 | dart | [source](https://pub.dev/packages/file_picker_linux/versions/2.1.0) |
+| file_picker_platform_interface | 4.5.0 | dart | [source](https://pub.dev/packages/file_picker_platform_interface/versions/4.5.0) |
+| file_picker_web | 4.3.0 | dart | [source](https://pub.dev/packages/file_picker_web/versions/4.3.0) |
 | fixnum | 1.1.1 | dart | [source](https://pub.dev/packages/fixnum/versions/1.1.1) |
 | flutter | Flutter 3.50.3 | dart | [source](https://github.com/flutter/flutter/tree/3.50.3) |
 | flutter_cache_manager | 3.4.5 | dart | [source](https://pub.dev/packages/flutter_cache_manager/versions/3.4.5) |
@@ -264,7 +264,7 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | webdriver | 3.2.0 | dart | [source](https://pub.dev/packages/webdriver/versions/3.2.0) |
 | win32 | 6.4.0 | dart | [source](https://pub.dev/packages/win32/versions/6.4.0) |
 | win32_registry | 3.0.3 | dart | [source](https://pub.dev/packages/win32_registry/versions/3.0.3) |
-| windows_file_picker | 2.0.1 | dart | [source](https://pub.dev/packages/windows_file_picker/versions/2.0.1) |
+| windows_file_picker | 2.2.0 | dart | [source](https://pub.dev/packages/windows_file_picker/versions/2.2.0) |
 | xdg_directories | 1.1.0 | dart | [source](https://pub.dev/packages/xdg_directories/versions/1.1.0) |
 | xml | 7.0.1 | dart | [source](https://pub.dev/packages/xml/versions/7.0.1) |
 | xxh3 | 1.2.0 | dart | [source](https://pub.dev/packages/xxh3/versions/1.2.0) |
