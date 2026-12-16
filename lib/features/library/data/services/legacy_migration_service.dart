@@ -179,15 +179,35 @@ class LegacyMigrationService {
   final Future<void> Function(Uri tree)? releaseAccess;
   bool _busy = false;
   void Function(LegacyPhase phase, int completed, int total)? onProgress;
-  File get _journal =>
+  File get _journal => _journalIn(root);
+  static File _journalIn(Directory root) =>
       File(p.join(root.path, '.tagshelf', 'legacy-migration-v1.json'));
   Directory _stage(LegacyMigrationRecord record) =>
       Directory(p.join(root.path, '.tagshelf', 'legacy-${record.id}'));
 
-  Future<LegacyMigrationRecord?> load() async {
-    if (!await _journal.exists()) return null;
+  Future<LegacyMigrationRecord?> load() => _load(_journal);
+
+  /// Whether an unfinished migration still needs the persisted grant [grant].
+  ///
+  /// Other features can select the same folder and release it when they are
+  /// done, so the shared-grant check asks this first. A journal can only name
+  /// one tree, so no other grant reads it. An unreadable journal keeps the
+  /// grant, as [_releaseUnneededAccess] does.
+  static Future<bool> needsAccess(Directory root, Uri grant) async {
+    if (!_isLegacyTree(grant)) return false;
+    try {
+      final record = await _load(_journalIn(root));
+      return record != null && record.phase != LegacyPhase.complete;
+    } catch (e, st) {
+      AppLogger.w(LogTag.storage, '旧データの移行記録を読めないため、フォルダ権限を残します', e, st);
+      return true;
+    }
+  }
+
+  static Future<LegacyMigrationRecord?> _load(File journal) async {
+    if (!await journal.exists()) return null;
     final json =
-        jsonDecode(await _journal.readAsString()) as Map<String, dynamic>;
+        jsonDecode(await journal.readAsString()) as Map<String, dynamic>;
     if (json['version'] != 1 ||
         !RegExp(r'^[0-9]+$').hasMatch(json['id'] as String)) {
       throw const FormatException('Invalid migration journal');
@@ -231,14 +251,17 @@ class LegacyMigrationService {
   }
 
   static void _validateTree(Uri tree) {
-    if (tree.scheme != 'content' ||
-        tree.authority != 'com.android.externalstorage.documents' ||
-        tree.pathSegments.length != 2 ||
-        tree.pathSegments[0] != 'tree' ||
-        tree.pathSegments[1] != 'primary:Documents') {
+    if (!_isLegacyTree(tree)) {
       throw const LegacyMigrationException(LegacyIssue.wrongFolder);
     }
   }
+
+  static bool _isLegacyTree(Uri tree) =>
+      tree.scheme == 'content' &&
+      tree.authority == 'com.android.externalstorage.documents' &&
+      tree.pathSegments.length == 2 &&
+      tree.pathSegments[0] == 'tree' &&
+      tree.pathSegments[1] == 'primary:Documents';
 
   static void _validateEntries(List<LegacyEntry> entries) {
     if (entries.length > ImportSafetyPolicy.maxScannedEntryCount ||
