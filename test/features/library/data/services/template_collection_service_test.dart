@@ -590,6 +590,365 @@ void main() {
         });
       }
     });
+
+    // 子コレクション・表紙・storage ref を付け替える前の版で修復を終えた端末。
+    group('paths left by an earlier repair', () {
+      const enPath = 'library/Getting Started with CharmShelf';
+
+      MediaCollection catalog(String uid, String path, {String? cover}) =>
+          MediaCollection()
+            ..uid = uid
+            ..path = path
+            ..title = uid
+            ..isCatalog = true
+            ..coverImagePath = cover;
+
+      MediaCollection synced(String uid, String path) => MediaCollection()
+        ..uid = uid
+        ..path = path
+        ..title = uid;
+
+      StorageRef storageRef(
+        String ownerUid,
+        StorageOwnerType type,
+        String locator, {
+        bool isPrimary = true,
+      }) => StorageRef()
+        ..uid = 'ref-$ownerUid-$isPrimary'
+        ..ownerUid = ownerUid
+        ..ownerType = type
+        ..sourceType = StorageSourceType.local
+        ..locator = locator
+        ..normalizedLocator = locator
+        ..isPrimary = isPrimary
+        ..createdAt = DateTime(2024)
+        ..updatedAt = DateTime(2024);
+
+      Future<MediaCollection?> catalogOf(String uid) =>
+          isar.mediaCollections.getByUid(uid);
+
+      Future<void> putCatalog(MediaCollection collection) =>
+          isar.writeTxn(() => isar.mediaCollections.put(collection));
+
+      Future<Map<String, String>> locators() async => {
+        for (final ref in await isar.storageRefs.where().findAll())
+          ref.ownerUid: ref.locator,
+      };
+
+      Future<Object> snapshot() async => [
+        await isar.mediaCollections.where().exportJson(),
+        await isar.mediaItems.where().exportJson(),
+        await isar.storageRefs.where().exportJson(),
+      ];
+
+      Set<String> filesOnDisk() => {
+        for (final entity in Directory(
+          fileAt('library').path,
+        ).listSync(recursive: true))
+          p.relative(entity.path, from: directory.path),
+      };
+
+      setUp(() async {
+        await Directory(fileAt(oldPath).path).rename(fileAt(newPath).path);
+        await fileAt('$newPath/sub/deep/page.png').create(recursive: true);
+        await isar.writeTxn(() async {
+          final parent = (await isar.mediaCollections.getByUid(
+            'welcome-catalog',
+          ))!;
+          parent
+            ..path = newPath
+            ..coverImagePath = '$newPath/icon.png';
+          await isar.mediaCollections.put(parent);
+          final icon = (await isar.mediaItems.getByUid('welcome-item'))!;
+          icon
+            ..path = '$newPath/icon.png'
+            ..parentPath = newPath;
+          await isar.mediaItems.put(icon);
+          await isar.mediaItems.put(
+            MediaItem()
+              ..uid = 'deep-item'
+              ..path = '$newPath/sub/deep/page.png'
+              ..parentPath = '$oldPath/sub/deep'
+              ..sourceType = MediaSourceType.localCopy,
+          );
+          await isar.mediaCollections.putAll([
+            catalog('child', '$oldPath/sub', cover: '$oldPath/icon.png'),
+            catalog(
+              'grandchild',
+              '$oldPath/sub/deep',
+              cover: '$oldPath/sub/deep/page.png',
+            ),
+            catalog('outside', 'library/Mine', cover: '$oldPath/icon.png'),
+          ]);
+          await isar.storageRefs.putAll([
+            storageRef('welcome-catalog', StorageOwnerType.collection, oldPath),
+            storageRef('child', StorageOwnerType.collection, '$oldPath/sub'),
+            storageRef(
+              'grandchild',
+              StorageOwnerType.collection,
+              '$oldPath/sub/deep',
+            ),
+            storageRef(
+              'welcome-item',
+              StorageOwnerType.item,
+              '$oldPath/icon.png',
+            ),
+            storageRef(
+              'deep-item',
+              StorageOwnerType.item,
+              '$oldPath/sub/deep/page.png',
+            ),
+          ]);
+        });
+      });
+
+      Future<void> expectRepaired() async {
+        expect((await catalogOf('child'))?.path, '$newPath/sub');
+        expect((await catalogOf('grandchild'))?.path, '$newPath/sub/deep');
+        expect((await catalogOf('child'))?.coverImagePath, '$newPath/icon.png');
+        expect(
+          (await catalogOf('grandchild'))?.coverImagePath,
+          '$newPath/sub/deep/page.png',
+        );
+        final outside = await catalogOf('outside');
+        expect(outside?.path, 'library/Mine');
+        expect(outside?.coverImagePath, '$newPath/icon.png');
+        expect(
+          (await isar.mediaItems.getByUid('deep-item'))?.parentPath,
+          '$newPath/sub/deep',
+        );
+        expect(await locators(), {
+          'welcome-catalog': newPath,
+          'child': '$newPath/sub',
+          'grandchild': '$newPath/sub/deep',
+          'welcome-item': '$newPath/icon.png',
+          'deep-item': '$newPath/sub/deep/page.png',
+        });
+        final refs = await isar.storageRefs.where().findAll();
+        expect(refs.every((r) => r.normalizedLocator == r.locator), isTrue);
+      }
+
+      test('repoints child collections, covers and storage refs '
+          'without touching files', () async {
+        final files = filesOnDisk();
+
+        expect(await templates.repairStaleWelcomePaths(), isTrue);
+
+        await expectRepaired();
+        expect(filesOnDisk(), files);
+      });
+
+      test('changes nothing on the second run', () async {
+        expect(await templates.repairStaleWelcomePaths(), isTrue);
+        final before = await snapshot();
+
+        expect(await templates.repairStaleWelcomePaths(), isTrue);
+
+        expect(await snapshot(), before);
+      });
+
+      test('rolls back a failed update and retries it later', () async {
+        final before = await snapshot();
+
+        expect(
+          await templates.repairStaleWelcomePaths(
+            beforeCommit: () async => throw StateError('disk full'),
+          ),
+          isFalse,
+        );
+        expect(await snapshot(), before);
+
+        expect(await templates.repairStaleWelcomePaths(), isTrue);
+        await expectRepaired();
+      });
+
+      test('waits while a trashed catalog holds a child destination', () async {
+        await putCatalog(
+          catalog('blocker', '$newPath/sub')
+            ..isTrashed = true
+            ..trashRootPath = '$newPath/sub',
+        );
+
+        expect(await templates.repairStaleWelcomePaths(), isFalse);
+
+        expect((await catalogOf('child'))?.path, '$oldPath/sub');
+        expect((await catalogOf('blocker'))?.path, '$newPath/sub');
+        expect((await catalogOf('grandchild'))?.path, '$newPath/sub/deep');
+
+        await isar.writeTxn(() => isar.mediaCollections.deleteByUid('blocker'));
+        expect(await templates.repairStaleWelcomePaths(), isTrue);
+        await expectRepaired();
+      });
+
+      test('uses the English folder when that is the one on disk', () async {
+        await Directory(fileAt(newPath).path).rename(fileAt(enPath).path);
+
+        expect(await templates.repairStaleWelcomePaths(), isTrue);
+
+        expect((await catalogOf('child'))?.path, '$enPath/sub');
+        expect((await catalogOf('child'))?.coverImagePath, '$enPath/icon.png');
+      });
+
+      test('leaves records whose destination is ambiguous', () async {
+        await fileAt('$enPath/sub/deep').create(recursive: true);
+        await Directory(fileAt('$enPath/sub').path).create(recursive: true);
+
+        expect(await templates.repairStaleWelcomePaths(), isTrue);
+
+        expect((await catalogOf('child'))?.path, '$oldPath/sub');
+        expect((await locators())['child'], '$oldPath/sub');
+      });
+
+      test('leaves records whose files are gone', () async {
+        await Directory(fileAt('$newPath/sub').path).delete(recursive: true);
+
+        expect(await templates.repairStaleWelcomePaths(), isTrue);
+
+        expect((await catalogOf('child'))?.path, '$oldPath/sub');
+        final grandchild = await catalogOf('grandchild');
+        expect(grandchild?.path, '$oldPath/sub/deep');
+        expect(grandchild?.coverImagePath, '$oldPath/sub/deep/page.png');
+      });
+
+      test('does nothing while a folder with the old name exists', () async {
+        await Directory(fileAt(oldPath).path).create(recursive: true);
+        final before = await snapshot();
+
+        expect(await templates.repairStaleWelcomePaths(), isTrue);
+
+        expect(await snapshot(), before);
+      });
+
+      test('replaces a catalog that sync created at the destination', () async {
+        final item = (await isar.mediaItems.getByUid('deep-item'))!;
+        await isar.writeTxn(() async {
+          final found = synced('found-by-sync', '$newPath/sub/deep')
+            ..isHidden = true;
+          await isar.mediaCollections.put(found);
+          await found.items.update(link: [item]);
+          await isar.storageRefs.put(
+            storageRef(
+              'found-by-sync',
+              StorageOwnerType.collection,
+              '$newPath/sub/deep',
+            ),
+          );
+        });
+
+        expect(await templates.repairStaleWelcomePaths(), isTrue);
+
+        expect(await catalogOf('found-by-sync'), isNull);
+        final grandchild = (await catalogOf('grandchild'))!;
+        expect(grandchild.path, '$newPath/sub/deep');
+        expect(grandchild.isCatalog, isTrue);
+        expect(grandchild.isHidden, isTrue);
+        await grandchild.items.load();
+        expect(grandchild.items.map((i) => i.uid), ['deep-item']);
+        expect((await locators()).containsKey('found-by-sync'), isFalse);
+      });
+
+      test('keeps an edited destination over a bare old record', () async {
+        final tag = Tag()
+          ..key = 'mine'
+          ..name = 'mine';
+        await isar.writeTxn(() async {
+          final bare = (await isar.mediaCollections.getByUid('grandchild'))!
+            ..isCatalog = false
+            ..coverImagePath = null;
+          await isar.mediaCollections.put(bare);
+          await isar.tags.put(tag);
+          final edited = synced('edited', '$newPath/sub/deep');
+          await isar.mediaCollections.put(edited);
+          await edited.tags.update(link: [tag]);
+        });
+
+        expect(await templates.repairStaleWelcomePaths(), isTrue);
+
+        expect(await catalogOf('grandchild'), isNull);
+        final edited = (await catalogOf('edited'))!;
+        expect(edited.path, '$newPath/sub/deep');
+        await edited.tags.load();
+        expect(edited.tags.map((t) => t.key), ['mine']);
+        expect((await locators()).containsKey('grandchild'), isFalse);
+      });
+
+      test('keeps both records when both were edited', () async {
+        await putCatalog(catalog('other', '$newPath/sub/deep'));
+
+        expect(await templates.repairStaleWelcomePaths(), isTrue);
+
+        expect((await catalogOf('grandchild'))?.path, '$oldPath/sub/deep');
+        expect((await catalogOf('other'))?.path, '$newPath/sub/deep');
+        expect((await locators())['grandchild'], '$oldPath/sub/deep');
+      });
+
+      test('moves a trashed child with its trash root', () async {
+        await isar.writeTxn(() async {
+          await isar.mediaCollections.put(
+            catalog(
+                'trashed-child',
+                '$oldPath/removed',
+                cover: '$oldPath/removed/cover.png',
+              )
+              ..isTrashed = true
+              ..trashRootPath = '$oldPath/removed',
+          );
+          // 項目のほうは、以前の版の修復で付け替わっている。
+          await isar.mediaItems.put(
+            trashedItem('trashed-folder', '$newPath/removed'),
+          );
+        });
+
+        expect(await templates.repairStaleWelcomePaths(), isTrue);
+
+        final child = await catalogOf('trashed-child');
+        expect(child?.path, '$newPath/removed');
+        expect(child?.trashRootPath, '$newPath/removed');
+        expect(child?.coverImagePath, '$newPath/removed/cover.png');
+      });
+
+      test('leaves a child trashed with the whole folder untouched', () async {
+        await putCatalog(
+          catalog(
+              'trashed-child',
+              '$oldPath/removed',
+              cover: '$oldPath/removed/cover.png',
+            )
+            ..isTrashed = true
+            ..trashRootPath = oldPath,
+        );
+
+        expect(await templates.repairStaleWelcomePaths(), isTrue);
+
+        final child = await catalogOf('trashed-child');
+        expect(child?.path, '$oldPath/removed');
+        expect(child?.trashRootPath, oldPath);
+        expect(child?.coverImagePath, '$oldPath/removed/cover.png');
+      });
+
+      test(
+        'repoints a secondary storage ref only when its file exists',
+        () async {
+          await isar.writeTxn(
+            () => isar.storageRefs.putAll([
+              storageRef(
+                'outside',
+                StorageOwnerType.collection,
+                '$oldPath/none.png',
+                isPrimary: false,
+              ),
+            ]),
+          );
+
+          expect(await templates.repairStaleWelcomePaths(), isTrue);
+
+          expect((await locators())['outside'], '$oldPath/none.png');
+          await fileAt('$newPath/none.png').create();
+          expect(await templates.repairStaleWelcomePaths(), isTrue);
+          expect((await locators())['outside'], '$newPath/none.png');
+        },
+      );
+    });
   });
 }
 

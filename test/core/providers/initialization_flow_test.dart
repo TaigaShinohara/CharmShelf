@@ -1211,6 +1211,9 @@ void main() {
       when(
         () => templateService.repairInvalidRootCollections(),
       ).thenAnswer((_) async => true);
+      when(
+        () => templateService.repairStaleWelcomePaths(),
+      ).thenAnswer((_) async => true);
 
       SharedPreferences.setMockInitialValues({
         ..._initializedPreferences(),
@@ -1245,6 +1248,7 @@ void main() {
       verify(() => templateService.repairLegacyCovers()).called(1);
       verify(() => templateService.repairLegacyWelcomeDirectory()).called(1);
       verify(() => templateService.repairInvalidRootCollections()).called(1);
+      verify(() => templateService.repairStaleWelcomePaths()).called(1);
       verifyNoMoreInteractions(templateService);
     });
 
@@ -1291,6 +1295,78 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getInt(AppPreferences.startupMaintenanceVersionKey), 0);
     });
+
+    for (final (name, stored, staleResult, saved) in [
+      ('版1の端末では古いパスの付け替えだけを行い、成功したら版2を保存する', 1, true, 2),
+      ('古いパスの付け替えに失敗した版1の端末は、版1のまま次回へ残す', 1, false, 1),
+      ('版0の保守に成功して付け替えだけ失敗したら、版1まで保存する', 0, false, 1),
+      ('新しい版のアプリが保存した記録は巻き戻さず、保守も行わない', 3, true, 3),
+    ]) {
+      test(name, () async {
+        final ensureUseCase = _MockEnsureTagDefaultsUseCase();
+        final templateService = _MockTemplateCollectionService();
+        when(
+          () => ensureUseCase.invoke(),
+        ).thenAnswer((_) async => Result<void, AppError>.success(null));
+        when(
+          () => templateService.repairLegacyCovers(),
+        ).thenAnswer((_) async => true);
+        when(
+          () => templateService.repairLegacyWelcomeDirectory(),
+        ).thenAnswer((_) async => true);
+        when(
+          () => templateService.repairInvalidRootCollections(),
+        ).thenAnswer((_) async => true);
+        when(
+          () => templateService.repairStaleWelcomePaths(),
+        ).thenAnswer((_) async => staleResult);
+
+        SharedPreferences.setMockInitialValues({
+          ..._initializedPreferences(),
+          AppPreferences.startupMaintenanceVersionKey: stored,
+          'restore_prompt_handled': true,
+          'onboarding_completed': false,
+        });
+        container = ProviderContainer(
+          retry: (_, _) => null,
+          overrides: [
+            freshStartRecoveryRunnerProvider.overrideWithValue(
+              () async => false,
+            ),
+            sharedPreferencesProvider.overrideWith(
+              (ref) async => SharedPreferences.getInstance(),
+            ),
+            storageClearRecoveryEnabledProvider.overrideWithValue(false),
+            operationRecoveryEnabledProvider.overrideWithValue(false),
+            ensureTagDefaultsUseCaseProvider.overrideWithValue(ensureUseCase),
+            templateCollectionServiceProvider.overrideWith(
+              (ref) async => templateService,
+            ),
+          ],
+        );
+
+        await container.read(initializationFlowAsyncProvider.future);
+
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getInt(AppPreferences.startupMaintenanceVersionKey), saved);
+        if (stored == 0) {
+          verify(() => ensureUseCase.invoke()).called(1);
+          verify(() => templateService.repairLegacyCovers()).called(1);
+          verify(
+            () => templateService.repairLegacyWelcomeDirectory(),
+          ).called(1);
+          verify(
+            () => templateService.repairInvalidRootCollections(),
+          ).called(1);
+        } else {
+          verifyNever(() => ensureUseCase.invoke());
+        }
+        if (stored < currentStartupMaintenanceVersion) {
+          verify(() => templateService.repairStaleWelcomePaths()).called(1);
+        }
+        verifyNoMoreInteractions(templateService);
+      });
+    }
   });
 
   group('initializationFlowProvider（互換性Provider）', () {

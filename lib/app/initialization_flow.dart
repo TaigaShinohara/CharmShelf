@@ -43,7 +43,11 @@ enum InitFlowState {
   ready,
 }
 
-const currentStartupMaintenanceVersion = 1;
+/// 起動時の保守の版。
+///
+/// - 1: タグ初期値の補正、既存のカタログの修復
+/// - 2: 版1で修復を終えた端末に残った、旧ウェルカムフォルダのパスの付け替え
+const currentStartupMaintenanceVersion = 2;
 final operationRecoveryEnabledProvider = Provider<bool>((ref) => true);
 final storageClearRecoveryEnabledProvider = Provider<bool>((ref) => true);
 final missingCommittedTrashCountProvider = StateProvider<int>((ref) => 0);
@@ -358,8 +362,48 @@ class InitializationFlowNotifier extends AsyncNotifier<InitFlowState> {
   }) async {
     final storedVersion =
         prefs.getInt(AppPreferences.startupMaintenanceVersionKey) ?? 0;
+    // 新しい版のアプリが保存した記録は、ここで戻り、巻き戻さない。
     if (storedVersion >= currentStartupMaintenanceVersion) return;
 
+    var completedVersion = storedVersion;
+    if (completedVersion < 1 &&
+        await _runInitialMaintenance(canRepairTemplates: canRepairTemplates)) {
+      completedVersion = 1;
+    }
+    if (completedVersion >= 1 &&
+        (!canRepairTemplates || await _repairStaleWelcomePaths())) {
+      completedVersion = currentStartupMaintenanceVersion;
+    }
+
+    // 途中の版まで終わっていれば保存し、次回は残りだけを再試行する。
+    if (completedVersion > storedVersion) {
+      final saved = await prefs.setInt(
+        AppPreferences.startupMaintenanceVersionKey,
+        completedVersion,
+      );
+      if (saved) {
+        AppLogger.i(LogTag.lifecycle, '起動メンテナンス完了 (version: $completedVersion)');
+      } else {
+        AppLogger.w(LogTag.lifecycle, '起動メンテナンスの完了状態を保存できませんでした');
+      }
+    }
+  }
+
+  Future<bool> _repairStaleWelcomePaths() async {
+    try {
+      final templateService = await ref.read(
+        templateCollectionServiceProvider.future,
+      );
+      return await templateService.repairStaleWelcomePaths();
+    } catch (e, st) {
+      AppLogger.w(LogTag.lifecycle, 'テンプレートカタログの修復に失敗', e, st);
+      return false;
+    }
+  }
+
+  Future<bool> _runInitialMaintenance({
+    required bool canRepairTemplates,
+  }) async {
     var succeeded = true;
 
     // 旧バージョンのタグ初期値・階層祖先を一度だけ補正する。
@@ -399,20 +443,7 @@ class InitializationFlowNotifier extends AsyncNotifier<InitFlowState> {
       }
     }
 
-    if (succeeded) {
-      final saved = await prefs.setInt(
-        AppPreferences.startupMaintenanceVersionKey,
-        currentStartupMaintenanceVersion,
-      );
-      if (saved) {
-        AppLogger.i(
-          LogTag.lifecycle,
-          '起動メンテナンス完了 (version: $currentStartupMaintenanceVersion)',
-        );
-      } else {
-        AppLogger.w(LogTag.lifecycle, '起動メンテナンスの完了状態を保存できませんでした');
-      }
-    }
+    return succeeded;
   }
 
   void acknowledgeRecoveryWarning() {
