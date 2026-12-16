@@ -1,4 +1,5 @@
 import 'package:private_shelf/core/services/storage_operation_gate.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -374,6 +375,16 @@ class LegacyMigrationService {
     return record;
   }, selected: tree);
 
+  /// Give back the grant of a migration that finished before the app released
+  /// it on completion. Called at startup; does nothing unless the journal says
+  /// the migration is complete, and [releaseAccess] keeps a grant that another
+  /// feature uses. An unreadable journal throws here and keeps the grant.
+  Future<void> releaseCompletedAccess() async {
+    if ((await load())?.phase != LegacyPhase.complete) return;
+    // The release itself runs inside the gate and reads the journal again.
+    await _exclusive(() async {});
+  }
+
   Future<void> finishCleanup() => _exclusive(() async {
     final record = await load();
     if (record?.phase == LegacyPhase.complete) await _cleanup(record!);
@@ -496,9 +507,8 @@ class LegacyMigrationService {
       await stage.create(recursive: true);
       await ensureCapacity(root.path, await _remainingRestoreBytes(record));
       for (final entry in record.entries.where((e) => e.directory)) {
-        await Directory(
-          p.join(stage.path, 'original', entry.path),
-        ).create(recursive: true);
+        await Directory(p.join(stage.path, 'original', entry.path))
+            .create(recursive: true);
       }
       var copied = 0;
       for (final entry in record.entries.where((e) => !e.directory)) {

@@ -1,10 +1,15 @@
 import '../core/services/storage_operation_gate.dart';
+
 import 'package:isar/isar.dart';
+
 import '../core/providers/isar_provider.dart';
 import '../features/library/domain/models/reference_migration.dart';
+
 import 'dart:async';
+
 import '../features/library/presentation/providers/legacy_migration_provider.dart';
 import '../features/library/presentation/providers/reference_migration_provider.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,6 +17,7 @@ import 'package:private_shelf/core/error/app_error.dart';
 import 'package:private_shelf/core/error/result.dart';
 import 'package:private_shelf/features/library/application/use_cases/tag_use_cases.dart';
 import 'package:private_shelf/features/library/presentation/providers/template_collection_provider.dart';
+
 import '../core/config/feature_flags.dart';
 import '../core/logger/app_logger.dart';
 import '../core/logger/log_tag.dart';
@@ -155,6 +161,24 @@ final abandonedMigrationCleanupRunnerProvider =
           await service.discardAbandonedCopies();
         } catch (e, st) {
           AppLogger.w(LogTag.lifecycle, '放棄した作業コピーの片付けに失敗しました', e, st);
+        }
+      };
+    });
+
+/// 移行が完了しているのに残っている、旧データ移行のフォルダの永続権限を解放する。
+/// 完了時に解放するようになる前の版で移行を終えた端末のためのもの。
+///
+/// 失敗しても起動は止めない。権限は残るので、次の起動でやり直す。
+typedef CompletedLegacyAccessReleaseRunner = Future<void> Function();
+
+final completedLegacyAccessReleaseRunnerProvider =
+    Provider<CompletedLegacyAccessReleaseRunner>((ref) {
+      return () async {
+        try {
+          final service = await ref.read(legacyMigrationServiceProvider.future);
+          await service.releaseCompletedAccess();
+        } catch (e, st) {
+          AppLogger.w(LogTag.lifecycle, '完了した旧データ移行のフォルダ権限を解放できませんでした', e, st);
         }
       };
     });
@@ -335,7 +359,10 @@ class InitializationFlowNotifier extends AsyncNotifier<InitFlowState> {
       await ref.read(abandonedMigrationCleanupRunnerProvider).call();
     }
 
-    if (!ref.read(dataRestoreIsAndroidProvider)) {
+    // 操作の復旧が終わってから行う。復旧できずに止まったときは、上で抜けている。
+    if (ref.read(dataRestoreIsAndroidProvider)) {
+      await ref.read(completedLegacyAccessReleaseRunnerProvider).call();
+    } else {
       await _ensureLibraryMaintenance();
     }
   }
