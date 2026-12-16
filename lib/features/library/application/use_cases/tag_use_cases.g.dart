@@ -426,7 +426,7 @@ final class DeleteTagUseCaseProvider
   }
 }
 
-String _$deleteTagUseCaseHash() => r'5849eb384b6e7894dcaea0678be0283e6d721661';
+String _$deleteTagUseCaseHash() => r'b7614a6c06220eedf7572339e8a56e213bd4fade';
 
 @ProviderFor(toggleTagUseCase)
 final toggleTagUseCaseProvider = ToggleTagUseCaseProvider._();

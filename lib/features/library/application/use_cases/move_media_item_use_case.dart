@@ -226,38 +226,52 @@ class MoveMediaItemUseCase {
         await _journal?.remove(operationId);
         return Result.failure(collectionResult.errorOrNull!);
       }
-      MediaCollection? collection;
-      DateTime? originalCollectionUpdate;
-      String? originalCollectionTitle;
-      String? originalCoverImagePath;
-      var originalCollectionHidden = false;
-      var originalCollectionArchived = false;
+      final collection = collectionResult.dataOrNull;
+      // 巻き戻しでは、この移動が変えた項目だけを戻す。元の値は、書き込む直前に
+      // 読み直した棚から控える。
+      void Function(MediaCollection current)? revertCollection;
 
-      if (collectionResult.isSuccess && collectionResult.dataOrNull != null) {
-        collection = collectionResult.dataOrNull!;
-        originalCollectionUpdate = collection.updatedAt;
-        originalCollectionTitle = collection.title;
-        originalCoverImagePath = collection.coverImagePath;
-        originalCollectionHidden = collection.isHidden;
-        originalCollectionArchived = collection.isArchived;
+      if (collection != null) {
+        final colSaveResult = await repo.updateCollection(collection.id, (
+          current,
+        ) {
+          final originalTitle = current.title;
+          final originalCover = current.coverImagePath;
+          final originalUpdate = current.updatedAt;
+          final originalCollectionHidden = current.isHidden;
+          final originalCollectionArchived = current.isArchived;
 
-        collection.path = newRelativePath;
-        if (inherited.hidden) collection.isHidden = true;
-        if (inherited.archived) collection.isArchived = true;
-        if (newName != null && newName.trim().isNotEmpty) {
-          collection.title = newName.trim();
-        }
-        final currentCover = collection.coverImagePath;
-        if (currentCover != null &&
-            (currentCover == originalItemPath ||
-                p.isWithin(originalItemPath, currentCover))) {
-          collection.coverImagePath = p.join(
-            newRelativePath,
-            p.relative(currentCover, from: originalItemPath),
-          );
-        }
-        collection.updatedAt = DateTime.now();
-        final colSaveResult = await repo.saveCollection(collection);
+          current.path = newRelativePath;
+          if (inherited.hidden) current.isHidden = true;
+          if (inherited.archived) current.isArchived = true;
+          final renamed = newName != null && newName.trim().isNotEmpty;
+          if (renamed) current.title = newName.trim();
+          String? movedCover;
+          if (originalCover != null &&
+              (originalCover == originalItemPath ||
+                  p.isWithin(originalItemPath, originalCover))) {
+            movedCover = p.join(
+              newRelativePath,
+              p.relative(originalCover, from: originalItemPath),
+            );
+            current.coverImagePath = movedCover;
+          }
+          current.updatedAt = DateTime.now();
+
+          revertCollection = (latest) {
+            latest
+              ..path = originalItemPath
+              ..updatedAt = originalUpdate;
+            if (renamed) latest.title = originalTitle;
+            if (movedCover != null && latest.coverImagePath == movedCover) {
+              latest.coverImagePath = originalCover;
+            }
+            if (inherited.hidden) latest.isHidden = originalCollectionHidden;
+            if (inherited.archived) {
+              latest.isArchived = originalCollectionArchived;
+            }
+          };
+        });
 
         if (colSaveResult.isFailure) {
           // ロールバック: Itemを元に戻し、物理ファイルも戻す
@@ -287,13 +301,10 @@ class MoveMediaItemUseCase {
         if (updateChildrenResult.isFailure) {
           // ロールバック: 物理ファイル、Item、Collectionを戻す
           if (collection != null) {
-            collection.path = originalItemPath;
-            collection.title = originalCollectionTitle!;
-            collection.coverImagePath = originalCoverImagePath;
-            collection.updatedAt = originalCollectionUpdate!;
-            collection.isHidden = originalCollectionHidden;
-            collection.isArchived = originalCollectionArchived;
-            final collectionRollback = await repo.saveCollection(collection);
+            final collectionRollback = await repo.updateCollection(
+              collection.id,
+              revertCollection!,
+            );
             if (collectionRollback.isFailure) {
               return Result.failure(
                 AppError.database(
@@ -331,13 +342,10 @@ class MoveMediaItemUseCase {
         );
         if (updateCoverResult.isFailure) {
           if (collection != null) {
-            collection.path = originalItemPath;
-            collection.title = originalCollectionTitle!;
-            collection.coverImagePath = originalCoverImagePath;
-            collection.updatedAt = originalCollectionUpdate!;
-            collection.isHidden = originalCollectionHidden;
-            collection.isArchived = originalCollectionArchived;
-            final collectionRollback = await repo.saveCollection(collection);
+            final collectionRollback = await repo.updateCollection(
+              collection.id,
+              revertCollection!,
+            );
             if (collectionRollback.isFailure) {
               return Result.failure(
                 AppError.database(

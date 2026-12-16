@@ -335,6 +335,12 @@ class _FailingCoverRepository extends Fake implements MediaRepository {
       _inner.saveCollection(collection);
 
   @override
+  Future<Result<MediaCollection, AppError>> updateCollection(
+    int id,
+    void Function(MediaCollection current) change,
+  ) => _inner.updateCollection(id, change);
+
+  @override
   Future<Result<void, AppError>> updateCoverImagePath(
     String oldPath,
     String newPath,

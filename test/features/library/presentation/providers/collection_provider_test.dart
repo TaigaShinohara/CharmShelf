@@ -12,6 +12,8 @@ import 'package:private_shelf/features/library/presentation/providers/collection
 
 class MockMediaRepository extends Mock implements MediaRepository {}
 
+void _noChange(MediaCollection _) {}
+
 void main() {
   late MockMediaRepository mockRepository;
   late ProviderContainer container;
@@ -19,7 +21,20 @@ void main() {
   setUpAll(() {
     registerFallbackValue(MediaCollection());
     registerFallbackValue(MediaItem());
+    registerFallbackValue(_noChange);
   });
+
+  /// DBから読み直した棚の代わりに、[stored] へ変更を反映する。
+  void stubUpdate(MediaCollection stored) {
+    when(() => mockRepository.updateCollection(stored.id, any())).thenAnswer((
+      invocation,
+    ) async {
+      (invocation.positionalArguments[1] as void Function(MediaCollection))(
+        stored,
+      );
+      return Result.success(stored);
+    });
+  }
 
   setUp(() {
     mockRepository = MockMediaRepository();
@@ -58,9 +73,7 @@ void main() {
       when(
         () => mockRepository.getCollectionByPath(testPath),
       ).thenAnswer((_) async => Result.success(initialCollection));
-      when(
-        () => mockRepository.saveCollection(any()),
-      ).thenAnswer((_) async => Result.success(null));
+      stubUpdate(initialCollection);
 
       final notifier = container.read(
         collectionNotifierProvider(testPath).notifier,
@@ -75,7 +88,10 @@ void main() {
       expect(updated, isNotNull);
       expect(updated!.isPinned, isTrue);
       expect(updated.updatedAt.isAfter(DateTime(2020)), isTrue);
-      verify(() => mockRepository.saveCollection(any())).called(1);
+      verify(
+        () => mockRepository.updateCollection(initialCollection.id, any()),
+      ).called(1);
+      verifyNever(() => mockRepository.saveCollection(any()));
     });
 
     test('toggleFavorite でお気に入り状態が反転し、updatedAt が更新されること', () async {
@@ -88,9 +104,7 @@ void main() {
       when(
         () => mockRepository.getCollectionByPath(testPath),
       ).thenAnswer((_) async => Result.success(initialCollection));
-      when(
-        () => mockRepository.saveCollection(any()),
-      ).thenAnswer((_) async => Result.success(null));
+      stubUpdate(initialCollection);
 
       final notifier = container.read(
         collectionNotifierProvider(testPath).notifier,
@@ -105,7 +119,10 @@ void main() {
       expect(updated, isNotNull);
       expect(updated!.isFavorite, isTrue);
       expect(updated.updatedAt.isAfter(DateTime(2020)), isTrue);
-      verify(() => mockRepository.saveCollection(any())).called(1);
+      verify(
+        () => mockRepository.updateCollection(initialCollection.id, any()),
+      ).called(1);
+      verifyNever(() => mockRepository.saveCollection(any()));
     });
 
     test('updateAlias で別名が更新され、サニタイズおよびupdatedAtが更新されること', () async {
@@ -118,9 +135,7 @@ void main() {
       when(
         () => mockRepository.getCollectionByPath(testPath),
       ).thenAnswer((_) async => Result.success(initialCollection));
-      when(
-        () => mockRepository.saveCollection(any()),
-      ).thenAnswer((_) async => Result.success(null));
+      stubUpdate(initialCollection);
 
       final notifier = container.read(
         collectionNotifierProvider(testPath).notifier,
@@ -135,7 +150,10 @@ void main() {
       expect(updated, isNotNull);
       expect(updated!.alias, '新しい別名');
       expect(updated.updatedAt.isAfter(DateTime(2020)), isTrue);
-      verify(() => mockRepository.saveCollection(any())).called(1);
+      verify(
+        () => mockRepository.updateCollection(initialCollection.id, any()),
+      ).called(1);
+      verifyNever(() => mockRepository.saveCollection(any()));
     });
 
     test('updateNotes でノートが更新され、updatedAtが更新されること', () async {
@@ -148,9 +166,7 @@ void main() {
       when(
         () => mockRepository.getCollectionByPath(testPath),
       ).thenAnswer((_) async => Result.success(initialCollection));
-      when(
-        () => mockRepository.saveCollection(any()),
-      ).thenAnswer((_) async => Result.success(null));
+      stubUpdate(initialCollection);
 
       final noteUpdates = <String?>[];
       final subscription = container.listen(
@@ -174,7 +190,10 @@ void main() {
       expect(updated!.notes, 'テストノート');
       expect(noteUpdates, [null, 'テストノート']);
       expect(updated.updatedAt.isAfter(DateTime(2020)), isTrue);
-      verify(() => mockRepository.saveCollection(any())).called(1);
+      verify(
+        () => mockRepository.updateCollection(initialCollection.id, any()),
+      ).called(1);
+      verifyNever(() => mockRepository.saveCollection(any()));
     });
 
     test('updateTier でティアが更新され、updatedAtが更新されること', () async {
@@ -187,9 +206,7 @@ void main() {
       when(
         () => mockRepository.getCollectionByPath(testPath),
       ).thenAnswer((_) async => Result.success(initialCollection));
-      when(
-        () => mockRepository.saveCollection(any()),
-      ).thenAnswer((_) async => Result.success(null));
+      stubUpdate(initialCollection);
 
       final notifier = container.read(
         collectionNotifierProvider(testPath).notifier,
@@ -204,7 +221,10 @@ void main() {
       expect(updated, isNotNull);
       expect(updated!.tier, MediaTier.s.value);
       expect(updated.updatedAt.isAfter(DateTime(2020)), isTrue);
-      verify(() => mockRepository.saveCollection(any())).called(1);
+      verify(
+        () => mockRepository.updateCollection(initialCollection.id, any()),
+      ).called(1);
+      verifyNever(() => mockRepository.saveCollection(any()));
     });
 
     test('カタログ化時の自動表紙は直下のアイテムからのみ選ぶ', () async {
@@ -224,9 +244,7 @@ void main() {
       when(
         () => mockRepository.getByParentPath(testPath),
       ).thenAnswer((_) async => Result.success([directChild]));
-      when(
-        () => mockRepository.saveCollection(any()),
-      ).thenAnswer((_) async => Result.success(null));
+      stubUpdate(initialCollection);
 
       final notifier = container.read(
         collectionNotifierProvider(testPath).notifier,
@@ -356,7 +374,7 @@ void main() {
       verifyNever(() => mockRepository.syncTagsOnCollection(any(), any()));
     });
 
-    test('saveCollection 失敗時に例外がスローされること', () async {
+    test('保存の失敗時に例外がスローされること', () async {
       final initialCollection = MediaCollection()
         ..path = testPath
         ..title = 'folder'
@@ -365,7 +383,9 @@ void main() {
       when(
         () => mockRepository.getCollectionByPath(testPath),
       ).thenAnswer((_) async => Result.success(initialCollection));
-      when(() => mockRepository.saveCollection(any())).thenAnswer(
+      when(
+        () => mockRepository.updateCollection(initialCollection.id, any()),
+      ).thenAnswer(
         (_) async => Result.failure(AppError.database('Failed to save')),
       );
 

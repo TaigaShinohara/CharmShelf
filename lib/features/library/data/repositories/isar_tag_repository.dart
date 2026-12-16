@@ -170,6 +170,18 @@ class IsarTagRepository implements TagRepository {
   Future<Result<void, AppError>> delete(int id) async {
     try {
       await _isar.writeTxn(() async {
+        final tag = await _isar.tags.get(id);
+        if (tag == null) return;
+        // 棚はこのトランザクションの中で読む。先に読んだ棚を書き戻すと、
+        // その間の別の更新が消える。put は棚の一覧の監視へ変化を知らせる。
+        final collections = await _isar.mediaCollections
+            .filter()
+            .tags((query) => query.idEqualTo(id))
+            .findAll();
+        for (final collection in collections) {
+          await collection.tags.update(unlink: [tag]);
+        }
+        await _isar.mediaCollections.putAll(collections);
         await _isar.tags.delete(id);
       });
       return Result.success(null);

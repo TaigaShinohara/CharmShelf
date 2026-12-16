@@ -39,11 +39,13 @@ class BulkUpdateTierUseCase {
       final collections = collectionsByPath.values;
 
       for (final collection in collections) {
-        if (collection.tier == tier.value) continue;
-        collection.tier = tier.value;
-        collection.updatedAt = DateTime.now();
-        final result = await repo.saveCollection(collection);
-        if (result is Failure) return result as Failure<void, AppError>;
+        final result = await repo.updateCollection(collection.id, (current) {
+          if (current.tier == tier.value) return;
+          current
+            ..tier = tier.value
+            ..updatedAt = DateTime.now();
+        });
+        if (result.isFailure) return Result.failure(result.errorOrNull!);
       }
 
       return Result.success(null);

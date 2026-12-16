@@ -210,6 +210,16 @@ abstract class MediaRepository {
   /// コレクションを保存
   Future<Result<void, AppError>> saveCollection(MediaCollection collection);
 
+  /// 保存済みの棚を書き込みトランザクションの中で読み直し、[change] を反映して保存する。
+  ///
+  /// 既存の棚の更新には [saveCollection] ではなくこちらを使う。読み込み済みの棚を
+  /// 丸ごと保存すると、その間の別の更新が消える。[change] では変えたい項目だけを
+  /// 変更する。棚が削除済みなら、復活させず失敗を返す。
+  Future<Result<MediaCollection, AppError>> updateCollection(
+    int id,
+    void Function(MediaCollection current) change,
+  );
+
   /// 登録解除とタグの使用回数・関連解除を同じトランザクションで保存する。
   /// ファイル、メモ、表示名、お気に入りは保持し、確定した状態を返す。
   Future<Result<MediaCollection?, AppError>> decatalogifyCollection(int id);
@@ -241,6 +251,16 @@ abstract class MediaRepository {
   );
 
   /// UIDでコレクション取得
+  /// 複数の棚へ、複数のタグをまとめて付ける（[add] が false なら外す）。
+  ///
+  /// 引数の棚とタグは対象の特定にだけ使い、DBの最新の内容へ反映する。
+  /// 使用回数の更新を含め、すべて反映するか、何も変えないかのどちらかになる。
+  Future<Result<void, AppError>> updateTagsOnCollections(
+    List<MediaCollection> collections,
+    List<Tag> tags, {
+    required bool add,
+  });
+
   Future<Result<MediaCollection?, AppError>> getCollectionByUid(String uid);
 
   /// パスでコレクションを取得

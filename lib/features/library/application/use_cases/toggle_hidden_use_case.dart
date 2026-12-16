@@ -38,9 +38,13 @@ class ToggleHiddenUseCase {
         if (released.isFailure) return released;
       }
 
+      // 画面が持つ棚は古いことがあるので、書き戻さずこの項目だけを変える。
+      final updated = await _repository.updateCollection(
+        collection.id,
+        (current) => current.isHidden = isHidden,
+      );
+      if (updated.isFailure) return Result.failure(updated.errorOrNull!);
       collection.isHidden = isHidden;
-
-      await _repository.saveCollection(collection);
 
       // コレクション内のすべてのアイテム（再帰的）を同期する。ごみ箱にある
       // 子孫も、復元すればこの中に戻るので同じ状態にそろえる。
@@ -66,8 +70,10 @@ class ToggleHiddenUseCase {
         final childCollections = descendantCollectionsResult.data;
         for (final child in childCollections) {
           if (child.isHidden != isHidden) {
-            child.isHidden = isHidden;
-            await _repository.saveCollection(child);
+            await _repository.updateCollection(
+              child.id,
+              (current) => current.isHidden = isHidden,
+            );
           }
         }
       }
@@ -92,8 +98,10 @@ class ToggleHiddenUseCase {
       final parentCollection = item.collection.value;
       if (parentCollection != null &&
           parentCollection.type == CollectionType.file) {
-        parentCollection.isHidden = isHidden;
-        await _repository.saveCollection(parentCollection);
+        await _repository.updateCollection(
+          parentCollection.id,
+          (current) => current.isHidden = isHidden,
+        );
       }
 
       return _repository.save(item);
@@ -130,10 +138,12 @@ class ToggleHiddenUseCase {
         (cover != item.path && cover != item.thumbnailPath)) {
       return Result.success(null);
     }
-    parent
-      ..coverImagePath = null
-      ..updatedAt = DateTime.now();
-    final saved = await _repository.saveCollection(parent);
+    final saved = await _repository.updateCollection(parent.id, (current) {
+      if (current.isHidden || current.coverImagePath != cover) return;
+      current
+        ..coverImagePath = null
+        ..updatedAt = DateTime.now();
+    });
     if (saved.isFailure) return Result.failure(saved.errorOrNull!);
     return Result.success(null);
   }

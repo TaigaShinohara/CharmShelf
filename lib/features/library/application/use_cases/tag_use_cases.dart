@@ -5,8 +5,6 @@ import 'package:private_shelf/core/error/result.dart';
 import 'package:private_shelf/features/library/data/repositories/media_repository_provider.dart';
 import 'package:private_shelf/features/library/data/repositories/tag_facet_repository_provider.dart';
 import 'package:private_shelf/features/library/data/repositories/tag_repository_provider.dart';
-import 'package:private_shelf/features/library/domain/models/collection.dart';
-import 'package:private_shelf/features/library/domain/models/media_filter.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/models/tag.dart';
 import 'package:private_shelf/features/library/domain/models/tag_facet.dart';
@@ -456,70 +454,24 @@ class UpdateTagUseCase {
 // --- DeleteTagUseCase ---
 @Riverpod(keepAlive: true)
 DeleteTagUseCase deleteTagUseCase(Ref ref) {
-  return DeleteTagUseCase(
-    ref.read(tagRepositoryProvider.future),
-    ref.read(tagFacetRepositoryProvider.future),
-    ref.read(mediaRepositoryProvider.future),
-  );
+  return DeleteTagUseCase(ref.read(tagRepositoryProvider.future));
 }
 
 class DeleteTagUseCase {
   final Future<TagRepository> _tagRepositoryFuture;
-  final Future<TagFacetRepository> _facetRepositoryFuture;
-  final Future<MediaRepository> _mediaRepositoryFuture;
 
-  DeleteTagUseCase(
-    this._tagRepositoryFuture,
-    this._facetRepositoryFuture,
-    this._mediaRepositoryFuture,
-  );
+  DeleteTagUseCase(this._tagRepositoryFuture);
 
   Future<Result<void, AppError>> invoke(int id) async {
     try {
-      final mediaRepo = await _mediaRepositoryFuture;
       final repo = await _tagRepositoryFuture;
-      final facetRepo = await _facetRepositoryFuture;
 
       final childrenResult = await repo.getChildren(id);
       if (childrenResult is Success<List<Tag>, AppError> &&
           childrenResult.data.isNotEmpty) {
         return Result.failure(AppError.validation('Tag has child tags'));
       }
-      final tagResult = await repo.getById(id);
-      if (tagResult is Failure<Tag?, AppError>) {
-        return Result.failure(tagResult.error);
-      }
-      final tag = (tagResult as Success<Tag?, AppError>).data;
-      if (tag != null) {
-        if (tag.facetId == null) {
-          final defaultFacet = await _ensureDefaultFacet(facetRepo);
-          tag.facetId = defaultFacet.id;
-        }
-        final itemsResult = await mediaRepo.getAll(
-          filter: MediaFilter(tagIds: [id]),
-        );
-        if (itemsResult is Failure<List<MediaItem>, AppError>) {
-          return Result.failure(itemsResult.error);
-        }
-        final items = (itemsResult as Success<List<MediaItem>, AppError>).data;
-        final collections = <MediaCollection>{};
-        for (final item in items) {
-          await item.collection.load();
-          if (item.collection.value != null) {
-            collections.add(item.collection.value!);
-          }
-        }
-        for (final collection in collections) {
-          await collection.tags.load();
-          if (collection.tags.contains(tag)) {
-            collection.tags.remove(tag);
-            final saveResult = await mediaRepo.saveCollection(collection);
-            if (saveResult is Failure<void, AppError>) {
-              return Result.failure(saveResult.error);
-            }
-          }
-        }
-      }
+      // 棚からの取り外しは、削除と同じトランザクションでリポジトリが行う。
       return await repo.delete(id);
     } catch (e, st) {
       return Result.failure(

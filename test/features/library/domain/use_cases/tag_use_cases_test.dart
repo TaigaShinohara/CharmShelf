@@ -2,11 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:isar/isar.dart';
 import 'package:private_shelf/core/error/app_error.dart';
 import 'package:private_shelf/core/error/result.dart';
-import 'package:private_shelf/features/library/domain/models/media_filter.dart';
-import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/models/tag.dart';
 import 'package:private_shelf/features/library/domain/models/tag_facet.dart';
-import 'package:private_shelf/features/library/domain/repositories/media_repository.dart';
 import 'package:private_shelf/features/library/domain/repositories/tag_facet_repository.dart';
 import 'package:private_shelf/features/library/domain/repositories/tag_repository.dart';
 import 'package:private_shelf/features/library/application/use_cases/tag_use_cases.dart';
@@ -169,27 +166,13 @@ class FakeTagFacetRepository implements TagFacetRepository {
   }
 }
 
-class FakeMediaRepository implements MediaRepository {
-  @override
-  Future<Result<List<MediaItem>, AppError>> getAll({
-    MediaFilter? filter,
-  }) async {
-    return Result.success(<MediaItem>[]);
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
 void main() {
   late FakeTagRepository tagRepo;
   late FakeTagFacetRepository facetRepo;
-  late FakeMediaRepository mediaRepo;
 
   setUp(() {
     tagRepo = FakeTagRepository();
     facetRepo = FakeTagFacetRepository(tagRepo);
-    mediaRepo = FakeMediaRepository();
   });
 
   group('TagFacetRepository saveAll', () {
@@ -358,11 +341,7 @@ void main() {
         Future.value(tagRepo),
         Future.value(facetRepo),
       );
-      final deleteUseCase = DeleteTagUseCase(
-        Future.value(tagRepo),
-        Future.value(facetRepo),
-        Future.value(mediaRepo),
-      );
+      final deleteUseCase = DeleteTagUseCase(Future.value(tagRepo));
 
       final parentRes = await createUseCase.invoke('ParentTag');
       final parent = (parentRes as Success<Tag, dynamic>).data;

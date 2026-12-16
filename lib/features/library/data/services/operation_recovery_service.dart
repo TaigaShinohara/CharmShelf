@@ -451,6 +451,8 @@ class OperationRecoveryService {
       final collection = oldCollection.dataOrNull;
       if (collection != null) {
         // 別のフォルダへ移した場合は、移動先の非表示・アーカイブを引き継ぐ。
+        var inheritHidden = false;
+        var inheritArchived = false;
         if (p.dirname(oldPath) != p.dirname(newPath)) {
           final inherited = await _repository.getInheritedVisibility(
             p.dirname(newPath),
@@ -458,16 +460,22 @@ class OperationRecoveryService {
           if (inherited.isFailure) {
             return Result.failure(inherited.errorOrNull!);
           }
-          if (inherited.dataOrNull!.hidden) collection.isHidden = true;
-          if (inherited.dataOrNull!.archived) collection.isArchived = true;
+          inheritHidden = inherited.dataOrNull!.hidden;
+          inheritArchived = inherited.dataOrNull!.archived;
         }
-        collection
-          ..path = newPath
-          ..updatedAt = DateTime.now();
-        if (newTitle != null && newTitle.isNotEmpty) {
-          collection.title = newTitle;
-        }
-        final saveCollection = await _repository.saveCollection(collection);
+        final saveCollection = await _repository.updateCollection(
+          collection.id,
+          (current) {
+            if (inheritHidden) current.isHidden = true;
+            if (inheritArchived) current.isArchived = true;
+            current
+              ..path = newPath
+              ..updatedAt = DateTime.now();
+            if (newTitle != null && newTitle.isNotEmpty) {
+              current.title = newTitle;
+            }
+          },
+        );
         if (saveCollection.isFailure) {
           return Result.failure(saveCollection.errorOrNull!);
         }

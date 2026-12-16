@@ -419,6 +419,7 @@ class LibraryItemOperationController extends _$LibraryItemOperationController {
           );
         }
       }
+      final existing = collection;
       if (collection == null) {
         final ext = p.extension(item.parentPath!);
         final isExternal = item.sourceType == MediaSourceType.externalReference;
@@ -443,10 +444,20 @@ class LibraryItemOperationController extends _$LibraryItemOperationController {
         }
       }
 
-      collection.coverImagePath = thumbPath;
-      collection.updatedAt = DateTime.now();
+      void applyCover(MediaCollection target) {
+        target
+          ..coverImagePath = thumbPath
+          ..updatedAt = DateTime.now();
+      }
 
-      final saveResult = await repository.saveCollection(collection);
+      // サムネイルの生成には時間がかかる。既存の棚は書き戻さず、表紙だけを変える。
+      final Result<void, AppError> saveResult;
+      if (existing == null) {
+        applyCover(collection);
+        saveResult = await repository.saveCollection(collection);
+      } else {
+        saveResult = await repository.updateCollection(existing.id, applyCover);
+      }
       saveResult.when(
         success: (_) {
           ref.invalidate(collectionNotifierProvider(item.parentPath!));

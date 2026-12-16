@@ -55,4 +55,4 @@ final class BulkUpdateTagsUseCaseProvider
 }
 
 String _$bulkUpdateTagsUseCaseHash() =>
-    r'a5da9b2f39779ff18dd05b6aa05066b8ca9028c5';
+    r'1aa36d60687e39736ea82ec24e527c8de3474878';

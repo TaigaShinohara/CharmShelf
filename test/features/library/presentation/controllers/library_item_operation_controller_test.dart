@@ -13,9 +13,12 @@ class _MockMediaRepository extends Mock implements MediaRepository {}
 
 class _FakeMediaCollection extends Fake implements MediaCollection {}
 
+void _noChange(MediaCollection _) {}
+
 void main() {
   setUpAll(() {
     registerFallbackValue(_FakeMediaCollection());
+    registerFallbackValue(_noChange);
   });
 
   test('表紙設定で別パスの上位カタログを更新しない', () async {
@@ -139,10 +142,20 @@ void main() {
       when(
         () => repository.getCollectionByPath('library/folder'),
       ).thenAnswer((_) async => Result.success(folder));
+      when(() => repository.updateCollection(folder.id, any())).thenAnswer((
+        invocation,
+      ) async {
+        (invocation.positionalArguments[1] as void Function(MediaCollection))(
+          folder,
+        );
+        return Result.success(folder);
+      });
 
       await setCover(hiddenImage());
 
-      expect(savedCollections.single.coverImagePath, 'thumbnails/hidden.jpg');
+      verify(() => repository.updateCollection(folder.id, any())).called(1);
+      expect(savedCollections, isEmpty);
+      expect(folder.coverImagePath, 'thumbnails/hidden.jpg');
     });
   });
 }

@@ -2447,6 +2447,38 @@ class IsarMediaRepository implements MediaRepository {
   }
 
   @override
+  Future<Result<MediaCollection, AppError>> updateCollection(
+    int id,
+    void Function(MediaCollection current) change,
+  ) {
+    return _safeRun(
+      () => _isar.writeTxn(() async {
+        final current = await _currentCollectionInTxn(id);
+        final previousPath = current.path;
+        change(current);
+        if (current.path != previousPath &&
+            (current.type == CollectionType.externalFolder ||
+                Uri.tryParse(current.path)?.hasScheme == true ||
+                p.isAbsolute(current.path))) {
+          throw StateError('External catalog registration has been retired');
+        }
+        current.uid = _ensureUid(current.uid);
+        final conflicts = await _trashedCatalogConflicts({id: current.path});
+        if (conflicts.isNotEmpty) throw _TrashedCatalogConflict(conflicts);
+        await _isar.mediaCollections.put(current);
+        await CollectionItemLinkService(
+          _isar,
+        ).linkCollectionInTransaction(current);
+        await current.items.save();
+        await _upsertStorageRefForCollectionInTxn(current);
+        return current;
+      }),
+      'UpdateCollection',
+      additionalData: {'id': id},
+    );
+  }
+
+  @override
   Future<Result<MediaCollection?, AppError>> decatalogifyCollection(int id) {
     return _safeRun(
       () => _isar.writeTxn(() async {
@@ -2603,6 +2635,38 @@ class IsarMediaRepository implements MediaRepository {
       });
       await collection.tags.load(overrideChanges: true);
     }, 'SyncTagsOnCollection');
+  }
+
+  @override
+  Future<Result<void, AppError>> updateTagsOnCollections(
+    List<MediaCollection> collections,
+    List<Tag> tags, {
+    required bool add,
+  }) {
+    return _safeRun(() async {
+      final tagIds = tags.map((t) => t.id).toSet();
+      await _isar.writeTxn(() async {
+        for (final id in collections.map((c) => c.id).toSet()) {
+          final current = await _currentCollectionInTxn(id);
+          final attachedIds = current.tags.map((t) => t.id).toSet();
+          final changedIds = add
+              ? tagIds.difference(attachedIds)
+              : tagIds.intersection(attachedIds);
+          if (changedIds.isEmpty) continue;
+          await _applyTagChangesInTxn(
+            current,
+            addIds: add ? changedIds : const {},
+            removeIds: add ? const {} : changedIds,
+          );
+          await CollectionItemLinkService(
+            _isar,
+          ).linkCollectionInTransaction(current);
+        }
+      });
+      for (final collection in collections) {
+        await collection.tags.load(overrideChanges: true);
+      }
+    }, 'UpdateTagsOnCollections');
   }
 
   /// タグの付け外しは、呼び出し側が持つ棚やタグを書き戻さず、トランザクション内で

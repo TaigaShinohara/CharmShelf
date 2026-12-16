@@ -3,28 +3,22 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:private_shelf/core/error/app_error.dart';
 import 'package:private_shelf/core/error/result.dart';
 import 'package:private_shelf/features/library/data/repositories/media_repository_provider.dart';
-import 'package:private_shelf/features/library/data/repositories/tag_repository_provider.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/models/tag.dart';
 import 'package:private_shelf/features/library/domain/repositories/media_repository.dart';
-import 'package:private_shelf/features/library/domain/repositories/tag_repository.dart';
 import 'package:private_shelf/features/library/domain/models/collection.dart';
 
 part 'bulk_update_tags_use_case.g.dart';
 
 @Riverpod(keepAlive: true)
 BulkUpdateTagsUseCase bulkUpdateTagsUseCase(Ref ref) {
-  return BulkUpdateTagsUseCase(
-    ref.read(mediaRepositoryProvider.future),
-    ref.read(tagRepositoryProvider.future),
-  );
+  return BulkUpdateTagsUseCase(ref.read(mediaRepositoryProvider.future));
 }
 
 class BulkUpdateTagsUseCase {
   final Future<MediaRepository> _mediaRepositoryFuture;
-  final Future<TagRepository> _tagRepositoryFuture;
 
-  BulkUpdateTagsUseCase(this._mediaRepositoryFuture, this._tagRepositoryFuture);
+  BulkUpdateTagsUseCase(this._mediaRepositoryFuture);
 
   /// 複数のアイテムに対して複数のタグを一括で追加または削除する
   Future<Result<void, AppError>> invoke({
@@ -61,48 +55,14 @@ class BulkUpdateTagsUseCase {
       }
 
       final collections = collectionsByPath.values.toList(growable: false);
+      if (collections.isEmpty || tags.isEmpty) return Result.success(null);
 
-      final updatedTags = <Tag>{};
-      await Future.wait(
-        collections.map((collection) => collection.tags.load()),
+      final result = await repo.updateTagsOnCollections(
+        collections,
+        tags,
+        add: add,
       );
-
-      for (final collection in collections) {
-        var collectionUpdated = false;
-        for (final tag in tags) {
-          if (add) {
-            if (!collection.tags.contains(tag)) {
-              collection.tags.add(tag);
-              tag.usageCount++;
-              updatedTags.add(tag);
-              collectionUpdated = true;
-            }
-          } else {
-            if (collection.tags.contains(tag)) {
-              collection.tags.remove(tag);
-              if (tag.usageCount > 0) {
-                tag.usageCount--;
-              }
-              updatedTags.add(tag);
-              collectionUpdated = true;
-            }
-          }
-        }
-        if (collectionUpdated) {
-          collection.updatedAt = DateTime.now();
-          final result = await repo.saveCollection(collection);
-          if (result is Failure) return result as Failure<void, AppError>;
-        }
-      }
-
-      // Tagの使用頻度が更新された場合、一括保存
-      if (updatedTags.isNotEmpty) {
-        final tagRepo = await _tagRepositoryFuture;
-        final saveAllRes = await tagRepo.saveAll(updatedTags.toList());
-        if (saveAllRes is Failure<void, AppError>) {
-          return Result.failure(saveAllRes.error);
-        }
-      }
+      if (result.isFailure) return result;
 
       return Result.success(null);
     } catch (e, st) {

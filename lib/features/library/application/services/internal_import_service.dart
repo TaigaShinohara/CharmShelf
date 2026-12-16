@@ -799,18 +799,32 @@ class InternalImportService {
             includeTrashed: false,
           );
           if (existingCatalog.isFailure) throw existingCatalog.errorOrNull!;
-          final collection = (existingCatalog.dataOrNull ?? MediaCollection())
-            ..title = folderName
-            ..path = folderPath
-            ..type = CollectionType.folder
-            ..isCatalog = registerAsCatalog
-            ..createdAt = DateTime.now()
-            ..updatedAt = DateTime.now()
-            ..coverImagePath = coverPath;
+          void applyRegistration(MediaCollection target) {
+            target
+              ..title = folderName
+              ..path = folderPath
+              ..type = CollectionType.folder
+              ..isCatalog = registerAsCatalog
+              ..createdAt = DateTime.now()
+              ..updatedAt = DateTime.now()
+              ..coverImagePath = coverPath;
+          }
 
-          final saved = await repo.saveCollection(collection);
-          if (saved.isFailure) throw saved.errorOrNull!;
-          createdCollectionIds.add(collection.id);
+          final existing = existingCatalog.dataOrNull;
+          if (existing == null) {
+            final collection = MediaCollection();
+            applyRegistration(collection);
+            final saved = await repo.saveCollection(collection);
+            if (saved.isFailure) throw saved.errorOrNull!;
+            createdCollectionIds.add(collection.id);
+          } else {
+            final saved = await repo.updateCollection(
+              existing.id,
+              applyRegistration,
+            );
+            if (saved.isFailure) throw saved.errorOrNull!;
+            createdCollectionIds.add(existing.id);
+          }
 
           // カタログ化されたパスのプロバイダーを無効化
           _invalidateCollection(folderPath);

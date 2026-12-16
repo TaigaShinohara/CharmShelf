@@ -188,10 +188,13 @@ class MediaFilterNotifier extends _$MediaFilterNotifier {
       await collectionResult.when(
         success: (collection) async {
           if (collection != null) {
-            final updated = collection
-              ..defaultSortOrder = state.sortOrder
-              ..updatedAt = DateTime.now();
-            await repository.saveCollection(updated);
+            final sortOrder = state.sortOrder;
+            await repository.updateCollection(
+              collection.id,
+              (current) => current
+                ..defaultSortOrder = sortOrder
+                ..updatedAt = DateTime.now(),
+            );
           }
         },
         failure: (_) {},
