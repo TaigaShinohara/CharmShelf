@@ -127,7 +127,7 @@ def native_entries(args) -> list[dict]:
     pdfium = json.loads((INPUTS / "pdfium-android.json").read_text())
     if len(pdfium["files"]) < 20:
         raise ValueError("Incomplete PDFium license input")
-    entries.append({"package": "PDFium and bundled third-party libraries", "version": "chromium/8125", "category": "native", "source": pdfium["source"], "archive_sha256": pdfium["archive_sha256"], "files": [{k: v for k, v in f.items() if k != "text"} for f in pdfium["files"]], "text": "\n\n".join(f"--- {f['file']} ---\n{f['text']}" for f in pdfium["files"]), "note": "Unmodified license texts from the exact non-V8 PDFium binary release used by pdfium_dart 0.4.1. The matching Darwin XCFramework uses the same chromium/8125 source revision; its release archive does not ship license files, so these upstream PDFium license texts accompany it too."})
+    entries.append({"package": "PDFium and bundled third-party libraries", "version": "chromium/8125", "category": "native", "source": pdfium["source"], "archive_sha256": pdfium["archive_sha256"], "files": [{k: v for k, v in f.items() if k != "text"} for f in pdfium["files"]], "text": "\n\n".join(f"--- {f['file']} ---\n{f['text']}" for f in pdfium["files"]), "note": "Unmodified license texts from the exact non-V8 PDFium binary release used by pdfium_dart 0.4.4. The matching Darwin XCFramework uses the same chromium/8125 source revision; its release archive does not ship license files, so these upstream PDFium license texts accompany it too."})
     entries.sort(key=lambda e: (e["category"], e["package"], e.get("version", "")))
     return entries
 

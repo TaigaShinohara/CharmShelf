@@ -167,6 +167,30 @@ password/recovery/original-file checks. This extends the earlier single-file
 gesture validation; the updated file-switching feel and haptics still need an
 owner review on the retained QA installation.
 
+## pdfrx 3.7 update
+
+pdfrx was updated from 2.11.0 to 3.7.0 (pdfrx_engine 0.10.7, pdfium_flutter
+0.4.4, pdfium_dart 0.4.4). The PDFium binaries are unchanged (chromium/8125),
+but the viewer widget and the engine around them are not, so the recorded
+device and Simulator runs above do not establish the behavior of this version.
+
+Host tests cover what the app hands to pdfrx: link taps reach the confirmation
+dialog and nothing launches before OK, a failed load shows the failure panel,
+and pdfrx's own error banner stays hidden. They do not render a document.
+pdfrx 3.x reports an animated jump that was cut short as unsuccessful; the app
+shows an error only when the destination itself cannot be resolved.
+
+Still to check on a device:
+
+- zoom, pinch limits, scrolling, and swiping between PDF files;
+- long-press selection, handles and the magnifier;
+- tapping an internal link, including touching the page while it is moving;
+- an external link annotation: confirmation, cancel, confirmed handoff;
+- a damaged PDF and a password-protected PDF;
+- copying from a PDF that forbids copying, and from one that forbids only
+  printing. pdfrx_engine 0.9 read the print bit as the copy permission; 0.10
+  reads the copy bit.
+
 ## Remaining checks, in priority order
 
 | Priority | Check | Environment / restart condition |

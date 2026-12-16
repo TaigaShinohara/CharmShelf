@@ -47,7 +47,7 @@ Both files exactly match the official upstream distribution, and checks for the 
 
 ## PDFium
 
-The public application uses pdfrx/pdfium_dart rather than Syncfusion. The resolved pdfium_dart 0.4.1 hook downloads the non-V8 PDFium binary release `chromium/8125` from bblanchon/pdfium-binaries. Its hook extracts the native library alone, so the public app independently retains the binary distribution's full `LICENSE` and all 21 files in its `licenses/` directory.
+The public application uses pdfrx/pdfium_dart rather than Syncfusion. The resolved pdfium_dart 0.4.4 hook downloads the non-V8 PDFium binary release `chromium/8125` from bblanchon/pdfium-binaries. Its hook extracts the native library alone, so the public app independently retains the binary distribution's full `LICENSE` and all 21 files in its `licenses/` directory.
 
 - [Android notice source archive](https://github.com/bblanchon/pdfium-binaries/releases/download/chromium/8125/pdfium-android-arm64.tgz).
 - Android archive SHA-256: `0495e57163429937caaee1bdd9b07924a7098dbd51d1b97645d124e349f097b4`.
@@ -56,9 +56,9 @@ The public application uses pdfrx/pdfium_dart rather than Syncfusion. The resolv
 
 The Darwin archive does not include standalone notices. Its package declares the same chromium/8125 source revision, so the corresponding upstream PDFium notice set accompanies the Darwin binary too. This notice set includes PDFium's bundled ICU, FreeType, OpenJPEG, JPEG, PNG, zlib, color-management and other third-party components, each retaining its own terms. The original FreeType notice uses a legacy encoding; its decoded text and original byte checksum/encoding are retained in the input snapshot.
 
-The app overrides pdfium_dart with `patches/pdfium_dart`, whose build hook pins the SHA-256 of every chromium/8125 archive it may download and refuses any archive that does not match before extracting it. The Darwin XCFramework is verified by the SwiftPM checksum declared in pdfium_flutter.
+The app overrides pdfium_dart with `patches/pdfium_dart`, whose build hook refuses a chromium/8125 archive that does not match the SHA-256 pinned upstream, and re-verifies the cached archive and re-extracts the library from it on every run. The Darwin XCFramework is verified by the SwiftPM checksum declared in pdfium_flutter.
 
-If the PDFium release changes, extract the complete notice set from that exact binary release, retain its archive hash, update the pinned hashes in `patches/pdfium_dart/hook/build.dart` and `assets/licenses/native_inputs/pdfium-android.json`, and regenerate the notices. Rechecking the Dart wrapper's MIT license alone is insufficient for a native binary update.
+If the PDFium release changes, extract the complete notice set from that exact binary release, retain its archive hash, confirm the pinned hashes in `patches/pdfium_dart/lib/src/pdfium_archive_integrity.dart`, update `assets/licenses/native_inputs/pdfium-android.json`, and regenerate the notices. Rechecking the Dart wrapper's MIT license alone is insufficient for a native binary update.
 
 ## iOS native plugins and SwiftPM
 
