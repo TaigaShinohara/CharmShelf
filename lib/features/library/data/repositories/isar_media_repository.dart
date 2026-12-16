@@ -360,6 +360,83 @@ class IsarMediaRepository implements MediaRepository {
   }
 
   @override
+  Future<Result<MediaItem, AppError>> updateItem(
+    int id,
+    void Function(MediaItem current) change,
+  ) {
+    return _safeRun(
+      () => _isar.writeTxn(() async {
+        final current = await _isar.mediaItems.get(id);
+        if (current == null) throw StateError('Media item no longer exists');
+        change(current);
+        await _putItemInTxn(current);
+        return current;
+      }),
+      'UpdateMediaItem',
+      additionalData: {'itemId': id},
+    );
+  }
+
+  @override
+  Future<Result<void, AppError>> updateItems(
+    List<int> ids,
+    void Function(MediaItem current) change,
+  ) {
+    return _safeRun(
+      () => _isar.writeTxn(() async {
+        final items = await _isar.mediaItems.getAll(ids);
+        for (final current in items.whereType<MediaItem>()) {
+          change(current);
+          await _putItemInTxn(current);
+        }
+      }),
+      'UpdateMediaItems',
+    );
+  }
+
+  Future<void> _putItemInTxn(MediaItem current) async {
+    await _validateLibraryWrite(current);
+    current.uid = _ensureUid(current.uid);
+    await _isar.mediaItems.put(current);
+    await _upsertStorageRefForItemInTxn(current);
+    await CollectionItemLinkService(_isar).linkItemInTransaction(current);
+  }
+
+  @override
+  Future<Result<void, AppError>> recordOriginalPath(
+    int id,
+    String originalPath,
+  ) {
+    return _safeRun(
+      () async {
+        // 旧ラベルの読み出しはトランザクションの外で行い、書き込むかどうかは中で決める。
+        final labels = originalPath.isNotEmpty
+            ? await legacyLabels?.call(originalPath)
+            : null;
+        await _isar.writeTxn(() async {
+          final current = await _isar.mediaItems.get(id);
+          if (current == null) throw StateError('Media item no longer exists');
+          if (current.originalPath.isNotEmpty) return;
+          current.originalPath = originalPath;
+          await _validateLibraryWrite(current);
+          current.uid = _ensureUid(current.uid);
+          await _isar.mediaItems.put(current);
+          await _upsertStorageRefForItemInTxn(current);
+          if (labels != null &&
+              current.sourceType == MediaSourceType.localCopy) {
+            await _applyLegacyLabels(current, labels);
+          }
+          await CollectionItemLinkService(
+            _isar,
+          ).linkItemInTransaction(current);
+        });
+      },
+      'RecordOriginalPath',
+      additionalData: {'itemId': id},
+    );
+  }
+
+  @override
   Future<Result<void, AppError>> saveGeneratedThumbnailPath(
     int id,
     String itemPath,
@@ -1749,17 +1826,21 @@ class IsarMediaRepository implements MediaRepository {
     required DateTime trashedAt,
   }) {
     return _safeRun(() async {
-      final items = await _isar.mediaItems.getAll(itemIds);
-      final collections = await _isar.mediaCollections.getAll(collectionIds);
-      final rootItem = items
-          .whereType<MediaItem>()
-          .where((candidate) => candidate.id == rootItemId)
-          .firstOrNull;
-      if (rootItem == null) {
-        throw StateError('Root item with id $rootItemId not found in targets');
-      }
-      final trashRootPath = rootItem.path;
       await _isar.writeTxn(() async {
+        // 読み直しと書き込みを同じトランザクションにして、その間の別の更新を
+        // 消さず、削除済みの記録も復活させない。
+        final items = await _isar.mediaItems.getAll(itemIds);
+        final collections = await _isar.mediaCollections.getAll(collectionIds);
+        final rootItem = items
+            .whereType<MediaItem>()
+            .where((candidate) => candidate.id == rootItemId)
+            .firstOrNull;
+        if (rootItem == null) {
+          throw StateError(
+            'Root item with id $rootItemId not found in targets',
+          );
+        }
+        final trashRootPath = rootItem.path;
         final updatedItems = <MediaItem>[];
         for (final item in items.whereType<MediaItem>()) {
           item
@@ -2418,7 +2499,7 @@ class IsarMediaRepository implements MediaRepository {
           collection.id: collection.path,
         });
         if (conflicts.isNotEmpty) throw _TrashedCatalogConflict(conflicts);
-        await _ensureInsertDoesNotReplaceInTxn(collection);
+        await _ensureCatalogPathsAreFreeInTxn({collection.id: collection.path});
         await _isar.mediaCollections.put(collection);
         await collection.tags.save();
         await CollectionItemLinkService(
@@ -2430,19 +2511,25 @@ class IsarMediaRepository implements MediaRepository {
     }, 'SaveCollection');
   }
 
-  /// path は一意索引（replace）なので、新しい行として put すると、同じパスの
-  /// カタログが別名・メモ・チャームごと黙って削除される。まだ行がないカタログ
-  /// （新規、または読み込んだ後に削除されたもの）は、パスが空いているときだけ保存する。
-  Future<void> _ensureInsertDoesNotReplaceInTxn(
-    MediaCollection collection,
+  /// path は一意索引（replace）なので、ほかのカタログのパスへ put すると、そちらが
+  /// 別名・メモ・チャームごと黙って削除される。新しい保存でも、保存済みのカタログの
+  /// パスを変える保存でも、書き込み先が空いているときだけ通す。
+  ///
+  /// [targetPathById] は、書き込むカタログのIDと書き込み先のパス。
+  Future<void> _ensureCatalogPathsAreFreeInTxn(
+    Map<int, String> targetPathById,
   ) async {
-    if (await _isar.mediaCollections.get(collection.id) != null) return;
-    final samePath = await _isar.mediaCollections
-        .where()
-        .pathEqualTo(collection.path)
-        .count();
-    if (samePath > 0) {
-      throw StateError('Another catalog already uses this path');
+    for (final entry in targetPathById.entries) {
+      final samePath = await _isar.mediaCollections
+          .where()
+          .pathEqualTo(entry.value)
+          .findAll();
+      if (samePath.any(
+        (other) =>
+            other.id != entry.key && !targetPathById.containsKey(other.id),
+      )) {
+        throw StateError('Another catalog already uses this path');
+      }
     }
   }
 
@@ -2465,6 +2552,9 @@ class IsarMediaRepository implements MediaRepository {
         current.uid = _ensureUid(current.uid);
         final conflicts = await _trashedCatalogConflicts({id: current.path});
         if (conflicts.isNotEmpty) throw _TrashedCatalogConflict(conflicts);
+        if (current.path != previousPath) {
+          await _ensureCatalogPathsAreFreeInTxn({id: current.path});
+        }
         await _isar.mediaCollections.put(current);
         await CollectionItemLinkService(
           _isar,
@@ -2729,11 +2819,10 @@ class IsarMediaRepository implements MediaRepository {
         if (collection.uid != null && collection.uid!.isNotEmpty) {
           return collection;
         }
-        collection.uid = _ensureUid(collection.uid);
-        await _isar.writeTxn(() async {
-          await _isar.mediaCollections.put(collection);
-        });
-        return collection;
+        return _fillMissingCollectionUid(
+          collection,
+          includeTrashed: includeTrashed,
+        );
       }
       final normalized = _normalizeLocator(path);
       final ref = await _isar.storageRefs
@@ -2751,13 +2840,26 @@ class IsarMediaRepository implements MediaRepository {
       final byUid = await _isar.mediaCollections.getByUid(ref.ownerUid);
       if (byUid == null || (!includeTrashed && byUid.isTrashed)) return null;
       if (byUid.uid != null && byUid.uid!.isNotEmpty) return byUid;
-      byUid.uid = _ensureUid(byUid.uid);
-      await _isar.writeTxn(() async {
-        await _isar.mediaCollections.put(byUid);
-      });
-      return byUid;
+      return _fillMissingCollectionUid(byUid, includeTrashed: includeTrashed);
     }, 'GetCollectionByPath');
   }
+
+  /// uid だけを補う。読んだ後に削除・移動されたカタログは、書き戻さず null を返す。
+  Future<MediaCollection?> _fillMissingCollectionUid(
+    MediaCollection found, {
+    required bool includeTrashed,
+  }) => _isar.writeTxn(() async {
+    final current = await _isar.mediaCollections.get(found.id);
+    if (current == null ||
+        current.path != found.path ||
+        (!includeTrashed && current.isTrashed)) {
+      return null;
+    }
+    if (current.uid != null && current.uid!.isNotEmpty) return current;
+    current.uid = _ensureUid(current.uid);
+    await _isar.mediaCollections.put(current);
+    return current;
+  });
 
   @override
   Future<Result<List<MediaCollection>, AppError>> getExternalCollections({
@@ -3007,7 +3109,9 @@ class IsarMediaRepository implements MediaRepository {
     String newPath,
   ) {
     return _safeRun(
-      () async {
+      // 読み直しから書き込みまでを1つのトランザクションにして、その間の別の更新を
+      // 書き戻しで消さない。
+      () => _isar.writeTxn(() async {
         // oldPath配下のアイテムを全て取得
         // Isarのクエリでは単純な前方一致しかできないため、
         // まず広めに取得してからメモリ上でフィルタリング＆置換を行う。
@@ -3134,26 +3238,23 @@ class IsarMediaRepository implements MediaRepository {
           }
         }
 
-        if (updatedItems.isNotEmpty || updatedCollections.isNotEmpty) {
-          await _isar.writeTxn(() async {
-            // 移動先にごみ箱のカタログがあれば、項目も含めて何も書き換えない。
-            final conflicts = await _trashedCatalogConflicts(movedCatalogPaths);
-            if (conflicts.isNotEmpty) throw _TrashedCatalogConflict(conflicts);
-            if (updatedItems.isNotEmpty) {
-              await _isar.mediaItems.putAll(updatedItems);
-              for (final item in updatedItems) {
-                await _upsertStorageRefForItemInTxn(item);
-              }
-            }
-            if (updatedCollections.isNotEmpty) {
-              await _isar.mediaCollections.putAll(updatedCollections);
-              for (final collection in updatedCollections) {
-                await _upsertStorageRefForCollectionInTxn(collection);
-              }
-            }
-          });
+        // 移動先に別のカタログがあれば、項目も含めて何も書き換えない。
+        final conflicts = await _trashedCatalogConflicts(movedCatalogPaths);
+        if (conflicts.isNotEmpty) throw _TrashedCatalogConflict(conflicts);
+        await _ensureCatalogPathsAreFreeInTxn(movedCatalogPaths);
+        if (updatedItems.isNotEmpty) {
+          await _isar.mediaItems.putAll(updatedItems);
+          for (final item in updatedItems) {
+            await _upsertStorageRefForItemInTxn(item);
+          }
         }
-      },
+        if (updatedCollections.isNotEmpty) {
+          await _isar.mediaCollections.putAll(updatedCollections);
+          for (final collection in updatedCollections) {
+            await _upsertStorageRefForCollectionInTxn(collection);
+          }
+        }
+      }),
       'UpdatePathsForMovedDirectory',
       additionalData: {'oldPath': oldPath, 'newPath': newPath},
     );
@@ -3165,7 +3266,7 @@ class IsarMediaRepository implements MediaRepository {
     String newPath,
   ) {
     return _safeRun(
-      () async {
+      () => _isar.writeTxn(() async {
         final collections = await _isar.mediaCollections
             .filter()
             .coverImagePathEqualTo(oldPath)
@@ -3179,13 +3280,11 @@ class IsarMediaRepository implements MediaRepository {
           col.updatedAt = now;
         }
 
-        await _isar.writeTxn(() async {
-          await _isar.mediaCollections.putAll(collections);
-          for (final collection in collections) {
-            await _upsertStorageRefForCollectionInTxn(collection);
-          }
-        });
-      },
+        await _isar.mediaCollections.putAll(collections);
+        for (final collection in collections) {
+          await _upsertStorageRefForCollectionInTxn(collection);
+        }
+      }),
       'UpdateCoverImagePath',
       additionalData: {'oldPath': oldPath, 'newPath': newPath},
     );
@@ -3238,15 +3337,13 @@ class IsarMediaRepository implements MediaRepository {
   @override
   Future<Result<void, AppError>> updateThumbnail(int id, int positionMs) {
     return _safeRun(
-      () async {
+      () => _isar.writeTxn(() async {
         final item = await _isar.mediaItems.get(id);
         if (item == null) return;
 
         item.updatedAt = DateTime.now();
-        await _isar.writeTxn(() async {
-          await _isar.mediaItems.put(item);
-        });
-      },
+        await _isar.mediaItems.put(item);
+      }),
       'UpdateThumbnail',
       additionalData: {'id': id, 'positionMs': positionMs},
     );
@@ -3258,16 +3355,14 @@ class IsarMediaRepository implements MediaRepository {
     bool expanded,
   ) {
     return _safeRun(
-      () async {
+      () => _isar.writeTxn(() async {
         final collection = await _isar.mediaCollections.get(id);
         if (collection == null) return;
 
         collection.isHeaderExpanded = expanded;
         collection.updatedAt = DateTime.now();
-        await _isar.writeTxn(() async {
-          await _isar.mediaCollections.put(collection);
-        });
-      },
+        await _isar.mediaCollections.put(collection);
+      }),
       'UpdateCollectionHeaderExpanded',
       additionalData: {'id': id, 'expanded': expanded},
     );

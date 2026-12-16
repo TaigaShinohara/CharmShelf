@@ -11,6 +11,30 @@ abstract class MediaRepository {
   /// メディアを保存（新規・更新）
   Future<Result<void, AppError>> save(MediaItem item);
 
+  /// 保存済みの項目を書き込みトランザクションの中で読み直し、[change] を反映して保存する。
+  ///
+  /// 既存の項目の更新には [save] ではなくこちらを使う。読み込み済みの項目を
+  /// 丸ごと保存すると、その間の別の更新が消える。[change] では変えたい項目だけを
+  /// 変更する。項目が削除済みなら、復活させず失敗を返す。
+  Future<Result<MediaItem, AppError>> updateItem(
+    int id,
+    void Function(MediaItem current) change,
+  );
+
+  /// [updateItem] の一括版。[ids] のうち削除済みの項目は、復活させず読み飛ばす。
+  Future<Result<void, AppError>> updateItems(
+    List<int> ids,
+    void Function(MediaItem current) change,
+  );
+
+  /// 取り込み元がまだ記録されていない項目に、[originalPath] を記録する。
+  ///
+  /// ほかの項目は、保存済みの内容のまま変えない。
+  Future<Result<void, AppError>> recordOriginalPath(
+    int id,
+    String originalPath,
+  );
+
   /// 生成済みサムネイルのパスだけを保存し、一覧監視を再実行しない。
   Future<Result<void, AppError>> saveGeneratedThumbnailPath(
     int id,

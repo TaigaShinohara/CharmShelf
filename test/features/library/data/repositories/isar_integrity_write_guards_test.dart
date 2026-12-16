@@ -60,9 +60,10 @@ void main() {
       await isar.tags.putAll([root, child, conflict]);
     });
 
-    root.name = 'changed';
-    child.key = conflict.key;
-    final result = await repository.saveTree(root, [child]);
+    final result = await repository.updateAll({
+      root.id: (current) => current.name = 'changed',
+      child.id: (current) => current.key = conflict.key,
+    }, requiredId: root.id);
 
     expect(result.isFailure, isTrue);
     expect((await isar.tags.get(root.id))!.name, 'root');

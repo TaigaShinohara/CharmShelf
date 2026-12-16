@@ -77,4 +77,42 @@ void main() {
       isNot(contains('unmatched')),
     );
   });
+
+  test('復元先のまとめ棚と同じパスに棚があれば、置き換えずに中断する', () async {
+    final document = <String, dynamic>{
+      'format': 'TagShelf library',
+      'version': 1,
+      'createdAt': DateTime(2026).toIso8601String(),
+      'files': <Map<String, dynamic>>[],
+      'items': <Map<String, dynamic>>[],
+      'collections': <Map<String, dynamic>>[],
+      'tags': <Map<String, dynamic>>[],
+      'facets': <Map<String, dynamic>>[],
+      'history': <Map<String, dynamic>>[],
+    };
+    const path = 'library/restored';
+    final occupant = MediaCollection()
+      ..uid = 'occupant'
+      ..path = path
+      ..title = 'occupant'
+      ..alias = '残す棚'
+      ..notes = '残すメモ'
+      ..isCatalog = true;
+    await isar.writeTxn(() => isar.mediaCollections.put(occupant));
+
+    await expectLater(
+      LibraryBackupDatabase(isar).merge(
+        document,
+        (path) => path,
+        restoreContainers: const {path: '復元'},
+      ),
+      throwsStateError,
+    );
+
+    final kept = (await isar.mediaCollections.where().findAll()).single;
+    expect(kept.id, occupant.id);
+    expect(kept.alias, '残す棚');
+    expect(kept.notes, '残すメモ');
+    expect(await isar.mediaItems.count(), 0);
+  });
 }

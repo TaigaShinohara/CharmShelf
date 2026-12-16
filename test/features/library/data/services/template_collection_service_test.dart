@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -246,6 +247,89 @@ void main() {
       expect(old.path, oldPath);
       expect(fileAt('$oldPath/icon.png').existsSync(), isTrue);
       expect(Directory(fileAt(newPath).path).existsSync(), isFalse);
+    });
+
+    group('writes made by other operations meanwhile', () {
+      Future<MediaCollection> stored() async => (await isar.mediaCollections
+          .filter()
+          .uidEqualTo('welcome-catalog')
+          .findFirst())!;
+
+      test('keeps them when repointing the catalog after the move', () async {
+        templates = TemplateCollectionService(
+          isar,
+          _MoveThenFileService(() async {
+            final current = (await stored())
+              ..notes = 'edited meanwhile'
+              ..lastViewedItemId = 4321;
+            await isar.writeTxn(() => isar.mediaCollections.put(current));
+          }),
+        );
+
+        expect(await templates.repairLegacyWelcomeDirectory(), isTrue);
+
+        await expectRecordsAt(newPath);
+        final saved = await stored();
+        expect(saved.notes, 'edited meanwhile');
+        expect(saved.lastViewedItemId, 4321);
+      });
+
+      test('does not revive a catalog deleted during the move', () async {
+        templates = TemplateCollectionService(
+          isar,
+          _MoveThenFileService(() async {
+            final id = (await stored()).id;
+            await isar.writeTxn(() => isar.mediaCollections.delete(id));
+          }),
+        );
+
+        expect(await templates.repairLegacyWelcomeDirectory(), isTrue);
+
+        expect(await isar.mediaCollections.count(), 0);
+      });
+
+      test('leaves a catalog trashed during the move untouched', () async {
+        templates = TemplateCollectionService(
+          isar,
+          _MoveThenFileService(() async {
+            final current = (await stored())
+              ..isTrashed = true
+              ..trashRootPath = oldPath;
+            await isar.writeTxn(() => isar.mediaCollections.put(current));
+          }),
+        );
+
+        await templates.repairLegacyWelcomeDirectory();
+
+        final saved = await stored();
+        expect(saved.isTrashed, isTrue);
+        expect(saved.path, oldPath);
+      });
+
+      test('keeps them when clearing a legacy video cover', () async {
+        final target = (await stored())
+          ..coverImagePath = 'library/icon_move.mp4';
+        await isar.writeTxn(() => isar.mediaCollections.put(target));
+
+        final entered = Completer<void>();
+        final release = Completer<void>();
+        final blocker = isar.writeTxn(() async {
+          entered.complete();
+          await release.future;
+          final current = (await stored())..notes = 'edited meanwhile';
+          await isar.mediaCollections.put(current);
+        });
+        await entered.future;
+        final repair = templates.repairLegacyCovers();
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        release.complete();
+        await blocker;
+
+        expect(await repair, isTrue);
+        final saved = await stored();
+        expect(saved.coverImagePath, isNull);
+        expect(saved.notes, 'edited meanwhile');
+      });
     });
 
     group('paths below the welcome catalog', () {

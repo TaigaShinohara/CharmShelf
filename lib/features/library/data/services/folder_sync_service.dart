@@ -260,6 +260,18 @@ class FolderSyncService {
       final collectionsToPut = <MediaCollection>{};
       final newCollections = <MediaCollection>{};
       final itemsToPut = <MediaItem>[];
+      // 既存の項目に加える変更。走査の間に項目が変わることがあるので、読んだ項目を
+      // 書き戻さず、書き込みトランザクションの中で読み直した項目にこれを当てる。
+      final existingItemChanges = <Id, List<void Function(MediaItem)>>{};
+      void changeExisting(MediaItem item, void Function(MediaItem) change) {
+        change(item);
+        existingItemChanges.putIfAbsent(item.id, () => []).add(change);
+      }
+
+      // 読んだ時点の表紙。走査の間に選び直された表紙は変えないために使う。
+      final coverWhenRead = <Id, String?>{
+        for (final c in existingCollections) c.id: c.coverImagePath,
+      };
       // この同期で新しく登録した項目。サイドカーの状態はこれらにだけ反映する。
       final newItemPaths = <String>{};
       final scannedPaths = <String>{};
@@ -316,15 +328,15 @@ class FolderSyncService {
               ? null
               : parentRelPath;
           if (folderItem.type != MediaType.folder) {
-            folderItem.type = MediaType.folder;
+            changeExisting(folderItem, (i) => i.type = MediaType.folder);
             modified = true;
           }
           if (folderItem.isMissing) {
-            folderItem.isMissing = false;
+            changeExisting(folderItem, (i) => i.isMissing = false);
             modified = true;
           }
           if (folderItem.parentPath != expectedParent) {
-            folderItem.parentPath = expectedParent;
+            changeExisting(folderItem, (i) => i.parentPath = expectedParent);
             modified = true;
           }
           if (modified) {
@@ -398,16 +410,20 @@ class FolderSyncService {
           // 既存ファイル：更新チェック
           var modified = false;
           if (item.isMissing) {
-            item.isMissing = false;
+            changeExisting(item, (i) => i.isMissing = false);
             modified = true;
           }
           if (item.size != stat.size) {
-            item.size = stat.size;
-            item.updatedAt = stat.modified;
+            changeExisting(
+              item,
+              (i) => i
+                ..size = stat.size
+                ..updatedAt = stat.modified,
+            );
             modified = true;
           }
           if (item.parentPath != parentRelPath) {
-            item.parentPath = parentRelPath;
+            changeExisting(item, (i) => i.parentPath = parentRelPath);
             modified = true;
           }
           if (modified) {
@@ -437,8 +453,13 @@ class FolderSyncService {
               : await File(fullPath).exists();
           if (!exists) {
             if (!dbItem.isMissing) {
-              dbItem.isMissing = true;
-              dbItem.missingCheckedAt = DateTime.now();
+              final checkedAt = DateTime.now();
+              changeExisting(
+                dbItem,
+                (i) => i
+                  ..isMissing = true
+                  ..missingCheckedAt = checkedAt,
+              );
               itemsToPut.add(dbItem);
               missingCount++;
             }
@@ -540,15 +561,23 @@ class FolderSyncService {
       // 8. 一括DBトランザクション書き込み（短時間コミット）
       await _isar.writeTxn(() async {
         if (collectionsToPut.isNotEmpty) {
-          await _isar.mediaCollections.putAll(
-            await _withoutTrashedCatalogPaths(collectionsToPut),
-          );
+          await _isar.mediaCollections.putAll([
+            ...await _withoutOccupiedCatalogPaths(newCollections),
+            ...await _coverChangesInTxn(
+              collectionsToPut.difference(newCollections),
+              coverWhenRead,
+            ),
+          ]);
         }
-        if (itemsToPut.isNotEmpty) {
-          await _isar.mediaItems.putAll(itemsToPut);
+        final writtenItems = await _itemsToWriteInTxn(
+          itemsToPut,
+          existingItemChanges,
+        );
+        if (writtenItems.isNotEmpty) {
+          await _isar.mediaItems.putAll(writtenItems);
         }
         final linkService = CollectionItemLinkService(_isar);
-        for (final item in itemsToPut.where(
+        for (final item in writtenItems.where(
           (item) => item.type == MediaType.folder,
         )) {
           await linkService.linkItemInTransaction(item);
@@ -750,31 +779,81 @@ class FolderSyncService {
   /// 同じパスに新しいカタログを作ると、ごみ箱の記録が置き換わり、復元しても
   /// カタログ情報が戻らない。フォルダの項目だけを登録し、カタログは作らない。
   /// 書き込みと同じトランザクションで確かめ、走査中に削除されたものも守る。
-  Future<List<MediaCollection>> _withoutTrashedCatalogPaths(
+  /// この同期で作るカタログのうち、書き込んでよいもの。
+  ///
+  /// path は一意索引（replace）なので、ごみ箱のカタログや、走査の間に作られた
+  /// カタログと同じパスへ書くと、そちらが置き換わる。
+  Future<List<MediaCollection>> _withoutOccupiedCatalogPaths(
     Iterable<MediaCollection> collections,
   ) async {
     final kept = <MediaCollection>[];
     var skipped = 0;
     for (final collection in collections) {
-      if (collection.id == Isar.autoIncrement) {
-        final samePath = await _isar.mediaCollections
-            .where()
-            .pathEqualTo(collection.path)
-            .findFirst();
-        if (samePath != null && samePath.isTrashed) {
-          skipped++;
-          continue;
-        }
+      final samePath = await _isar.mediaCollections
+          .where()
+          .pathEqualTo(collection.path)
+          .count();
+      if (samePath > 0) {
+        skipped++;
+        continue;
       }
       kept.add(collection);
     }
     if (skipped > 0) {
       AppLogger.i(
         LogTag.storage,
-        'ごみ箱のカタログと同じ場所のフォルダ$skipped件は、カタログを作らずに登録しました',
+        'すでにカタログがある場所のフォルダ$skipped件は、カタログを作らずに登録しました',
       );
     }
     return kept;
+  }
+
+  /// 保存済みのカタログのうち表紙を変えるものを、読み直して返す。
+  ///
+  /// 削除・ごみ箱への移動・パスの変更があったものと、走査の間に表紙を選び直された
+  /// ものは含めない。
+  Future<List<MediaCollection>> _coverChangesInTxn(
+    Iterable<MediaCollection> collections,
+    Map<Id, String?> coverWhenRead,
+  ) async {
+    final changed = <MediaCollection>[];
+    for (final scanned in collections) {
+      final current = await _isar.mediaCollections.get(scanned.id);
+      if (current == null ||
+          current.isTrashed ||
+          current.path != scanned.path ||
+          current.coverImagePath != coverWhenRead[scanned.id]) {
+        continue;
+      }
+      current.coverImagePath = scanned.coverImagePath;
+      changed.add(current);
+    }
+    return changed;
+  }
+
+  /// [scanned] のうち、書き込む項目。新しい項目はそのまま、保存済みの項目は
+  /// 読み直して [changes] だけを当てる。削除・ごみ箱への移動・パスの変更があった
+  /// 項目は書かない。
+  Future<List<MediaItem>> _itemsToWriteInTxn(
+    List<MediaItem> scanned,
+    Map<Id, List<void Function(MediaItem)>> changes,
+  ) async {
+    final items = <MediaItem>[];
+    for (final item in scanned) {
+      if (item.id == Isar.autoIncrement) {
+        items.add(item);
+        continue;
+      }
+      final current = await _isar.mediaItems.get(item.id);
+      if (current == null || current.isTrashed || current.path != item.path) {
+        continue;
+      }
+      for (final change in changes[item.id] ?? const []) {
+        change(current);
+      }
+      items.add(current);
+    }
+    return items;
   }
 }
 

@@ -68,32 +68,35 @@ class EnsureTagDefaultsUseCase {
       }
 
       final tags = (tagsResult as Success<List<Tag>, AppError>).data;
-      final updatedTags = <Tag>[];
+      // 補う項目は、書き込む時点のタグを見て決める。読んだ後に埋まった項目は変えない。
+      final changes = <int, void Function(Tag current)>{};
       for (final tag in tags) {
-        var changed = false;
-        if (tag.facetId == null) {
-          tag.facetId = defaultFacet.id;
-          changed = true;
+        final parentId = tag.parentId;
+        final ancestorIds = parentId != null && tag.ancestorIds.isEmpty
+            ? await _resolveAncestorIds(tagRepo, parentId)
+            : null;
+        if (tag.facetId != null &&
+            tag.key.isNotEmpty &&
+            tag.level > 0 &&
+            ancestorIds == null) {
+          continue;
         }
-        if (tag.key.isEmpty) {
-          tag.key = Tag.buildKey(tag.facetId!, tag.name);
-          changed = true;
-        }
-        if (tag.level <= 0) {
-          tag.level = 100;
-          changed = true;
-        }
-        if (tag.parentId != null && tag.ancestorIds.isEmpty) {
-          tag.ancestorIds = await _resolveAncestorIds(tagRepo, tag.parentId);
-          changed = true;
-        }
-        if (changed) {
-          updatedTags.add(tag);
-        }
+        changes[tag.id] = (current) {
+          final facetId = current.facetId ??= defaultFacet.id;
+          if (current.key.isEmpty) {
+            current.key = Tag.buildKey(facetId, current.name);
+          }
+          if (current.level <= 0) current.level = 100;
+          if (ancestorIds != null &&
+              current.parentId == parentId &&
+              current.ancestorIds.isEmpty) {
+            current.ancestorIds = ancestorIds;
+          }
+        };
       }
 
-      if (updatedTags.isNotEmpty) {
-        final saveResult = await tagRepo.saveAll(updatedTags);
+      if (changes.isNotEmpty) {
+        final saveResult = await tagRepo.updateAll(changes);
         if (saveResult is Failure<void, AppError>) {
           return Result.failure(saveResult.error);
         }
@@ -425,24 +428,62 @@ class UpdateTagUseCase {
           (parentId != null && parentChanged
               ? (resolvedParentLevel ?? tag.level + 1)
               : tag.level);
-      tag
-        ..key = key
-        ..name = trimmedName
-        ..facetId = resolvedFacet
-        ..parentId = parentId
-        ..level = resolvedLevel
-        ..ancestorIds = await _resolveAncestorIds(repo, parentId)
-        ..colorValue = colorValue;
+      final ancestorIds = await _resolveAncestorIds(repo, parentId);
 
-      if (isHidden != null) {
-        tag.isHidden = isHidden;
-      }
+      // 画面が持つタグは古いことがあるので、書き戻さず、画面の内容から変えた
+      // 項目だけを書く。
+      final nameChanged = trimmedName != tag.name;
+      final facetChanged = resolvedFacet != tag.facetId;
+      final levelChanged =
+          (level != null && level != tag.level) ||
+          (parentId != null && parentChanged);
+      final colorChanged = colorValue != tag.colorValue;
+      final hiddenChanged = isHidden != null && isHidden != tag.isHidden;
+      final changes = <int, void Function(Tag current)>{
+        tag.id: (current) {
+          if (nameChanged) current.name = trimmedName;
+          if (facetChanged) current.facetId = resolvedFacet;
+          if (nameChanged || facetChanged) {
+            current.key = Tag.buildKey(
+              current.facetId ?? resolvedFacet,
+              current.name,
+            );
+          }
+          if (parentChanged) {
+            current
+              ..parentId = parentId
+              ..ancestorIds = ancestorIds;
+          }
+          if (levelChanged) current.level = resolvedLevel;
+          if (colorChanged) current.colorValue = colorValue;
+          if (hiddenChanged) current.isHidden = isHidden;
+        },
+      };
 
-      var descendants = <Tag>[];
       if (parentChanged) {
-        descendants = await _recalculateDescendants(repo, tag);
+        final moved = Tag()
+          ..id = tag.id
+          ..level = resolvedLevel
+          ..ancestorIds = ancestorIds;
+        for (final descendant in await _recalculateDescendants(repo, moved)) {
+          changes[descendant.id] = (current) => current
+            ..level = descendant.level
+            ..ancestorIds = descendant.ancestorIds;
+        }
       }
-      return await repo.saveTree(tag, descendants);
+      final result = await repo.updateAll(changes, requiredId: tag.id);
+      if (result.isSuccess) {
+        tag
+          ..key = key
+          ..name = trimmedName
+          ..facetId = resolvedFacet
+          ..parentId = parentId
+          ..level = resolvedLevel
+          ..ancestorIds = ancestorIds
+          ..colorValue = colorValue;
+        if (isHidden != null) tag.isHidden = isHidden;
+      }
+      return result;
     } catch (e, st) {
       return Result.failure(
         AppError.unknown('UpdateTag failed: $e', original: e, stackTrace: st),

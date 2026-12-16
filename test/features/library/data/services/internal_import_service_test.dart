@@ -111,6 +111,9 @@ void main() {
     when(
       () => mockRepository.save(any()),
     ).thenAnswer((_) async => Result.success(null));
+    when(
+      () => mockRepository.recordOriginalPath(any(), any()),
+    ).thenAnswer((_) async => Result.success(null));
     service = InternalImportService(
       mockImportUseCase,
       mockCreateFolderUseCase,
@@ -1922,6 +1925,108 @@ void main() {
       verify(() => mockFileService.deleteFile('library/Folder/keep.jpg'))
           .called(1);
       verify(() => mockFileService.deleteFile('library/Folder')).called(1);
+    });
+
+    test('取り込み元の記録は、作った後に変わったフォルダの内容を消さない', () async {
+      service = InternalImportService(
+        mockImportUseCase,
+        mockCreateFolderUseCase,
+        mockStorageService,
+        mockFileService,
+        mockOperationJournal,
+        repository,
+        mockNotificationService,
+        isCancelled: () => false,
+        invalidateCollection: (_) {},
+        invalidateLibrary: () {},
+        fileSize: (_) async => 3,
+      );
+      final uri = Uri.parse('file:///source/Folder');
+      // 作成してから取り込み元を記録するまでの間に、別の画面でお気に入りにする。
+      Future<Result<MediaItem, AppError>> create(
+        String path,
+        String? parentPath,
+      ) async {
+        final folder = MediaItem()
+          ..uid = path
+          ..path = path
+          ..parentPath = parentPath
+          ..type = MediaType.folder;
+        await repository.save(folder);
+        final current = (await isar.mediaItems.get(folder.id))!
+          ..isFavorite = true;
+        await isar.writeTxn(() => isar.mediaItems.put(current));
+        return Result.success(folder);
+      }
+
+      when(
+        () => mockCreateFolderUseCase.invoke('Folder', parentPath: null),
+      ).thenAnswer((_) => create('library/Folder', null));
+      when(
+        () => mockCreateFolderUseCase.invoke(
+          'sub',
+          parentPath: 'library/Folder',
+        ),
+      ).thenAnswer((_) => create('library/Folder/sub', 'library/Folder'));
+      when(
+        () => mockStorageService.listFiles(
+          uri,
+          isCancelled: any(named: 'isCancelled'),
+        ),
+      ).thenAnswer(
+        (_) => Stream.fromIterable([
+          ExternalFileInfo(
+            uri: 'file:///source/Folder/sub/keep.jpg',
+            name: 'keep.jpg',
+            relativePath: 'sub/keep.jpg',
+            size: 3,
+            isMedia: true,
+          ),
+        ]),
+      );
+      when(
+        () => mockStorageService.copyToTemp(
+          any(),
+          any(),
+          expectedBytes: any(named: 'expectedBytes'),
+          stallTimeout: any(named: 'stallTimeout'),
+        ),
+      ).thenAnswer((_) async => '/temp/keep.jpg');
+      when(
+        () => mockImportUseCase.invoke(
+          any(),
+          parentPath: any(named: 'parentPath'),
+          sourceFileName: any(named: 'sourceFileName'),
+          importedAt: any(named: 'importedAt'),
+          expectedFileBytes: any(named: 'expectedFileBytes'),
+          isCatalog: any(named: 'isCatalog'),
+        ),
+      ).thenAnswer((_) async {
+        final imported = MediaItem()
+          ..uid = 'imported-keep'
+          ..path = 'library/Folder/sub/keep.jpg'
+          ..parentPath = 'library/Folder/sub'
+          ..type = MediaType.file;
+        await repository.save(imported);
+        return Result.success(imported);
+      });
+
+      final result = await service.importFolder(
+        uri,
+        selectedRelativePaths: {'sub/keep.jpg'},
+      );
+
+      expect(result.isSuccess, isTrue, reason: '${result.errorOrNull}');
+      Future<MediaItem> stored(String path) async => (await isar.mediaItems
+          .filter()
+          .pathEqualTo(path)
+          .findFirst())!;
+      final root = await stored('library/Folder');
+      expect(root.originalPath, 'file:///source/Folder');
+      expect(root.isFavorite, isTrue);
+      final sub = await stored('library/Folder/sub');
+      expect(sub.originalPath, 'file:///source/Folder/sub');
+      expect(sub.isFavorite, isTrue);
     });
   });
 }

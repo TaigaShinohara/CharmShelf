@@ -19,7 +19,6 @@ import 'package:private_shelf/features/library/application/use_cases/delete_medi
 import 'package:private_shelf/features/library/application/use_cases/duplicate_media_use_case.dart';
 import 'package:private_shelf/features/library/application/use_cases/move_media_item_use_case.dart';
 import 'package:private_shelf/features/library/application/use_cases/restore_trashed_media_use_case.dart';
-import 'package:private_shelf/features/library/application/use_cases/update_media_use_case.dart';
 import 'package:private_shelf/features/library/presentation/providers/collection_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_selection_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_view_model.dart';
@@ -332,17 +331,6 @@ class LibraryItemOperationController extends _$LibraryItemOperationController {
     ref.invalidate(libraryViewModelProvider);
   }
 
-  /// アイテム情報を更新する
-  Future<void> updateItem(MediaItem item) async {
-    final useCase = ref.read(updateMediaUseCaseProvider);
-    final result = await useCase.invoke(item);
-    if (result is Success) {
-      ref.invalidate(libraryViewModelProvider);
-    } else if (result is Failure<void, AppError>) {
-      throw result.error;
-    }
-  }
-
   /// 必要に応じてサムネイルを生成し、パスを返す
   Future<String?> ensureThumbnail(MediaItem item) async {
     if (item.thumbnailPath != null) return item.thumbnailPath;
@@ -378,8 +366,16 @@ class LibraryItemOperationController extends _$LibraryItemOperationController {
       }
 
       if (result is Success<String, AppError>) {
+        // 生成の間に項目が変わっていることがあるので、書き戻さずサムネイルだけを書く。
+        final repository = await ref.read(mediaRepositoryProvider.future);
+        final saved = await repository.updateItem(item.id, (current) {
+          current
+            ..thumbnailPath = result.data
+            ..updatedAt = DateTime.now();
+        });
+        if (saved.isFailure) throw saved.errorOrNull!;
         item.thumbnailPath = result.data;
-        await updateItem(item);
+        ref.invalidate(libraryViewModelProvider);
         return item.thumbnailPath;
       }
     } catch (e) {

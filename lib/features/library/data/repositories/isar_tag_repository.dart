@@ -40,21 +40,26 @@ class IsarTagRepository implements TagRepository {
   }
 
   @override
-  Future<Result<void, AppError>> saveTree(
-    Tag tag,
-    List<Tag> descendants,
-  ) async {
+  Future<Result<void, AppError>> updateAll(
+    Map<int, void Function(Tag current)> changes, {
+    int? requiredId,
+  }) async {
     try {
       await _isar.writeTxn(() async {
-        await _isar.tags.put(tag);
-        if (descendants.isNotEmpty) {
-          await _isar.tags.putAll(descendants);
+        if (requiredId != null && await _isar.tags.get(requiredId) == null) {
+          throw StateError('Tag no longer exists');
+        }
+        for (final entry in changes.entries) {
+          final current = await _isar.tags.get(entry.key);
+          if (current == null) continue;
+          entry.value(current);
+          await _isar.tags.put(current);
         }
       });
       return Result.success(null);
     } catch (e, st) {
       return Result.failure(
-        AppError.database('SaveTree failed: $e', original: e, stackTrace: st),
+        AppError.database('UpdateAll failed: $e', original: e, stackTrace: st),
       );
     }
   }

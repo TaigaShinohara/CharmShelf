@@ -209,6 +209,14 @@ class LibraryBackupDatabase {
           ..isCatalog = true
           ..createdAt = now
           ..updatedAt = now;
+        // path は一意索引（replace）なので、同じパスのカタログを置き換えない。
+        if (await isar.mediaCollections
+                .where()
+                .pathEqualTo(shelf.path)
+                .count() >
+            0) {
+          throw StateError('Another catalog already uses the restore path');
+        }
         await isar.mediaCollections.put(shelf);
         shelf.items.add(folder);
         await shelf.items.save();

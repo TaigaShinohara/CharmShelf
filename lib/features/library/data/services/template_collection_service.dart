@@ -22,18 +22,15 @@ class TemplateCollectionService {
   /// 既存の動画カバー指定をnullに修復する（過去のバグ修正用）
   Future<bool> repairLegacyCovers() async {
     try {
-      final collections = await _isar.mediaCollections
-          .filter()
-          .coverImagePathEqualTo('library/icon_move.mp4')
-          .findAll();
+      final targets = _isar.mediaCollections.filter().coverImagePathEqualTo(
+        'library/icon_move.mp4',
+      );
 
-      if (collections.isNotEmpty) {
-        AppLogger.i(
-          LogTag.storage,
-          '過去の不正なカバー画像指定を検知しました。修復を開始します。件数: ${collections.length}',
-        );
+      if (await targets.count() > 0) {
+        AppLogger.i(LogTag.storage, '過去の不正なカバー画像指定を検知しました。修復を開始します。');
+        // 書き戻しで別の更新を消さないよう、対象は書き込みの中で読む。
         await _isar.writeTxn(() async {
-          for (final col in collections) {
+          for (final col in await targets.findAll()) {
             col.coverImagePath = null;
             col.updatedAt = DateTime.now();
             await _isar.mediaCollections.put(col);
@@ -174,9 +171,20 @@ class TemplateCollectionService {
 
       // 2. Isar データベースの更新
       await _isar.writeTxn(() async {
+        // 実体を移す間に旧カタログが変わっていることがあるので、読み直す。
+        // 削除・ごみ箱への移動・パスの変更があったものは対象にしない。
+        final found = oldCollection == null
+            ? null
+            : await _isar.mediaCollections.get(oldCollection.id);
+        final currentOld =
+            found != null &&
+                !found.isTrashed &&
+                found.path == oldRelativeDirPath
+            ? found
+            : null;
         // 移動中に作られたごみ箱のカタログを、付け替えで置き換えない。
         if (await _hasTrashedCatalogConflict(
-          oldCollection,
+          currentOld,
           oldRelativeDirPath,
           newRelativeDirPath,
         )) {
@@ -187,7 +195,7 @@ class TemplateCollectionService {
         final movedItems = <MediaItem>[];
 
         // コレクションの更新
-        if (oldCollection != null) {
+        if (currentOld != null) {
           final newCollection = await _isar.mediaCollections
               .filter()
               .pathEqualTo(newRelativeDirPath)
@@ -195,38 +203,38 @@ class TemplateCollectionService {
 
           final newDirExists = Directory(newDirPath).existsSync();
 
-          if (newCollection != null && newCollection.id != oldCollection.id) {
+          if (newCollection != null && newCollection.id != currentOld.id) {
             // 既に新名称のコレクションが存在する場合は重複した旧コレクションを削除
-            await _isar.mediaCollections.delete(oldCollection.id);
-            removedCollections.add(oldCollection);
+            await _isar.mediaCollections.delete(currentOld.id);
+            removedCollections.add(currentOld);
           } else if (!newDirExists && !oldDir.existsSync()) {
             // 物理フォルダがどちらも存在しない場合は旧コレクションを削除
-            await _isar.mediaCollections.delete(oldCollection.id);
-            removedCollections.add(oldCollection);
+            await _isar.mediaCollections.delete(currentOld.id);
+            removedCollections.add(currentOld);
           } else {
-            oldCollection.path = newRelativeDirPath;
-            if (oldCollection.title == oldDirName ||
-                oldCollection.title == 'はじめてのCharmShelf' ||
-                oldCollection.title == 'Getting Started with CharmShelf') {
-              oldCollection.title = newDirName;
+            currentOld.path = newRelativeDirPath;
+            if (currentOld.title == oldDirName ||
+                currentOld.title == 'はじめてのCharmShelf' ||
+                currentOld.title == 'Getting Started with CharmShelf') {
+              currentOld.title = newDirName;
             }
-            if (oldCollection.coverImagePath != null &&
-                oldCollection.coverImagePath!.startsWith(oldRelativeDirPath)) {
-              oldCollection.coverImagePath = oldCollection.coverImagePath!
+            if (currentOld.coverImagePath != null &&
+                currentOld.coverImagePath!.startsWith(oldRelativeDirPath)) {
+              currentOld.coverImagePath = currentOld.coverImagePath!
                   .replaceFirst(oldRelativeDirPath, newRelativeDirPath);
             }
             // カバー画像の実在確認
-            if (oldCollection.coverImagePath != null) {
+            if (currentOld.coverImagePath != null) {
               final coverFile = File(
-                p.join(docsDir.path, oldCollection.coverImagePath!),
+                p.join(docsDir.path, currentOld.coverImagePath!),
               );
               if (!coverFile.existsSync()) {
-                oldCollection.coverImagePath = null;
+                currentOld.coverImagePath = null;
               }
             }
-            oldCollection.updatedAt = DateTime.now();
-            await _isar.mediaCollections.put(oldCollection);
-            movedCollections.add(oldCollection);
+            currentOld.updatedAt = DateTime.now();
+            await _isar.mediaCollections.put(currentOld);
+            movedCollections.add(currentOld);
           }
         }
 

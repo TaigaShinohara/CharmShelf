@@ -971,4 +971,176 @@ void main() {
       expect(kept.isMissing, isFalse, reason: '${kept.path} に印が付いた');
     }
   });
+
+  group('走査の間に別の処理が書いた内容', () {
+    /// 同期がDBを読み終え、書き込む前に [change] を1回だけ走らせる。
+    Future<void> syncWith(void Function() change) async {
+      var changed = false;
+      final result = await folderSyncService.syncAll(
+        importMetadata: false,
+        exportMetadata: false,
+        onProgress: (progress) {
+          if (changed || progress.currentFileName == null) return;
+          changed = true;
+          change();
+        },
+      );
+      expect(result.isSuccess, isTrue, reason: '${result.errorOrNull}');
+      expect(changed, isTrue);
+    }
+
+    int putItem(String path, {int? size}) => isar.writeTxnSync(
+      () => isar.mediaItems.putSync(
+        MediaItem()
+          ..uid = 'item-$path'
+          ..path = path
+          ..sourceType = MediaSourceType.localCopy
+          ..type = MediaType.file
+          ..size = size,
+      ),
+    );
+
+    int putFolder(String path, {String? cover}) => isar.writeTxnSync(() {
+      isar.mediaItems.putSync(
+        MediaItem()
+          ..uid = 'folder-$path'
+          ..path = path
+          ..sourceType = MediaSourceType.localCopy
+          ..type = MediaType.folder,
+      );
+      return isar.mediaCollections.putSync(
+        MediaCollection()
+          ..uid = 'collection-$path'
+          ..path = path
+          ..title = path
+          ..type = CollectionType.folder
+          ..coverImagePath = cover,
+      );
+    });
+
+    void changeCollection(int id, void Function(MediaCollection) change) =>
+        isar.writeTxnSync(() {
+          final current = isar.mediaCollections.getSync(id)!;
+          change(current);
+          isar.mediaCollections.putSync(current);
+        });
+
+    setUp(() {
+      File(p.join(tempDir.path, 'library', 'a.txt'))
+        ..createSync(recursive: true)
+        ..writeAsStringSync('12345');
+    });
+
+    test('既存の項目のサイズを更新しても、別の更新を消さない', () async {
+      final id = putItem('library/a.txt', size: 999);
+
+      await syncWith(
+        () => isar.writeTxnSync(() {
+          final current = isar.mediaItems.getSync(id)!
+            ..isFavorite = true
+            ..isHidden = true;
+          isar.mediaItems.putSync(current);
+        }),
+      );
+
+      final saved = (await isar.mediaItems.get(id))!;
+      expect(saved.size, 5);
+      expect(saved.isFavorite, isTrue);
+      expect(saved.isHidden, isTrue);
+    });
+
+    test('走査の間に削除された項目は、見つからない印を付けて復活させない', () async {
+      final id = putItem('library/gone.txt');
+
+      await syncWith(
+        () => isar.writeTxnSync(() => isar.mediaItems.deleteSync(id)),
+      );
+
+      expect(await isar.mediaItems.get(id), isNull);
+    });
+
+    test('走査の間にごみ箱へ移った項目には、見つからない印を付けない', () async {
+      final id = putItem('library/gone.txt');
+
+      await syncWith(
+        () => isar.writeTxnSync(() {
+          final current = isar.mediaItems.getSync(id)!
+            ..isTrashed = true
+            ..isTrashRoot = true
+            ..trashRootPath = 'library/gone.txt';
+          isar.mediaItems.putSync(current);
+        }),
+      );
+
+      final saved = (await isar.mediaItems.get(id))!;
+      expect(saved.isTrashed, isTrue);
+      expect(saved.isMissing, isFalse);
+    });
+
+    test('無くなった表紙を外しても、棚への別の更新を消さない', () async {
+      Directory(p.join(tempDir.path, 'library', 'D')).createSync();
+      final id = putFolder('library/D', cover: 'library/D/gone.jpg');
+
+      await syncWith(
+        () => changeCollection(id, (current) => current.notes = '別の画面のメモ'),
+      );
+
+      final saved = (await isar.mediaCollections.get(id))!;
+      expect(saved.coverImagePath, isNull);
+      expect(saved.notes, '別の画面のメモ');
+    });
+
+    test('走査の間に選び直された表紙は外さない', () async {
+      Directory(p.join(tempDir.path, 'library', 'D')).createSync();
+      final id = putFolder('library/D', cover: 'library/D/gone.jpg');
+
+      await syncWith(
+        () => changeCollection(
+          id,
+          (current) => current.coverImagePath = 'library/D/chosen.jpg',
+        ),
+      );
+
+      final saved = (await isar.mediaCollections.get(id))!;
+      expect(saved.coverImagePath, 'library/D/chosen.jpg');
+    });
+
+    test('走査の間に削除された棚は、表紙の修復で復活させない', () async {
+      Directory(p.join(tempDir.path, 'library', 'D')).createSync();
+      final id = putFolder('library/D', cover: 'library/D/gone.jpg');
+
+      await syncWith(
+        () => isar.writeTxnSync(() => isar.mediaCollections.deleteSync(id)),
+      );
+
+      expect(await isar.mediaCollections.get(id), isNull);
+    });
+
+    test('走査の間に同じ場所にできた棚を、新しい棚で置き換えない', () async {
+      Directory(p.join(tempDir.path, 'library', 'N')).createSync();
+      late int id;
+
+      await syncWith(
+        () => id = isar.writeTxnSync(
+          () => isar.mediaCollections.putSync(
+            MediaCollection()
+              ..uid = 'created-meanwhile'
+              ..path = 'library/N'
+              ..title = 'N'
+              ..alias = '残す棚'
+              ..type = CollectionType.folder
+              ..isCatalog = true,
+          ),
+        ),
+      );
+
+      final atPath = await isar.mediaCollections
+          .where()
+          .pathEqualTo('library/N')
+          .findAll();
+      expect(atPath.single.id, id);
+      expect(atPath.single.alias, '残す棚');
+      expect(atPath.single.isCatalog, isTrue);
+    });
+  });
 }
