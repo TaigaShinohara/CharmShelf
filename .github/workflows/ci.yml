@@ -27,6 +27,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
+          # Robolectric downloads its Android jars into ~/.m2 while the
+          # tests run, outside the Gradle cache.
+          cache-path: |
+            ~/.gradle/caches
+            ~/.m2/repository
+          # Android dependencies of pub plugins are chosen by pubspec.lock,
+          # which the default key does not include.
+          cache-dependency-path: |
+            **/*.gradle*
+            **/gradle.properties
+            **/gradle-wrapper.properties
+            pubspec.lock
       - name: Install shell for distribution-wrapper regression tests
         run: |
           sudo apt-get update -qq
