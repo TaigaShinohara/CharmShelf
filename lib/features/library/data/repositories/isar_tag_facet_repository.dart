@@ -27,12 +27,22 @@ class IsarTagFacetRepository implements TagFacetRepository {
   }
 
   @override
-  Future<Result<void, AppError>> saveAll(List<TagFacet> facets) async {
+  Future<Result<void, AppError>> updateAll(
+    Map<int, void Function(TagFacet current)> changes, {
+    int? requiredId,
+  }) async {
     try {
-      if (facets.isEmpty) return Result.success(null);
+      if (changes.isEmpty) return Result.success(null);
       await _isar.writeTxn(() async {
-        for (final facet in facets) {
-          await _putKeepingOthers(facet);
+        if (requiredId != null &&
+            await _isar.tagFacets.get(requiredId) == null) {
+          throw StateError('Facet no longer exists');
+        }
+        for (final entry in changes.entries) {
+          final current = await _isar.tagFacets.get(entry.key);
+          if (current == null) continue;
+          entry.value(current);
+          await _putKeepingOthers(current);
         }
       });
       return Result.success(null);
@@ -40,7 +50,7 @@ class IsarTagFacetRepository implements TagFacetRepository {
       return Result.failure(e);
     } catch (e, st) {
       return Result.failure(
-        AppError.database('SaveAll failed: $e', original: e, stackTrace: st),
+        AppError.database('UpdateAll failed: $e', original: e, stackTrace: st),
       );
     }
   }

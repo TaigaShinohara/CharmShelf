@@ -216,15 +216,25 @@ class UpdateTagFacetUseCase {
           existingResult.data!.id != facet.id) {
         return Result.failure(AppError.validation('Facet already exists'));
       }
-      facet
-        ..name = trimmedName
-        ..colorValue = colorValue
-        ..sortOrder = sortOrder ?? facet.sortOrder;
-      final saveResult = await repo.save(facet);
-      if (saveResult is Failure<void, AppError>) {
-        return Result.failure(saveResult.error);
+      // 画面が持つ Facet は古いことがあるので、書き戻さず、画面の内容から変えた
+      // 項目だけを書く。
+      final nameChanged = trimmedName != facet.name;
+      final colorChanged = colorValue != facet.colorValue;
+      final orderChanged = sortOrder != null && sortOrder != facet.sortOrder;
+      final result = await repo.updateAll({
+        facet.id: (current) {
+          if (nameChanged) current.name = trimmedName;
+          if (colorChanged) current.colorValue = colorValue;
+          if (orderChanged) current.sortOrder = sortOrder;
+        },
+      }, requiredId: facet.id);
+      if (result.isSuccess) {
+        facet
+          ..name = trimmedName
+          ..colorValue = colorValue
+          ..sortOrder = sortOrder ?? facet.sortOrder;
       }
-      return Result.success(null);
+      return result;
     } catch (e, st) {
       return Result.failure(
         AppError.unknown('UpdateFacet failed: $e', original: e, stackTrace: st),

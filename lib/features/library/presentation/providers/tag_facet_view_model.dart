@@ -70,12 +70,16 @@ class TagFacetListViewModel extends _$TagFacetListViewModel {
 
   Future<void> reorderFacets(List<TagFacet> ordered) async {
     final repo = await ref.read(tagFacetRepositoryProvider.future);
-    for (var i = 0; i < ordered.length; i++) {
-      ordered[i].sortOrder = i;
-    }
-    final result = await repo.saveAll(ordered);
+    // 一覧は読み込んだ時点の内容なので、書き戻さず、並び順だけを書く。
+    final result = await repo.updateAll({
+      for (final (index, facet) in ordered.indexed)
+        facet.id: (current) => current.sortOrder = index,
+    });
     if (result is Failure<void, AppError>) {
       throw result.error;
+    }
+    for (final (index, facet) in ordered.indexed) {
+      facet.sortOrder = index;
     }
     ref.invalidateSelf();
   }

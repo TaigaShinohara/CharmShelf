@@ -120,9 +120,16 @@ class FakeTagFacetRepository implements TagFacetRepository {
   }
 
   @override
-  Future<Result<void, AppError>> saveAll(List<TagFacet> facets) async {
-    for (final facet in facets) {
-      await save(facet);
+  Future<Result<void, AppError>> updateAll(
+    Map<int, void Function(TagFacet current)> changes, {
+    int? requiredId,
+  }) async {
+    if (requiredId != null && !_facets.containsKey(requiredId)) {
+      return Result.failure(AppError.database('Facet no longer exists'));
+    }
+    for (final entry in changes.entries) {
+      final current = _facets[entry.key];
+      if (current != null) entry.value(current);
     }
     return Result.success(null);
   }
@@ -178,28 +185,6 @@ void main() {
   setUp(() {
     tagRepo = FakeTagRepository();
     facetRepo = FakeTagFacetRepository(tagRepo);
-  });
-
-  group('TagFacetRepository saveAll', () {
-    test('saves multiple facets correctly', () async {
-      final facet1 = TagFacet()
-        ..name = 'Facet 1'
-        ..sortOrder = 0
-        ..createdAt = DateTime.now();
-      final facet2 = TagFacet()
-        ..name = 'Facet 2'
-        ..sortOrder = 1
-        ..createdAt = DateTime.now();
-
-      final result = await facetRepo.saveAll([facet1, facet2]);
-      expect(result.isSuccess, isTrue);
-
-      final allResult = await facetRepo.getAll();
-      expect(allResult.isSuccess, isTrue);
-      final all = (allResult as Success<List<TagFacet>, dynamic>).data;
-      expect(all.length, 2);
-      expect(all.map((f) => f.name).toSet(), {'Facet 1', 'Facet 2'});
-    });
   });
 
   group('TagUseCases', () {
