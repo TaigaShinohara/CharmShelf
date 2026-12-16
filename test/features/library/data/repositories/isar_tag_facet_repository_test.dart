@@ -61,14 +61,25 @@ void main() {
     expect(await names(), {first.id: 'Genre', second.id: 'Author'});
   });
 
-  test('saveAll は衝突があれば、1件も書き換えない', () async {
-    final original = facet('Genre');
-    await repository.save(original);
+  test('updateAll は衝突があれば、1件も書き換えない', () async {
+    final first = facet('Genre');
+    final second = facet('Author');
+    final third = facet('Status');
+    await repository.save(first);
+    await repository.save(second);
+    await repository.save(third);
 
-    final result = await repository.saveAll([facet('Author'), facet('Genre')]);
+    final result = await repository.updateAll({
+      second.id: (current) => current.name = 'Creator',
+      third.id: (current) => current.name = 'Genre',
+    });
 
     expect(result.errorOrNull?.category, ErrorCategory.validation);
-    expect(await names(), {original.id: 'Genre'});
+    expect(await names(), {
+      first.id: 'Genre',
+      second.id: 'Author',
+      third.id: 'Status',
+    });
   });
 
   test('同じ Facet の上書き保存はできる', () async {

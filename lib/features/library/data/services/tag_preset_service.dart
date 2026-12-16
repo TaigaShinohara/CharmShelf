@@ -170,8 +170,23 @@ class TagPresetService {
     final defaultFacet = await _ensureFacet(facetNames[6]);
 
     await _isar.writeTxn(() async {
+      // Facet は前のトランザクションで用意したので、その後に削除されていれば
+      // 作り直す。削除済みの ID のままでは、どの分類にもないチャームができる。
+      final currentFacetIds = <int, int>{};
+      for (final facet in [
+        typeFacet,
+        genreFacet,
+        statusFacet,
+        vibeFacet,
+        langFacet,
+        authorFacet,
+        defaultFacet,
+      ]) {
+        currentFacetIds[facet.id] = (await _ensureFacetInTxn(facet.name)).id;
+      }
+
       for (final preset in presets) {
-        final facetId = preset.facetId ?? defaultFacet.id;
+        final facetId = currentFacetIds[preset.facetId ?? defaultFacet.id]!;
         final key = Tag.buildKey(facetId, preset.name);
         final existing = await _isar.tags.filter().keyEqualTo(key).findFirst();
         if (preset.legacyName != null) {
@@ -522,19 +537,20 @@ class TagPresetService {
     });
   }
 
-  Future<TagFacet> _ensureFacet(String name) {
+  Future<TagFacet> _ensureFacet(String name) =>
+      _isar.writeTxn(() => _ensureFacetInTxn(name));
+
+  Future<TagFacet> _ensureFacetInTxn(String name) async {
     // name は `replace: true` の一意索引。確認と追加を分けると、その間に
     // 作られた同名の Facet が黙って置き換わる。
-    return _isar.writeTxn(() async {
-      final existing = await _isar.tagFacets.getByName(name);
-      if (existing != null) return existing;
+    final existing = await _isar.tagFacets.getByName(name);
+    if (existing != null) return existing;
 
-      final facet = TagFacet()
-        ..name = name
-        ..createdAt = DateTime.now();
-      await _isar.tagFacets.put(facet);
-      return facet;
-    });
+    final facet = TagFacet()
+      ..name = name
+      ..createdAt = DateTime.now();
+    await _isar.tagFacets.put(facet);
+    return facet;
   }
 }
 
@@ -1222,9 +1238,12 @@ class _TagPresetPersistence {
     TagPresetImportData data, {
     required TagPresetConflictPolicy conflictPolicy,
   }) async {
-    final plan = await _prepare(data, conflictPolicy: conflictPolicy);
-
+    // 作成か更新かは、書き込みと同じトランザクションで決める。外で決めると、
+    // その後に作られた同名の Facet を置き換え、同じチャームの追加で失敗する。
+    late final _TagImportPlan plan;
     await _isar.writeTxn(() async {
+      plan = await _prepare(data, conflictPolicy: conflictPolicy);
+
       final existingFacets = await _isar.tagFacets.where().findAll();
       final facetByName = <String, TagFacet>{
         for (final facet in existingFacets) facet.name: facet,

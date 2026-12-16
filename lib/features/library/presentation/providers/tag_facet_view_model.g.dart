@@ -34,7 +34,7 @@ final class TagFacetListViewModelProvider
 }
 
 String _$tagFacetListViewModelHash() =>
-    r'9206a4fe83aa0a57778f1600a20e3a69ec707c7e';
+    r'0c7084f24700b5cd9617e98483b3a42bd7e122cf';
 
 abstract class _$TagFacetListViewModel extends $StreamNotifier<List<TagFacet>> {
   Stream<List<TagFacet>> build();
