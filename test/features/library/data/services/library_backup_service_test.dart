@@ -775,7 +775,7 @@ void main() {
         .nameEqualTo('Autumn')
         .findFirst())!;
     expect(autumn.parentId, family.id);
-    expect(autumn.ancestorIds, [personal.id, family.id]);
+    expect(autumn.ancestorIds, [family.id, personal.id]);
     expect(autumn.level, 102);
     expect((await target.tags.get(family.id))!.parentId, personal.id);
   });
