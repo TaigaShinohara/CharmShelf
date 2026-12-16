@@ -2,6 +2,7 @@
 """Archiveの実物を検査する。署名・実機動作・ストア審査の代用ではない。"""
 
 import argparse
+import gzip
 import json
 from pathlib import Path
 import plistlib
@@ -64,10 +65,10 @@ def inspect_bundled_licenses(app: Path, repo: Path) -> int:
     # アプリが同梱・表示するのは集約ファイルだけ。ios_native_licenses.json はその生成入力なので、
     # 同梱物がレビュー済みの集約と一致し、そこへiOSの許諾本文がすべて入っていることを確かめる。
     notices_path = "assets/licenses/third_party_notices.json"
-    bundled_path = app / "Frameworks/App.framework/flutter_assets" / notices_path
+    bundled_path = app / "Frameworks/App.framework/flutter_assets" / f"{notices_path}.gz"
     if not bundled_path.is_file():
-        raise ValueError(f"Missing bundled license notices: {notices_path}")
-    bundled = json.loads(bundled_path.read_text())
+        raise ValueError(f"Missing bundled license notices: {notices_path}.gz")
+    bundled = json.loads(gzip.decompress(bundled_path.read_bytes()))
     expected = json.loads((repo / notices_path).read_text())
     if not expected or bundled != expected:
         raise ValueError("Bundled license notices do not match the reviewed asset")

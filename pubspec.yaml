@@ -254,7 +254,7 @@ flutter:
     - assets/sounds/
     - assets/videos/
     - assets/version_policy.json
-    - assets/licenses/third_party_notices.json
+    - assets/licenses/third_party_notices.json.gz
 
   # To add assets to your application, add an assets section, like this:
   # assets:
