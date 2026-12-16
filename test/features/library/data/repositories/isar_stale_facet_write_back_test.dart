@@ -197,9 +197,9 @@ void main() {
       late int facetId;
 
       final result = await race(
-        () => TagPresetService(
-          isar,
-        ).importPresetsFromSimplifiedText('[Genre]\nFantasy'),
+        () =>
+            TagPresetService(isar)
+                .importPresetsFromSimplifiedText('[Genre]\nFantasy'),
         () async {
           facetId = await isar.tagFacets.put(
             TagFacet()
@@ -225,9 +225,9 @@ void main() {
       late int tagId;
 
       final result = await race(
-        () => TagPresetService(
-          isar,
-        ).importPresetsFromSimplifiedText('[Genre]\nFantasy\nMystery'),
+        () =>
+            TagPresetService(isar)
+                .importPresetsFromSimplifiedText('[Genre]\nFantasy\nMystery'),
         () async {
           tagId = await isar.tags.put(
             Tag()
@@ -251,9 +251,9 @@ void main() {
 
     test('標準セットの作成中に削除された Facet を指すチャームを作らない', () async {
       var done = false;
-      final running = TagPresetService(
-        isar,
-      ).createStandardPresets().whenComplete(() => done = true);
+      final running = TagPresetService(isar)
+          .createStandardPresets()
+          .whenComplete(() => done = true);
       running.ignore();
 
       // 書き込みの合間があるかぎり、チャームができる前の Facet を削除する。
