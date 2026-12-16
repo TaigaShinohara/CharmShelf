@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:isar/isar.dart';
 import 'package:path/path.dart' as p;
 import 'package:private_shelf/core/logger/app_logger.dart';
@@ -12,6 +13,10 @@ import 'package:private_shelf/features/library/domain/models/storage_ref.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'dart:ui' as ui;
+
+const _oldWelcomeDirName = 'Welcome_DocBook';
+const _jaWelcomeDirName = 'はじめてのCharmShelf';
+const _enWelcomeDirName = 'Getting Started with CharmShelf';
 
 class TemplateCollectionService {
   final Isar _isar;
@@ -79,7 +84,7 @@ class TemplateCollectionService {
       final docsDir = await getPrivateStorageDirectory();
       final libraryDir = await _fileService.getLibraryDirectory();
 
-      const oldDirName = 'Welcome_DocBook';
+      const oldDirName = _oldWelcomeDirName;
       final oldDirPath = p.join(libraryDir.path, oldDirName);
       final oldRelativeDirPath = p.relative(oldDirPath, from: docsDir.path);
 
@@ -95,9 +100,7 @@ class TemplateCollectionService {
 
       final localeCode = await _resolveLocaleCode();
       final isJa = localeCode == 'ja';
-      final newDirName = isJa
-          ? 'はじめてのCharmShelf'
-          : 'Getting Started with CharmShelf';
+      final newDirName = isJa ? _jaWelcomeDirName : _enWelcomeDirName;
       final newDirPath = p.join(libraryDir.path, newDirName);
       final newRelativeDirPath = p.relative(newDirPath, from: docsDir.path);
 
@@ -214,8 +217,8 @@ class TemplateCollectionService {
           } else {
             currentOld.path = newRelativeDirPath;
             if (currentOld.title == oldDirName ||
-                currentOld.title == 'はじめてのCharmShelf' ||
-                currentOld.title == 'Getting Started with CharmShelf') {
+                currentOld.title == _jaWelcomeDirName ||
+                currentOld.title == _enWelcomeDirName) {
               currentOld.title = newDirName;
             }
             if (currentOld.coverImagePath != null &&
@@ -384,6 +387,269 @@ class TemplateCollectionService {
       AppLogger.w(LogTag.storage, '旧ウェルカムディレクトリの修復処理中にエラーが発生しました', e, st);
       return false;
     }
+  }
+
+  /// [repairLegacyWelcomeDirectory] が子コレクション・表紙・storage ref を
+  /// 付け替える前の版で修復を終えた端末の、古いまま残ったパスを付け替える。
+  ///
+  /// ファイルには触れず、記録だけを1つのトランザクションで書き換える。
+  /// 付け替え先は、新しい名前のフォルダのうち実体が1つに決まるものに限り、
+  /// 決まらない記録はそのまま残す。修復の後に同期した端末では、付け替え先に
+  /// 同期が作った記録があるため、利用者の情報を持つ側を残す。
+  ///
+  /// ごみ箱のカタログが付け替え先を持つ間は、その記録を残して `false` を返す。
+  /// [beforeCommit] はテストで書き込みの失敗を起こすために使う。
+  Future<bool> repairStaleWelcomePaths({
+    @visibleForTesting Future<void> Function()? beforeCommit,
+  }) async {
+    try {
+      final docsDir = await getPrivateStorageDirectory();
+      final libraryDir = await _fileService.getLibraryDirectory();
+      String relative(String name) =>
+          p.relative(p.join(libraryDir.path, name), from: docsDir.path);
+      String absolute(String path) => p.join(docsDir.path, path);
+
+      final oldPath = relative(_oldWelcomeDirName);
+      final below = '$oldPath/';
+      // 旧フォルダがある間は、旧パスの記録は古くない。
+      if (FileSystemEntity.typeSync(absolute(oldPath), followLinks: false) !=
+          FileSystemEntityType.notFound) {
+        return true;
+      }
+
+      final roots = [relative(_jaWelcomeDirName), relative(_enWelcomeDirName)];
+      bool isStale(String path) => path == oldPath || path.startsWith(below);
+      String? resolve(String path, bool Function(String absolutePath) exists) {
+        final matches = [
+          for (final root in roots)
+            if (_repointed(path, oldPath, root) case final candidate?
+                when exists(absolute(candidate)))
+              candidate,
+        ];
+        return matches.length == 1 ? matches.single : null;
+      }
+
+      bool fileExists(String path) => File(path).existsSync();
+      bool directoryExists(String path) => Directory(path).existsSync();
+      bool entityExists(String path) =>
+          fileExists(path) || directoryExists(path);
+
+      /// ごみ箱の記録の、付け替え後の削除ルート。実体は退避先にあるので、
+      /// 付け替え済みの項目が指すルートか、1つだけある新しいフォルダで決める。
+      Future<String?> resolveTrashRoot(String root) async {
+        final claimed = <String>[];
+        for (final candidateRoot in roots) {
+          final candidate = _repointed(root, oldPath, candidateRoot)!;
+          final count = await _isar.mediaItems
+              .filter()
+              .trashRootPathEqualTo(candidate)
+              .isTrashedEqualTo(true)
+              .count();
+          if (count > 0) claimed.add(candidate);
+        }
+        if (claimed.length == 1) return claimed.single;
+        if (claimed.isNotEmpty) return null;
+        final existing = roots
+            .where((r) => directoryExists(absolute(r)))
+            .toList();
+        return existing.length == 1
+            ? _repointed(root, oldPath, existing.single)
+            : null;
+      }
+
+      Future<bool> hasStaleRecords() async =>
+          await _isar.mediaCollections
+                  .filter()
+                  .pathStartsWith(below)
+                  .or()
+                  .coverImagePathStartsWith(below)
+                  .count() >
+              0 ||
+          await _isar.mediaItems.filter().parentPathStartsWith(below).count() >
+              0 ||
+          await _isar.storageRefs
+                  .filter()
+                  .locatorEqualTo(oldPath)
+                  .or()
+                  .locatorStartsWith(below)
+                  .count() >
+              0;
+      if (!await hasStaleRecords()) return true;
+
+      var succeeded = true;
+      await _isar.writeTxn(() async {
+        final now = DateTime.now();
+
+        // 子コレクション
+        final children = await _isar.mediaCollections
+            .filter()
+            .pathStartsWith(below)
+            .findAll();
+        for (final child in children) {
+          final String? newPath;
+          String? newTrashRoot;
+          if (child.isTrashed) {
+            final root = child.trashRootPath ?? child.path;
+            // フォルダごと削除したものは、元のパスのまま復元に使う。
+            if (!p.isWithin(oldPath, root)) continue;
+            newTrashRoot = await resolveTrashRoot(root);
+            newPath = newTrashRoot == null
+                ? null
+                : _repointed(child.path, root, newTrashRoot);
+          } else {
+            newPath = resolve(
+              child.path,
+              child.type == CollectionType.file ? fileExists : directoryExists,
+            );
+          }
+          if (newPath == null) continue;
+
+          final existing = await _isar.mediaCollections
+              .filter()
+              .pathEqualTo(newPath)
+              .findFirst();
+          if (existing != null) {
+            if (existing.isTrashed || child.isTrashed) {
+              succeeded = false;
+              continue;
+            }
+            if (await _hasNoUserData(existing)) {
+              await _absorbCollection(into: child, from: existing);
+            } else if (await _hasNoUserData(child)) {
+              await _absorbCollection(into: existing, from: child);
+              existing.updatedAt = now;
+              await _isar.mediaCollections.put(existing);
+              continue;
+            } else {
+              AppLogger.w(
+                LogTag.storage,
+                '旧パスと新しいパスの両方に編集済みのカタログがあるため、付け替えません',
+              );
+              continue;
+            }
+          }
+          child
+            ..path = newPath
+            ..updatedAt = now;
+          if (newTrashRoot != null) child.trashRootPath = newTrashRoot;
+          await _isar.mediaCollections.put(child);
+        }
+
+        // 表紙
+        final covered = await _isar.mediaCollections
+            .filter()
+            .coverImagePathStartsWith(below)
+            .findAll();
+        for (final collection in covered) {
+          final old = collection.coverImagePath!;
+          String? cover;
+          if (collection.isTrashed) {
+            final root = collection.trashRootPath ?? collection.path;
+            for (final candidateRoot in roots) {
+              if (p.isWithin(candidateRoot, root)) {
+                cover = _repointed(old, oldPath, candidateRoot);
+              }
+            }
+          } else {
+            cover = resolve(old, fileExists);
+          }
+          if (cover == null) continue;
+          collection
+            ..coverImagePath = cover
+            ..updatedAt = now;
+          await _isar.mediaCollections.put(collection);
+        }
+
+        // 入れ子のフォルダの項目は、パスだけ付け替わって親が古いまま残っている。
+        final items = await _isar.mediaItems
+            .filter()
+            .parentPathStartsWith(below)
+            .findAll();
+        for (final item in items) {
+          if (isStale(item.path)) continue;
+          final parent = p.dirname(item.path);
+          if (p.basename(parent) != p.basename(item.parentPath!)) continue;
+          item
+            ..parentPath = parent
+            ..updatedAt = now;
+          await _isar.mediaItems.put(item);
+        }
+
+        // storage ref。主となる参照は、持ち主の現在のパスに合わせる。
+        final refs = await _isar.storageRefs
+            .filter()
+            .locatorEqualTo(oldPath)
+            .or()
+            .locatorStartsWith(below)
+            .findAll();
+        for (final ref in refs) {
+          final ownerPath = switch (ref.ownerType) {
+            StorageOwnerType.collection =>
+              (await _isar.mediaCollections.getByUid(ref.ownerUid))?.path,
+            StorageOwnerType.item => (await _isar.mediaItems.getByUid(
+              ref.ownerUid,
+            ))?.path,
+          };
+          if (ownerPath == null || isStale(ownerPath)) continue;
+          final locator = ref.isPrimary
+              ? ownerPath
+              : resolve(ref.locator, entityExists);
+          if (locator == null) continue;
+          ref
+            ..locator = locator
+            ..normalizedLocator = p.normalize(locator)
+            ..updatedAt = now;
+          await _isar.storageRefs.put(ref);
+        }
+
+        await beforeCommit?.call();
+      });
+      return succeeded;
+    } catch (e, st) {
+      AppLogger.w(LogTag.storage, '旧ウェルカムディレクトリの古いパスの付け替えに失敗しました', e, st);
+      return false;
+    }
+  }
+
+  /// 同期がフォルダを見つけて作っただけで、利用者が何も付けていない記録か。
+  Future<bool> _hasNoUserData(MediaCollection collection) async {
+    if (collection.isCatalog ||
+        collection.type == CollectionType.externalFolder ||
+        (collection.alias?.isNotEmpty ?? false) ||
+        (collection.notes?.isNotEmpty ?? false) ||
+        collection.isFavorite ||
+        collection.isPinned ||
+        collection.tier != 0 ||
+        collection.lastViewedAt != null ||
+        collection.lastViewedItemId != null) {
+      return false;
+    }
+    await collection.tags.load();
+    return collection.tags.isEmpty;
+  }
+
+  /// [from] の項目のリンクと非表示・アーカイブを [into] へ移し、[from] を消す。
+  /// [into] の保存は呼び出し側で行う。
+  Future<void> _absorbCollection({
+    required MediaCollection into,
+    required MediaCollection from,
+  }) async {
+    await from.items.load();
+    if (from.items.isNotEmpty) {
+      await into.items.update(link: from.items.toList());
+    }
+    into
+      ..isHidden = into.isHidden || from.isHidden
+      ..isArchived = into.isArchived || from.isArchived
+      ..coverImagePath = into.coverImagePath ?? from.coverImagePath;
+    await _isar.mediaCollections.delete(from.id);
+    final uid = from.uid;
+    if (uid == null || uid.isEmpty) return;
+    await _isar.storageRefs
+        .filter()
+        .ownerUidEqualTo(uid)
+        .ownerTypeEqualTo(StorageOwnerType.collection)
+        .deleteAll();
   }
 
   /// 旧フォルダの中にあり、フォルダと一緒に付け替える子コレクション。
