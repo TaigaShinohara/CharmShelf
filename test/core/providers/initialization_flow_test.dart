@@ -1179,6 +1179,7 @@ void main() {
           storageClearRecoveryEnabledProvider.overrideWithValue(false),
           operationRecoveryEnabledProvider.overrideWithValue(false),
           ensureTagDefaultsUseCaseProvider.overrideWithValue(ensureUseCase),
+          tagAncestorRepairRunnerProvider.overrideWithValue(() async => true),
           templateCollectionServiceProvider.overrideWith(
             (ref) => throw StateError('New startup must not access templates'),
           ),
@@ -1231,6 +1232,7 @@ void main() {
           storageClearRecoveryEnabledProvider.overrideWithValue(false),
           operationRecoveryEnabledProvider.overrideWithValue(false),
           ensureTagDefaultsUseCaseProvider.overrideWithValue(ensureUseCase),
+          tagAncestorRepairRunnerProvider.overrideWithValue(() async => true),
           templateCollectionServiceProvider.overrideWith(
             (ref) async => templateService,
           ),
@@ -1284,6 +1286,7 @@ void main() {
           storageClearRecoveryEnabledProvider.overrideWithValue(false),
           operationRecoveryEnabledProvider.overrideWithValue(false),
           ensureTagDefaultsUseCaseProvider.overrideWithValue(ensureUseCase),
+          tagAncestorRepairRunnerProvider.overrideWithValue(() async => true),
           templateCollectionServiceProvider.overrideWith(
             (ref) async => templateService,
           ),
@@ -1296,11 +1299,15 @@ void main() {
       expect(prefs.getInt(AppPreferences.startupMaintenanceVersionKey), 0);
     });
 
-    for (final (name, stored, staleResult, saved) in [
-      ('版1の端末では古いパスの付け替えだけを行い、成功したら版2を保存する', 1, true, 2),
-      ('古いパスの付け替えに失敗した版1の端末は、版1のまま次回へ残す', 1, false, 1),
-      ('版0の保守に成功して付け替えだけ失敗したら、版1まで保存する', 0, false, 1),
-      ('新しい版のアプリが保存した記録は巻き戻さず、保守も行わない', 3, true, 3),
+    for (final (name, stored, staleResult, ancestorsResult, saved) in [
+      ('版1の端末では付け替えと祖先の修復を行い、成功したら版3を保存する', 1, true, true, 3),
+      ('古いパスの付け替えに失敗した版1の端末は、版1のまま次回へ残す', 1, false, true, 1),
+      ('版0の保守に成功して付け替えだけ失敗したら、版1まで保存する', 0, false, true, 1),
+      ('版2の端末では祖先の修復だけを行い、成功したら版3を保存する', 2, true, true, 3),
+      ('祖先の修復に失敗した版2の端末は、版2のまま次回へ残す', 2, true, false, 2),
+      ('祖先の修復だけ失敗した版1の端末は、版2まで保存する', 1, true, false, 2),
+      ('保守済みの端末では祖先の修復を再実行しない', 3, true, true, 3),
+      ('新しい版のアプリが保存した記録は巻き戻さず、保守も行わない', 4, true, true, 4),
     ]) {
       test(name, () async {
         final ensureUseCase = _MockEnsureTagDefaultsUseCase();
@@ -1320,6 +1327,7 @@ void main() {
         when(
           () => templateService.repairStaleWelcomePaths(),
         ).thenAnswer((_) async => staleResult);
+        var ancestorRepairs = 0;
 
         SharedPreferences.setMockInitialValues({
           ..._initializedPreferences(),
@@ -1342,6 +1350,10 @@ void main() {
             templateCollectionServiceProvider.overrideWith(
               (ref) async => templateService,
             ),
+            tagAncestorRepairRunnerProvider.overrideWithValue(() async {
+              ancestorRepairs++;
+              return ancestorsResult;
+            }),
           ],
         );
 
@@ -1349,6 +1361,10 @@ void main() {
 
         final prefs = await SharedPreferences.getInstance();
         expect(prefs.getInt(AppPreferences.startupMaintenanceVersionKey), saved);
+        expect(
+          ancestorRepairs,
+          stored < currentStartupMaintenanceVersion ? 1 : 0,
+        );
         if (stored == 0) {
           verify(() => ensureUseCase.invoke()).called(1);
           verify(() => templateService.repairLegacyCovers()).called(1);
@@ -1361,7 +1377,7 @@ void main() {
         } else {
           verifyNever(() => ensureUseCase.invoke());
         }
-        if (stored < currentStartupMaintenanceVersion) {
+        if (stored < 2) {
           verify(() => templateService.repairStaleWelcomePaths()).called(1);
         }
         verifyNoMoreInteractions(templateService);

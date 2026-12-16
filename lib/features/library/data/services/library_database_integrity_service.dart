@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:isar/isar.dart';
 import 'package:uuid/uuid.dart';
 
@@ -8,6 +10,7 @@ import 'package:private_shelf/core/logger/log_tag.dart';
 import 'package:private_shelf/features/library/domain/models/collection.dart';
 import 'package:private_shelf/features/library/domain/models/library_integrity_report.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
+import 'package:private_shelf/features/library/domain/models/reference_migration.dart';
 import 'package:private_shelf/features/library/domain/models/storage_ref.dart';
 import 'package:private_shelf/features/library/domain/models/tag.dart';
 import 'package:private_shelf/features/library/domain/models/tag_facet.dart';
@@ -225,6 +228,69 @@ class LibraryDatabaseIntegrityService {
         ),
       );
     }
+  }
+
+  /// 保存済みの [Tag.ancestorIds] のうち、`parentId` をたどった結果（親が先頭、
+  /// ルートが末尾）と違うものだけを書き直す。ほかの項目や記録には触れない。
+  ///
+  /// 読み取りから書き込みまでを1つのトランザクションで行い、読んだ後に変わった
+  /// タグを上書きしない。循環、親の欠落、親と種類が違うタグと、その子孫は
+  /// 書き換えない。
+  ///
+  /// 途中の参照移行は、開始時と今のタグが一致しないと最初からやり直しになる。
+  /// その移行が含むタグは書き換えずに残し、`false` を返す。
+  Future<bool> repairTagAncestors() async {
+    try {
+      var completed = true;
+      await _isar.writeTxn(() async {
+        completed = true;
+        final tags = await _isar.tags.where().findAll();
+        final expected = _expectedTagHierarchy(tags);
+        final changed = <Tag>[];
+        for (final tag in tags) {
+          final ancestorIds = expected[tag.id]?.ancestorIds;
+          if (ancestorIds == null || _sameIds(tag.ancestorIds, ancestorIds)) {
+            continue;
+          }
+          changed.add(tag..ancestorIds = ancestorIds);
+        }
+        if (changed.isEmpty) return;
+
+        final held = await _tagIdsHeldByPendingMigrations();
+        final writable = changed
+            .where((tag) => !held.contains(tag.id))
+            .toList();
+        completed = writable.length == changed.length;
+        if (writable.isNotEmpty) await _isar.tags.putAll(writable);
+      });
+      return completed;
+    } catch (error, stackTrace) {
+      AppLogger.w(LogTag.db, 'チャームの祖先の修復に失敗', error, stackTrace);
+      return false;
+    }
+  }
+
+  Future<Set<int>> _tagIdsHeldByPendingMigrations() async {
+    final pending = await _isar.referenceMigrations
+        .filter()
+        .committedEqualTo(false)
+        .findAll();
+    final ids = <int>{};
+    for (final record in pending) {
+      // 読めない記録は再開できないので、タグを残す理由にしない。
+      try {
+        if (jsonDecode(record.snapshot) case {
+          'before': {'tags': final List<dynamic> tags},
+        }) {
+          for (final tag in tags) {
+            if (tag case {'id': final int id}) ids.add(id);
+          }
+        }
+      } on FormatException {
+        continue;
+      }
+    }
+    return ids;
   }
 
   Future<_IntegritySnapshot> _loadSnapshot() async {
