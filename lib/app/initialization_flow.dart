@@ -31,6 +31,7 @@ import '../features/library/data/services/operation_recovery_service.dart';
 import '../features/library/data/services/external_storage_service.dart';
 import '../features/library/data/services/library_backup_picker_copies.dart';
 import '../features/library/data/services/library_backup_service.dart';
+import '../features/library/data/services/library_database_integrity_service_provider.dart';
 import '../features/settings/data/services/storage_clear_service.dart';
 import '../core/providers/tutorial_providers.dart';
 
@@ -53,7 +54,25 @@ enum InitFlowState {
 ///
 /// - 1: タグ初期値の補正、既存のカタログの修復
 /// - 2: 版1で修復を終えた端末に残った、旧ウェルカムフォルダのパスの付け替え
-const currentStartupMaintenanceVersion = 2;
+/// - 3: 旧版の復元が逆向きや途中までで保存した、チャームの祖先の修復
+const currentStartupMaintenanceVersion = 3;
+
+/// 版3の修復。終わらなければ `false` を返し、次の起動で再試行する。
+final tagAncestorRepairRunnerProvider = Provider<Future<bool> Function()>((
+  ref,
+) {
+  return () async {
+    try {
+      final service = await ref.read(
+        libraryDatabaseIntegrityServiceProvider.future,
+      );
+      return await service.repairTagAncestors();
+    } catch (e, st) {
+      AppLogger.w(LogTag.lifecycle, 'チャームの祖先の修復に失敗', e, st);
+      return false;
+    }
+  };
+});
 final operationRecoveryEnabledProvider = Provider<bool>((ref) => true);
 final storageClearRecoveryEnabledProvider = Provider<bool>((ref) => true);
 final missingCommittedTrashCountProvider = StateProvider<int>((ref) => 0);
@@ -397,10 +416,16 @@ class InitializationFlowNotifier extends AsyncNotifier<InitFlowState> {
         await _runInitialMaintenance(canRepairTemplates: canRepairTemplates)) {
       completedVersion = 1;
     }
-    if (completedVersion >= 1 &&
+    if (completedVersion == 1 &&
         (!canRepairTemplates || await _repairStaleWelcomePaths())) {
-      completedVersion = currentStartupMaintenanceVersion;
+      completedVersion = 2;
     }
+    // チャームの祖先はフォルダの記録によらず直せるので、前の段が終わらない
+    // 端末でも実行する。版は前の段まで終わってから進める。
+    final ancestorsRepaired = await ref
+        .read(tagAncestorRepairRunnerProvider)
+        .call();
+    if (completedVersion == 2 && ancestorsRepaired) completedVersion = 3;
 
     // 途中の版まで終わっていれば保存し、次回は残りだけを再試行する。
     if (completedVersion > storedVersion) {
