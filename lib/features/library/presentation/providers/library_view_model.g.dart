@@ -33,7 +33,7 @@ final class LibraryViewModelProvider
   LibraryViewModel create() => LibraryViewModel();
 }
 
-String _$libraryViewModelHash() => r'b97b1c77c55ce74e0c9e58198cf1c4af6348fd3f';
+String _$libraryViewModelHash() => r'c29190b3da246eb132959432d3be48ac70a1fcae';
 
 abstract class _$LibraryViewModel extends $AsyncNotifier<List<MediaItem>> {
   FutureOr<List<MediaItem>> build();

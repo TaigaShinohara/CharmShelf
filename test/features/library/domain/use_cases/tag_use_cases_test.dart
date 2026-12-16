@@ -30,12 +30,17 @@ class FakeTagRepository implements TagRepository {
   }
 
   @override
-  Future<Result<void, AppError>> saveTree(
-    Tag tag,
-    List<Tag> descendants,
-  ) async {
-    await save(tag);
-    await saveAll(descendants);
+  Future<Result<void, AppError>> updateAll(
+    Map<int, void Function(Tag current)> changes, {
+    int? requiredId,
+  }) async {
+    if (requiredId != null && !_tags.containsKey(requiredId)) {
+      return Result.failure(AppError.database('Tag no longer exists'));
+    }
+    for (final entry in changes.entries) {
+      final current = _tags[entry.key];
+      if (current != null) entry.value(current);
+    }
     return Result.success(null);
   }
 

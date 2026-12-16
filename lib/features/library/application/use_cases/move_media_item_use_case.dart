@@ -178,24 +178,46 @@ class MoveMediaItemUseCase {
       final originalHidden = item.isHidden;
       final originalArchived = item.isArchived;
 
-      item.path = newRelativePath;
-      item.parentPath = normalizedParentPath;
-      item.updatedAt = DateTime.now();
-      if (inherited.hidden) item.isHidden = true;
-      if (inherited.archived) item.isArchived = true;
+      // 画面が持つ項目は古いことがあるので、書き戻さずこの移動で変える項目だけを
+      // 書く。巻き戻しで戻す値は、書き込む直前に読み直した項目から控える。
+      final movedAt = DateTime.now();
+      void Function(MediaItem current)? revertItem;
+      final saveResult = await repo.updateItem(item.id, (current) {
+        final previousParent = current.parentPath;
+        final previousUpdate = current.updatedAt;
+        final previousHidden = current.isHidden;
+        final previousArchived = current.isArchived;
 
-      final saveResult = await repo.save(item);
+        current
+          ..path = newRelativePath
+          ..parentPath = normalizedParentPath
+          ..updatedAt = movedAt;
+        if (inherited.hidden) current.isHidden = true;
+        if (inherited.archived) current.isArchived = true;
+
+        revertItem = (latest) {
+          latest
+            ..path = originalItemPath
+            ..parentPath = previousParent
+            ..updatedAt = previousUpdate;
+          if (inherited.hidden) latest.isHidden = previousHidden;
+          if (inherited.archived) latest.isArchived = previousArchived;
+        };
+      });
+      if (saveResult.isSuccess) {
+        item
+          ..path = newRelativePath
+          ..parentPath = normalizedParentPath
+          ..updatedAt = movedAt;
+        if (inherited.hidden) item.isHidden = true;
+        if (inherited.archived) item.isArchived = true;
+      }
       if (saveResult.isFailure) {
+        // トランザクションごと失敗しているので、DBには戻すものがない。
         final rollback = await _rollback(
           oldPath: oldPath,
           newPath: newRelativePath,
           movePhysical: item.sourceType == MediaSourceType.localCopy,
-          item: item,
-          originalPath: originalItemPath,
-          originalParent: originalParentPath,
-          originalUpdate: originalUpdatedAt,
-          originalHidden: originalHidden,
-          originalArchived: originalArchived,
         );
         if (rollback.isFailure) return rollback;
         await _journal?.remove(operationId);
@@ -216,6 +238,7 @@ class MoveMediaItemUseCase {
           newPath: newRelativePath,
           movePhysical: item.sourceType == MediaSourceType.localCopy,
           item: item,
+          revertItem: revertItem!,
           originalPath: originalItemPath,
           originalParent: originalParentPath,
           originalUpdate: originalUpdatedAt,
@@ -280,6 +303,7 @@ class MoveMediaItemUseCase {
             newPath: newRelativePath,
             movePhysical: item.sourceType == MediaSourceType.localCopy,
             item: item,
+            revertItem: revertItem!,
             originalPath: originalItemPath,
             originalParent: originalParentPath,
             originalUpdate: originalUpdatedAt,
@@ -324,6 +348,7 @@ class MoveMediaItemUseCase {
             newPath: newRelativePath,
             movePhysical: item.sourceType == MediaSourceType.localCopy,
             item: item,
+            revertItem: revertItem!,
             originalPath: originalItemPath,
             originalParent: originalParentPath,
             originalUpdate: originalUpdatedAt,
@@ -364,6 +389,7 @@ class MoveMediaItemUseCase {
             newPath: newRelativePath,
             movePhysical: item.sourceType == MediaSourceType.localCopy,
             item: item,
+            revertItem: revertItem!,
             originalPath: originalItemPath,
             originalParent: originalParentPath,
             originalUpdate: originalUpdatedAt,
@@ -394,6 +420,7 @@ class MoveMediaItemUseCase {
     required String newPath,
     required bool movePhysical,
     MediaItem? item,
+    void Function(MediaItem current)? revertItem,
     String? originalPath,
     String? originalParent,
     DateTime? originalUpdate,
@@ -424,7 +451,7 @@ class MoveMediaItemUseCase {
 
     if (item != null) {
       final repo = await _mediaRepositoryFuture;
-      final dbRollback = await repo.save(item);
+      final dbRollback = await repo.updateItem(item.id, revertItem!);
       if (dbRollback.isFailure) {
         return Result.failure(
           AppError.database(

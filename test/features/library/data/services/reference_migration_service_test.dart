@@ -1,4 +1,5 @@
 import 'package:private_shelf/features/library/domain/models/legacy_import_labels.dart';
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -283,6 +284,42 @@ void main() {
       MediaSourceType.localCopy,
     );
     expect(await ReferenceMigrationService.reservedPaths(isar), isNotEmpty);
+  });
+
+  test('移行先のパスに別の棚ができていれば、置き換えずに中断する', () async {
+    late MediaCollection occupant;
+    final s = service(
+      checkpoint: (stage) async {
+        if (stage != 'beforeCommit') return;
+        final record = (await isar.referenceMigrations.where().findFirst())!;
+        final targets =
+            (jsonDecode(record.snapshot) as Map<String, dynamic>)['targets']
+                as Map<String, dynamic>;
+        occupant = MediaCollection()
+          ..uid = 'occupant'
+          ..path = targets[folder.path] as String
+          ..title = 'occupant'
+          ..alias = '残す棚'
+          ..isCatalog = true;
+        await isar.writeTxn(() => isar.mediaCollections.put(occupant));
+      },
+    );
+
+    await expectLater(
+      s.migrate((await s.inventory()).single),
+      throwsStateError,
+    );
+
+    final kept = await isar.mediaCollections.get(occupant.id);
+    expect(kept?.alias, '残す棚');
+    expect(
+      (await isar.mediaCollections.get(collection.id))!.path,
+      collection.path,
+    );
+    expect(
+      (await isar.mediaItems.get(file.id))!.sourceType,
+      MediaSourceType.externalReference,
+    );
   });
 
   Directory owned() => Directory(p.join(directory.path, 'owned'));

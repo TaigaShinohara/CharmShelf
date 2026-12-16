@@ -556,6 +556,15 @@ class ReferenceMigrationService {
               (externalPath(col.coverImagePath ?? '')
                   ? null
                   : col.coverImagePath);
+          // path は一意索引（replace）なので、移行先に別のカタログがあるまま
+          // put すると、そちらが置き換わる。トランザクションごと中断する。
+          final occupant = await isar.mediaCollections
+              .where()
+              .pathEqualTo(col.path)
+              .findFirst();
+          if (occupant != null && occupant.id != col.id) {
+            throw StateError('migration_destination_occupied');
+          }
           await isar.mediaCollections.put(col);
           await _storageRef(col.uid!, StorageOwnerType.collection, col.path);
           if (col.type == CollectionType.folder &&

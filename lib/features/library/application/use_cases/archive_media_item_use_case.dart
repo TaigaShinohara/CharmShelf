@@ -45,10 +45,11 @@ class ArchiveMediaItemUseCase {
       if (descendantsResult is Success<List<MediaItem>, AppError>) {
         final items = descendantsResult.data;
         if (items.isNotEmpty) {
-          for (final item in items) {
-            item.isArchived = isArchived;
-          }
-          await _repository.saveAll(items);
+          // 読んでから書くまでの別の更新を消さないよう、この項目だけを変える。
+          await _repository.updateItems(
+            [for (final item in items) item.id],
+            (current) => current.isArchived = isArchived,
+          );
         }
       }
 
@@ -72,14 +73,14 @@ class ArchiveMediaItemUseCase {
       final itemResult = await _repository.getByPath(collection.path);
       final mediaItem = itemResult.dataOrNull;
       if (mediaItem != null && mediaItem.isArchived != isArchived) {
-        mediaItem.isArchived = isArchived;
-        await _repository.save(mediaItem);
+        await _repository.updateItem(
+          mediaItem.id,
+          (current) => current.isArchived = isArchived,
+        );
       }
 
       return Result.success(null);
     } else if (item != null) {
-      item.isArchived = isArchived;
-
       // アイテムが属するコレクションも同期させる
       await item.collection.load();
       final parentCollection = item.collection.value;
@@ -91,7 +92,14 @@ class ArchiveMediaItemUseCase {
         );
       }
 
-      return _repository.save(item);
+      // 画面が持つ項目は古いことがあるので、書き戻さずこの項目だけを変える。
+      final saved = await _repository.updateItem(
+        item.id,
+        (current) => current.isArchived = isArchived,
+      );
+      if (saved.isFailure) return Result.failure(saved.errorOrNull!);
+      item.isArchived = isArchived;
+      return Result.success(null);
     }
 
     return Result.failure(

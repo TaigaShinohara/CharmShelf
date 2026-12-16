@@ -662,11 +662,13 @@ class LibraryActionSheetController {
     final l10n = AppLocalizations.of(context)!;
     try {
       final repository = await ref.read(mediaRepositoryProvider.future);
-      final current = (await repository.getById(item.id)).dataOrNull ?? item;
-      current.isFavorite = !current.isFavorite;
-      current.updatedAt = DateTime.now();
-      final result = await repository.save(current);
+      final result = await repository.updateItem(item.id, (current) {
+        current
+          ..isFavorite = !current.isFavorite
+          ..updatedAt = DateTime.now();
+      });
       if (result.isFailure) throw result.errorOrNull!;
+      final current = result.dataOrNull!;
 
       ref.invalidate(mediaItemProvider(current.id));
       ref.invalidate(libraryViewModelProvider);

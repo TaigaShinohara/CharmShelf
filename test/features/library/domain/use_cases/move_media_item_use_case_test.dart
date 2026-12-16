@@ -25,6 +25,15 @@ class MockPathProviderPlatform extends Mock
 
 void _noChange(MediaCollection _) {}
 
+void _noItemChange(MediaItem _) {}
+
+/// DBから読み直した項目の代わりに、空の項目へ変更を反映して返す。
+Future<Result<MediaItem, AppError>> _itemUpdated(Invocation invocation) async {
+  final stored = MediaItem();
+  (invocation.positionalArguments[1] as void Function(MediaItem))(stored);
+  return Result.success(stored);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -83,6 +92,7 @@ void main() {
     registerFallbackValue(MediaCollection());
     registerFallbackValue(FakeOperationJournalEntry());
     registerFallbackValue(_noChange);
+    registerFallbackValue(_noItemChange);
   });
 
   group('MoveMediaItemUseCase.invoke', () {
@@ -99,8 +109,8 @@ void main() {
         ..path = 'folder_a';
 
       when(
-        () => mockMediaRepository.save(any()),
-      ).thenAnswer((_) async => Result.success(null));
+        () => mockMediaRepository.updateItem(any(), any()),
+      ).thenAnswer(_itemUpdated);
       when(
         () => mockMediaRepository.getCollectionByPath(
           'library/folder_a',
@@ -130,7 +140,7 @@ void main() {
       ).called(1);
 
       // 2. DB更新が呼ばれたか
-      verify(() => mockMediaRepository.save(any())).called(1);
+      verify(() => mockMediaRepository.updateItem(any(), any())).called(1);
 
       // 3. Collectionの保存を確認
       verify(
@@ -163,8 +173,8 @@ void main() {
         ..title = 'Old Name';
 
       when(
-        () => mockMediaRepository.save(any()),
-      ).thenAnswer((_) async => Result.success(null));
+        () => mockMediaRepository.updateItem(any(), any()),
+      ).thenAnswer(_itemUpdated);
       when(
         () => mockMediaRepository.getCollectionByPath(
           'library/folder_a',
@@ -210,7 +220,7 @@ void main() {
         ..type = MediaType.folder;
 
       // DB保存のみ失敗させる
-      when(() => mockMediaRepository.save(any())).thenAnswer(
+      when(() => mockMediaRepository.updateItem(any(), any())).thenAnswer(
         (_) async => Result.failure(AppError.database('Save failed')),
       );
 
@@ -232,9 +242,8 @@ void main() {
         ),
       ]);
 
-      // 2. DBレコードが書き戻されたか (saveが再試行されたか)
-      // 1回目(失敗) + 2回目(ロールバック用) = 2回
-      verify(() => mockMediaRepository.save(any())).called(2);
+      // 2. 項目の更新はトランザクションごと失敗しているので、DBへは戻さない
+      verify(() => mockMediaRepository.updateItem(any(), any())).called(1);
     });
 
     test('重大障害: DB失敗後に物理ロールバックも失敗したことを明示する', () async {
@@ -252,7 +261,7 @@ void main() {
             ? Result.success(null)
             : Result.failure(AppError.file('rollback denied'));
       });
-      when(() => mockMediaRepository.save(any())).thenAnswer(
+      when(() => mockMediaRepository.updateItem(any(), any())).thenAnswer(
         (_) async => Result.failure(AppError.database('save failed')),
       );
 
@@ -283,7 +292,7 @@ void main() {
 
       // 物理移動やDB更新が呼ばれていないこと
       verifyNever(() => mockFileService.moveEntity(any(), any()));
-      verifyNever(() => mockMediaRepository.save(any()));
+      verifyNever(() => mockMediaRepository.updateItem(any(), any()));
     });
 
     test('バリデーション: 表記が異なる正規化後の子パスも拒否する', () async {
@@ -300,7 +309,7 @@ void main() {
 
       expect(result.errorOrNull?.category, ErrorCategory.validation);
       verifyNever(() => mockFileService.moveEntity(any(), any()));
-      verifyNever(() => mockMediaRepository.save(any()));
+      verifyNever(() => mockMediaRepository.updateItem(any(), any()));
     });
 
     test('バリデーション: 外部参照のDBパスだけを変更する操作を拒否する', () async {
@@ -314,7 +323,7 @@ void main() {
 
       expect(result.errorOrNull?.category, ErrorCategory.validation);
       verifyNever(() => mockFileService.moveEntity(any(), any()));
-      verifyNever(() => mockMediaRepository.save(any()));
+      verifyNever(() => mockMediaRepository.updateItem(any(), any()));
     });
 
     test('ファイル移動時: 対応するCollectionがある場合は更新処理が呼ばれること', () async {
@@ -331,8 +340,8 @@ void main() {
         ..title = 'Image Catalog';
 
       when(
-        () => mockMediaRepository.save(any()),
-      ).thenAnswer((_) async => Result.success(null));
+        () => mockMediaRepository.updateItem(any(), any()),
+      ).thenAnswer(_itemUpdated);
       when(
         () => mockMediaRepository.getCollectionByPath(
           'library/image.jpg',
@@ -379,8 +388,8 @@ void main() {
         ..updatedAt = DateTime(2025);
 
       when(
-        () => mockMediaRepository.save(any()),
-      ).thenAnswer((_) async => Result.success(null));
+        () => mockMediaRepository.updateItem(any(), any()),
+      ).thenAnswer(_itemUpdated);
       when(
         () => mockMediaRepository.getCollectionByPath(
           'library/folder',
@@ -439,7 +448,7 @@ void main() {
         } else {
           verify(() => journal.remove(any())).called(1);
         }
-        verifyNever(() => mockMediaRepository.save(any()));
+        verifyNever(() => mockMediaRepository.updateItem(any(), any()));
       });
     }
 
@@ -458,8 +467,8 @@ void main() {
       when(() => journal.write(any())).thenAnswer((_) async {});
       when(() => journal.remove(any())).thenAnswer((_) async {});
       when(
-        () => mockMediaRepository.save(any()),
-      ).thenAnswer((_) async => Result.success(null));
+        () => mockMediaRepository.updateItem(any(), any()),
+      ).thenAnswer(_itemUpdated);
       when(
         () => mockMediaRepository.getCollectionByPath(
           any(),
@@ -514,8 +523,8 @@ void main() {
           ..coverImagePath = 'library/sample.jpg'
           ..updatedAt = DateTime(2026);
         when(
-          () => mockMediaRepository.save(any()),
-        ).thenAnswer((_) async => Result.success(null));
+          () => mockMediaRepository.updateItem(any(), any()),
+        ).thenAnswer(_itemUpdated);
         when(
           () => mockMediaRepository.getCollectionByPath(
             any(),
@@ -597,8 +606,8 @@ void main() {
         ..type = MediaType.file;
 
       when(
-        () => mockMediaRepository.save(any()),
-      ).thenAnswer((_) async => Result.success(null));
+        () => mockMediaRepository.updateItem(any(), any()),
+      ).thenAnswer(_itemUpdated);
       when(
         () => mockMediaRepository.getCollectionByPath(
           any(),
@@ -662,8 +671,8 @@ void main() {
         () => mockFileService.moveEntity(any(), any()),
       ).thenAnswer((_) async => Result.success(null));
       when(
-        () => mockMediaRepository.save(any()),
-      ).thenAnswer((_) async => Result.success(null));
+        () => mockMediaRepository.updateItem(any(), any()),
+      ).thenAnswer(_itemUpdated);
       when(
         () => mockMediaRepository.getCollectionByPath(
           'library/Welcome_DocBook',

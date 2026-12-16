@@ -55,10 +55,11 @@ class ToggleHiddenUseCase {
       if (descendantsResult is Success<List<MediaItem>, AppError>) {
         final items = descendantsResult.data;
         if (items.isNotEmpty) {
-          for (final item in items) {
-            item.isHidden = isHidden;
-          }
-          await _repository.saveAll(items);
+          // 読んでから書くまでの別の更新を消さないよう、この項目だけを変える。
+          await _repository.updateItems(
+            [for (final item in items) item.id],
+            (current) => current.isHidden = isHidden,
+          );
         }
       }
 
@@ -80,8 +81,10 @@ class ToggleHiddenUseCase {
 
       // 同じパスを持つMediaItem（フォルダ自身を指すアイテム）も同期する
       if (mediaItem != null && mediaItem.isHidden != isHidden) {
-        mediaItem.isHidden = isHidden;
-        await _repository.save(mediaItem);
+        await _repository.updateItem(
+          mediaItem.id,
+          (current) => current.isHidden = isHidden,
+        );
       }
 
       return Result.success(null);
@@ -91,8 +94,6 @@ class ToggleHiddenUseCase {
         final released = await _releaseParentCover(item);
         if (released.isFailure) return released;
       }
-      item.isHidden = isHidden;
-
       // アイテムが属するコレクションも同期させる
       await item.collection.load();
       final parentCollection = item.collection.value;
@@ -104,7 +105,14 @@ class ToggleHiddenUseCase {
         );
       }
 
-      return _repository.save(item);
+      // 画面が持つ項目は古いことがあるので、書き戻さずこの項目だけを変える。
+      final saved = await _repository.updateItem(
+        item.id,
+        (current) => current.isHidden = isHidden,
+      );
+      if (saved.isFailure) return Result.failure(saved.errorOrNull!);
+      item.isHidden = isHidden;
+      return Result.success(null);
     }
 
     return Result.failure(

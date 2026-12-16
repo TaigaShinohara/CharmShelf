@@ -1295,16 +1295,21 @@ class PlayerNotifier extends _$PlayerNotifier {
     try {
       final repository = await ref.read(mediaRepositoryProvider.future);
       final docsDir = await getPrivateStorageDirectory();
-      final oldThumbnailPath = item.thumbnailPath;
-
+      // 再生中の項目は古いことがあるので、書き戻さずサムネイルだけを変える。
+      String? oldThumbnailPath;
+      final updatedAt = DateTime.now();
+      final saveResult = await repository.updateItem(item.id, (current) {
+        oldThumbnailPath = current.thumbnailPath;
+        current
+          ..thumbnailPath = newThumbnailPath
+          ..updatedAt = updatedAt;
+      });
+      if (saveResult.isFailure) {
+        return Result.failure(saveResult.errorOrNull!);
+      }
       item
         ..thumbnailPath = newThumbnailPath
-        ..updatedAt = DateTime.now();
-
-      final saveResult = await repository.save(item);
-      if (saveResult.isFailure) {
-        return saveResult;
-      }
+        ..updatedAt = updatedAt;
 
       // 関連するコレクションのカバー画像を更新
       // 1. アイテム自体がカタログ（単一ファイルカタログ）の場合

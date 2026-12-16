@@ -334,7 +334,10 @@ class InternalImportService {
         }
         if (rootItem.originalPath.isEmpty) {
           rootItem.originalPath = sourceDirUri.toString();
-          final saved = await _repository.save(rootItem);
+          final saved = await _repository.recordOriginalPath(
+            rootItem.id,
+            rootItem.originalPath,
+          );
           if (saved.isFailure) throw saved.errorOrNull!;
         }
       }
@@ -486,7 +489,10 @@ class InternalImportService {
                   subFolderItem.originalPath = Uri.file(
                     p.join(sourceDirUri.toFilePath(), currentPathStr),
                   ).toString();
-                  final saved = await _repository.save(subFolderItem);
+                  final saved = await _repository.recordOriginalPath(
+                    subFolderItem.id,
+                    subFolderItem.originalPath,
+                  );
                   if (saved.isFailure) throw saved.errorOrNull!;
                 }
               } else {
