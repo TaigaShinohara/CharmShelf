@@ -14,10 +14,13 @@ import 'package:private_shelf/features/library/application/use_cases/move_media_
 import 'package:private_shelf/features/library/application/use_cases/tag_use_cases.dart';
 import 'package:private_shelf/features/library/application/use_cases/toggle_hidden_use_case.dart';
 import 'package:private_shelf/features/library/data/repositories/isar_media_repository.dart';
+import 'package:private_shelf/features/library/data/repositories/isar_tag_facet_repository.dart';
 import 'package:private_shelf/features/library/data/repositories/isar_tag_repository.dart';
 import 'package:private_shelf/features/library/data/repositories/media_repository_provider.dart';
+import 'package:private_shelf/features/library/data/repositories/tag_facet_repository_provider.dart';
 import 'package:private_shelf/features/library/data/repositories/tag_repository_provider.dart';
 import 'package:private_shelf/features/library/domain/models/collection.dart';
+import 'package:private_shelf/features/library/domain/models/media_filter.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/models/storage_ref.dart';
 import 'package:private_shelf/features/library/domain/models/tag.dart';
@@ -135,6 +138,9 @@ void main() {
       overrides: [
         mediaRepositoryProvider.overrideWith((ref) async => repository),
         tagRepositoryProvider.overrideWith((ref) async => tagRepository),
+        tagFacetRepositoryProvider.overrideWith(
+          (ref) async => IsarTagFacetRepository(isar),
+        ),
       ],
     );
   });
@@ -324,22 +330,13 @@ void main() {
             void Function(MediaCollection),
           )
         >{
-          'ピン留め': (
-            (n) => n.togglePin(),
-            (c) => expect(c.isPinned, isTrue),
-          ),
+          'ピン留め': ((n) => n.togglePin(), (c) => expect(c.isPinned, isTrue)),
           'お気に入り': (
             (n) => n.toggleFavorite(),
             (c) => expect(c.isFavorite, isTrue),
           ),
-          '別名': (
-            (n) => n.updateAlias('別名'),
-            (c) => expect(c.alias, '別名'),
-          ),
-          'メモ': (
-            (n) => n.updateNotes('メモ'),
-            (c) => expect(c.notes, 'メモ'),
-          ),
+          '別名': ((n) => n.updateAlias('別名'), (c) => expect(c.alias, '別名')),
+          'メモ': ((n) => n.updateNotes('メモ'), (c) => expect(c.notes, 'メモ')),
           '見開き分割': (
             (n) => n.updateSplitSpreadView(true),
             (c) => expect(c.splitSpreadView, isTrue),
@@ -348,10 +345,7 @@ void main() {
             (n) => n.updateTier(MediaTier.s),
             (c) => expect(c.tier, MediaTier.s.value),
           ),
-          'カタログ化': (
-            (n) => n.catalogify(),
-            (c) => expect(c.isCatalog, isTrue),
-          ),
+          'カタログ化': ((n) => n.catalogify(), (c) => expect(c.isCatalog, isTrue)),
         };
 
     for (final entry in cases.entries) {
@@ -404,9 +398,8 @@ void main() {
       final stale = await createCollection(path);
       await updateElsewhere(stale.id);
 
-      final result = await ToggleHiddenUseCase(
-        repository,
-      ).call(collection: stale, isHidden: true);
+      final result = await ToggleHiddenUseCase(repository)
+          .call(collection: stale, isHidden: true);
 
       expect(result.isSuccess, isTrue);
       expect((await expectKeptElsewhereUpdate(stale.id)).isHidden, isTrue);
@@ -416,9 +409,8 @@ void main() {
       final stale = await createCollection(path);
       await updateElsewhere(stale.id);
 
-      final result = await ArchiveMediaItemUseCase(
-        repository,
-      ).call(collection: stale, isArchived: true);
+      final result = await ArchiveMediaItemUseCase(repository)
+          .call(collection: stale, isArchived: true);
 
       expect(result.isSuccess, isTrue);
       expect((await expectKeptElsewhereUpdate(stale.id)).isArchived, isTrue);
@@ -428,9 +420,8 @@ void main() {
       final stale = await createCollection(path);
       await isar.writeTxn(() => isar.mediaCollections.delete(stale.id));
 
-      final result = await ToggleHiddenUseCase(
-        repository,
-      ).call(collection: stale, isHidden: true);
+      final result = await ToggleHiddenUseCase(repository)
+          .call(collection: stale, isHidden: true);
 
       expect(result.isFailure, isTrue);
       expect(await isar.mediaCollections.count(), 0);
@@ -440,9 +431,8 @@ void main() {
       final stale = await createCollection(path);
       await isar.writeTxn(() => isar.mediaCollections.delete(stale.id));
 
-      final result = await ArchiveMediaItemUseCase(
-        repository,
-      ).call(collection: stale, isArchived: true);
+      final result = await ArchiveMediaItemUseCase(repository)
+          .call(collection: stale, isArchived: true);
 
       expect(result.isFailure, isTrue);
       expect(await isar.mediaCollections.count(), 0);
@@ -453,9 +443,8 @@ void main() {
       final child = await createCollection('$path/child');
       repository.afterReadDescendants = () => updateElsewhere(child.id);
 
-      await ToggleHiddenUseCase(
-        repository,
-      ).call(collection: parent, isHidden: true);
+      await ToggleHiddenUseCase(repository)
+          .call(collection: parent, isHidden: true);
 
       expect((await expectKeptElsewhereUpdate(child.id)).isHidden, isTrue);
     });
@@ -465,9 +454,8 @@ void main() {
       final child = await createCollection('$path/child');
       repository.afterReadDescendants = () => updateElsewhere(child.id);
 
-      await ArchiveMediaItemUseCase(
-        repository,
-      ).call(collection: parent, isArchived: true);
+      await ArchiveMediaItemUseCase(repository)
+          .call(collection: parent, isArchived: true);
 
       expect((await expectKeptElsewhereUpdate(child.id)).isArchived, isTrue);
     });
@@ -483,9 +471,8 @@ void main() {
       await isar.writeTxn(() => isar.mediaItems.put(item));
       repository.afterReadByPath = () => updateElsewhere(parent.id);
 
-      final result = await ToggleHiddenUseCase(
-        repository,
-      ).call(item: item, isHidden: true);
+      final result = await ToggleHiddenUseCase(repository)
+          .call(item: item, isHidden: true);
 
       expect(result.isSuccess, isTrue);
       final saved = await expectKeptElsewhereUpdate(parent.id);
@@ -502,9 +489,8 @@ void main() {
 
     setUp(() async {
       final files = _Files();
-      when(
-        () => files.moveEntity(any(), any()),
-      ).thenAnswer((_) async => Result.success(null));
+      when(() => files.moveEntity(any(), any()))
+          .thenAnswer((_) async => Result.success(null));
       move = MoveMediaItemUseCase(Future.value(repository), files);
       item = MediaItem()
         ..path = from

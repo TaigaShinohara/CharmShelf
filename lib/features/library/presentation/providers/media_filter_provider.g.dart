@@ -42,7 +42,7 @@ final class MediaFilterNotifierProvider
 }
 
 String _$mediaFilterNotifierHash() =>
-    r'528df7ea6ebb8c99e7055345ae0198e020b0f7ef';
+    r'70f75c082636fd8e471cc0ec80537de4cc0f1514';
 
 abstract class _$MediaFilterNotifier extends $Notifier<MediaFilter> {
   MediaFilter build();

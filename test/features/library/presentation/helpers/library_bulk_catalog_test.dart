@@ -71,19 +71,18 @@ void main() {
         .thenAnswer((_) => _io<MediaItem?>(null));
     when(() => repository.getByParentPath(any()))
         .thenAnswer((_) => _io<List<MediaItem>>(const []));
-    when(() => repository.updateCollection(any(), any())).thenAnswer((
-      invocation,
-    ) async {
-      await Future<void>.delayed(_ioDelay);
-      final shelf = shelves.values.singleWhere(
-        (shelf) => shelf.id == invocation.positionalArguments.first,
-      );
-      (invocation.positionalArguments[1] as void Function(MediaCollection))(
-        shelf,
-      );
-      saved[shelf.path] = shelf;
-      return Result<MediaCollection, AppError>.success(shelf);
-    });
+    when(() => repository.updateCollection(any(), any()))
+        .thenAnswer((invocation) async {
+          await Future<void>.delayed(_ioDelay);
+          final shelf = shelves.values.singleWhere(
+            (shelf) => shelf.id == invocation.positionalArguments.first,
+          );
+          (invocation.positionalArguments[1] as void Function(MediaCollection))(
+            shelf,
+          );
+          saved[shelf.path] = shelf;
+          return Result<MediaCollection, AppError>.success(shelf);
+        });
 
     late WidgetRef ref;
     await tester.pumpWidget(
