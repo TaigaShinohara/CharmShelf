@@ -997,9 +997,9 @@
     }
   },
   "pdfium_dart": {
-    "version": "0.4.1",
-    "archive_url": "https://pub.dev/api/archives/pdfium_dart-0.4.1.tar.gz",
-    "archive_sha256": "3e250021b2f462058aae216837902fdc8b2cb7f0657e4ec2bc9ac541f960ff84",
+    "version": "0.4.4",
+    "archive_url": "https://pub.dev/api/archives/pdfium_dart-0.4.4.tar.gz",
+    "archive_sha256": "b8cfc581c0267075f7052d803a46bbc05c7b3ced8537f432060366edd61679aa",
     "implementation_roots": [
       "hook",
       "lib",
@@ -1007,26 +1007,28 @@
       "pubspec.yaml"
     ],
     "files": {
-      "hook/build.dart": "cef4336b7a770e1da674490d0b7025dd90aff0ec2d70644d19678af0d4b0d229",
+      "hook/build.dart": "b8ba0925a82cfa786201d9122e89d91549a26c65f1452263b0ad3c53851660d2",
       "hook/link.dart": "5eb3bef1dab17fb58d101e135035c5b647f5e48e35c0ccd6b86d695b8d6a69c3",
       "lib/pdfium_dart.dart": "6adfad34d9ea0854aac892b8707f7c30f3c9242a52d92a393dac927a2fbd9553",
+      "lib/src/native_assets_manifest.dart": "36bf3fc19b5386f51bf157c3dc1e420445ff09acd3c2f0b1bc984a3c8a96a95d",
+      "lib/src/pdfium_archive_integrity.dart": "eda96ddbb15b9aee66b78d47561eb3009a81385b74399d9105433fdd422a9d83",
       "lib/src/pdfium_bindings.dart": "757944196e9faa49537644a6b91ad947f2910573d27445610e8872a3f0c1e1d4",
-      "lib/src/pdfium_loader.dart": "a7ee4ad9141952ed47b4f652ef46dedf1be8c3b7300b243453df7001ee880221",
+      "lib/src/pdfium_loader.dart": "74ccfe28f2730a4f9d0687347c141c48700b66a896b3769072e80cf38725462d",
       "lib/src/pdfrx_pdfium_gate.dart": "a32b926bfd67a3fdf5bf45a21cfa62105c17ff3b7c70b2b02390f3408c03d9db",
-      "lib/src/proxy_http_client.dart": "2044b2b5c1bd3e2d023f6e97ee624c16309e93d760d7c5568a09f451be1f9c33",
+      "lib/src/proxy_http_client.dart": "b2e64f1f596390792254b8aec6e794e72cb795c4555407f225b4e5c78a7c545f",
       "src/pdfrx_pdfium_gate.c": "01aae7d1efedc30b9389dcfb1da74e5458111d489f80343c4b44848c4f99e1a4",
-      "pubspec.yaml": "93c0fdb61a8c3d1685103b11ec11bd02ba794e48e1cce0d71c21babdce0b0d70"
+      "pubspec.yaml": "2933e3736fc26fd40e0b394fabd419d85b8549f40d867d4e3e19e3a5254e8e27"
     },
     "patched_files": {
       "hook/build.dart": {
-        "upstream_sha256": "cef4336b7a770e1da674490d0b7025dd90aff0ec2d70644d19678af0d4b0d229",
-        "patched_sha256": "9713c1f45a55b5c325fa6cdefc742f9a2facd885a533cca04fbe2bed854c655f",
-        "reason": "Verify the SHA-256 of each downloaded PDFium archive against pinned release digests before extraction, keep the verified archive and re-extract it every time the hook runs instead of trusting a cached library"
+        "upstream_sha256": "b8ba0925a82cfa786201d9122e89d91549a26c65f1452263b0ad3c53851660d2",
+        "patched_sha256": "18d447f0d8342e761465f56902e58b95a9b346b80c79a1fe159c76e702a10624",
+        "reason": "Keep the SHA-256-verified PDFium archive, re-check it on every hook run and re-extract the library from it instead of trusting a cached library (upstream verifies only at download time)"
       },
       "pubspec.yaml": {
-        "upstream_sha256": "93c0fdb61a8c3d1685103b11ec11bd02ba794e48e1cce0d71c21babdce0b0d70",
-        "patched_sha256": "229e94a0ebe3012719cd1df31a70d56d38f9c959e55147115e1d5a6a01ec4918",
-        "reason": "Drop the upstream monorepo resolution: workspace for an independent path dependency, and depend on crypto for the archive SHA-256 check"
+        "upstream_sha256": "2933e3736fc26fd40e0b394fabd419d85b8549f40d867d4e3e19e3a5254e8e27",
+        "patched_sha256": "4a6ad79826ea390f7b6d37a529c85f87d53864689079c38ce4fc42ec02ebd140",
+        "reason": "Drop the upstream monorepo resolution: workspace for an independent path dependency"
       }
     }
   }

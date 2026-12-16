@@ -20,7 +20,7 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | app_links_linux | 1.0.4 | dart | [source](https://pub.dev/packages/app_links_linux/versions/1.0.4) |
 | app_links_platform_interface | 2.0.4 | dart | [source](https://pub.dev/packages/app_links_platform_interface/versions/2.0.4) |
 | app_links_web | 1.0.5 | dart | [source](https://pub.dev/packages/app_links_web/versions/1.0.5) |
-| archive | 4.5.2 | dart | [source](https://pub.dev/packages/archive/versions/4.5.2) |
+| archive | 4.7.1 | dart | [source](https://pub.dev/packages/archive/versions/4.7.1) |
 | args | 2.7.0 | dart | [source](https://pub.dev/packages/args/versions/2.7.0) |
 | async | 2.13.1 | dart | [source](https://pub.dev/packages/async/versions/2.13.1) |
 | audio_service | 0.18.19 | dart | [source](https://pub.dev/packages/audio_service/versions/0.18.19) |
@@ -41,7 +41,7 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | chewie | 1.18.1 | dart | [source](https://pub.dev/packages/chewie/versions/1.18.1) |
 | cli_util | 0.4.2 | dart | [source](https://pub.dev/packages/cli_util/versions/0.4.2) |
 | clock | 1.1.3 | dart | [source](https://pub.dev/packages/clock/versions/1.1.3) |
-| code_assets | 2.1.0 | dart | [source](https://pub.dev/packages/code_assets/versions/2.1.0) |
+| code_assets | 2.2.0 | dart | [source](https://pub.dev/packages/code_assets/versions/2.2.0) |
 | collection | 1.19.1 | dart | [source](https://pub.dev/packages/collection/versions/1.19.1) |
 | connectivity_plus | 7.3.2 | dart | [source](https://pub.dev/packages/connectivity_plus/versions/7.3.2) |
 | connectivity_plus_platform_interface | 2.1.0 | dart | [source](https://pub.dev/packages/connectivity_plus_platform_interface/versions/2.1.0) |
@@ -111,7 +111,7 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | http | 1.6.0 | dart | [source](https://pub.dev/packages/http/versions/1.6.0) |
 | http_multi_server | 3.2.3 | dart | [source](https://pub.dev/packages/http_multi_server/versions/3.2.3) |
 | http_parser | 4.1.2 | dart | [source](https://pub.dev/packages/http_parser/versions/4.1.2) |
-| image | 4.12.0 | dart | [source](https://pub.dev/packages/image/versions/4.12.0) |
+| image | 4.13.1 | dart | [source](https://pub.dev/packages/image/versions/4.13.1) |
 | in_app_purchase | 3.3.1 | dart | [source](https://pub.dev/packages/in_app_purchase/versions/3.3.1) |
 | in_app_purchase_android | 0.5.5 | dart | [source](https://pub.dev/packages/in_app_purchase_android/versions/0.5.5) |
 | in_app_purchase_platform_interface | 1.4.1 | dart | [source](https://pub.dev/packages/in_app_purchase_platform_interface/versions/1.4.1) |
@@ -152,7 +152,7 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | meta | 1.19.0 | dart | [source](https://pub.dev/packages/meta/versions/1.19.0) |
 | mime | 2.1.0 | dart | [source](https://pub.dev/packages/mime/versions/2.1.0) |
 | mocktail | 1.0.5 | dart | [source](https://pub.dev/packages/mocktail/versions/1.0.5) |
-| native_toolchain_c | 0.19.5 | dart | [source](https://pub.dev/packages/native_toolchain_c/versions/0.19.5) |
+| native_toolchain_c | 0.19.6 | dart | [source](https://pub.dev/packages/native_toolchain_c/versions/0.19.6) |
 | nested | 1.0.0 | dart | [source](https://pub.dev/packages/nested/versions/1.0.0) |
 | nm | 0.6.0 | dart | [source](https://pub.dev/packages/nm/versions/0.6.0) |
 | objective_c | 9.6.2 | dart | [source](https://pub.dev/packages/objective_c/versions/9.6.2) |
@@ -175,10 +175,10 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | path_provider_linux | 2.2.2 | dart | [source](https://pub.dev/packages/path_provider_linux/versions/2.2.2) |
 | path_provider_platform_interface | 2.1.3 | dart | [source](https://pub.dev/packages/path_provider_platform_interface/versions/2.1.3) |
 | path_provider_windows | 2.3.0 | dart | [source](https://pub.dev/packages/path_provider_windows/versions/2.3.0) |
-| pdfium_dart | 0.4.1 | dart | [source](https://pub.dev/packages/pdfium_dart/versions/0.4.1) |
-| pdfium_flutter | 0.4.1 | dart | [source](https://pub.dev/packages/pdfium_flutter/versions/0.4.1) |
-| pdfrx | 2.11.0 | dart | [source](https://pub.dev/packages/pdfrx/versions/2.11.0) |
-| pdfrx_engine | 0.9.0 | dart | [source](https://pub.dev/packages/pdfrx_engine/versions/0.9.0) |
+| pdfium_dart | 0.4.4 | dart | [source](https://pub.dev/packages/pdfium_dart/versions/0.4.4) |
+| pdfium_flutter | 0.4.4 | dart | [source](https://pub.dev/packages/pdfium_flutter/versions/0.4.4) |
+| pdfrx | 3.7.0 | dart | [source](https://pub.dev/packages/pdfrx/versions/3.7.0) |
+| pdfrx_engine | 0.10.7 | dart | [source](https://pub.dev/packages/pdfrx_engine/versions/0.10.7) |
 | permission_handler | 13.0.2 | dart | [source](https://pub.dev/packages/permission_handler/versions/13.0.2) |
 | permission_handler_android | 14.1.0 | dart | [source](https://pub.dev/packages/permission_handler_android/versions/14.1.0) |
 | permission_handler_apple | 9.6.4 | dart | [source](https://pub.dev/packages/permission_handler_apple/versions/9.6.4) |
@@ -229,7 +229,7 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | stream_transform | 2.1.2 | dart | [source](https://pub.dev/packages/stream_transform/versions/2.1.2) |
 | string_scanner | 1.4.1 | dart | [source](https://pub.dev/packages/string_scanner/versions/1.4.1) |
 | sync_http | 0.3.1 | dart | [source](https://pub.dev/packages/sync_http/versions/0.3.1) |
-| synchronized | 3.5.0 | dart | [source](https://pub.dev/packages/synchronized/versions/3.5.0) |
+| synchronized | 3.6.1+3 | dart | [source](https://pub.dev/packages/synchronized/versions/3.6.1+3) |
 | term_glyph | 1.2.2 | dart | [source](https://pub.dev/packages/term_glyph/versions/1.2.2) |
 | test_api | 0.7.14 | dart | [source](https://pub.dev/packages/test_api/versions/0.7.14) |
 | time | 2.1.6 | dart | [source](https://pub.dev/packages/time/versions/2.1.6) |

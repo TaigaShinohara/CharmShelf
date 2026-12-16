@@ -15,6 +15,7 @@ import 'package:private_shelf/core/logger/log_tag.dart';
 import 'package:private_shelf/core/providers/path_provider.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/presentation/helpers/external_file_action_helper.dart';
+import 'package:private_shelf/features/library/presentation/helpers/pdf_dest_jump.dart';
 import 'package:private_shelf/features/library/presentation/helpers/pdf_external_link_helper.dart';
 import 'package:private_shelf/features/library/presentation/helpers/pdf_password_prompt.dart';
 import 'package:private_shelf/features/library/presentation/providers/external_file_preview_provider.dart';
@@ -33,6 +34,10 @@ class PdfViewer extends ConsumerStatefulWidget {
   final GestureDragEndCallback? onUnscaledHorizontalDragEnd;
   final GestureDragCancelCallback? onUnscaledHorizontalDragCancel;
 
+  /// Replaces the platform launcher that runs after the reader confirms a link.
+  @visibleForTesting
+  final Future<bool> Function(Uri)? launchExternalLink;
+
   const PdfViewer({
     super.key,
     required this.item,
@@ -42,6 +47,7 @@ class PdfViewer extends ConsumerStatefulWidget {
     this.onUnscaledHorizontalDragUpdate,
     this.onUnscaledHorizontalDragEnd,
     this.onUnscaledHorizontalDragCancel,
+    this.launchExternalLink,
   });
 
   @override
@@ -94,13 +100,13 @@ class _PdfViewerState extends ConsumerState<PdfViewer> {
       _flashLink(link);
       final generation = _loadGeneration;
       final prompt = _passwordPrompt;
-      var succeeded = false;
-      try {
-        succeeded = await _pdfViewerController.goToDest(destination);
-      } catch (_) {
-        // Do not put document destinations or URLs into logs.
-      }
-      if (!mounted ||
+      final result = await jumpToPdfDest(
+        canResolve: () =>
+            _pdfViewerController.calcMatrixForDest(destination) != null,
+        go: () => _pdfViewerController.goToDest(destination),
+      );
+      if (result == PdfDestJumpResult.interrupted ||
+          !mounted ||
           generation != _loadGeneration ||
           !identical(prompt, _passwordPrompt)) {
         return;
@@ -110,7 +116,7 @@ class _PdfViewerState extends ConsumerState<PdfViewer> {
         SnackBar(
           duration: const Duration(milliseconds: 1200),
           content: Text(
-            succeeded
+            result == PdfDestJumpResult.moved
                 ? l10n.viewerPagePosition(
                     destination.pageNumber,
                     _pdfViewerController.pageCount,
@@ -124,7 +130,11 @@ class _PdfViewerState extends ConsumerState<PdfViewer> {
     final uri = link.url;
     if (uri != null && isAllowedPdfExternalLink(uri)) {
       _flashLink(link);
-      await openPdfExternalLink(context, uri);
+      await openPdfExternalLink(
+        context,
+        uri,
+        launch: widget.launchExternalLink,
+      );
     }
   }
 
