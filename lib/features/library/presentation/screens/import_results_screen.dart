@@ -168,8 +168,8 @@ class ImportResultsScreen extends ConsumerWidget {
     if (ref.read(mediaRepositoryProvider).isLoading) return;
     // Retrying the dependent provider alone would reuse a failed Isar future.
     // Keep healthy storage/preferences; only retry failed initialization.
-    if (ref.exists(isarProvider) && ref.read(isarProvider).hasError) {
-      if (ref.exists(sharedPreferencesProvider) &&
+    if (ref.read(isarProvider.exists) && ref.read(isarProvider).hasError) {
+      if (ref.read(sharedPreferencesProvider.exists) &&
           ref.read(sharedPreferencesProvider).hasError) {
         ref.invalidate(sharedPreferencesProvider);
       }

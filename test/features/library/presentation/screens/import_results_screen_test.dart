@@ -630,8 +630,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('private-source.jpg'), findsOneWidget);
       expect(initializations, 2);
-      expect(container.exists(isarProvider), isFalse);
-      expect(container.exists(sharedPreferencesProvider), isFalse);
+      expect(container.read(isarProvider.exists), isFalse);
+      expect(container.read(sharedPreferencesProvider.exists), isFalse);
     },
   );
 

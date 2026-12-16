@@ -42,7 +42,6 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | cli_util | 0.4.2 | dart | [source](https://pub.dev/packages/cli_util/versions/0.4.2) |
 | clock | 1.1.3 | dart | [source](https://pub.dev/packages/clock/versions/1.1.3) |
 | code_assets | 2.1.0 | dart | [source](https://pub.dev/packages/code_assets/versions/2.1.0) |
-| code_builder | 4.13.0 | dart | [source](https://pub.dev/packages/code_builder/versions/4.13.0) |
 | collection | 1.19.1 | dart | [source](https://pub.dev/packages/collection/versions/1.19.1) |
 | connectivity_plus | 7.3.2 | dart | [source](https://pub.dev/packages/connectivity_plus/versions/7.3.2) |
 | connectivity_plus_platform_interface | 2.1.0 | dart | [source](https://pub.dev/packages/connectivity_plus_platform_interface/versions/2.1.0) |
@@ -89,14 +88,14 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | flutter_localizations | Flutter 3.50.3 | dart | [source](https://github.com/flutter/flutter/tree/3.50.3) |
 | flutter_markdown_plus | 1.0.12 | dart | [source](https://pub.dev/packages/flutter_markdown_plus/versions/1.0.12) |
 | flutter_plugin_android_lifecycle | 2.0.35 | dart | [source](https://pub.dev/packages/flutter_plugin_android_lifecycle/versions/2.0.35) |
-| flutter_riverpod | 3.4.3 | dart | [source](https://pub.dev/packages/flutter_riverpod/versions/3.4.3) |
+| flutter_riverpod | 3.5.0 | dart | [source](https://pub.dev/packages/flutter_riverpod/versions/3.5.0) |
 | flutter_secure_storage | 11.2.0 | dart | [source](https://pub.dev/packages/flutter_secure_storage/versions/11.2.0) |
 | flutter_secure_storage_darwin | 0.4.3 | dart | [source](https://pub.dev/packages/flutter_secure_storage_darwin/versions/0.4.3) |
 | flutter_secure_storage_linux | 3.0.3 | dart | [source](https://pub.dev/packages/flutter_secure_storage_linux/versions/3.0.3) |
 | flutter_secure_storage_platform_interface | 2.1.1 | dart | [source](https://pub.dev/packages/flutter_secure_storage_platform_interface/versions/2.1.1) |
 | flutter_secure_storage_web | 2.1.1 | dart | [source](https://pub.dev/packages/flutter_secure_storage_web/versions/2.1.1) |
 | flutter_secure_storage_windows | 4.2.2 | dart | [source](https://pub.dev/packages/flutter_secure_storage_windows/versions/4.2.2) |
-| flutter_svg | 2.3.2 | dart | [source](https://pub.dev/packages/flutter_svg/versions/2.3.2) |
+| flutter_svg | 2.5.1 | dart | [source](https://pub.dev/packages/flutter_svg/versions/2.5.1) |
 | flutter_test | Flutter 3.50.3 | dart | [source](https://github.com/flutter/flutter/tree/3.50.3) |
 | flutter_timezone | 5.1.1 | dart | [source](https://pub.dev/packages/flutter_timezone/versions/5.1.1) |
 | flutter_web_plugins | Flutter 3.50.3 | dart | [source](https://github.com/flutter/flutter/tree/3.50.3) |
@@ -104,7 +103,7 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | freezed_annotation | 3.1.0 | dart | [source](https://pub.dev/packages/freezed_annotation/versions/3.1.0) |
 | fuchsia_remote_debug_protocol | Flutter 3.50.3 | dart | [source](https://github.com/flutter/flutter/tree/3.50.3) |
 | glob | 2.2.0 | dart | [source](https://pub.dev/packages/glob/versions/2.2.0) |
-| go_router | 18.1.2 | dart | [source](https://pub.dev/packages/go_router/versions/18.1.2) |
+| go_router | 18.1.4 | dart | [source](https://pub.dev/packages/go_router/versions/18.1.4) |
 | go_router_builder | 4.5.3 | dart | [source](https://pub.dev/packages/go_router_builder/versions/4.5.3) |
 | graphs | 2.3.2 | dart | [source](https://pub.dev/packages/graphs/versions/2.3.2) |
 | hooks | 2.2.0 | dart | [source](https://pub.dev/packages/hooks/versions/2.2.0) |
@@ -152,7 +151,6 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | material_ui | 1.11.1 | dart | [source](https://pub.dev/packages/material_ui/versions/1.11.1) |
 | meta | 1.19.0 | dart | [source](https://pub.dev/packages/meta/versions/1.19.0) |
 | mime | 2.1.0 | dart | [source](https://pub.dev/packages/mime/versions/2.1.0) |
-| mockito | 5.8.1 | dart | [source](https://pub.dev/packages/mockito/versions/5.8.1) |
 | mocktail | 1.0.5 | dart | [source](https://pub.dev/packages/mocktail/versions/1.0.5) |
 | native_toolchain_c | 0.19.5 | dart | [source](https://pub.dev/packages/native_toolchain_c/versions/0.19.5) |
 | nested | 1.0.0 | dart | [source](https://pub.dev/packages/nested/versions/1.0.0) |
@@ -197,10 +195,10 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | pub_semver | 2.2.1 | dart | [source](https://pub.dev/packages/pub_semver/versions/2.2.1) |
 | pubspec_parse | 1.7.0 | dart | [source](https://pub.dev/packages/pubspec_parse/versions/1.7.0) |
 | record_use | 1.1.1 | dart | [source](https://pub.dev/packages/record_use/versions/1.1.1) |
-| riverpod | 3.4.3 | dart | [source](https://pub.dev/packages/riverpod/versions/3.4.3) |
-| riverpod_analyzer_utils | 1.0.0-dev.12 | dart | [source](https://pub.dev/packages/riverpod_analyzer_utils/versions/1.0.0-dev.12) |
-| riverpod_annotation | 4.0.7 | dart | [source](https://pub.dev/packages/riverpod_annotation/versions/4.0.7) |
-| riverpod_generator | 4.0.9 | dart | [source](https://pub.dev/packages/riverpod_generator/versions/4.0.9) |
+| riverpod | 3.5.0 | dart | [source](https://pub.dev/packages/riverpod/versions/3.5.0) |
+| riverpod_analyzer_utils | 1.0.0 | dart | [source](https://pub.dev/packages/riverpod_analyzer_utils/versions/1.0.0) |
+| riverpod_annotation | 4.0.8 | dart | [source](https://pub.dev/packages/riverpod_annotation/versions/4.0.8) |
+| riverpod_generator | 4.0.10 | dart | [source](https://pub.dev/packages/riverpod_generator/versions/4.0.10) |
 | rxdart | 0.28.0 | dart | [source](https://pub.dev/packages/rxdart/versions/0.28.0) |
 | secure_application | 4.1.0 | dart | [source](https://pub.dev/packages/secure_application/versions/4.1.0) |
 | share_plus | 13.3.1 | dart | [source](https://pub.dev/packages/share_plus/versions/13.3.1) |

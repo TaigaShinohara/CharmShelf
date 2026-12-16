@@ -43,14 +43,14 @@ void main() {
     final completed = expectLater(operation, completion(isTrue));
     await writeStarted.future.timeout(const Duration(seconds: 3));
     await container.pump();
-    final aliveDuringWrite = container.exists(showHiddenFilesAsyncProvider);
+    final aliveDuringWrite = container.read(showHiddenFilesAsyncProvider.exists);
 
     nativeWrite.complete(true);
     await completed;
     expect(aliveDuringWrite, isTrue);
     verify(() => preferences.setBool('show_hidden_files', false)).called(1);
     await container.pump();
-    expect(container.exists(showHiddenFilesAsyncProvider), isFalse);
+    expect(container.read(showHiddenFilesAsyncProvider.exists), isFalse);
   });
 
   test(
@@ -68,7 +68,7 @@ void main() {
       final completed = expectLater(operation, completion(isFalse));
       await writeStarted.future.timeout(const Duration(seconds: 3));
       await container.pump();
-      final aliveDuringWrite = container.exists(showHiddenFilesAsyncProvider);
+      final aliveDuringWrite = container.read(showHiddenFilesAsyncProvider.exists);
 
       nativeWrite.completeError(
         StateError('synthetic preference write failed'),
@@ -76,7 +76,7 @@ void main() {
       await completed;
       expect(aliveDuringWrite, isTrue);
       await container.pump();
-      expect(container.exists(showHiddenFilesAsyncProvider), isFalse);
+      expect(container.read(showHiddenFilesAsyncProvider.exists), isFalse);
     },
   );
 

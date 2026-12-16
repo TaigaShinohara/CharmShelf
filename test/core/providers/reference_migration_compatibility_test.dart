@@ -37,13 +37,13 @@ void main() {
       );
       await container.pump();
       expect(
-        container.exists(referenceMigrationNeedsAttentionProvider),
+        container.read(referenceMigrationNeedsAttentionProvider.exists),
         isTrue,
       );
       subscription.close();
       await container.pump();
       expect(
-        container.exists(referenceMigrationNeedsAttentionProvider),
+        container.read(referenceMigrationNeedsAttentionProvider.exists),
         isFalse,
       );
 

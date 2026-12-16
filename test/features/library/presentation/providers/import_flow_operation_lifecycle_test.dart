@@ -196,8 +196,8 @@ void main() {
       onTimeout: () => fail(
         'Internal factory did not start: '
         'flow=${container.read(importFlowNotifierProvider).status}, '
-        'advanced=${container.exists(advancedImportUseCaseProvider)}, '
-        'internal=${container.exists(internalImportServiceProvider)}',
+        'advanced=${container.read(advancedImportUseCaseProvider.exists)}, '
+        'internal=${container.read(internalImportServiceProvider.exists)}',
       ),
     );
     await container.pump();
@@ -206,7 +206,7 @@ void main() {
       0,
       reason: 'The started factory must remain alive across the IO delay',
     );
-    expect(container.exists(internalImportServiceProvider), isTrue);
+    expect(container.read(internalImportServiceProvider.exists), isTrue);
   }
 
   Future<void> startThroughDeferredFactory() async {
@@ -226,15 +226,15 @@ void main() {
     );
     await container.pump();
     expect(factoryDisposals, 0);
-    expect(container.exists(internalImportServiceProvider), isTrue);
+    expect(container.read(internalImportServiceProvider.exists), isTrue);
   }
 
   Future<void> expectReleasedAfterOperation() async {
     await operation!.timeout(const Duration(seconds: 3));
     await container.pump();
     expect(factoryDisposals, 1);
-    expect(container.exists(internalImportServiceProvider), isFalse);
-    expect(container.exists(advancedImportUseCaseProvider), isFalse);
+    expect(container.read(internalImportServiceProvider.exists), isFalse);
+    expect(container.read(advancedImportUseCaseProvider.exists), isFalse);
   }
 
   test(
