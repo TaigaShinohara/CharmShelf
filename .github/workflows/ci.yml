@@ -71,6 +71,37 @@ jobs:
         run: flutter analyze
       - name: Test
         run: flutter test --exclude-tags golden
+      - name: Install the Android NDK
+        # Without this step, Flutter's Gradle plugin downloads the NDK in the
+        # middle of the build with a single sdkmanager call, so one corrupt zip
+        # fails the job. It is not cached: the other caches already exceed the
+        # repository's 10 GB limit.
+        timeout-minutes: 15
+        run: |
+          # The app uses flutter.ndkVersion, so the version follows the SDK.
+          version=$(sed -n "s/^const ndkVersion = '\(.*\)';$/\1/p" \
+            "${FLUTTER_ROOT:?}/packages/flutter_tools/lib/src/android/gradle_utils.dart")
+          if [[ -z "$version" ]]; then
+            echo "::error::Could not read ndkVersion from the Flutter SDK"
+            exit 1
+          fi
+          dir="${ANDROID_HOME:?}/ndk/$version"
+          log="$RUNNER_TEMP/ndk-install.log"
+          for attempt in 1 2 3; do
+            if timeout -k 10 240 "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+                --install "ndk;$version" < /dev/null > "$log" 2>&1 &&
+              grep -qE "^Pkg.Revision *= *${version//./\\.}[[:space:]]*$" "$dir/source.properties"; then
+              echo "NDK $version is ready (attempt $attempt)"
+              exit 0
+            fi
+            tr '\r' '\n' < "$log" | tail -n 15
+            echo "::warning::NDK $version install failed (attempt $attempt of 3)"
+            # A partial install or download must not be reused.
+            rm -rf "$dir" "$ANDROID_HOME/.temp"
+            if (( attempt < 3 )); then sleep $(( attempt * 15 )); fi
+          done
+          echo "::error::Could not install NDK $version"
+          exit 1
       - name: Build Android debug without signing credentials
         run: |
           flutter build apk --debug
