@@ -1,4 +1,5 @@
 """The archive check must inspect the aggregate notices the app actually bundles."""
+import gzip
 import importlib.util
 import json
 from pathlib import Path
@@ -34,8 +35,10 @@ class BundledLicensesTest(unittest.TestCase):
         notices = 'assets/licenses/third_party_notices.json'
         self.write(self.repo / notices, self.notices)
         self.write(self.repo / 'assets/licenses/ios_native_licenses.json', self.native)
-        self.write(self.app / 'Frameworks/App.framework/flutter_assets' / notices,
-                   self.notices if bundled is None else bundled)
+        bundled_path = self.app / 'Frameworks/App.framework/flutter_assets' / f'{notices}.gz'
+        bundled_path.parent.mkdir(parents=True, exist_ok=True)
+        bundled_path.write_bytes(gzip.compress(
+            json.dumps(self.notices if bundled is None else bundled).encode()))
         return archive_check.inspect_bundled_licenses(self.app, self.repo)
 
     def test_accepts_bundle_without_the_generator_input(self):

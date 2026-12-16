@@ -6,6 +6,7 @@ no local user paths, credentials, or build logs are included in generated files.
 """
 
 import argparse
+import gzip
 import hashlib
 import json
 from pathlib import Path
@@ -16,6 +17,8 @@ from urllib.parse import unquote, urljoin, urlparse
 ROOT = Path(__file__).resolve().parents[2]
 LICENSE_DIR = ROOT / "assets/licenses"
 OUTPUT = LICENSE_DIR / "third_party_notices.json"
+# The app bundles only this compressed copy; the JSON above stays the reviewed source.
+BUNDLED_OUTPUT = LICENSE_DIR / "third_party_notices.json.gz"
 INDEX_OUTPUT = ROOT / "THIRD_PARTY_NOTICES.md"
 IOS_OUTPUT = LICENSE_DIR / "ios_native_licenses.json"
 NATIVE_INPUT = LICENSE_DIR / "native_notices.json"
@@ -175,6 +178,16 @@ def save_or_check(path: Path, value: object, check: bool) -> None:
         path.write_text(expected)
 
 
+def save_or_check_bundled(path: Path, value: object, check: bool) -> None:
+    expected = render_json(value).encode()
+    if check:
+        # Compare the decompressed text: compressed bytes may differ by zlib version.
+        if not path.is_file() or gzip.decompress(path.read_bytes()) != expected:
+            raise ValueError(f"License output is stale: {path.relative_to(ROOT)}")
+    else:
+        path.write_bytes(gzip.compress(expected, compresslevel=9, mtime=0))
+
+
 def notice_index(entries: list[dict]) -> str:
     lines = [
         "# Third-party notices",
@@ -218,6 +231,7 @@ def main() -> None:
         raise ValueError("Duplicate notice identity")
     save_or_check(IOS_OUTPUT, ios, args.check)
     save_or_check(OUTPUT, combined, args.check)
+    save_or_check_bundled(BUNDLED_OUTPUT, combined, args.check)
     index = notice_index(combined)
     if args.check:
         if INDEX_OUTPUT.read_text() != index:

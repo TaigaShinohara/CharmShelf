@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show gzip;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -7,7 +8,14 @@ import '../config/app_config.dart';
 import '../logger/app_logger.dart';
 import '../logger/log_tag.dart';
 
-List<({String package, String text})> _parseLicenseEntries(String rawJson) {
+/// 同梱のライセンス一覧（gzip圧縮したJSON）を展開して読む。
+///
+/// 元のJSONは約3MBあるため、アプリには圧縮版だけを同梱する。
+/// 展開と解析はどちらも重いので、呼び出し側で別Isolateに回す。
+List<({String package, String text})> _parseLicenseEntries(
+  Uint8List compressed,
+) {
+  final rawJson = utf8.decode(gzip.decode(compressed));
   final entries = jsonDecode(rawJson) as List<dynamic>;
   return [
     for (final entry in entries.cast<Map<String, dynamic>>())
@@ -30,10 +38,13 @@ class LicenseService {
 
     try {
       LicenseRegistry.addLicense(() async* {
-        final rawJson = await rootBundle.loadString(
-          'assets/licenses/third_party_notices.json',
+        final data = await rootBundle.load(
+          'assets/licenses/third_party_notices.json.gz',
         );
-        final entries = await compute(_parseLicenseEntries, rawJson);
+        final entries = await compute(
+          _parseLicenseEntries,
+          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+        );
         for (final entry in entries) {
           yield LicenseEntryWithLineBreaks(<String>[entry.package], entry.text);
         }
