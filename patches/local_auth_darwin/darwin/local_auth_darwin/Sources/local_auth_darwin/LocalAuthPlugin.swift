@@ -40,8 +40,21 @@ public final class LocalAuthPlugin: NSObject, LocalAuthApi {
   /// Manages the last call state for sticky auth.
   private var lastCallState: StickyAuthState?
 
-  public static func register(with registrar: FlutterPluginRegistrar) {
-    MainActor.preconditionIsolated()
+  // Nonisolated so that the Swift GeneratedPluginRegistrant (macOS), whose
+  // RegisterGeneratedPlugins is a plain synchronous function, can call it under
+  // any Swift language mode. Flutter always registers plugins on the main thread;
+  // assumeIsolated checks that at runtime and keeps the body main-actor checked.
+  nonisolated public static func register(with registrar: FlutterPluginRegistrar) {
+    // The registrar is an Objective-C object that Flutter hands over and uses only
+    // on the main thread; it is not Sendable, so the hand-off into the main-actor
+    // body is declared here instead of being inferred.
+    nonisolated(unsafe) let mainThreadRegistrar = registrar
+    MainActor.assumeIsolated {
+      registerOnMainActor(with: mainThreadRegistrar)
+    }
+  }
+
+  private static func registerOnMainActor(with registrar: FlutterPluginRegistrar) {
     let instance = LocalAuthPlugin(
       contextFactory: DefaultAuthContextFactory())
     // Register for both application and scene delegates for backward compatibility.
@@ -293,9 +306,11 @@ public final class LocalAuthPlugin: NSObject, LocalAuthApi {
 
 // MARK: - FlutterSceneLifeCycleDelegate
 
-#if compiler(>=6.0)
+#if os(iOS) && compiler(>=6.0)
   // These Objective-C protocols predate Swift concurrency. Swift 6 generates
   // checked actor entry thunks; the witnesses also enforce the contract in Swift 5.
+  // On macOS the only FlutterPlugin witness is the nonisolated register(with:),
+  // so the conformance crosses no actor boundary and needs no @preconcurrency.
   extension LocalAuthPlugin: @preconcurrency FlutterPlugin {}
 #else
   extension LocalAuthPlugin: FlutterPlugin {}
