@@ -175,10 +175,9 @@ jobs:
           echo "Using $xcode"
       - name: Prepare development checkout
         run: bash scripts/setup_dev.sh
-      - name: Start booting the iOS simulator
-        # The first boot of a runner's simulator spends 1.5-2 minutes on data
-        # migration. Starting it here lets that overlap the build below; the
-        # wait step after the build still requires it to finish.
+      - name: Choose the iOS simulator
+        # Booting it here, during the build, was tried: the simulator's first-boot
+        # data migration competed with the build and made it 3x slower.
         timeout-minutes: 5
         run: |
           # A plain iPhone: the dual-screen "iPhone Duo" is listed first and
@@ -203,7 +202,6 @@ jobs:
           ')
           echo "SIMULATOR_UDID=$device" >> "$GITHUB_ENV"
           xcrun simctl list devices | grep "$device"
-          xcrun simctl boot "$device"
       # The test step used to build, start a cloned simulator and run the tests
       # in one command. When the simulator was slow (the device service did not
       # answer for 120 s) tests ran for 15-20 minutes or hung for 45, so the
@@ -227,10 +225,9 @@ jobs:
             exit 1
           fi
           echo "XCTESTRUN=$xctestrun" >> "$GITHUB_ENV"
-      - name: Wait for the iOS simulator to finish booting
+      - name: Boot the iOS simulator
         timeout-minutes: 10
-        # Waits until the device has finished starting, and boots it if the
-        # earlier boot did not take.
+        # Boots the device if needed and waits until it has finished starting.
         run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
       - name: Run iOS native unit tests
         timeout-minutes: 15
