@@ -680,8 +680,8 @@
       },
       "darwin/local_auth_darwin/Sources/local_auth_darwin/LocalAuthPlugin.swift": {
         "upstream_sha256": "0ff299c814ec73342ebab9ad471a29ebd07f0b2ee379bbf43a8595e5929913df",
-        "patched_sha256": "e8b293674fdb40c2c6dea38dcf1ae74d35c92d0a635e02fa2e61333594256707",
-        "reason": "Keep auth state main-actor isolated; use checked preconcurrency Objective-C conformances with explicit runtime main-actor preconditions and an actor-isolated Sendable background reply handler."
+        "patched_sha256": "4a5d57eaa79e44f55c42f157625c74efcf8867e6eb295a3cac1e657cc3430c3a",
+        "reason": "Keep auth state main-actor isolated; nonisolated register(with:) runs its body via MainActor.assumeIsolated so the macOS Swift plugin registrant compiles under Xcode 27; checked preconcurrency Objective-C conformances on iOS with explicit runtime main-actor preconditions and an actor-isolated Sendable background reply handler."
       },
       "darwin/local_auth_darwin/Sources/local_auth_darwin/SystemWrappers.swift": {
         "upstream_sha256": "a36c2bbb9c50937b42fb9f33b86088d2dd6a52dd54948b84833b8e415f740ba5",

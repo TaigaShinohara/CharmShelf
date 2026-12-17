@@ -21,12 +21,20 @@ actor. Pigeon uses Flutter's default main-thread message queue. The two annotati
 in `messages.g.swift` are an intentional local generated-code patch: retain them
 when regenerating/rebasing the vendored package, then rerun the checks below.
 
-Only the external Objective-C `FlutterPlugin` and iOS scene delegate conformances
-use Swift 6's checked `@preconcurrency` conformance. Older compilers use the normal
-conformance in the conditional branch. Registration, API methods and lifecycle
-entry points explicitly check `MainActor.preconditionIsolated()` in both language
-modes. Do not change these entries to a background task queue without revisiting
-this contract. Internal calls remain statically actor checked.
+On iOS, only the external Objective-C `FlutterPlugin` and scene delegate
+conformances use Swift 6's checked `@preconcurrency` conformance. Older compilers
+use the normal conformance in the conditional branch. On macOS the only
+`FlutterPlugin` witness is `register(with:)`, so the conformance is plain.
+
+`register(with:)` is `nonisolated`: on macOS the generated Swift
+`RegisterGeneratedPlugins` is a synchronous nonisolated function, and Xcode 27
+rejects a call into a main-actor static method from it. The body runs inside
+`MainActor.assumeIsolated`, which traps off the main thread exactly like the former
+precondition. The non-Sendable registrar is handed into that body through a local
+`nonisolated(unsafe)` binding; Flutter only uses it on the main thread. API methods
+and lifecycle entry points explicitly check `MainActor.preconditionIsolated()` in
+both language modes. Do not change these entries to a background task queue without
+revisiting this contract. Internal calls remain statically actor checked.
 
 The LocalAuthentication background callback captures a main-actor `@Sendable`
 handler, then invokes it on the main dispatch queue. Non-Sendable options and
