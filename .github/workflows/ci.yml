@@ -18,11 +18,34 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      # The action's own cache saves from every branch, and each pull request
+      # that missed main's copy saved its own (up to 2 GB on macOS), pushing the
+      # repository past its 10 GB cache limit. Here only main saves; a dry run
+      # gives the action's paths and keys so main's existing caches still match.
+      - name: Resolve Flutter cache paths
+        id: flutter-paths
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version-file: pubspec.yaml
+          channel: stable
+          dry-run: true
+      - name: Restore the Flutter SDK
+        id: flutter-sdk-cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ steps.flutter-paths.outputs.CACHE-PATH }}
+          key: ${{ steps.flutter-paths.outputs.CACHE-KEY }}
+      - name: Restore pub packages
+        id: pub-cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ steps.flutter-paths.outputs.PUB-CACHE-PATH }}
+          key: ${{ steps.flutter-paths.outputs.PUB-CACHE-KEY }}-${{ hashFiles('**/pubspec.lock') }}
+      # Downloads the SDK only when the restore missed.
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
           flutter-version-file: pubspec.yaml
           channel: stable
-          cache: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
@@ -72,11 +95,34 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      # The action's own cache saves from every branch, and each pull request
+      # that missed main's copy saved its own (up to 2 GB on macOS), pushing the
+      # repository past its 10 GB cache limit. Here only main saves; a dry run
+      # gives the action's paths and keys so main's existing caches still match.
+      - name: Resolve Flutter cache paths
+        id: flutter-paths
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version-file: pubspec.yaml
+          channel: stable
+          dry-run: true
+      - name: Restore the Flutter SDK
+        id: flutter-sdk-cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ steps.flutter-paths.outputs.CACHE-PATH }}
+          key: ${{ steps.flutter-paths.outputs.CACHE-KEY }}
+      - name: Restore pub packages
+        id: pub-cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ steps.flutter-paths.outputs.PUB-CACHE-PATH }}
+          key: ${{ steps.flutter-paths.outputs.PUB-CACHE-KEY }}-${{ hashFiles('**/pubspec.lock') }}
+      # Downloads the SDK only when the restore missed.
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
           flutter-version-file: pubspec.yaml
           channel: stable
-          cache: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
@@ -172,6 +218,19 @@ jobs:
           fi
       - name: Verify builds left the checkout clean
         run: bash scripts/maintenance/check_clean_checkout.sh
+      - name: Save the Flutter SDK
+        # verify uses the same Linux SDK and packages, so only this job saves them.
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.flutter-sdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ steps.flutter-paths.outputs.CACHE-PATH }}
+          key: ${{ steps.flutter-paths.outputs.CACHE-KEY }}
+      - name: Save pub packages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.pub-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ steps.flutter-paths.outputs.PUB-CACHE-PATH }}
+          key: ${{ steps.pub-cache.outputs.cache-primary-key }}
       - name: Save Gradle and Maven caches
         # Only main saves. Each pull request used to save its own ~5 GB copy,
         # which pushed the repository past its 10 GB cache limit and evicted
@@ -242,11 +301,34 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      # The action's own cache saves from every branch, and each pull request
+      # that missed main's copy saved its own (up to 2 GB on macOS), pushing the
+      # repository past its 10 GB cache limit. Here only main saves; a dry run
+      # gives the action's paths and keys so main's existing caches still match.
+      - name: Resolve Flutter cache paths
+        id: flutter-paths
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version-file: pubspec.yaml
+          channel: stable
+          dry-run: true
+      - name: Restore the Flutter SDK
+        id: flutter-sdk-cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ steps.flutter-paths.outputs.CACHE-PATH }}
+          key: ${{ steps.flutter-paths.outputs.CACHE-KEY }}
+      - name: Restore pub packages
+        id: pub-cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ steps.flutter-paths.outputs.PUB-CACHE-PATH }}
+          key: ${{ steps.flutter-paths.outputs.PUB-CACHE-KEY }}-${{ hashFiles('**/pubspec.lock') }}
+      # Downloads the SDK only when the restore missed.
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
           flutter-version-file: pubspec.yaml
           channel: stable
-          cache: false
       - name: Select the newest Xcode 27
         run: |
           xcode=$(ls -d /Applications/Xcode_27*.app | sort -V | tail -n 1)
@@ -328,3 +410,15 @@ jobs:
         run: xcrun simctl shutdown "$SIMULATOR_UDID" || true
       - name: Verify builds left the checkout clean
         run: bash scripts/maintenance/check_clean_checkout.sh
+      - name: Save the Flutter SDK
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.flutter-sdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ steps.flutter-paths.outputs.CACHE-PATH }}
+          key: ${{ steps.flutter-paths.outputs.CACHE-KEY }}
+      - name: Save pub packages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.pub-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ steps.flutter-paths.outputs.PUB-CACHE-PATH }}
+          key: ${{ steps.pub-cache.outputs.cache-primary-key }}
