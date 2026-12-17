@@ -104,6 +104,13 @@ jobs:
         run: bash scripts/setup_dev.sh
       - name: Verify setup left the checkout clean
         run: bash scripts/maintenance/check_clean_checkout.sh
+      - name: Keep only downloaded dependencies (temporary experiment)
+        run: |
+          start=$SECONDS
+          tar -C ~ -cf - .gradle/caches/modules-2 .m2/repository | zstd -T0 --long=30 -q -c | wc -c | awk '{printf "kept set compressed: %.0f MB\n", $1/1048576}'
+          echo "measure took $((SECONDS-start))s"
+          find ~/.gradle/caches -mindepth 1 -maxdepth 1 ! -name modules-2 -exec rm -rf {} +
+          du -sh ~/.gradle/caches ~/.m2/repository
       - name: Install the Android NDK
         # Without this step, Flutter's Gradle plugin downloads the NDK in the
         # middle of the build with a single sdkmanager call, so one corrupt zip
