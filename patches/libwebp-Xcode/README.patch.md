@@ -9,10 +9,15 @@ Sources:
 
 - https://github.com/SDWebImage/libwebp-Xcode tag `1.5.0`,
   commit `0d60654eeefd5d7d2bef3835804892c40225e8b2`: `Package.swift` and
-  `include/` (symbolic links into `libwebp/`).
+  `include/`. Upstream `include/` holds symbolic links into `libwebp/`; this
+  repository does not allow symbolic links in sources, so they are replaced by
+  copies of the same headers.
 - Its `libwebp` submodule, https://github.com/webmproject/libwebp tag `v1.5.0`,
   commit `a4d7a715337ded4451fec90ff8ce79728e04126c`: `src/`, `sharpyuv/`,
   `COPYING`, `PATENTS` and `AUTHORS`.
+
+`COPYING` and `PATENTS` at the top are copies of the ones in `libwebp/`, so the
+license export finds them.
 
 These are the same revisions the previous `Package.resolved` pinned. Other files
 of both repositories (Xcode project, examples, build scripts, tests and
