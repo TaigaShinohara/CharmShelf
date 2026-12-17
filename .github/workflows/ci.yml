@@ -78,7 +78,9 @@ jobs:
       - name: Analyze
         run: flutter analyze
       - name: Test
-        run: flutter test --exclude-tags golden
+        # flutter test runs two fewer test files at once than the machine has
+        # cores by default, which leaves half of a 4-core runner idle.
+        run: flutter test --exclude-tags golden --concurrency="$(nproc)"
       - name: Install the Android NDK
         # Without this step, Flutter's Gradle plugin downloads the NDK in the
         # middle of the build with a single sdkmanager call, so one corrupt zip
