@@ -40,8 +40,17 @@ public final class LocalAuthPlugin: NSObject, LocalAuthApi {
   /// Manages the last call state for sticky auth.
   private var lastCallState: StickyAuthState?
 
-  public static func register(with registrar: FlutterPluginRegistrar) {
-    MainActor.preconditionIsolated()
+  // Nonisolated so that the Swift GeneratedPluginRegistrant (macOS), whose
+  // RegisterGeneratedPlugins is a plain synchronous function, can call it under
+  // any Swift language mode. Flutter always registers plugins on the main thread;
+  // assumeIsolated checks that at runtime and keeps the body main-actor checked.
+  nonisolated public static func register(with registrar: FlutterPluginRegistrar) {
+    MainActor.assumeIsolated {
+      registerOnMainActor(with: registrar)
+    }
+  }
+
+  private static func registerOnMainActor(with registrar: FlutterPluginRegistrar) {
     let instance = LocalAuthPlugin(
       contextFactory: DefaultAuthContextFactory())
     // Register for both application and scene delegates for backward compatibility.
