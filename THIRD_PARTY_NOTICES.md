@@ -273,6 +273,7 @@ Regenerate after dependency resolution with `python3 scripts/maintenance/export_
 | libmdbx | 0.12.4 | native | [source](https://github.com/erthink/libmdbx/tree/53177e483c18adf5109aed7a5895915e9798ee24) |
 | Flutter Gradle plugin local patch | — | retained-source | [source](android/flutter_gradle) |
 | SDWebImageWebPCoder | — | retained-source | [source](patches/SDWebImageWebPCoder) |
+| libwebp-Xcode | — | retained-source | [source](patches/libwebp-Xcode) |
 | aho-corasick | 1.1.5 | rust-lock | [source](https://crates.io/crates/aho-corasick/1.1.5) |
 | autocfg | 1.5.1 | rust-lock | [source](https://crates.io/crates/autocfg/1.5.1) |
 | bindgen | 0.63.0 | rust-lock | [source](https://crates.io/crates/bindgen/0.63.0) |
