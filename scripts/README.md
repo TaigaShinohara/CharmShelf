@@ -11,7 +11,8 @@ Start with [the setup guide](../docs/SETUP_GUIDE.md). Use Flutter 3.50.3 and its
 | `dart run scripts/merge_l10n.dart` then `flutter gen-l10n` | Generate localization from lib/l10n_src/ja and en |
 | `dart run build_runner build` | Generate model and provider code |
 | `python3 scripts/maintenance/export_public_notices.py --check` | Verify bundled legal text against resolved dependencies |
-| `python3 scripts/maintenance/check_patch_records.py` | Check that every local patch has a ledger row and patch notes, and every vendored native binary a provenance record |
+| `python3 scripts/maintenance/check_patch_records.py` | Check that every local patch has a ledger row and patch notes, every vendored native binary a provenance record, and every file of a patch with `SHA256SUMS` its recorded digest |
+| `bash scripts/maintenance/update_libwebp_xcode.sh TAG` | Rebuild `patches/libwebp-Xcode` from a libwebp-Xcode tag and its libwebp submodule, and regenerate its `SHA256SUMS` |
 | `python3 scripts/maintenance/check_private_content.py --sources-only` | Check first-party source for private data without printing values |
 | `python3 scripts/maintenance/check_public_snapshot.py` | Verify the indexed publication boundary and generated asset hashes |
 | `python3 scripts/maintenance/check_secrets.py` | Scan indexed source and all Git history with checksum-pinned Gitleaks |

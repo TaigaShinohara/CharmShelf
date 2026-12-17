@@ -83,6 +83,37 @@ class CheckPatchRecordsTest(unittest.TestCase):
         (self.root / 'patches/direct/libsample.so').unlink()
         self.assertEqual(len(CHECK.binary_issues(self.root)), 1)
 
+    def write_vendored(self):
+        self.write('patches/vendored/README.patch.md', 'notes')
+        self.write('patches/vendored/src/a.c', 'a')
+        self.write('patches/vendored/src/b.h', 'b')
+        sums = ''.join(
+            f'{hashlib.sha256(text.encode()).hexdigest()}  {name}\n'
+            for name, text in (('src/a.c', 'a'), ('src/b.h', 'b')))
+        self.write('patches/vendored/SHA256SUMS', sums)
+
+    def test_vendored_checksums_pass(self):
+        self.write_vendored()
+        self.assertEqual(CHECK.checksum_issues(self.root), [])
+
+    def test_reports_changed_added_and_missing_vendored_files(self):
+        self.write_vendored()
+        self.write('patches/vendored/src/a.c', 'changed')
+        self.write('patches/vendored/src/new.c', 'new')
+        (self.root / 'patches/vendored/src/b.h').unlink()
+        issues = CHECK.checksum_issues(self.root)
+        self.assertEqual(
+            [issue.split(':')[0] for issue in issues],
+            ['patches/vendored/src/new.c', 'patches/vendored/src/b.h', 'patches/vendored/src/a.c'])
+
+    def test_reports_symlink_and_malformed_line(self):
+        self.write_vendored()
+        (self.root / 'patches/vendored/src/b.h').unlink()
+        (self.root / 'patches/vendored/src/b.h').symlink_to('a.c')
+        with open(self.root / 'patches/vendored/SHA256SUMS', 'a', encoding='utf-8') as sums:
+            sums.write('not a checksum line\n')
+        self.assertEqual(len(CHECK.checksum_issues(self.root)), 2)
+
 
 if __name__ == '__main__':
     unittest.main()
