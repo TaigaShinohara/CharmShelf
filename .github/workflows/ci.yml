@@ -159,16 +159,11 @@ jobs:
           xcode=$(ls -d /Applications/Xcode_27*.app | sort -V | tail -n 1)
           echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
           echo "Using $xcode"
-      - name: Prepare development checkout
-        run: bash scripts/setup_dev.sh
-      # The test step used to build, start a cloned simulator and run the tests
-      # in one command. When the simulator was slow (the device service did not
-      # answer for 120 s) tests ran for 15-20 minutes or hung for 45, so the
-      # phases are split and each has its own limit.
-      - name: Build iOS native unit tests
-        timeout-minutes: 25
+      # The first boot of a fresh simulator spends one to two minutes on data
+      # migration. Starting it here lets that overlap with the setup and the
+      # build; the boot step below still waits until it has finished.
+      - name: Start booting the iOS simulator
         run: |
-          flutter build ios --config-only --simulator --debug
           # A plain iPhone: the dual-screen "iPhone Duo" is listed first and
           # gives no benefit to these tests.
           device=$(xcrun simctl list devices available -j | python3 -c '
@@ -190,13 +185,26 @@ jobs:
           print(candidates[0])
           ')
           echo "SIMULATOR_UDID=$device" >> "$GITHUB_ENV"
+          xcrun simctl list devices | grep "$device"
+          xcrun simctl boot "$device"
+      - name: Prepare development checkout
+        run: bash scripts/setup_dev.sh
+      # The test step used to build, start a cloned simulator and run the tests
+      # in one command. When the simulator was slow (the device service did not
+      # answer for 120 s) tests ran for 15-20 minutes or hung for 45, so the
+      # phases are split and each has its own limit.
+      - name: Build iOS native unit tests
+        timeout-minutes: 25
+        run: |
+          flutter build ios --config-only --simulator --debug
           xcodebuild build-for-testing -quiet \
             -workspace ios/Runner.xcworkspace \
             -scheme Runner \
-            -destination "id=$device" \
+            -destination "id=$SIMULATOR_UDID" \
             -derivedDataPath build/ios_unit_tests \
             -only-testing:RunnerTests \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO
       - name: Boot the iOS simulator
         timeout-minutes: 10
         run: |
@@ -210,11 +218,17 @@ jobs:
           # No parallel testing: it clones the simulator, and starting the
           # clone is where the device service timed out. A test that does not
           # finish fails instead of holding the runner.
+          # The .xctestrun file from the build step describes everything the
+          # run needs, so xcodebuild does not load the workspace or resolve
+          # the Swift packages again.
+          xctestrun=(build/ios_unit_tests/Build/Products/*.xctestrun)
+          if [[ ${#xctestrun[@]} -ne 1 || ! -f ${xctestrun[0]} ]]; then
+            echo "::error::Expected one .xctestrun file, found: ${xctestrun[*]}"
+            exit 1
+          fi
           xcodebuild test-without-building \
-            -workspace ios/Runner.xcworkspace \
-            -scheme Runner \
+            -xctestrun "${xctestrun[0]}" \
             -destination "id=$SIMULATOR_UDID" \
-            -derivedDataPath build/ios_unit_tests \
             -only-testing:RunnerTests \
             -parallel-testing-enabled NO \
             -test-timeouts-enabled YES \
