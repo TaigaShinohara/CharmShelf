@@ -10,7 +10,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 GENERATED = ROOT / "ios/Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage/Package.swift"
 RESOLVED_VERSIONS = {
-    "libwebp-xcode": "1.5.0",
     "mantle": "2.2.0",
     "sdwebimage": "5.21.7",
 }
@@ -70,6 +69,7 @@ def main() -> None:
 
     manifests.update((ROOT / "patches" / name / "Package.swift") for name in (
         "SDWebImageWebPCoder",
+        "libwebp-Xcode",
     ))
     module_cache = ROOT / "build/swiftpm-manifest-module-cache"
     module_cache.mkdir(parents=True, exist_ok=True)

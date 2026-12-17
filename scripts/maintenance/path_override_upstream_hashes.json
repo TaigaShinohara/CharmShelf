@@ -844,8 +844,8 @@
     "patched_files": {
       "Package.swift": {
         "upstream_sha256": "787fcc8057cba047c51ee34def9ebe7841da30adcd9d4014f2c0a4f505260909",
-        "patched_sha256": "683a33c1fc36bbcdc22a2c01b1a9436192d8eac4080143fdd9257f8fed6c45b5",
-        "reason": "Retain existing Flutter SwiftPM integration: tools 5.9, iOS 12, exact SDWebImage 5.21.7 and libwebp 1.5.0 dependencies, source/header paths and SD_WEBP definition."
+        "patched_sha256": "895c026ff65d535b68ea7491d4d951835034e44e4cd5077c8a90c88c99e411e7",
+        "reason": "Retain existing Flutter SwiftPM integration: tools 5.9, iOS 12, exact SDWebImage 5.21.7, libwebp 1.5.0 from the vendored patches/libwebp-Xcode copy, source/header paths and SD_WEBP definition."
       },
       "SDWebImageWebPCoder.podspec": {
         "upstream_sha256": "cc17bdbb126a146ca26c507c50031d20a2b478e11c295fd97471821ae401c59f",

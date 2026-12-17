@@ -10,11 +10,11 @@ ROOT = Path(__file__).resolve().parents[2]
 TARGET = ROOT / "assets/licenses/ios_native_licenses.json"
 LOCAL_SWIFT_PACKAGES = {
     "SDWebImageWebPCoder": ROOT / "patches/SDWebImageWebPCoder/LICENSE",
+    "libwebp": ROOT / "patches/libwebp-Xcode/libwebp/COPYING",
 }
 REMOTE_SWIFT_PACKAGES = {
     "Mantle": ("Mantle", ("LICENSE.md", "LICENSE")),
     "SDWebImage": ("SDWebImage", ("LICENSE",)),
-    "libwebp": ("libwebp-Xcode", ("libwebp/COPYING", "COPYING", "LICENSE")),
 }
 
 
