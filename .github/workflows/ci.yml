@@ -163,17 +163,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version-file: pubspec.yaml
+          channel: stable
+          cache: true
       - name: Select the newest Xcode 27
         run: |
           xcode=$(ls -d /Applications/Xcode_27*.app | sort -V | tail -n 1)
           echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
           echo "Using $xcode"
-      - name: Start booting the iOS simulator
-        # The first boot spends about 2 minutes on data migration, and the
-        # device stays busy for minutes after bootstatus reports it booted.
-        # Starting it before the downloads below lets that overlap them.
-        # Booting during the build instead was tried: it competed with the
-        # compiler and made the build 3x slower.
+      - name: Prepare development checkout
+        run: bash scripts/setup_dev.sh
+      - name: Choose the iOS simulator
+        # Booting it here, during the build, was tried: the simulator's first-boot
+        # data migration competed with the build and made it 3x slower.
         timeout-minutes: 5
         run: |
           # A plain iPhone: the dual-screen "iPhone Duo" is listed first and
@@ -198,13 +202,6 @@ jobs:
           ')
           echo "SIMULATOR_UDID=$device" >> "$GITHUB_ENV"
           xcrun simctl list devices | grep "$device"
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
-        with:
-          flutter-version-file: pubspec.yaml
-          channel: stable
-          cache: true
-      - name: Prepare development checkout
-        run: bash scripts/setup_dev.sh
       # The test step used to build, start a cloned simulator and run the tests
       # in one command. When the simulator was slow (the device service did not
       # answer for 120 s) tests ran for 15-20 minutes or hung for 45, so the
@@ -228,10 +225,9 @@ jobs:
             exit 1
           fi
           echo "XCTESTRUN=$xctestrun" >> "$GITHUB_ENV"
-      - name: Wait for the iOS simulator to finish booting
+      - name: Boot the iOS simulator
         timeout-minutes: 10
-        # Boots the device if the earlier boot did not take, and waits until it
-        # has finished starting.
+        # Boots the device if needed and waits until it has finished starting.
         run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
       - name: Run iOS native unit tests
         timeout-minutes: 15
