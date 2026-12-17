@@ -13,6 +13,7 @@
 | android_file_picker | 2.1.1 | Android | parentは公式file_picker13.3.0を採用。アプリ独自cancelPendingRequestと、キャンセル後の旧ActivityResult・IO完了を新しい選択へ混入させない識別を保持。`file_picker_platform_interface` 4.5.0向けに `saveFile` のシグネチャだけを合わせる。公式実装が同等契約を持ち合成回帰と実機を検証後に復帰 |
 | flutter_image_compress_common | 1.1.1 | 共通 | SwiftPMでMantle 2.2.0、SDWebImage 5.21.7、ローカルSDWebImageWebPCoder 0.15.0を固定。公式版で同等構成をRelease検証後に復帰 |
 | SDWebImageWebPCoder | 0.15.0 | iOS | pubパッケージではなく、flutter_image_compress_commonがSwiftPMのローカル依存として使うsource。SwiftPM manifestを固定し、ICCProfileの非推奨警告を解消。同パッチを公式版へ戻す時点で見直す |
+| libwebp-Xcode | 1.5.0（libwebp v1.5.0） | iOS | pubパッケージではなく、SDWebImageWebPCoderがSwiftPMのローカル依存として使うsource。上流はlibwebpをgitサブモジュールで取得し、クリーンビルドごとの取得に手元で約15分かかったため、ビルドに使う部分をそのまま同梱する（内容の変更なし）。SDWebImageWebPCoderを公式版へ戻す時点で一緒に見直す |
 | flutter_local_notifications | 22.3.3 | Android/iOS/macOS/Linux/Windows/Web | 公式runtimeを保持し、Linux8.0.2へのpathとFlutterFramework単一リンクのmanifest差分を維持。platform_interface12/timezone0.11を同一graphで検証。単一リンク構成を公式版で検証後に復帰 |
 | flutter_local_notifications_linux | 8.0.2 | Linux | DBus0.8の制約は公式対応済み、runtime/pubspecも原版一致。wire-value回帰を保持し、通知parentと同じgraphを候補計算へ渡すためpath参照を維持 |
 | in_app_review | 2.0.12 | Android/iOS | 現行ストアSDK互換。公式版検証後に復帰 |

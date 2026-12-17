@@ -10,7 +10,7 @@ let package = Package(
   ],
   dependencies: [
     .package(url: "https://github.com/SDWebImage/SDWebImage.git", exact: "5.21.7"),
-    .package(url: "https://github.com/SDWebImage/libwebp-Xcode.git", exact: "1.5.0"),
+    .package(path: "../libwebp-Xcode"),
   ],
   targets: [
     .target(
