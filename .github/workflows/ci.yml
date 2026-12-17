@@ -94,12 +94,10 @@ jobs:
             ~/.m2/repository
           # Android dependencies of pub plugins are chosen by pubspec.lock.
           key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle.properties', '**/gradle-wrapper.properties', 'pubspec.lock') }}
-          # The second prefix is the cache setup-java saved before this step
-          # existed (same paths). Without any cache, Maven Central has
-          # answered 429 during the Robolectric downloads.
+          # Without any cache, Maven Central has answered 429 during the
+          # Robolectric downloads.
           restore-keys: |
             gradle-${{ runner.os }}-
-            setup-java-${{ runner.os }}-x64-gradle-
       - name: Prepare development checkout
         run: bash scripts/setup_dev.sh
       - name: Verify setup left the checkout clean
