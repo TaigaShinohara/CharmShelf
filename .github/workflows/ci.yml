@@ -172,6 +172,14 @@ jobs:
           fi
       - name: Verify builds left the checkout clean
         run: bash scripts/maintenance/check_clean_checkout.sh
+      - name: Report cache contents (temporary)
+        if: always()
+        run: |
+          du -sh ~/.gradle/caches ~/.m2/repository 2>/dev/null || true
+          du -h --max-depth=2 ~/.gradle/caches 2>/dev/null | sort -rh | head -30
+          du -h --max-depth=3 ~/.m2/repository 2>/dev/null | sort -rh | head -15
+          ls ~/.gradle/caches
+          ls ~/.gradle/caches/*/ -d 2>/dev/null
       - name: Save Gradle and Maven caches
         # Only main saves. Each pull request used to save its own ~5 GB copy,
         # which pushed the repository past its 10 GB cache limit and evicted
