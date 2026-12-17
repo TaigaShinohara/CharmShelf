@@ -78,8 +78,8 @@ jobs:
       - name: Analyze
         run: flutter analyze
       - name: Test
-        # flutter test runs two fewer test files at once than the machine has
-        # cores by default, which leaves half of a 4-core runner idle.
+        # Run as many test files at once as the runner has cores; by default
+        # flutter test runs fewer and leaves part of the runner idle.
         run: flutter test --exclude-tags golden --concurrency="$(nproc)"
       - name: Install the Android NDK
         # Without this step, Flutter's Gradle plugin downloads the NDK in the
