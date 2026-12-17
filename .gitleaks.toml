@@ -132,4 +132,5 @@ regexes = [
   '''^\s*"src/include/dart_native_api\.h": "13b9236aba0a53a04640d74c3cd22e574503b04441578221ddb732a4054254b1",\s*$''',
   '''^\s*"src/include/dart_tools_api\.h": "5b10b8fb3db7d1d6cd14d164ef5d94fcd86cd21148baf9784db0186947db3658",\s*$''',
   '''^\s*"src/include/internal/dart_api_dl_impl\.h": "5b54388565d2e363fa760bdd847b33242cc4d9eb0167fa03fbaa8b2778581c57",\s*$''',
+  '''^\s*"libwebp/src/enc/token_enc\.c": "47b9d5fb4ccc630d1dae44e9184563c97279e7b83302fb1382f1bfa68a6b1db3",\s*$''',
 ]
