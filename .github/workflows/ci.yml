@@ -140,7 +140,56 @@ jobs:
       - name: Verify builds left the checkout clean
         run: bash scripts/maintenance/check_clean_checkout.sh
 
+  # The iOS job takes 15-20 minutes on macOS, so it runs only when a change
+  # can affect the iOS app or its native tests. Changes to Dart code alone are
+  # covered by the verify job. A manual run always includes it.
+  ios-changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check for changes that affect iOS
+        id: check
+        # A pull request is checked out as a merge commit, whose first parent
+        # is the base branch. A push to main may bring several commits.
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          base=""
+          case "$EVENT" in
+            pull_request) base="HEAD^1" ;;
+            push)
+              if [[ -n "$BEFORE" && ! "$BEFORE" =~ ^0+$ ]] &&
+                git cat-file -e "$BEFORE^{commit}" 2> /dev/null; then
+                base="$BEFORE"
+              fi
+              ;;
+          esac
+          if [[ -z "$base" ]]; then
+            echo "Event $EVENT has no base to compare: running the iOS job."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed=$(git diff --name-only "$base" HEAD)
+          pattern='^(ios/|patches/|pubspec\.(yaml|lock)$|\.gitignore$|\.github/workflows/ci\.yml$|scripts/setup_dev\.sh$|scripts/maintenance/(check_flutter_version\.sh|prepare_host_isar\.py|check_clean_checkout\.sh)$)'
+          matched=$(grep -E "$pattern" <<< "$changed" || true)
+          if [[ -n "$matched" ]]; then
+            printf 'Changes that affect iOS:\n%s\n' "$matched"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No change affects iOS: skipping the iOS job."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
   ios-native-tests:
+    needs: ios-changes
+    if: needs.ios-changes.outputs.run == 'true'
     # The app calls iOS 27 SDK APIs, so the default macos-latest Xcode
     # cannot compile it.
     runs-on: xcode-27
