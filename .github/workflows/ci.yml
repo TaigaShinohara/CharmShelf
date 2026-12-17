@@ -12,7 +12,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -27,27 +27,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Restore Gradle and Maven caches
-        id: gradle-cache
-        # setup-java's cache restores only an exact key, so any change to
-        # pubspec.lock or a Gradle file started from an empty cache and the
-        # debug APK build took 6-8 minutes instead of about 1. The prefix in
-        # restore-keys falls back to the newest cache saved from main.
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
-        with:
-          # Robolectric downloads its Android jars into ~/.m2 while the
-          # tests run, outside the Gradle cache.
-          path: |
-            ~/.gradle/caches
-            ~/.m2/repository
-          # Android dependencies of pub plugins are chosen by pubspec.lock.
-          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle.properties', '**/gradle-wrapper.properties', 'pubspec.lock') }}
-          # The second prefix is the cache setup-java saved before this step
-          # existed (same paths). Without any cache, Maven Central has
-          # answered 429 during the Robolectric downloads.
-          restore-keys: |
-            gradle-${{ runner.os }}-
-            setup-java-${{ runner.os }}-x64-gradle-
       - name: Install shell for distribution-wrapper regression tests
         run: |
           sudo apt-get update -qq
@@ -81,6 +60,52 @@ jobs:
         # Run as many test files at once as the runner has cores; by default
         # flutter test runs fewer and leaves part of the runner idle.
         run: flutter test --exclude-tags golden --concurrency="$(nproc)"
+      - name: Verify builds left the checkout clean
+        run: bash scripts/maintenance/check_clean_checkout.sh
+
+  android:
+    # Split from verify so the Android build runs beside the Dart tests
+    # instead of after them.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version-file: pubspec.yaml
+          channel: stable
+          cache: true
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Restore Gradle and Maven caches
+        id: gradle-cache
+        # setup-java's cache restores only an exact key, so any change to
+        # pubspec.lock or a Gradle file started from an empty cache and the
+        # debug APK build took 6-8 minutes instead of about 1. The prefix in
+        # restore-keys falls back to the newest cache saved from main.
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          # Robolectric downloads its Android jars into ~/.m2 while the
+          # tests run, outside the Gradle cache.
+          path: |
+            ~/.gradle/caches
+            ~/.m2/repository
+          # Android dependencies of pub plugins are chosen by pubspec.lock.
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle.properties', '**/gradle-wrapper.properties', 'pubspec.lock') }}
+          # The second prefix is the cache setup-java saved before this step
+          # existed (same paths). Without any cache, Maven Central has
+          # answered 429 during the Robolectric downloads.
+          restore-keys: |
+            gradle-${{ runner.os }}-
+            setup-java-${{ runner.os }}-x64-gradle-
+      - name: Prepare development checkout
+        run: bash scripts/setup_dev.sh
+      - name: Verify setup left the checkout clean
+        run: bash scripts/maintenance/check_clean_checkout.sh
       - name: Install the Android NDK
         # Without this step, Flutter's Gradle plugin downloads the NDK in the
         # middle of the build with a single sdkmanager call, so one corrupt zip
