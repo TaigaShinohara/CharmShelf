@@ -32,6 +32,17 @@ git -C libwebp-Xcode archive 0d60654eeefd5d7d2bef3835804892c40225e8b2 Package.sw
 git -C libwebp archive a4d7a715337ded4451fec90ff8ce79728e04126c src sharpyuv COPYING PATENTS AUTHORS
 ```
 
+## Updating
+
+Run `bash scripts/maintenance/update_libwebp_xcode.sh <libwebp-Xcode tag>`. It
+rebuilds this directory from that tag and its libwebp submodule, regenerates
+`SHA256SUMS`, and prints the remaining steps (this file's revisions, the ledger
+row, license export and checks). `check_patch_records.py` fails in CI when a file
+here no longer matches `SHA256SUMS`, so the copy cannot drift by hand edits.
+
+Watch https://github.com/webmproject/libwebp releases for security fixes:
+Dependabot does not see this vendored copy.
+
 `patches/SDWebImageWebPCoder/Package.swift` refers to this directory by path.
 Review it together with SDWebImageWebPCoder when that package returns to its
 official release.

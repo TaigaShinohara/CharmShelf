@@ -12,6 +12,7 @@ BINARY_RECORD = "assets/licenses/native_binary_provenance.json"
 DEPENDENCY_SECTIONS = ("dependencies", "dev_dependencies", "dependency_overrides")
 BINARY_SUFFIXES = {".so", ".a", ".dylib", ".dll"}
 README_NAMES = ("README.patch.md", "README.patch")
+CHECKSUM_FILE = "SHA256SUMS"
 
 
 def patched_packages(pubspec: str) -> set[str]:
@@ -86,8 +87,38 @@ def binary_issues(root: Path) -> list[str]:
     return issues
 
 
+def checksum_issues(root: Path) -> list[str]:
+    """同梱ソースのSHA256SUMSと実ファイルの一致（改変・追加・欠落）。"""
+    issues = []
+    for directory in patch_directories(root):
+        sums = directory / CHECKSUM_FILE
+        if not sums.is_file():
+            continue
+        prefix = f"patches/{directory.name}"
+        recorded = {}
+        for line in sums.read_text(encoding="utf-8").splitlines():
+            digest, separator, name = line.partition("  ")
+            if not separator or not re.fullmatch(r"[0-9a-f]{64}", digest):
+                issues.append(f"{prefix}/{CHECKSUM_FILE}: 読めない行: {line!r}")
+                continue
+            recorded[name] = digest
+        actual = {
+            path.relative_to(directory).as_posix()
+            for path in directory.rglob("*")
+            if (path.is_file() or path.is_symlink()) and ".build" not in path.parts
+            and path.name not in (CHECKSUM_FILE, *README_NAMES)
+        }
+        issues += [f"{prefix}/{name}: {CHECKSUM_FILE} に記録がない" for name in sorted(actual - set(recorded))]
+        issues += [f"{prefix}/{name}: 記録にあるファイルがない" for name in sorted(set(recorded) - actual)]
+        for name in sorted(actual & set(recorded)):
+            path = directory / name
+            if path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != recorded[name]:
+                issues.append(f"{prefix}/{name}: 上流から取り込んだ内容と違う")
+    return issues
+
+
 def main(root: Path = ROOT) -> None:
-    issues = ledger_issues(root) + readme_issues(root) + binary_issues(root)
+    issues = ledger_issues(root) + readme_issues(root) + binary_issues(root) + checksum_issues(root)
     if issues:
         raise SystemExit("Patch record check failed:\n" + "\n".join(issues))
     print(f"Patch records are complete: {len(patch_directories(root))} patch directories")
