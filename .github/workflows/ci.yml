@@ -27,19 +27,27 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
+      - name: Restore Gradle and Maven caches
+        id: gradle-cache
+        # setup-java's cache restores only an exact key, so any change to
+        # pubspec.lock or a Gradle file started from an empty cache and the
+        # debug APK build took 6-8 minutes instead of about 1. The prefix in
+        # restore-keys falls back to the newest cache saved from main.
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
           # Robolectric downloads its Android jars into ~/.m2 while the
           # tests run, outside the Gradle cache.
-          cache-path: |
+          path: |
             ~/.gradle/caches
             ~/.m2/repository
-          # Android dependencies of pub plugins are chosen by pubspec.lock,
-          # which the default key does not include.
-          cache-dependency-path: |
-            **/*.gradle*
-            **/gradle.properties
-            **/gradle-wrapper.properties
-            pubspec.lock
+          # Android dependencies of pub plugins are chosen by pubspec.lock.
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle.properties', '**/gradle-wrapper.properties', 'pubspec.lock') }}
+          # The second prefix is the cache setup-java saved before this step
+          # existed (same paths). Without any cache, Maven Central has
+          # answered 429 during the Robolectric downloads.
+          restore-keys: |
+            gradle-${{ runner.os }}-
+            setup-java-${{ runner.os }}-x64-gradle-
       - name: Install shell for distribution-wrapper regression tests
         run: |
           sudo apt-get update -qq
@@ -139,6 +147,17 @@ jobs:
           fi
       - name: Verify builds left the checkout clean
         run: bash scripts/maintenance/check_clean_checkout.sh
+      - name: Save Gradle and Maven caches
+        # Only main saves. Each pull request used to save its own ~5 GB copy,
+        # which pushed the repository past its 10 GB cache limit and evicted
+        # the caches main relies on. Pull requests read main's cache.
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.m2/repository
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
 
   ios-native-tests:
     # The app calls iOS 27 SDK APIs, so the default macos-latest Xcode
@@ -161,14 +180,11 @@ jobs:
           echo "Using $xcode"
       - name: Prepare development checkout
         run: bash scripts/setup_dev.sh
-      # The test step used to build, start a cloned simulator and run the tests
-      # in one command. When the simulator was slow (the device service did not
-      # answer for 120 s) tests ran for 15-20 minutes or hung for 45, so the
-      # phases are split and each has its own limit.
-      - name: Build iOS native unit tests
-        timeout-minutes: 25
+      - name: Choose the iOS simulator
+        # Booting it here, during the build, was tried: the simulator's first-boot
+        # data migration competed with the build and made it 3x slower.
+        timeout-minutes: 5
         run: |
-          flutter build ios --config-only --simulator --debug
           # A plain iPhone: the dual-screen "iPhone Duo" is listed first and
           # gives no benefit to these tests.
           device=$(xcrun simctl list devices available -j | python3 -c '
@@ -190,19 +206,34 @@ jobs:
           print(candidates[0])
           ')
           echo "SIMULATOR_UDID=$device" >> "$GITHUB_ENV"
+          xcrun simctl list devices | grep "$device"
+      # The test step used to build, start a cloned simulator and run the tests
+      # in one command. When the simulator was slow (the device service did not
+      # answer for 120 s) tests ran for 15-20 minutes or hung for 45, so the
+      # phases are split and each has its own limit.
+      - name: Build iOS native unit tests
+        timeout-minutes: 25
+        run: |
+          flutter build ios --config-only --simulator --debug
           xcodebuild build-for-testing -quiet \
             -workspace ios/Runner.xcworkspace \
             -scheme Runner \
-            -destination "id=$device" \
+            -destination "id=$SIMULATOR_UDID" \
             -derivedDataPath build/ios_unit_tests \
             -only-testing:RunnerTests \
             CODE_SIGNING_ALLOWED=NO
+          # The test step runs from this file, so it does not open the
+          # workspace or resolve Swift packages again (1-3 minutes).
+          xctestrun=$(ls build/ios_unit_tests/Build/Products/*.xctestrun)
+          if [[ $(wc -l <<< "$xctestrun") -ne 1 ]]; then
+            echo "::error::Expected one .xctestrun file, found: $xctestrun"
+            exit 1
+          fi
+          echo "XCTESTRUN=$xctestrun" >> "$GITHUB_ENV"
       - name: Boot the iOS simulator
         timeout-minutes: 10
-        run: |
-          xcrun simctl list devices | grep "$SIMULATOR_UDID"
-          # Boots the device if needed and waits until it has finished starting.
-          xcrun simctl bootstatus "$SIMULATOR_UDID" -b
+        # Boots the device if needed and waits until it has finished starting.
+        run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
       - name: Run iOS native unit tests
         timeout-minutes: 15
         run: |
@@ -211,16 +242,13 @@ jobs:
           # clone is where the device service timed out. A test that does not
           # finish fails instead of holding the runner.
           xcodebuild test-without-building \
-            -workspace ios/Runner.xcworkspace \
-            -scheme Runner \
+            -xctestrun "$XCTESTRUN" \
             -destination "id=$SIMULATOR_UDID" \
-            -derivedDataPath build/ios_unit_tests \
             -only-testing:RunnerTests \
             -parallel-testing-enabled NO \
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 180 \
-            -maximum-test-execution-time-allowance 300 \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ios_unit_tests.log
+            -maximum-test-execution-time-allowance 300 2>&1 | tee build/ios_unit_tests.log
       - name: Shut down the iOS simulator
         if: always()
         run: xcrun simctl shutdown "$SIMULATOR_UDID" || true
