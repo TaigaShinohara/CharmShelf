@@ -1,0 +1,28 @@
+PODS:
+  - downloadsfolder (0.0.1):
+    - FlutterMacOS
+  - FlutterMacOS (1.0.0)
+  - isar_flutter_libs (1.0.0):
+    - FlutterMacOS
+
+DEPENDENCIES:
+  - downloadsfolder (from `Flutter/ephemeral/.symlinks/plugins/downloadsfolder/macos`)
+  - FlutterMacOS (from `Flutter/ephemeral`)
+  - isar_flutter_libs (from `Flutter/ephemeral/.symlinks/plugins/isar_flutter_libs/macos`)
+
+EXTERNAL SOURCES:
+  downloadsfolder:
+    :path: Flutter/ephemeral/.symlinks/plugins/downloadsfolder/macos
+  FlutterMacOS:
+    :path: Flutter/ephemeral
+  isar_flutter_libs:
+    :path: Flutter/ephemeral/.symlinks/plugins/isar_flutter_libs/macos
+
+SPEC CHECKSUMS:
+  downloadsfolder: 9a9a5fb6eee0abe38756e788bb248d1c21490a6e
+  FlutterMacOS: c232990155153907050900a2e175c7773903ba4e
+  isar_flutter_libs: a65381780401f81ad6bf3f2e7cd0de5698fb98c4
+
+PODFILE CHECKSUM: 1e95c36afbfd1cb6423ceca4de7a8e1b256fb6ac
+
+COCOAPODS: 1.16.2
