@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'viewer/content_ready.dart';
 import 'dart:io';
 import 'dart:isolate';
@@ -10,6 +9,7 @@ import 'package:path/path.dart' as p;
 
 import 'package:private_shelf/core/error/user_safe_error_message.dart';
 import 'package:private_shelf/core/providers/path_provider.dart';
+import 'package:private_shelf/core/text/text_decoding.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/presentation/providers/external_file_preview_provider.dart';
 import 'package:private_shelf/features/library/presentation/widgets/viewer_state_panel.dart';
@@ -141,20 +141,15 @@ class _TextFileViewState extends State<_TextFileView> {
 
     if (length > _maxRichLayoutSizeBytes) {
       final filePath = widget.file.path;
-      final chunks = await Isolate.run(() => _readUtf8Chunks(filePath));
+      final chunks = await Isolate.run(() => _readTextChunks(filePath));
       return _TextLoadResult.success(chunks: chunks, fileSize: length);
     }
 
     final bytes = await widget.file.readAsBytes();
-    String text;
-    try {
-      // 不正な文字コードシーケンスがあってもクラッシュさせず置換文字で安全にデコード
-      text = utf8.decode(bytes, allowMalformed: true);
-    } catch (_) {
-      // UTF-8 デコード失敗時は Latin1 にフォールバック
-      text = latin1.decode(bytes);
-    }
-    return _TextLoadResult.success(content: text, fileSize: length);
+    return _TextLoadResult.success(
+      content: decodeTextBytes(bytes),
+      fileSize: length,
+    );
   }
 
   @override
@@ -410,28 +405,44 @@ class _VirtualizedTextView extends StatelessWidget {
 
 const int _virtualTextChunkLength = 2000;
 
-Future<List<String>> _readUtf8Chunks(String filePath) async {
+Future<List<String>> _readTextChunks(String filePath) async =>
+    splitTextIntoChunks(decodeTextBytes(await File(filePath).readAsBytes()));
+
+/// 長い本文を、行の途中で切らずに表示用の塊へ分ける。
+///
+/// 塊ごとに別の段落として描画するため、塊の境目は改行の位置に合わせる。
+/// 境目にした改行は塊から外す（残すと空行が1行増えて見える）。改行の
+/// ない長い行だけは、文字の途中（サロゲートペア）を避けて長さで切る。
+@visibleForTesting
+List<String> splitTextIntoChunks(
+  String text, {
+  int chunkLength = _virtualTextChunkLength,
+}) {
   final chunks = <String>[];
-  var carry = '';
-  final decoded = File(
-    filePath,
-  ).openRead().transform(const Utf8Decoder(allowMalformed: true));
-  await for (final piece in decoded) {
-    final text = carry + piece;
-    var start = 0;
-    while (text.length - start >= _virtualTextChunkLength) {
-      var end = start + _virtualTextChunkLength;
-      if (end < text.length &&
-          _isHighSurrogate(text.codeUnitAt(end - 1)) &&
-          _isLowSurrogate(text.codeUnitAt(end))) {
-        end--;
-      }
-      chunks.add(text.substring(start, end));
-      start = end;
+  var start = 0;
+  while (text.length - start > chunkLength) {
+    final limit = start + chunkLength;
+    // 探すのは塊の後半だけにする（改行のない巨大な行で全体を遡らない）。
+    var newline = limit;
+    final earliest = start + chunkLength ~/ 2;
+    while (newline >= earliest && text.codeUnitAt(newline) != 0x0A) {
+      newline--;
     }
-    carry = text.substring(start);
+    if (newline >= earliest) {
+      final hasCarriageReturn = newline > start && text[newline - 1] == '\r';
+      chunks.add(text.substring(start, hasCarriageReturn ? newline - 1 : newline));
+      start = newline + 1;
+      continue;
+    }
+    var end = limit;
+    if (_isHighSurrogate(text.codeUnitAt(end - 1)) &&
+        _isLowSurrogate(text.codeUnitAt(end))) {
+      end--;
+    }
+    chunks.add(text.substring(start, end));
+    start = end;
   }
-  if (carry.isNotEmpty) chunks.add(carry);
+  if (start < text.length) chunks.add(text.substring(start));
   return chunks;
 }
 

@@ -260,8 +260,7 @@ class MediaItemCard extends ConsumerWidget {
                                             style: TextStyle(
                                               color: Theme.of(context)
                                                   .colorScheme
-                                                  .onSurfaceVariant
-                                                  .withValues(alpha: 0.6),
+                                                  .onSurfaceVariant,
                                               fontSize: 9,
                                             ),
                                             textAlign: TextAlign.start,
@@ -344,8 +343,7 @@ class MediaItemCard extends ConsumerWidget {
                                         style: TextStyle(
                                           color: Theme.of(context)
                                               .colorScheme
-                                              .onSurfaceVariant
-                                              .withValues(alpha: 0.6),
+                                              .onSurfaceVariant,
                                           fontSize: 9,
                                         ),
                                         textAlign: TextAlign.start,
@@ -425,7 +423,7 @@ class MediaItemCard extends ConsumerWidget {
         style: TextStyle(
           color: Theme.of(
             context,
-          ).colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+          ).colorScheme.onSurfaceVariant,
           fontSize: 9,
         ),
         textAlign: TextAlign.end,

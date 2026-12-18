@@ -1,9 +1,11 @@
 import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:private_shelf/core/providers/path_provider.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/presentation/widgets/text_viewer.dart';
+
 import '../../../../helpers/test_helpers.dart';
 
 void main() {
@@ -137,6 +139,37 @@ void main() {
       expect(loaded, 0);
     });
 
+    testWidgets('Shift_JISのテキストファイルを文字化けさせずに描画する', (tester) async {
+      final file = File('${tempDir.path}/sjis.txt');
+      // 「日本語のメモ」をShift_JISで書いたもの
+      file.writeAsBytesSync([
+        147, 250, 150, 123, 140, 234, 130, 204, 131, 129, 131, 130, //
+      ]);
+      final item = MediaItem()
+        ..id = 12
+        ..path = 'sjis.txt'
+        ..originalPath = file.path
+        ..sourceType = MediaSourceType.localCopy
+        ..type = MediaType.file;
+
+      await tester.runAsync(() async {
+        await tester.pumpWidget(
+          createProviderApp(
+            Scaffold(body: TextViewer(item: item)),
+            overrides: [
+              appDocumentsPathSyncProvider.overrideWith((ref) => tempDir.path),
+            ],
+          ),
+        );
+        for (var i = 0; i < 5; i++) {
+          await Future.delayed(const Duration(milliseconds: 20));
+          await tester.pump();
+        }
+      });
+
+      expect(find.text('日本語のメモ'), findsOneWidget);
+    });
+
     testWidgets('通常のテキストファイルが正常に描画される', (tester) async {
       final item = MediaItem()
         ..id = 10
@@ -229,6 +262,38 @@ void main() {
 
       expect(find.text('ファイルサイズが大きすぎます'), findsOneWidget);
       expect(find.text('そのまま開く'), findsNothing);
+    });
+  });
+
+  group('splitTextIntoChunks', () {
+    test('行の途中で切らず、改行の位置で分ける', () {
+      final line = 'あ' * 30;
+      final text = List.filled(10, line).join('\n');
+      final chunks = splitTextIntoChunks(text, chunkLength: 100);
+      expect(chunks.length, greaterThan(1));
+      for (final chunk in chunks) {
+        for (final row in chunk.split('\n')) {
+          expect(row, line);
+        }
+      }
+      expect(chunks.join('\n'), text);
+    });
+
+    test('CRLFの改行で分けても余計な行を作らない', () {
+      final text = List.filled(10, 'a' * 30).join('\r\n');
+      final chunks = splitTextIntoChunks(text, chunkLength: 100);
+      expect(chunks.every((c) => !c.endsWith('\r')), isTrue);
+      expect(chunks.join('\r\n'), text);
+    });
+
+    test('改行のない長い行はサロゲートペアを割らずに長さで切る', () {
+      final text = 'a${'😀' * 100}';
+      final chunks = splitTextIntoChunks(text, chunkLength: 50);
+      expect(chunks.join(), text);
+      for (final chunk in chunks) {
+        expect(chunk.runes.contains(0xFFFD), isFalse);
+        expect(String.fromCharCodes(chunk.runes), chunk);
+      }
     });
   });
 }
