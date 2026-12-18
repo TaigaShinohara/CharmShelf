@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'viewer/content_ready.dart';
 import 'dart:io';
 import 'dart:isolate';
@@ -10,6 +9,7 @@ import 'package:path/path.dart' as p;
 
 import 'package:private_shelf/core/error/user_safe_error_message.dart';
 import 'package:private_shelf/core/providers/path_provider.dart';
+import 'package:private_shelf/core/text/text_decoding.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/presentation/providers/external_file_preview_provider.dart';
 import 'package:private_shelf/features/library/presentation/widgets/viewer_state_panel.dart';
@@ -407,35 +407,6 @@ const int _virtualTextChunkLength = 2000;
 
 Future<List<String>> _readTextChunks(String filePath) async =>
     splitTextIntoChunks(decodeTextBytes(await File(filePath).readAsBytes()));
-
-/// テキストファイルのバイト列を文字列にする。
-///
-/// 先頭のBOMでUTF-16（LE/BE）を見分け、UTF-8のBOMは表示しない。それ以外は
-/// UTF-8として読み、壊れた並びは置換文字にして読み込みを止めない。
-@visibleForTesting
-String decodeTextBytes(List<int> bytes) {
-  if (bytes.length >= 2) {
-    final isLittleEndian = bytes[0] == 0xFF && bytes[1] == 0xFE;
-    final isBigEndian = bytes[0] == 0xFE && bytes[1] == 0xFF;
-    if (isLittleEndian || isBigEndian) {
-      final units = List<int>.generate((bytes.length - 2) ~/ 2, (i) {
-        final a = bytes[2 + i * 2];
-        final b = bytes[3 + i * 2];
-        return isLittleEndian ? a | (b << 8) : (a << 8) | b;
-      });
-      return String.fromCharCodes(units);
-    }
-  }
-  final hasUtf8Bom =
-      bytes.length >= 3 &&
-      bytes[0] == 0xEF &&
-      bytes[1] == 0xBB &&
-      bytes[2] == 0xBF;
-  return utf8.decode(
-    hasUtf8Bom ? bytes.sublist(3) : bytes,
-    allowMalformed: true,
-  );
-}
 
 /// 長い本文を、行の途中で切らずに表示用の塊へ分ける。
 ///

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -140,6 +139,37 @@ void main() {
       expect(loaded, 0);
     });
 
+    testWidgets('Shift_JISのテキストファイルを文字化けさせずに描画する', (tester) async {
+      final file = File('${tempDir.path}/sjis.txt');
+      // 「日本語のメモ」をShift_JISで書いたもの
+      file.writeAsBytesSync([
+        147, 250, 150, 123, 140, 234, 130, 204, 131, 129, 131, 130, //
+      ]);
+      final item = MediaItem()
+        ..id = 12
+        ..path = 'sjis.txt'
+        ..originalPath = file.path
+        ..sourceType = MediaSourceType.localCopy
+        ..type = MediaType.file;
+
+      await tester.runAsync(() async {
+        await tester.pumpWidget(
+          createProviderApp(
+            Scaffold(body: TextViewer(item: item)),
+            overrides: [
+              appDocumentsPathSyncProvider.overrideWith((ref) => tempDir.path),
+            ],
+          ),
+        );
+        for (var i = 0; i < 5; i++) {
+          await Future.delayed(const Duration(milliseconds: 20));
+          await tester.pump();
+        }
+      });
+
+      expect(find.text('日本語のメモ'), findsOneWidget);
+    });
+
     testWidgets('通常のテキストファイルが正常に描画される', (tester) async {
       final item = MediaItem()
         ..id = 10
@@ -232,33 +262,6 @@ void main() {
 
       expect(find.text('ファイルサイズが大きすぎます'), findsOneWidget);
       expect(find.text('そのまま開く'), findsNothing);
-    });
-  });
-
-  group('decodeTextBytes', () {
-    test('UTF-8のBOMは本文に含めない', () {
-      expect(decodeTextBytes([0xEF, 0xBB, 0xBF, ...utf8.encode('本文')]), '本文');
-    });
-
-    test('BOM付きUTF-16（LE/BE）を文字化けさせずに読む', () {
-      const text = '日本語のメモ😀';
-      final units = text.codeUnits;
-      final le = [
-        0xFF,
-        0xFE,
-        for (final u in units) ...[u & 0xFF, u >> 8],
-      ];
-      final be = [
-        0xFE,
-        0xFF,
-        for (final u in units) ...[u >> 8, u & 0xFF],
-      ];
-      expect(decodeTextBytes(le), text);
-      expect(decodeTextBytes(be), text);
-    });
-
-    test('壊れたUTF-8でも読み込みを止めない', () {
-      expect(decodeTextBytes([0x41, 0xFF, 0x42]), 'A\uFFFDB');
     });
   });
 
