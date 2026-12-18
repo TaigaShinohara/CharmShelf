@@ -2569,6 +2569,57 @@ class IsarMediaRepository implements MediaRepository {
   }
 
   @override
+  Future<Result<void, AppError>> updateCollectionTree(
+    int collectionId, {
+    required void Function(MediaCollection current) changeCollection,
+    required void Function(MediaItem current) changeItem,
+  }) {
+    return _safeRun(
+      () => _isar.writeTxn(() async {
+        final root = await _currentCollectionInTxn(collectionId);
+        final rootPath = root.path;
+        final descendants = await _isar.mediaCollections
+            .filter()
+            .pathStartsWith(rootPath)
+            .findAll();
+        final collections = [
+          root,
+          ...descendants.where(
+            (c) => c.id != root.id && p.isWithin(rootPath, c.path),
+          ),
+        ];
+        for (final collection in collections) {
+          final previousPath = collection.path;
+          changeCollection(collection);
+          if (collection.path != previousPath) {
+            throw StateError('A collection tree update cannot change paths');
+          }
+          await _isar.mediaCollections.put(collection);
+        }
+        final items = await _isar.mediaItems
+            .filter()
+            .pathStartsWith(rootPath)
+            .findAll();
+        for (final item in items) {
+          // 棚と同じパスの項目は、ごみ箱にない現役のフォルダ項目だけを対象にする。
+          final inTree = item.path == rootPath
+              ? !item.isTrashed
+              : p.isWithin(rootPath, item.path);
+          if (!inTree) continue;
+          final previousPath = item.path;
+          changeItem(item);
+          if (item.path != previousPath) {
+            throw StateError('A collection tree update cannot change paths');
+          }
+          await _putItemInTxn(item);
+        }
+      }),
+      'UpdateCollectionTree',
+      additionalData: {'id': collectionId},
+    );
+  }
+
+  @override
   Future<Result<MediaCollection?, AppError>> decatalogifyCollection(int id) {
     return _safeRun(
       () => _isar.writeTxn(() async {

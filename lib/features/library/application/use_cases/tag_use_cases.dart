@@ -518,11 +518,15 @@ class DeleteTagUseCase {
       final repo = await _tagRepositoryFuture;
 
       final childrenResult = await repo.getChildren(id);
-      if (childrenResult is Success<List<Tag>, AppError> &&
-          childrenResult.data.isNotEmpty) {
+      // 子を確かめられないときは消さない。消すと子が存在しない親を指して残る。
+      if (childrenResult.isFailure) {
+        return Result.failure(childrenResult.errorOrNull!);
+      }
+      if (childrenResult.dataOrNull!.isNotEmpty) {
         return Result.failure(AppError.validation('Tag has child tags'));
       }
-      // 棚からの取り外しは、削除と同じトランザクションでリポジトリが行う。
+      // 子の有無の再確認と棚からの取り外しは、削除と同じトランザクションで
+      // リポジトリが行う。
       return await repo.delete(id);
     } catch (e, st) {
       return Result.failure(

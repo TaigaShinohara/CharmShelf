@@ -441,7 +441,9 @@ void main() {
     test('配下の棚を非表示にする間の別の更新を消さない', () async {
       final parent = await createCollection(path);
       final child = await createCollection('$path/child');
-      repository.afterReadDescendants = () => updateElsewhere(child.id);
+      // 配下の棚は非表示・アーカイブと同じ書き込みの中で読み直すので、直前の
+      // 別の更新もそのまま残る。
+      await updateElsewhere(child.id);
 
       await ToggleHiddenUseCase(repository)
           .call(collection: parent, isHidden: true);
@@ -452,7 +454,9 @@ void main() {
     test('配下の棚をアーカイブする間の別の更新を消さない', () async {
       final parent = await createCollection(path);
       final child = await createCollection('$path/child');
-      repository.afterReadDescendants = () => updateElsewhere(child.id);
+      // 配下の棚は非表示・アーカイブと同じ書き込みの中で読み直すので、直前の
+      // 別の更新もそのまま残る。
+      await updateElsewhere(child.id);
 
       await ArchiveMediaItemUseCase(repository)
           .call(collection: parent, isArchived: true);
