@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui';
+
 import 'package:material_ui/material_ui.dart';
 
 /// アプリ全体で統一されたプレミアムなヘッダー
@@ -7,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 /// 特徴:
 /// - グラスモーフィズム (12px blur)
 /// - グラデーション背景
-/// - 装飾的な浮遊円
 /// - SliverAppBar ベースで伸縮・ピン留めに対応
 class PremiumSliverAppBar extends StatelessWidget {
   const PremiumSliverAppBar({
@@ -24,7 +24,6 @@ class PremiumSliverAppBar extends StatelessWidget {
     this.stretch = true,
     this.gradient,
     this.background,
-    this.showDecoration = true,
     this.centerTitle = false,
     this.titlePadding,
     this.leading,
@@ -50,7 +49,6 @@ class PremiumSliverAppBar extends StatelessWidget {
   final bool stretch;
   final Gradient? gradient;
   final Widget? background;
-  final bool showDecoration;
   final bool centerTitle;
   final EdgeInsetsGeometry? titlePadding;
   final PreferredSizeWidget? bottom;
@@ -198,27 +196,6 @@ class PremiumSliverAppBar extends StatelessWidget {
                               ),
                         ),
                       ),
-                      if (showDecoration)
-                        Stack(
-                          children: [
-                            Positioned(
-                              right: -40,
-                              top: -30,
-                              child: _DecorationCircle(
-                                size: 160,
-                                color: onPrimary.withValues(alpha: 0.12),
-                              ),
-                            ),
-                            Positioned(
-                              left: -20,
-                              top: 40,
-                              child: _DecorationCircle(
-                                size: 100,
-                                color: onPrimary.withValues(alpha: 0.08),
-                              ),
-                            ),
-                          ],
-                        ),
                       if (background != null) ...[background!],
                       Container(
                         decoration: BoxDecoration(
@@ -382,9 +359,8 @@ class PremiumSliverAppBar extends StatelessWidget {
                                     icon: const Icon(Icons.arrow_back),
                                     onPressed: () =>
                                         Navigator.of(context).pop(),
-                                    tooltip: MaterialLocalizations.of(
-                                      context,
-                                    ).backButtonTooltip,
+                                    tooltip: MaterialLocalizations.of(context)
+                                        .backButtonTooltip,
                                   ),
                                 ),
                               )
@@ -440,22 +416,6 @@ class PremiumSliverAppBar extends StatelessWidget {
           );
         },
       ),
-    );
-  }
-}
-
-class _DecorationCircle extends StatelessWidget {
-  const _DecorationCircle({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
   }
 }

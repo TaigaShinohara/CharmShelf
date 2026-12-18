@@ -1,7 +1,7 @@
 {
   "@@locale": "ja",
   "viewerShowInfo": "ファイル情報",
-  "viewerLoadingExternal": "外部ファイルを読み込み中...",
+  "viewerLoadingExternal": "外部ファイルを読み込み中…",
   "viewerError": "エラーが発生しました: {error}",
   "@viewerError": {
     "placeholders": {
@@ -25,7 +25,7 @@
     }
   },
   "viewerDeleteConfirm": "削除の確認",
-  "viewerDeleteMessage": "このファイルを削除しますか？\n(実ファイルも削除されます)",
+  "viewerDeleteMessage": "このファイルを削除しますか？\n（実ファイルも削除されます）",
   "viewerDeleted": "削除しました",
   "viewerDeleteFailed": "削除に失敗しました: {error}",
   "@viewerDeleteFailed": {
@@ -41,7 +41,7 @@
   "viewerEditNotes": "メモを一括編集",
   "viewerNotesSaving": "保存中…",
   "viewerNotesSaveFailed": "保存できませんでした。入力したメモは残っています。もう一度お試しください。",
-  "mediaViewerLoadingExternal": "外部メディアを読み込み中...",
+  "mediaViewerLoadingExternal": "外部メディアを読み込み中…",
   "mediaViewerOpenInExternalApp": "外部アプリで開く",
   "mediaThumbnailUpdated": "サムネイルを更新しました",
   "viewerFileNotFound": "ファイルが見つかりません",

@@ -1,3 +1,5 @@
+import 'package:private_shelf/core/feedback/snackbar_service.dart';
+import 'package:private_shelf/core/feedback/snackbar_config.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -63,8 +65,10 @@ class _MoveDestinationScreenState extends ConsumerState<MoveDestinationScreen> {
           .createFolder(name.trim());
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(userSafeErrorMessage(error, l10n))),
+        showAppSnackBar(
+          context,
+          message: userSafeErrorMessage(error, l10n),
+          type: SnackBarType.error,
         );
       }
     } finally {

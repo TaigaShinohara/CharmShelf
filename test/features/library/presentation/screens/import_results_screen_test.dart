@@ -32,8 +32,8 @@ class _Isar extends Mock implements Isar {}
 const _previewFont = String.fromEnvironment('UX_QA_FONT');
 const _previewIcons = String.fromEnvironment('UX_QA_ICON_FONT');
 const _previewBoundary = ValueKey('import-read-retry-preview');
-const _readFailedJa = '追加した項目の情報を読み込めませんでした';
-const _readFailedEn = "Couldn't load the added items' information.";
+const _readFailedJa = '取り込んだ項目の情報を読み込めませんでした';
+const _readFailedEn = "Couldn't load the imported items' information.";
 const _checkingJa = '項目の情報を読み込み中';
 const _reference = ImportCommittedItem(
   id: 1,

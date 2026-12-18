@@ -1,3 +1,6 @@
+import 'package:private_shelf/core/feedback/snackbar_service.dart';
+import 'package:private_shelf/core/feedback/snackbar_config.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -112,18 +115,18 @@ class _PdfViewerState extends ConsumerState<PdfViewer> {
         return;
       }
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(
-          duration: const Duration(milliseconds: 1200),
-          content: Text(
-            result == PdfDestJumpResult.moved
-                ? l10n.viewerPagePosition(
-                    destination.pageNumber,
-                    _pdfViewerController.pageCount,
-                  )
-                : l10n.commonErrorOccurred,
-          ),
-        ),
+      showAppSnackBar(
+        context,
+        message: result == PdfDestJumpResult.moved
+            ? l10n.viewerPagePosition(
+                destination.pageNumber,
+                _pdfViewerController.pageCount,
+              )
+            : l10n.commonErrorOccurred,
+        type: result == PdfDestJumpResult.moved
+            ? SnackBarType.info
+            : SnackBarType.error,
+        duration: const Duration(milliseconds: 1200),
       );
       return;
     }

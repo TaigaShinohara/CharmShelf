@@ -1,3 +1,5 @@
+import 'package:private_shelf/shared/widgets/dialogs/dialog_actions.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -138,13 +140,15 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
           title: Text(l10n.libraryBackupPlaintextTitle),
           content: Text(l10n.libraryBackupPlaintextMessage),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(l10n.commonCancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(l10n.libraryBackupPlaintextConfirm),
+            DialogActionRow(
+              leading: DialogCloseButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                semanticLabel: l10n.commonCancel,
+              ),
+              trailing: FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(l10n.libraryBackupPlaintextConfirm),
+              ),
             ),
           ],
         ),
@@ -388,9 +392,8 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
     if (prepared == null) return;
     final l10n = AppLocalizations.of(context)!;
     final folderName = l10n.libraryBackupFolderName(
-      DateFormat.yMMMd(
-        Localizations.localeOf(context).toLanguageTag(),
-      ).format(prepared.createdAt.toLocal()),
+      DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag())
+          .format(prepared.createdAt.toLocal()),
     );
     _begin(l10n.libraryBackupRestoring);
     var restored = false;
@@ -572,9 +575,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  onPressed: _busy || _confirming
-                      ? null
-                      : _chooseRestore,
+                  onPressed: _busy || _confirming ? null : _chooseRestore,
                   icon: const Icon(Icons.restore),
                   label: Text(l10n.libraryBackupChoose),
                 ),
@@ -1260,9 +1261,8 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
     required AppLocalizations l10n,
   }) {
     final folderName = l10n.libraryBackupFolderName(
-      DateFormat.yMMMd(
-        Localizations.localeOf(context).toLanguageTag(),
-      ).format(prepared.createdAt.toLocal()),
+      DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag())
+          .format(prepared.createdAt.toLocal()),
     );
 
     return Column(

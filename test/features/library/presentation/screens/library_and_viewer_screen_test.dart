@@ -513,7 +513,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(shared_find.findAppText('ファイルやフォルダを追加しましょう'), findsOneWidget);
+      expect(shared_find.findAppText('ファイルやフォルダを取り込みましょう'), findsOneWidget);
       expect(find.text('追加'), findsNothing);
       expect(find.text('対応形式を見る'), findsOneWidget);
       expect(find.byType(FloatingActionButton), findsNothing);
@@ -618,7 +618,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('条件に一致するアイテムがありません'), findsOneWidget);
+      expect(find.text('条件に合う項目がありません'), findsOneWidget);
       expect(find.byType(FloatingActionButton), findsOneWidget);
       expect(
         find.byKey(const ValueKey('discovery-clear-filters')),
@@ -679,7 +679,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text('条件に一致するアイテムがありません'), findsOneWidget);
+        expect(find.text('条件に合う項目がありません'), findsOneWidget);
 
         final action = find.byKey(ValueKey(actionKey));
         await tester.ensureVisible(action);
@@ -690,7 +690,7 @@ void main() {
           tester.element(find.byType(InternalLibraryScreen)),
         );
         expect(container.read(mediaFilterNotifierProvider), expected);
-        expect(find.text('条件に一致するアイテムがありません'), findsNothing);
+        expect(find.text('条件に合う項目がありません'), findsNothing);
         expect(find.byType(MediaListTile), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
@@ -781,7 +781,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('条件に一致するアイテムがありません'), findsOneWidget);
+      expect(find.text('条件に合う項目がありません'), findsOneWidget);
       expect(find.byKey(const ValueKey('empty-library-add')), findsNothing);
       expect(
         find.byKey(const ValueKey('discovery-search-entire-library')),
@@ -808,7 +808,7 @@ void main() {
       );
       expect(container.read(mediaFilterNotifierProvider), expected);
       expect(find.byType(MediaListTile), findsOneWidget);
-      expect(find.text('条件に一致するアイテムがありません'), findsNothing);
+      expect(find.text('条件に合う項目がありません'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -833,7 +833,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('条件に一致するアイテムがありません'), findsOneWidget);
+      expect(find.text('条件に合う項目がありません'), findsOneWidget);
       expect(find.byKey(const ValueKey('empty-library-add')), findsNothing);
       expect(
         find.byKey(const ValueKey('discovery-clear-search')),
@@ -891,13 +891,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('条件に一致するアイテムがありません'), findsOneWidget);
+      expect(find.text('条件に合う項目がありません'), findsOneWidget);
       await tester.tap(
         find.byKey(const ValueKey('discovery-search-entire-library')),
       );
       await tester.pumpAndSettle();
       expect(find.byType(ErrorStateWidget), findsOneWidget);
-      expect(find.text('条件に一致するアイテムがありません'), findsNothing);
+      expect(find.text('条件に合う項目がありません'), findsNothing);
       expect(find.byKey(const ValueKey('empty-library-add')), findsNothing);
       final container = ProviderScope.containerOf(
         tester.element(find.byType(InternalLibraryScreen)),
@@ -997,7 +997,7 @@ void main() {
       expect(find.text('シークレットモードをオン'), findsOneWidget);
       expect(find.text('アーカイブ表示'), findsOneWidget);
       expect(find.text('ごみ箱'), findsOneWidget);
-      expect(find.text('フォルダを手動同期'), findsNothing);
+      expect(find.text('フォルダを最新にする'), findsNothing);
       expect(find.text('並べ替え設定'), findsOneWidget);
     });
 
@@ -1136,7 +1136,7 @@ void main() {
 
       expect(find.text('検索: sample'), findsOneWidget);
       expect(find.text('カタログの情報だけを検索'), findsOneWidget);
-      expect(find.text('名前順 (昇順)'), findsOneWidget);
+      expect(find.text('名前順（昇順）'), findsOneWidget);
       expect(find.textContaining('ティア:'), findsOneWidget);
       expect(find.text('お気に入りのみ表示'), findsOneWidget);
       expect(find.text('種類: ファイル'), findsOneWidget);

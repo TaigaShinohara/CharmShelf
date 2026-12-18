@@ -1,9 +1,15 @@
+import 'package:private_shelf/core/feedback/snackbar_service.dart';
+import 'package:private_shelf/core/feedback/snackbar_config.dart';
+import 'package:private_shelf/shared/widgets/dialogs/dialog_actions.dart';
+
 import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_storage/shared_storage.dart' as saf;
 import 'package:uuid/uuid.dart';
+
 import '../../../../core/providers/shared_preferences_provider.dart';
 import '../../../../gen_l10n/app_localizations.dart';
 import '../../data/repositories/import_source_repository.dart';
@@ -170,13 +176,15 @@ class _ImportSourceScreenState extends ConsumerState<ImportSourceScreen> {
           title: Text(title),
           content: Text(body),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l10n.commonCancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l10n.importSourceContinue),
+            DialogActionRow(
+              leading: DialogCloseButton(
+                onPressed: () => Navigator.pop(context, false),
+                semanticLabel: l10n.commonCancel,
+              ),
+              trailing: FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(l10n.importSourceContinue),
+              ),
             ),
           ],
         ),
@@ -339,9 +347,11 @@ class _ImportSourceScreenState extends ConsumerState<ImportSourceScreen> {
     final tree = await _browser.selection(_source!, _selected.values.toList());
     if (!mounted) return;
     if (!tree.isMedia) {
-      ScaffoldMessenger.of(
+      showAppSnackBar(
         context,
-      ).showSnackBar(SnackBar(content: Text(l10n.importSourceNoSupported)));
+        message: l10n.importSourceNoSupported,
+        type: SnackBarType.warning,
+      );
       return;
     }
     await _completeSelection(ImportSourceSelection(tree: tree));

@@ -1,6 +1,9 @@
+import 'package:private_shelf/shared/widgets/dialogs/dialog_actions.dart';
 import 'package:private_shelf/shared/icons/library_action_icons.dart';
+
 import 'dart:async';
 import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -94,117 +97,114 @@ class CatalogTile extends ConsumerWidget {
     final tile = RepaintBoundary(
       child: Material(
         color: surfaceColor,
-          child: InkWell(
-            enableFeedback: false,
-            onTap: () {
-              unawaited(ref.read(feedbackServiceProvider).lightImpact());
-              onTap?.call();
-            },
-            onLongPress: () {
-              unawaited(ref.read(feedbackServiceProvider).mediumImpact());
-              onLongPress?.call();
-            },
-            child: Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: isSimpleDisplay ? 4 : 6,
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (showTreeLeadingSpacer) const SizedBox(width: 22),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _buildThumbnailWithStatusOverlay(
-                        context,
-                        ref,
-                        latestCollection?.coverImagePath ?? coverImagePath,
-                        latestCollection,
-                        isItemHidden,
-                        effectiveFavorite,
+        child: InkWell(
+          enableFeedback: false,
+          onTap: () {
+            unawaited(ref.read(feedbackServiceProvider).lightImpact());
+            onTap?.call();
+          },
+          onLongPress: () {
+            unawaited(ref.read(feedbackServiceProvider).mediumImpact());
+            onLongPress?.call();
+          },
+          child: Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: isSimpleDisplay ? 4 : 6,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (showTreeLeadingSpacer) const SizedBox(width: 22),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _buildThumbnailWithStatusOverlay(
+                      context,
+                      ref,
+                      latestCollection?.coverImagePath ?? coverImagePath,
+                      latestCollection,
+                      isItemHidden,
+                      effectiveFavorite,
+                    ),
+                    if (latestCollection != null && latestCollection.isCatalog)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: _buildBadge(context, latestCollection),
                       ),
-                      if (latestCollection != null &&
-                          latestCollection.isCatalog)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 3),
-                          child: _buildBadge(context, latestCollection),
+                    if (item?.sourceType == MediaSourceType.externalReference ||
+                        latestCollection?.type == CollectionType.externalFolder)
+                      _buildExternalStatusIcon(context),
+                  ],
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // 1行目: ファイル名（タイトル）
+                      if (_isFile(latestCollection))
+                        FileNameText(
+                          effectiveTitle,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        )
+                      else
+                        AppText(
+                          effectiveTitle,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                      if (item?.sourceType ==
-                              MediaSourceType.externalReference ||
-                          latestCollection?.type ==
-                              CollectionType.externalFolder)
-                        _buildExternalStatusIcon(context),
+                      if (_isFile(latestCollection))
+                        _buildFileInfoAction(context, effectiveTitle),
+                      // 表紙の横にはエイリアスを表示する。
+                      _buildTypeAndAliasRow(context, effectiveAlias),
+                      // 3行目 & 4行目: タグ / 更新日時
+                      _buildBottomInfo(context, ref, latestCollection, tier),
                     ],
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // 1行目: ファイル名（タイトル）
-                        if (_isFile(latestCollection))
-                          FileNameText(
-                            effectiveTitle,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                            ),
+                ),
+                trailing ??
+                    (isSelectionMode
+                        ? LibrarySelectionIndicator(
+                            isSelected: isSelected,
+                            onPressed: () => onTap?.call(),
                           )
-                        else
-                          AppText(
-                            effectiveTitle,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        if (_isFile(latestCollection))
-                          _buildFileInfoAction(context, effectiveTitle),
-                        // 表紙の横にはエイリアスを表示する。
-                        _buildTypeAndAliasRow(context, effectiveAlias),
-                        // 3行目 & 4行目: タグ / 更新日時
-                        _buildBottomInfo(context, ref, latestCollection, tier),
-                      ],
-                    ),
-                  ),
-                  trailing ??
-                      (isSelectionMode
-                          ? LibrarySelectionIndicator(
-                              isSelected: isSelected,
-                              onPressed: () => onTap?.call(),
-                            )
-                          : IconButton(
-                              tooltip: AppLocalizations.of(context)!.commonMenu,
-                              icon: const Icon(Icons.more_vert),
-                              onPressed: () {
-                                final latestCollection = ref
-                                    .read(collectionNotifierProvider(path))
-                                    .value;
-                                final isCatalogCollection =
-                                    latestCollection?.isCatalog == true;
-                                final title =
-                                    latestCollection?.title ?? effectiveTitle;
-                                showAppBottomSheet(
-                                  context,
-                                  title: title,
-                                  child:
-                                      (isCatalogCollection ||
-                                          type == MediaType.folder)
-                                      ? CollectionActionSheet(
-                                          collectionPath: path,
-                                          initialTitle: title,
-                                          item: item,
-                                        )
-                                      : (item != null
-                                            ? FileActionSheet(item: item!)
-                                            : const SizedBox.shrink()),
-                                );
-                              },
-                            )),
-                ],
+                        : IconButton(
+                            tooltip: AppLocalizations.of(context)!.commonMenu,
+                            icon: const Icon(Icons.more_vert),
+                            onPressed: () {
+                              final latestCollection = ref
+                                  .read(collectionNotifierProvider(path))
+                                  .value;
+                              final isCatalogCollection =
+                                  latestCollection?.isCatalog == true;
+                              final title =
+                                  latestCollection?.title ?? effectiveTitle;
+                              showAppBottomSheet(
+                                context,
+                                title: title,
+                                child:
+                                    (isCatalogCollection ||
+                                        type == MediaType.folder)
+                                    ? CollectionActionSheet(
+                                        collectionPath: path,
+                                        initialTitle: title,
+                                        item: item,
+                                      )
+                                    : (item != null
+                                          ? FileActionSheet(item: item!)
+                                          : const SizedBox.shrink()),
+                              );
+                            },
+                          )),
+              ],
             ),
           ),
         ),
@@ -382,9 +382,9 @@ class CatalogTile extends ConsumerWidget {
                   ),
                 ),
                 actions: [
-                  TextButton(
+                  DialogCloseButton(
                     onPressed: () => Navigator.of(dialogContext).pop(),
-                    child: Text(l10n.commonClose),
+                    semanticLabel: l10n.commonClose,
                   ),
                 ],
               ),
@@ -693,9 +693,7 @@ class CatalogTile extends ConsumerWidget {
           AppText(
             dateStr,
             style: TextStyle(
-              color: Theme.of(
-                context,
-              ).colorScheme.onSurfaceVariant,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 10,
             ),
           ),

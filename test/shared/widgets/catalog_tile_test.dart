@@ -297,7 +297,7 @@ void main() {
       );
       expect(opens, 0);
       await captureReview(tester, 'catalog-full-name-dialog-200pct');
-      await tester.tap(find.text('閉じる'));
+      await tester.tap(find.byTooltip('閉じる').last);
       await tester.pumpAndSettle();
       await tester.tap(find.byType(FileNameText));
       await tester.longPress(find.byType(FileNameText));

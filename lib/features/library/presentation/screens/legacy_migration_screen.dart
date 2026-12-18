@@ -1,11 +1,16 @@
+import 'package:private_shelf/shared/widgets/dialogs/dialog_actions.dart';
+
 import 'dart:async';
+
 import 'package:private_shelf/core/services/storage_operation_gate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:private_shelf/features/library/data/repositories/media_repository_provider.dart';
 import 'package:private_shelf/core/logger/app_logger.dart';
 import 'package:private_shelf/core/logger/log_tag.dart';
+
 import '../providers/external_folder_remover_provider.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_storage/shared_storage.dart' as saf;
 
@@ -72,9 +77,8 @@ class _LegacyMigrationScreenState extends ConsumerState<LegacyMigrationScreen> {
       _issue = error is LegacyMigrationException ? error.issue : null;
       // The persisted phase, not the failed screen action, determines resume.
       try {
-        _record = await (await ref.read(
-          legacyMigrationServiceProvider.future,
-        )).load();
+        _record = await (await ref.read(legacyMigrationServiceProvider.future))
+            .load();
         _recordUnreadable = false;
       } catch (_) {
         _recordUnreadable = true;
@@ -138,8 +142,7 @@ class _LegacyMigrationScreenState extends ConsumerState<LegacyMigrationScreen> {
     ref.invalidate(legacyMigrationRecordProvider);
   });
 
-  Future<void> _keepOriginals() =>
-      _step((service) => service.keepOriginals());
+  Future<void> _keepOriginals() => _step((service) => service.keepOriginals());
 
   Future<void> _finish() => _run(() async {
     final service = await ref.read(legacyMigrationServiceProvider.future);
@@ -170,13 +173,19 @@ class _LegacyMigrationScreenState extends ConsumerState<LegacyMigrationScreen> {
           scrollable: true,
           content: Text(l10n.legacyDiscardWarning),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l10n.commonCancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l10n.legacyDiscardConfirm),
+            DialogActionRow(
+              leading: DialogCloseButton(
+                onPressed: () => Navigator.pop(context, false),
+                semanticLabel: l10n.commonCancel,
+              ),
+              trailing: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.error,
+                  foregroundColor: Theme.of(context).colorScheme.onError,
+                ),
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(l10n.legacyDiscardConfirm),
+              ),
             ),
           ],
         ),
@@ -202,32 +211,32 @@ class _LegacyMigrationScreenState extends ConsumerState<LegacyMigrationScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(l10n.legacyUnlinkBody),
-              for (final folder in folders)
-                Text(folder.alias ?? folder.title),
+              for (final folder in folders) Text(folder.alias ?? folder.title),
               for (final item in items)
                 Text(p.basename(Uri.decodeComponent(item.path))),
             ],
           ),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.commonCancel),
-          ),
-          if (folders.isNotEmpty || items.isNotEmpty)
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l10n.legacyUnlinkConfirm),
+          DialogActionRow(
+            leading: DialogCloseButton(
+              onPressed: () => Navigator.pop(context, false),
+              semanticLabel: l10n.commonCancel,
             ),
+            trailing: folders.isNotEmpty || items.isNotEmpty
+                ? FilledButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: Text(l10n.legacyUnlinkConfirm),
+                  )
+                : const SizedBox.shrink(),
+          ),
         ],
       ),
     );
     if (confirmed != true || !mounted) return;
     await StorageOperationGate.maintenance(() async {
       for (final folder in folders) {
-        await ref
-            .read(externalFolderRemoverProvider)
-            .removeFolder(folder);
+        await ref.read(externalFolderRemoverProvider).removeFolder(folder);
       }
       if (items.isNotEmpty) {
         final repository = await ref.read(mediaRepositoryProvider.future);

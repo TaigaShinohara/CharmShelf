@@ -89,7 +89,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.restore_outlined));
     await tester.pumpAndSettle();
 
-    expect(find.text('「a.jpg」をゴミ箱から元に戻しますか？'), findsOneWidget);
+    expect(find.text('「a.jpg」をごみ箱から元に戻しますか？'), findsOneWidget);
     verifyNever(() => restore.invoke(root, newName: null, newParentPath: null));
 
     await tester.tap(find.text('元に戻す').last);

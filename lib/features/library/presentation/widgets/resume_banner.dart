@@ -1,4 +1,8 @@
+import 'package:private_shelf/core/feedback/snackbar_service.dart';
+import 'package:private_shelf/core/feedback/snackbar_config.dart';
+
 import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -130,12 +134,10 @@ class _ResumeBannerState extends ConsumerState<ResumeBanner> {
           target.item.id != displayed.item.id ||
           target.item.path != displayed.item.path) {
         ref.invalidate(catalogResumeTargetProvider(request));
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)!.resumeBannerUnavailable,
-            ),
-          ),
+        showAppSnackBar(
+          context,
+          message: AppLocalizations.of(context)!.resumeBannerUnavailable,
+          type: SnackBarType.warning,
         );
         return;
       }

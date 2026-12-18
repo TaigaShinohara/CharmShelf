@@ -1,3 +1,6 @@
+import 'package:private_shelf/core/feedback/snackbar_service.dart';
+import 'package:private_shelf/core/feedback/snackbar_config.dart';
+import 'package:private_shelf/shared/widgets/dialogs/dialog_actions.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -33,13 +36,15 @@ Future<bool> openPdfExternalLink(
       title: Text(l10n.viewerOpenExternal),
       content: SelectableText(uri.toString()),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: Text(l10n.commonCancel),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: Text(l10n.commonOk),
+        DialogActionRow(
+          leading: DialogCloseButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            semanticLabel: l10n.commonCancel,
+          ),
+          trailing: FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.commonOk),
+          ),
         ),
       ],
     ),
@@ -55,9 +60,11 @@ Future<bool> openPdfExternalLink(
     AppLogger.w(LogTag.app, 'PDF外部リンクを開けませんでした');
   }
   if (context.mounted) {
-    ScaffoldMessenger.maybeOf(
+    showAppSnackBar(
       context,
-    )?.showSnackBar(SnackBar(content: Text(l10n.commonErrorOccurred)));
+      message: l10n.commonErrorOccurred,
+      type: SnackBarType.error,
+    );
   }
   return false;
 }

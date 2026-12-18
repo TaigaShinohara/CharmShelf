@@ -101,7 +101,7 @@ void main() {
         expect(find.text(Uri.parse(url).toString()), findsOneWidget);
         expect(launched, isEmpty);
 
-        await tester.tap(find.text('キャンセル'));
+        await tester.tap(find.byTooltip('キャンセル').last);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
 
@@ -175,7 +175,7 @@ void main() {
 
         expect(find.byType(AlertDialog), findsOneWidget);
         expect(launched, isEmpty);
-        await tester.tap(find.text('キャンセル'));
+        await tester.tap(find.byTooltip('キャンセル').last);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
         expect(launched, isEmpty);

@@ -21,7 +21,7 @@ void main() {
                     context,
                     items: const [
                       ActionSheetItem(
-                        label: 'フォルダを追加',
+                        label: 'フォルダを取り込む',
                         value: 'folder',
                         iconWidget: SizedBox(
                           key: ValueKey('custom-icon'),

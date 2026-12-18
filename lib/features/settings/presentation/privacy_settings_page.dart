@@ -24,8 +24,7 @@ class PrivacySettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final privacySettingsAsync = ref.watch(privacySettingsNotifierProvider);
-    final settings =
-        privacySettingsAsync.value ?? const PrivacySettings();
+    final settings = privacySettingsAsync.value ?? const PrivacySettings();
     final hasPasscode = ref.watch(hasPasscodeProvider).value ?? false;
     final isAndroid = Theme.of(context).platform == TargetPlatform.android;
     final snackBar = ref.read(snackBarServiceProvider);
@@ -526,9 +525,9 @@ class PrivacySettingsPage extends ConsumerWidget {
           ),
         ),
         actions: [
-          FilledButton(
+          DialogCloseButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: Text(l10n.commonClose),
+            semanticLabel: l10n.commonClose,
           ),
         ],
       ),

@@ -1,6 +1,9 @@
+import 'package:private_shelf/core/feedback/snackbar_service.dart';
+import 'package:private_shelf/core/feedback/snackbar_config.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
+
 import '../helpers/catalog_navigation_helper.dart';
 
 import 'package:private_shelf/core/router/app_router.dart';
@@ -95,9 +98,11 @@ Future<void> openImportedCatalog(
         collection.isHidden ||
         collection.isArchived ||
         collection.isTrashed) {
-      ScaffoldMessenger.of(
+      showAppSnackBar(
         context,
-      ).showSnackBar(SnackBar(content: Text(l10n.importResultsUnavailable)));
+        message: l10n.importResultsUnavailable,
+        type: SnackBarType.warning,
+      );
       return;
     }
     await openFolderCatalogViewer(
@@ -109,8 +114,10 @@ Future<void> openImportedCatalog(
     );
   } catch (error) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(userSafeErrorMessage(error, l10n))),
+      showAppSnackBar(
+        context,
+        message: userSafeErrorMessage(error, l10n),
+        type: SnackBarType.error,
       );
     }
   }
@@ -128,9 +135,11 @@ Future<void> openImportedFile(
     final item = await resolveImportedItem(repository, reference);
     if (!context.mounted) return;
     if (item == null || item.type != MediaType.file) {
-      ScaffoldMessenger.of(
+      showAppSnackBar(
         context,
-      ).showSnackBar(SnackBar(content: Text(l10n.importResultsUnavailable)));
+        message: l10n.importResultsUnavailable,
+        type: SnackBarType.warning,
+      );
       return;
     }
     final args = ViewerRouteArgs(
@@ -145,15 +154,14 @@ Future<void> openImportedFile(
       // screens can live in either the root or a tab's nested Navigator.
       final router = GoRouter.of(context);
       onReadyToOpen();
-      await router.push<void>(
-        route.location,
-        extra: args,
-      );
+      await router.push<void>(route.location, extra: args);
     }
   } catch (error) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(userSafeErrorMessage(error, l10n))),
+      showAppSnackBar(
+        context,
+        message: userSafeErrorMessage(error, l10n),
+        type: SnackBarType.error,
       );
     }
   }

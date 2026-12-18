@@ -756,7 +756,7 @@ void main() {
 
       // カウントダウンダイアログが表示される
       expect(find.byType(StorageClearProgressDialog), findsOneWidget);
-      expect(find.text('ストレージ消去の準備中'), findsOneWidget);
+      expect(find.text('消去の準備中'), findsOneWidget);
       expect(find.text('今すぐ中断する'), findsOneWidget);
 
       // カウントダウン中に中断

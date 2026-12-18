@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:private_shelf/features/library/presentation/helpers/pdf_external_link_helper.dart';
 
 import '../../../../helpers/test_helpers.dart';
+import '../../../../shared/finders.dart' as shared_find;
 
 void main() {
   test('PDF links allow explicit web/mail/phone destinations only', () {
@@ -79,7 +80,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('mailto:reader@example.com'), findsOneWidget);
     expect(launches, 0);
-    await tester.tap(find.text('キャンセル'));
+    await tester.tap(find.byTooltip('キャンセル').last);
     await tester.pumpAndSettle();
     expect(await opening, isFalse);
     expect(launches, 0);
@@ -118,7 +119,7 @@ void main() {
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     expect(await opening, isFalse);
-    expect(find.byType(SnackBar), findsOneWidget);
+    expect(shared_find.findAppText('エラーが発生しました'), findsOneWidget);
     expect(context.mounted, isTrue);
   });
 }

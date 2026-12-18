@@ -1,7 +1,13 @@
+import 'package:private_shelf/core/feedback/snackbar_service.dart';
+import 'package:private_shelf/core/feedback/snackbar_config.dart';
+import 'package:private_shelf/shared/widgets/dialogs/dialog_actions.dart';
+
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
+
 import '../../../gen_l10n/app_localizations.dart';
 import '../../library/domain/models/import_preview_source.dart';
 import '../../library/presentation/screens/import_source_screen.dart';
@@ -193,7 +199,7 @@ class _DeviceFilesScreenState extends ConsumerState<DeviceFilesScreen>
 
   void _message(String text) {
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+      showAppSnackBar(context, message: text, type: SnackBarType.info);
     }
   }
 
@@ -204,13 +210,15 @@ class _DeviceFilesScreenState extends ConsumerState<DeviceFilesScreen>
         title: Text(l.deviceIndexTitle),
         content: Text(l.deviceIndexExplanation),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l.deviceIndexUpdate),
+          DialogActionRow(
+            leading: DialogCloseButton(
+              onPressed: () => Navigator.pop(context, false),
+              semanticLabel: l.commonCancel,
+            ),
+            trailing: FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l.deviceIndexUpdate),
+            ),
           ),
         ],
       ),
@@ -267,13 +275,15 @@ class _DeviceFilesScreenState extends ConsumerState<DeviceFilesScreen>
         title: Text(l.deviceExclude),
         content: Text(l.deviceExcludeExplanation),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l.deviceExclude),
+          DialogActionRow(
+            leading: DialogCloseButton(
+              onPressed: () => Navigator.pop(context, false),
+              semanticLabel: l.commonCancel,
+            ),
+            trailing: FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l.deviceExclude),
+            ),
           ),
         ],
       ),

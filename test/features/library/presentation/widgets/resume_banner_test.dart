@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../shared/finders.dart' as shared_find;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
@@ -483,7 +484,7 @@ void main() {
       h.readItem = (_) async => Result.success(null);
       await tester.tap(find.byKey(_open));
       await tester.pumpAndSettle();
-      expect(find.text(unavailable), findsOneWidget);
+      expect(shared_find.findAppText(unavailable), findsOneWidget);
       expect(find.text(_jaName), findsNothing);
       expect(find.byKey(_panel), findsNothing);
       expect(h.opened, isEmpty);

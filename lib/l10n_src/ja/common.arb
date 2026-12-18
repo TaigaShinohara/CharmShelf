@@ -92,10 +92,10 @@
   "commonApply": "適用",
   "commonExecute": "実行",
   "commonPost": "投稿",
-  "commonLoading": "読み込み中...",
+  "commonLoading": "読み込み中…",
   "startupPreparingStorage": "保存データを安全に準備しています…",
   "startupPreparingData": "データを安全に確認しています…",
-  "commonSearch": "検索...",
+  "commonSearch": "検索…",
   "commonRead": "既読",
   "commonUnread": "未読",
   "pressBackAgainToExit": "もう一度戻るを押すと終了します",
@@ -209,10 +209,10 @@
   "commonFilter": "フィルター",
   "commonFolder": "フォルダ",
   "commonNotAvailable": "利用不可",
-  "commonNotesHint": "メモを入力...",
+  "commonNotesHint": "メモを入力…",
   "commonOff": "オフ",
   "commonOn": "オン",
-  "commonProcessing": "処理中...",
+  "commonProcessing": "処理中…",
   "commonRenameHint": "新しい名前を入力",
   "commonReset": "リセット",
   "commonSortByLevel": "階層順",
@@ -220,13 +220,13 @@
   "commonSortByUpdateDate": "更新日順",
   "commonSortByUsageCount": "使用数順",
   "commonSortSettings": "並べ替え設定",
-  "commonCancelling": "キャンセル中...",
+  "commonCancelling": "キャンセル中…",
   "commonCopyPath": "パスをコピー",
   "commonArchive": "アーカイブ",
   "commonUnarchive": "アーカイブ解除",
   "commonArchiveSuccess": "アーカイブしました",
   "commonUnarchiveSuccess": "アーカイブを解除しました",
-  "commonFailedItemsOthers": "...他 {count} 件",
+  "commonFailedItemsOthers": "…ほか {count} 件",
   "@commonFailedItemsOthers": {
     "placeholders": {
       "count": {
@@ -235,7 +235,7 @@
     }
   },
   "commonUnderstand": "了解",
-  "commonImport": "インポート",
+  "commonImport": "取り込む",
   "validationFileNameEmpty": "名前を入力してください",
   "validationFileNameInvalidChars": "次の文字は使用できません: \\ / : * ? \" < > |",
   "validationFileNameTooLong": "名前が長すぎます（最大255文字）",
@@ -245,7 +245,7 @@
   "commonDuplicate": "カタログの中に複製",
   "commonDuplicateSuccess": "複製しました",
   "startupTrashMissingTitle": "ごみ箱のファイルを確認できません",
-  "startupTrashMissingMessage": "削除済みの{count}件の実体が見つかりません。管理情報と復旧記録は保持しています。ほかのデータは利用できますが、見つからないファイルが復元されたわけではありません。アプリの削除やデータ消去をせず、元ファイルを確認してください。",
+  "startupTrashMissingMessage": "ごみ箱の{count}件のファイルが見つかりません。ほかのデータはそのまま使えます。アプリの削除やデータ消去はせず、元のファイルがあるか確認してください。",
   "startupTrashMissingContinue": "確認して続ける",
   "@startupTrashMissingMessage": {
     "placeholders": {
@@ -255,7 +255,7 @@
     }
   },
   "startupOperationsBlockedTitle": "途中で止まった操作を元に戻せません",
-  "startupOperationsBlockedMessage": "前回、途中で止まった操作が{count}件あり、元に戻せませんでした。ファイルと管理情報は消していません。もう一度試すか、この操作を脇に置いて続けてください。",
+  "startupOperationsBlockedMessage": "前回、途中で止まった操作が{count}件あり、元に戻せませんでした。ファイルと整理情報は消していません。もう一度試すか、この操作を脇に置いて続けてください。",
   "startupOperationsBlockedSetAsideNote": "脇に置いても、記録とファイルは消さずに残します。関係する項目が「見つからない」表示になることがあります。",
   "startupOperationsBlockedSetAside": "脇に置いて続ける",
   "startupOperationsBlockedSetAsideFailed": "脇に置けませんでした。もう一度お試しください。",

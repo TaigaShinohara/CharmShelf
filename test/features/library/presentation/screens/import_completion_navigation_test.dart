@@ -252,7 +252,7 @@ void main() {
       (tester) async {
         final fixture = _Fixture(importedCount: count);
         await _pump(tester, fixture);
-        await _tapPrimary(tester, '追加したカタログを開く');
+        await _tapPrimary(tester, '取り込んだカタログを開く');
         expect(find.text('viewer destination'), findsOneWidget);
         expect(
           fixture.routeArgs?.sourceContext?.kind,
@@ -313,7 +313,7 @@ void main() {
         final fixture = _Fixture(importedCount: 1);
         await _pump(tester, fixture);
         entry.value(fixture);
-        await _tapPrimary(tester, '追加したカタログを開く');
+        await _tapPrimary(tester, '取り込んだカタログを開く');
         expect(fixture.routeArgs, isNull);
         expect(find.text('viewer destination'), findsNothing);
         verifyNever(
@@ -329,7 +329,7 @@ void main() {
   ) async {
     final fixture = _Fixture(importedCount: 1, catalog: false);
     await _pump(tester, fixture);
-    await _tapPrimary(tester, '追加したファイルを開く');
+    await _tapPrimary(tester, '取り込んだファイルを開く');
     expect(fixture.routeArgs?.sourceContext?.kind, ViewerSourceKind.single);
     expect(fixture.routeArgs?.initialItem?.uid, fixture.files.single.uid);
     verifyNever(() => fixture.repository.getAll(filter: any(named: 'filter')));
@@ -351,7 +351,7 @@ void main() {
         );
         expect(find.text('viewer destination'), findsOneWidget);
         expect(find.byType(ImportSelectionScreen), findsNothing);
-        expect(find.text('追加したファイルを開く'), findsNothing);
+        expect(find.text('取り込んだファイルを開く'), findsNothing);
         expect(fixture.routeArgs?.sourceContext?.kind, ViewerSourceKind.single);
         expect(fixture.routeArgs?.initialItem?.uid, fixture.files.single.uid);
         final container = ProviderScope.containerOf(
@@ -499,7 +499,7 @@ void main() {
       await _pump(tester, fixture, libraryBelow: true, imperativeImport: true);
       expect(find.byType(ImportSelectionScreen), findsOneWidget);
       expect(find.text('viewer destination'), findsNothing);
-      expect(find.text('追加したファイルを開く'), findsOneWidget);
+      expect(find.text('取り込んだファイルを開く'), findsOneWidget);
       expect(find.text('ライブラリへ戻る'), findsOneWidget);
       expect(fixture.routeArgs, isNull);
       expect(tester.takeException(), isNull);
@@ -511,7 +511,7 @@ void main() {
   ) async {
     final fixture = _Fixture(importedCount: 2, catalog: false);
     await _pump(tester, fixture);
-    await _tapPrimary(tester, '追加できた項目を見る');
+    await _tapPrimary(tester, '取り込めた項目を見る');
     expect(find.byType(ImportResultsScreen), findsOneWidget);
     expect(
       tester
@@ -540,7 +540,7 @@ void main() {
         (_, _) {},
       );
       addTearDown(subscription.close);
-      await _tapPrimary(tester, '追加したカタログを開く');
+      await _tapPrimary(tester, '取り込んだカタログを開く');
       expect(find.text('library destination'), findsOneWidget);
       expect(find.byType(ImportSelectionScreen), findsNothing);
       expect(
@@ -573,8 +573,8 @@ void main() {
         ],
       );
       await _pump(tester, fixture);
-      expect(find.text('追加したカタログを開く'), findsNothing);
-      await _tapPrimary(tester, '追加できた項目を見る');
+      expect(find.text('取り込んだカタログを開く'), findsNothing);
+      await _tapPrimary(tester, '取り込めた項目を見る');
       expect(find.byType(ImportResultsScreen), findsOneWidget);
       expect(
         tester

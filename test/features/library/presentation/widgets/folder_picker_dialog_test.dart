@@ -67,7 +67,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('移動先を選択'), findsOneWidget);
-      expect(find.text('アイテムの移動先フォルダを選択してください'), findsOneWidget);
+      expect(find.text('項目の移動先フォルダを選んでください'), findsOneWidget);
       expect(find.text('ルート'), findsOneWidget);
       expect(find.text('Folder A'), findsOneWidget);
       expect(find.text('work/Folder A'), findsOneWidget);

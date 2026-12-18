@@ -1,8 +1,13 @@
+import 'package:private_shelf/shared/widgets/dialogs/dialog_actions.dart';
+
 import 'dart:io';
+
 import '../../../security/presentation/utils/security_action_guard.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
+
 import '../../../../gen_l10n/app_localizations.dart';
 import '../../data/services/external_storage_service.dart';
 import '../../data/services/reference_migration_service.dart';
@@ -53,9 +58,9 @@ class _ReferenceMigrationScreenState
       await action(_service!);
       if (mounted) {
         setState(
-          () => _message = AppLocalizations.of(
-            context,
-          )!.referenceMigrationSuccess,
+          () =>
+              _message = AppLocalizations.of(context)!
+                  .referenceMigrationSuccess,
         );
       }
     } on MigrationInterrupted {
@@ -100,13 +105,15 @@ class _ReferenceMigrationScreenState
             title: Text(l.referenceMigrationTitle),
             content: Text(text),
             actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(l.commonCancel),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(l.commonConfirm),
+              DialogActionRow(
+                leading: DialogCloseButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  semanticLabel: l.commonCancel,
+                ),
+                trailing: FilledButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: Text(l.commonConfirm),
+                ),
               ),
             ],
           );

@@ -302,10 +302,10 @@ void main() {
     );
 
     expect(find.byIcon(Icons.sync), findsNothing);
-    expect(find.text('処理中です。画面を閉じずにお待ちください。'), findsNothing);
-    expect(find.text('インポート中はこの画面を閉じないでください。'), findsNothing);
+    expect(find.text('取り込んでいます。画面を閉じずにお待ちください。'), findsNothing);
+    expect(find.text('取り込み中はこの画面を閉じないでください。'), findsNothing);
     await tester.pump(const Duration(seconds: 1, milliseconds: 999));
-    expect(find.text('インポート中はこの画面を閉じないでください。'), findsNothing);
+    expect(find.text('取り込み中はこの画面を閉じないでください。'), findsNothing);
   });
 
   testWidgets('インポートが長時間続く場合だけ中断警告を表示する', (tester) async {
@@ -321,7 +321,7 @@ void main() {
     );
 
     await tester.pump(const Duration(seconds: 2));
-    expect(find.text('インポート中はこの画面を閉じないでください。'), findsOneWidget);
+    expect(find.text('取り込み中はこの画面を閉じないでください。'), findsOneWidget);
   });
 
   testWidgets('スキャンが長時間続いてもインポート中断警告を表示しない', (tester) async {
@@ -337,11 +337,11 @@ void main() {
     );
 
     await tester.pump(const Duration(seconds: 2));
-    expect(find.text('追加内容を確認中'), findsOneWidget);
+    expect(find.text('取り込む内容を確認中'), findsOneWidget);
     expect(find.text('そのままお待ちください'), findsOneWidget);
     expect(find.byIcon(Icons.manage_search), findsNothing);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.text('インポート中はこの画面を閉じないでください。'), findsNothing);
+    expect(find.text('取り込み中はこの画面を閉じないでください。'), findsNothing);
   });
 
   testWidgets('完了画面で失敗理由と再試行導線を表示する', (tester) async {
@@ -360,7 +360,7 @@ void main() {
     // AppBarに戻るボタンが表示されず、タイトルが「インポート完了」となっていること
     expect(find.byType(BackButton), findsNothing);
     expect(find.byIcon(Icons.arrow_back), findsNothing);
-    expect(find.text('スキャン結果'), findsNothing);
+    expect(find.text('取り込む項目を選ぶ'), findsNothing);
 
     expect(find.text('失敗した項目と理由'), findsOneWidget);
     expect(find.text('retry.jpg - 読み込みに失敗'), findsOneWidget);
@@ -426,14 +426,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('追加内容の確認'), findsOneWidget);
+    expect(find.text('取り込む内容の確認'), findsOneWidget);
     expect(find.text('以下をひとつのカタログとして取り込みます'), findsOneWidget);
     expect(find.text('root'), findsOneWidget);
     expect(find.text('ファイル 1件'), findsOneWidget);
     expect(find.text('1項目'), findsNothing);
     expect(find.textContaining('約 '), findsNothing);
-    expect(find.text('追加する'), findsOneWidget);
-    expect(find.text('スキャン'), findsNothing);
+    expect(find.text('取り込む'), findsOneWidget);
+    expect(find.text('確認'), findsNothing);
     expect(find.text('選択内容を変更'), findsOneWidget);
     expect(
       find.textContaining('CharmShelf内にコピーします。', findRichText: true),
@@ -465,7 +465,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('選択したファイルを追加します'), findsOneWidget);
+    expect(find.text('選んだファイルを取り込みます'), findsOneWidget);
     expect(find.text('ファイル 2件'), findsOneWidget);
     expect(find.text('first.jpg'), findsOneWidget);
     expect(find.text('second.jpg'), findsOneWidget);
@@ -530,7 +530,7 @@ void main() {
           findsNothing,
         );
         expect(flow.executions, 0);
-        await tester.tap(find.widgetWithText(FilledButton, '追加する'));
+        await tester.tap(find.widgetWithText(FilledButton, '取り込む'));
         await tester.pump();
         expect(flow.executions, 1);
         expect(tester.takeException(), isNull);
@@ -553,7 +553,7 @@ void main() {
     expect(find.text('photo.jpg'), findsOneWidget);
     expect(find.text('2.0 KB'), findsOneWidget);
     expect(find.text('ファイル 1件'), findsNothing);
-    expect(find.text('追加する'), findsOneWidget);
+    expect(find.text('取り込む'), findsOneWidget);
     expect(
       find.textContaining('元のファイルは変更しません。', findRichText: true),
       findsOneWidget,
@@ -617,7 +617,7 @@ void main() {
     await tester.tap(find.text('選択内容を変更'));
     await tester.pumpAndSettle();
 
-    expect(find.text('スキャン結果'), findsOneWidget);
+    expect(find.text('取り込む項目を選ぶ'), findsOneWidget);
     expect(find.text('keep.jpg'), findsOneWidget);
     expect(find.text('retry.jpg'), findsOneWidget);
     expect(find.text('取り込む'), findsOneWidget);
@@ -636,7 +636,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('追加: 2件'), findsOneWidget);
+    expect(find.text('取り込み済み: 2件'), findsOneWidget);
     expect(find.text('スキップ: 1件'), findsOneWidget);
     expect(find.text('失敗: 1件'), findsOneWidget);
   });
@@ -655,7 +655,7 @@ void main() {
     await tester.pumpWidget(createProviderApp(const ImportSelectionScreen()));
     await tester.pumpAndSettle();
 
-    expect(find.text('追加内容の確認'), findsOneWidget);
+    expect(find.text('取り込む内容の確認'), findsOneWidget);
     expect(find.text('keep.jpg'), findsNothing);
 
     await tester.tap(find.text('選択内容を変更'));
@@ -759,8 +759,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('バックグラウンド'), findsOneWidget);
-    expect(find.textContaining('処理が止まる可能性があります'), findsOneWidget);
+    expect(find.textContaining('ほかのアプリに切り替える'), findsOneWidget);
+    expect(find.textContaining('取り込みが止まることがあります'), findsOneWidget);
   });
 
   testWidgets('小型画面と200%文字サイズでも確認画面の主要文言を維持する', (tester) async {
@@ -786,8 +786,8 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('ファイル 1件'), findsOneWidget);
-    expect(find.text('追加する'), findsOneWidget);
-    expect(find.text('追加内容の確認'), findsOneWidget);
+    expect(find.text('取り込む'), findsOneWidget);
+    expect(find.text('取り込む内容の確認'), findsOneWidget);
   });
 
   testWidgets('詳細設定画面で全選択・全解除およびメディアフィルターが機能する', (tester) async {

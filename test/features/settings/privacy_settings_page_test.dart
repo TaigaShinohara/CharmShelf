@@ -118,9 +118,9 @@ void main() {
     expect(find.text('ほかの人にアプリの中を見られたくないときに使います。'), findsOneWidget);
     expect(find.text('オンにすると'), findsOneWidget);
     expect(find.byIcon(Icons.password), findsOneWidget);
-    expect(find.text('閉じる'), findsOneWidget);
+    expect(find.byTooltip('閉じる'), findsWidgets);
 
-    await tester.tap(find.text('閉じる'));
+    await tester.tap(find.byTooltip('閉じる').last);
     await tester.pumpAndSettle();
     expect(find.text('アプリロックとは？'), findsNothing);
   });

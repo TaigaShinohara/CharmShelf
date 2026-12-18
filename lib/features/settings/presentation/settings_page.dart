@@ -426,9 +426,9 @@ void _showDiagnosticsInfo(BuildContext context, AppLocalizations l10n) {
       title: Text(l10n.settingsDiagnosticsInfoTitle),
       content: Text(l10n.settingsDiagnosticsInfoDescription),
       actions: [
-        FilledButton(
+        DialogCloseButton(
           onPressed: () => Navigator.pop(dialogContext),
-          child: Text(l10n.commonClose),
+          semanticLabel: l10n.commonClose,
         ),
       ],
     ),

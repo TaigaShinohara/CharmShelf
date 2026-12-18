@@ -1,4 +1,5 @@
 import 'dart:ui';
+
 import 'package:material_ui/material_ui.dart';
 
 /// アプリ全体で統一されたプレミアムな AppBar（PreferredSizeWidget版）
@@ -6,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 /// 特徴:
 /// - グラスモーフィズム (12px blur)
 /// - グラデーション背景
-/// - 装飾的な浮遊円
 /// - Scaffold の `appBar:` に直接設定可能
 class PremiumAppBar extends StatelessWidget implements PreferredSizeWidget {
   const PremiumAppBar({
@@ -20,7 +20,6 @@ class PremiumAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.automaticallyImplyLeading = true,
     this.centerTitle = false,
     this.gradient,
-    this.showDecoration = true,
     this.toolbarHeight,
     this.bottom,
   }) : assert(
@@ -37,7 +36,6 @@ class PremiumAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool automaticallyImplyLeading;
   final bool centerTitle;
   final Gradient? gradient;
-  final bool showDecoration;
   final double? toolbarHeight;
   final PreferredSizeWidget? bottom;
 
@@ -52,7 +50,6 @@ class PremiumAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final onPrimary = colorScheme.onPrimary;
 
     const glassBlurSigma = 12.0;
     const glassSurfaceOpacity = 0.7;
@@ -127,27 +124,6 @@ class PremiumAppBar extends StatelessWidget implements PreferredSizeWidget {
                         ),
                   ),
                 ),
-                if (showDecoration)
-                  Stack(
-                    children: [
-                      Positioned(
-                        right: -30,
-                        top: -20,
-                        child: _DecorationCircle(
-                          size: 120,
-                          color: onPrimary.withValues(alpha: 0.08),
-                        ),
-                      ),
-                      Positioned(
-                        left: -15,
-                        top: 20,
-                        child: _DecorationCircle(
-                          size: 80,
-                          color: onPrimary.withValues(alpha: 0.05),
-                        ),
-                      ),
-                    ],
-                  ),
                 Container(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -219,9 +195,8 @@ class PremiumAppBar extends StatelessWidget implements PreferredSizeWidget {
                         child: IconButton(
                           icon: const Icon(Icons.arrow_back),
                           onPressed: () => Navigator.of(context).pop(),
-                          tooltip: MaterialLocalizations.of(
-                            context,
-                          ).backButtonTooltip,
+                          tooltip: MaterialLocalizations.of(context)
+                              .backButtonTooltip,
                         ),
                       ),
                     )
@@ -283,22 +258,6 @@ class PremiumAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
         ],
       ),
-    );
-  }
-}
-
-class _DecorationCircle extends StatelessWidget {
-  const _DecorationCircle({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
   }
 }

@@ -453,7 +453,8 @@ void main() {
       );
       verifyNothingExported();
 
-      await tap(tester, 'Cancel');
+      await tester.tap(find.byTooltip('Cancel').last);
+      await tester.pumpAndSettle();
       verifyNothingExported();
 
       await tap(tester, 'Save backup');
@@ -851,7 +852,8 @@ void main() {
       await tap(tester, 'Add this backup to my library');
 
       await tap(tester, 'Save backup');
-      await tap(tester, 'Cancel');
+      await tester.tap(find.byTooltip('Cancel').last);
+      await tester.pumpAndSettle();
 
       expect(find.text('Retry'), findsOneWidget);
       expect(copies.removed, isEmpty);

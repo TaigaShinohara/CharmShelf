@@ -56,7 +56,7 @@ void main() {
       field = tester.widget<TextField>(find.byType(TextField));
       expect(field.obscureText, isTrue);
       expect(field.controller!.text, isEmpty);
-      await tester.tap(find.text('キャンセル'));
+      await tester.tap(find.byTooltip('キャンセル').last);
       await tester.pumpAndSettle();
       expect(await second, isNull);
     },
@@ -77,7 +77,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'synthetic');
     await tester.pump();
     final submit = tester
-        .widget<TextButton>(find.widgetWithText(TextButton, '開く'))
+        .widget<FilledButton>(find.widgetWithText(FilledButton, '開く'))
         .onPressed!;
     submit();
     submit();
@@ -107,7 +107,7 @@ void main() {
     expect(field.autofillHints, isNull);
     expect(
       tester
-          .widget<TextButton>(find.widgetWithText(TextButton, '開く'))
+          .widget<FilledButton>(find.widgetWithText(FilledButton, '開く'))
           .onPressed,
       isNull,
     );
@@ -138,7 +138,7 @@ void main() {
       tester.widget<TextField>(find.byType(TextField)).controller!.text,
       isEmpty,
     );
-    await tester.tap(find.text('キャンセル'));
+    await tester.tap(find.byTooltip('キャンセル').last);
     await tester.pumpAndSettle();
     expect(await second, isNull);
   });
