@@ -174,14 +174,14 @@ class PlayerSeekBarContent extends StatelessWidget {
               Text(
                 formatPlayerDuration(position),
                 style: TextStyle(
-                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+                  color: colorScheme.onSurfaceVariant,
                   fontSize: 12,
                 ),
               ),
               Text(
                 formatPlayerDuration(duration),
                 style: TextStyle(
-                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+                  color: colorScheme.onSurfaceVariant,
                   fontSize: 12,
                 ),
               ),

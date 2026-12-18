@@ -1,9 +1,12 @@
+import 'dart:convert';
 import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:private_shelf/core/providers/path_provider.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/presentation/widgets/text_viewer.dart';
+
 import '../../../../helpers/test_helpers.dart';
 
 void main() {
@@ -229,6 +232,65 @@ void main() {
 
       expect(find.text('ファイルサイズが大きすぎます'), findsOneWidget);
       expect(find.text('そのまま開く'), findsNothing);
+    });
+  });
+
+  group('decodeTextBytes', () {
+    test('UTF-8のBOMは本文に含めない', () {
+      expect(decodeTextBytes([0xEF, 0xBB, 0xBF, ...utf8.encode('本文')]), '本文');
+    });
+
+    test('BOM付きUTF-16（LE/BE）を文字化けさせずに読む', () {
+      const text = '日本語のメモ😀';
+      final units = text.codeUnits;
+      final le = [
+        0xFF,
+        0xFE,
+        for (final u in units) ...[u & 0xFF, u >> 8],
+      ];
+      final be = [
+        0xFE,
+        0xFF,
+        for (final u in units) ...[u >> 8, u & 0xFF],
+      ];
+      expect(decodeTextBytes(le), text);
+      expect(decodeTextBytes(be), text);
+    });
+
+    test('壊れたUTF-8でも読み込みを止めない', () {
+      expect(decodeTextBytes([0x41, 0xFF, 0x42]), 'A\uFFFDB');
+    });
+  });
+
+  group('splitTextIntoChunks', () {
+    test('行の途中で切らず、改行の位置で分ける', () {
+      final line = 'あ' * 30;
+      final text = List.filled(10, line).join('\n');
+      final chunks = splitTextIntoChunks(text, chunkLength: 100);
+      expect(chunks.length, greaterThan(1));
+      for (final chunk in chunks) {
+        for (final row in chunk.split('\n')) {
+          expect(row, line);
+        }
+      }
+      expect(chunks.join('\n'), text);
+    });
+
+    test('CRLFの改行で分けても余計な行を作らない', () {
+      final text = List.filled(10, 'a' * 30).join('\r\n');
+      final chunks = splitTextIntoChunks(text, chunkLength: 100);
+      expect(chunks.every((c) => !c.endsWith('\r')), isTrue);
+      expect(chunks.join('\r\n'), text);
+    });
+
+    test('改行のない長い行はサロゲートペアを割らずに長さで切る', () {
+      final text = 'a${'😀' * 100}';
+      final chunks = splitTextIntoChunks(text, chunkLength: 50);
+      expect(chunks.join(), text);
+      for (final chunk in chunks) {
+        expect(chunk.runes.contains(0xFFFD), isFalse);
+        expect(String.fromCharCodes(chunk.runes), chunk);
+      }
     });
   });
 }

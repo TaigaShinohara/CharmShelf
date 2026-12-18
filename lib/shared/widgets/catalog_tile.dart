@@ -695,7 +695,7 @@ class CatalogTile extends ConsumerWidget {
             style: TextStyle(
               color: Theme.of(
                 context,
-              ).colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+              ).colorScheme.onSurfaceVariant,
               fontSize: 10,
             ),
           ),

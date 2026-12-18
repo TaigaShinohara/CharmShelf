@@ -23,6 +23,7 @@ import 'package:private_shelf/gen_l10n/app_localizations.dart';
 import 'package:private_shelf/core/utils/file_size_utils.dart';
 import 'package:private_shelf/features/library/presentation/widgets/library_selection_indicator.dart';
 import 'package:private_shelf/features/library/presentation/widgets/catalog_status_icon.dart';
+import 'package:private_shelf/shared/widgets/text/file_name_text.dart';
 
 class MediaListTile extends ConsumerWidget {
   final MediaItem item;
@@ -347,24 +348,31 @@ class MediaListTile extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final hasAlias = !isSimpleDisplay && alias != null && alias.isNotEmpty;
     final isLargeText = MediaQuery.textScalerOf(context).scale(14) >= 21;
+    final titleStyle = TextStyle(
+      fontSize: isSimpleDisplay ? 13 : 14,
+      fontWeight: (representsCollection || isExpanded)
+          ? FontWeight.w600
+          : FontWeight.w500,
+      color: isExpanded ? colorScheme.primary : null,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        // 1行目: ファイル名
-        Text(
-          originalName,
-          maxLines: isLargeText ? 2 : 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: isSimpleDisplay ? 13 : 14,
-            fontWeight: (representsCollection || isExpanded)
-                ? FontWeight.w600
-                : FontWeight.w500,
-            color: isExpanded ? colorScheme.primary : null,
+        // 1行目: ファイル名。1行に収まらないファイル名は、末尾で切ると
+        // 拡張子や連番が隠れて見分けられないため、中略して末尾を残す。
+        if (!representsCollection &&
+            item.type != MediaType.folder &&
+            !isLargeText)
+          FileNameText(originalName, style: titleStyle)
+        else
+          Text(
+            originalName,
+            maxLines: isLargeText ? 2 : 1,
+            overflow: TextOverflow.ellipsis,
+            style: titleStyle,
           ),
-        ),
         // エイリアス
         if (hasAlias)
           Padding(
@@ -407,7 +415,7 @@ class MediaListTile extends ConsumerWidget {
           style: TextStyle(
             color: Theme.of(
               context,
-            ).colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+            ).colorScheme.onSurfaceVariant,
             fontSize: 10,
           ),
         ),
@@ -482,7 +490,7 @@ class MediaListTile extends ConsumerWidget {
                       style: TextStyle(
                         color: Theme.of(
                           context,
-                        ).colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+                        ).colorScheme.onSurfaceVariant,
                         fontSize: 10,
                       ),
                       maxLines: 1,
