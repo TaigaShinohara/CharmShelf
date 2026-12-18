@@ -57,9 +57,19 @@ class SidecarMetadataService {
   /// 現在のDB状態（タグ、コレクション、アイテム設定）を `.tagshelf/metadata.json` にエクスポートして保存する。
   Future<Result<void, AppError>> exportMetadata() async {
     try {
-      final tags = await _isar.tags.where().findAll();
-      final collections = await _isar.mediaCollections.where().findAll();
-      final mediaItems = await _isar.mediaItems.where().findAll();
+      // 3種の記録は一つの読み取りトランザクションで読む。別々に読むと、間に
+      // 入った更新で、棚が指すチャームや親チャームがサイドカーから抜け落ちる。
+      final (tags, collections, mediaItems) = await _isar.txn(() async {
+        final collections = await _isar.mediaCollections.where().findAll();
+        for (final col in collections) {
+          await col.tags.load();
+        }
+        return (
+          await _isar.tags.where().findAll(),
+          collections,
+          await _isar.mediaItems.where().findAll(),
+        );
+      });
 
       // タグIDからキーへの逆引きマップを作成（永続キー解決用）
       final tagIdToKey = <int, String>{for (final t in tags) t.id: t.key};
@@ -87,7 +97,6 @@ class SidecarMetadataService {
             !_isUnderManagedRoot(col.path, const {'library', 'folders'})) {
           continue;
         }
-        await col.tags.load();
         collectionList.add({
           'uid': col.uid,
           'title': col.title,

@@ -10,9 +10,7 @@ import 'package:private_shelf/features/library/domain/repositories/media_reposit
 part 'archive_media_item_use_case.g.dart';
 
 @riverpod
-Future<ArchiveMediaItemUseCase> archiveMediaItemUseCase(
-  Ref ref,
-) async {
+Future<ArchiveMediaItemUseCase> archiveMediaItemUseCase(Ref ref) async {
   final repo = await ref.watch(mediaRepositoryProvider.future);
   return ArchiveMediaItemUseCase(repo);
 }
@@ -28,57 +26,16 @@ class ArchiveMediaItemUseCase {
     required bool isArchived,
   }) async {
     if (collection != null) {
-      // 画面が持つ棚は古いことがあるので、書き戻さずこの項目だけを変える。
-      final updated = await _repository.updateCollection(
+      // 棚・中のすべての棚と項目（ごみ箱の子孫も含む）・同じパスのフォルダ項目を
+      // 一度に変える。途中で失敗すると棚だけがアーカイブされ、中身が通常の
+      // 一覧に残るので、そろえて書けなければ何も変えない。
+      final updated = await _repository.updateCollectionTree(
         collection.id,
-        (current) => current.isArchived = isArchived,
+        changeCollection: (current) => current.isArchived = isArchived,
+        changeItem: (current) => current.isArchived = isArchived,
       );
       if (updated.isFailure) return Result.failure(updated.errorOrNull!);
       collection.isArchived = isArchived;
-
-      // コレクション内のすべてのアイテム（再帰的）を同期する。ごみ箱にある
-      // 子孫も、復元すればこの中に戻るので同じ状態にそろえる。
-      final descendantsResult = await _repository.getDescendants(
-        collection.path,
-        includeTrashed: true,
-      );
-      if (descendantsResult is Success<List<MediaItem>, AppError>) {
-        final items = descendantsResult.data;
-        if (items.isNotEmpty) {
-          // 読んでから書くまでの別の更新を消さないよう、この項目だけを変える。
-          await _repository.updateItems(
-            [for (final item in items) item.id],
-            (current) => current.isArchived = isArchived,
-          );
-        }
-      }
-
-      // サブコレクション（再帰的）も同期する
-      final descendantCollectionsResult = await _repository
-          .getDescendantCollections(collection.path, includeTrashed: true);
-      if (descendantCollectionsResult
-          is Success<List<MediaCollection>, AppError>) {
-        final childCollections = descendantCollectionsResult.data;
-        for (final child in childCollections) {
-          if (child.isArchived != isArchived) {
-            await _repository.updateCollection(
-              child.id,
-              (current) => current.isArchived = isArchived,
-            );
-          }
-        }
-      }
-
-      // 同じパスを持つMediaItem（フォルダ自身を指すアイテム）も同期する
-      final itemResult = await _repository.getByPath(collection.path);
-      final mediaItem = itemResult.dataOrNull;
-      if (mediaItem != null && mediaItem.isArchived != isArchived) {
-        await _repository.updateItem(
-          mediaItem.id,
-          (current) => current.isArchived = isArchived,
-        );
-      }
-
       return Result.success(null);
     } else if (item != null) {
       // アイテムが属するコレクションも同期させる
@@ -86,10 +43,13 @@ class ArchiveMediaItemUseCase {
       final parentCollection = item.collection.value;
       if (parentCollection != null &&
           parentCollection.type == CollectionType.file) {
-        await _repository.updateCollection(
+        // 単体ファイルのカタログだけが変わって項目が残る、といった食い違いを
+        // 黙って残さない。書けなければ項目も変えずに失敗を返す。
+        final updated = await _repository.updateCollection(
           parentCollection.id,
           (current) => current.isArchived = isArchived,
         );
+        if (updated.isFailure) return Result.failure(updated.errorOrNull!);
       }
 
       // 画面が持つ項目は古いことがあるので、書き戻さずこの項目だけを変える。

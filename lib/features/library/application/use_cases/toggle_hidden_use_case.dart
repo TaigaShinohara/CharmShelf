@@ -10,9 +10,7 @@ import 'package:private_shelf/features/library/domain/repositories/media_reposit
 part 'toggle_hidden_use_case.g.dart';
 
 @riverpod
-Future<ToggleHiddenUseCase> toggleHiddenUseCase(
-  Ref ref,
-) async {
+Future<ToggleHiddenUseCase> toggleHiddenUseCase(Ref ref) async {
   final repo = await ref.watch(mediaRepositoryProvider.future);
   return ToggleHiddenUseCase(repo);
 }
@@ -30,6 +28,7 @@ class ToggleHiddenUseCase {
     if (collection != null) {
       // 同じパスを持つMediaItem（フォルダ自身を指すアイテム）
       final itemResult = await _repository.getByPath(collection.path);
+      if (itemResult.isFailure) return Result.failure(itemResult.errorOrNull!);
       final mediaItem = itemResult.dataOrNull;
       // 単体ファイルのカタログは、親フォルダの表紙になっていることがある。
       // 先に表紙を外す。外せなければ何も変えず、もう一度試せる状態に残す。
@@ -38,55 +37,16 @@ class ToggleHiddenUseCase {
         if (released.isFailure) return released;
       }
 
-      // 画面が持つ棚は古いことがあるので、書き戻さずこの項目だけを変える。
-      final updated = await _repository.updateCollection(
+      // 棚・中のすべての棚と項目（ごみ箱の子孫も含む）・同じパスのフォルダ項目を
+      // 一度に変える。途中で失敗すると棚だけが非表示になり、中身が通常の一覧に
+      // 見えたまま残るので、そろえて書けなければ何も変えない。
+      final updated = await _repository.updateCollectionTree(
         collection.id,
-        (current) => current.isHidden = isHidden,
+        changeCollection: (current) => current.isHidden = isHidden,
+        changeItem: (current) => current.isHidden = isHidden,
       );
       if (updated.isFailure) return Result.failure(updated.errorOrNull!);
       collection.isHidden = isHidden;
-
-      // コレクション内のすべてのアイテム（再帰的）を同期する。ごみ箱にある
-      // 子孫も、復元すればこの中に戻るので同じ状態にそろえる。
-      final descendantsResult = await _repository.getDescendants(
-        collection.path,
-        includeTrashed: true,
-      );
-      if (descendantsResult is Success<List<MediaItem>, AppError>) {
-        final items = descendantsResult.data;
-        if (items.isNotEmpty) {
-          // 読んでから書くまでの別の更新を消さないよう、この項目だけを変える。
-          await _repository.updateItems(
-            [for (final item in items) item.id],
-            (current) => current.isHidden = isHidden,
-          );
-        }
-      }
-
-      // サブコレクション（再帰的）も同期する
-      final descendantCollectionsResult = await _repository
-          .getDescendantCollections(collection.path, includeTrashed: true);
-      if (descendantCollectionsResult
-          is Success<List<MediaCollection>, AppError>) {
-        final childCollections = descendantCollectionsResult.data;
-        for (final child in childCollections) {
-          if (child.isHidden != isHidden) {
-            await _repository.updateCollection(
-              child.id,
-              (current) => current.isHidden = isHidden,
-            );
-          }
-        }
-      }
-
-      // 同じパスを持つMediaItem（フォルダ自身を指すアイテム）も同期する
-      if (mediaItem != null && mediaItem.isHidden != isHidden) {
-        await _repository.updateItem(
-          mediaItem.id,
-          (current) => current.isHidden = isHidden,
-        );
-      }
-
       return Result.success(null);
     } else if (item != null) {
       // 先に表紙を外す。外せなければ非表示にせず、もう一度試せる状態に残す。
@@ -99,10 +59,13 @@ class ToggleHiddenUseCase {
       final parentCollection = item.collection.value;
       if (parentCollection != null &&
           parentCollection.type == CollectionType.file) {
-        await _repository.updateCollection(
+        // 単体ファイルのカタログだけが変わって項目が残る、といった食い違いを
+        // 黙って残さない。書けなければ項目も変えずに失敗を返す。
+        final updated = await _repository.updateCollection(
           parentCollection.id,
           (current) => current.isHidden = isHidden,
         );
+        if (updated.isFailure) return Result.failure(updated.errorOrNull!);
       }
 
       // 画面が持つ項目は古いことがあるので、書き戻さずこの項目だけを変える。

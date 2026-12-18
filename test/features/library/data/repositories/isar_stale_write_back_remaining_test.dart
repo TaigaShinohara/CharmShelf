@@ -508,10 +508,12 @@ void main() {
     test('配下の項目をアーカイブする間の別の更新を消さない', () async {
       final parent = await createCollection(path);
       final child = await createItem('$path/1.jpg');
-      repository.afterReadDescendantItems = () => changeItem(child.id);
-
-      await ArchiveMediaItemUseCase(repository)
-          .call(collection: parent, isArchived: true);
+      await race(
+        () =>
+            ArchiveMediaItemUseCase(repository)
+                .call(collection: parent, isArchived: true),
+        () => changeItemInTxn(child.id),
+      );
 
       expect((await expectKeptItem(child.id)).isArchived, isTrue);
     });
@@ -519,10 +521,12 @@ void main() {
     test('フォルダ自身の項目をアーカイブする間の別の更新を消さない', () async {
       final parent = await createCollection(path);
       final own = await createItem(path, type: MediaType.folder);
-      repository.afterReadItemByPath = () => changeItem(own.id);
-
-      await ArchiveMediaItemUseCase(repository)
-          .call(collection: parent, isArchived: true);
+      await race(
+        () =>
+            ArchiveMediaItemUseCase(repository)
+                .call(collection: parent, isArchived: true),
+        () => changeItemInTxn(own.id),
+      );
 
       expect((await expectKeptItem(own.id)).isArchived, isTrue);
     });
@@ -552,10 +556,12 @@ void main() {
     test('配下の項目を非表示にする間の別の更新を消さない', () async {
       final parent = await createCollection(path);
       final child = await createItem('$path/1.jpg');
-      repository.afterReadDescendantItems = () => changeItem(child.id);
-
-      await ToggleHiddenUseCase(repository)
-          .call(collection: parent, isHidden: true);
+      await race(
+        () =>
+            ToggleHiddenUseCase(repository)
+                .call(collection: parent, isHidden: true),
+        () => changeItemInTxn(child.id),
+      );
 
       expect((await expectKeptItem(child.id)).isHidden, isTrue);
     });
@@ -563,10 +569,12 @@ void main() {
     test('フォルダ自身の項目を非表示にする間の別の更新を消さない', () async {
       final parent = await createCollection(path);
       final own = await createItem(path, type: MediaType.folder);
-      repository.afterReadItemByPath = () => changeItem(own.id);
-
-      await ToggleHiddenUseCase(repository)
-          .call(collection: parent, isHidden: true);
+      await race(
+        () =>
+            ToggleHiddenUseCase(repository)
+                .call(collection: parent, isHidden: true),
+        () => changeItemInTxn(own.id),
+      );
 
       expect((await expectKeptItem(own.id)).isHidden, isTrue);
     });

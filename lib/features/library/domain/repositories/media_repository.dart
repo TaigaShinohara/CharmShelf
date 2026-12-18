@@ -244,6 +244,20 @@ abstract class MediaRepository {
     void Function(MediaCollection current) change,
   );
 
+  /// 棚 [collectionId] と、その中のすべての棚・項目（ごみ箱にある子孫と、
+  /// 棚と同じパスのフォルダ項目を含む）に、一つの書き込みトランザクションで
+  /// 変更を当てる。
+  ///
+  /// 非表示・アーカイブのように、棚とその中身がそろっていないと意味が変わる
+  /// 状態に使う。どれか一つでも書けなければ何も変えずに失敗を返すので、
+  /// 棚だけ非表示で中身が通常の一覧に残る、といった途中の状態にならない。
+  /// [changeCollection] と [changeItem] ではパスを変えない。
+  Future<Result<void, AppError>> updateCollectionTree(
+    int collectionId, {
+    required void Function(MediaCollection current) changeCollection,
+    required void Function(MediaItem current) changeItem,
+  });
+
   /// 登録解除とタグの使用回数・関連解除を同じトランザクションで保存する。
   /// ファイル、メモ、表示名、お気に入りは保持し、確定した状態を返す。
   Future<Result<MediaCollection?, AppError>> decatalogifyCollection(int id);

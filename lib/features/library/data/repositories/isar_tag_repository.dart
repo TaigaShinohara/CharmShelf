@@ -177,6 +177,11 @@ class IsarTagRepository implements TagRepository {
       await _isar.writeTxn(() async {
         final tag = await _isar.tags.get(id);
         if (tag == null) return;
+        // 子のあるチャームを消すと、子が存在しない親を指したまま残る。
+        // 確かめてから消すまでの間に子が付くこともあるので、ここで確かめる。
+        if (await _isar.tags.filter().parentIdEqualTo(id).count() > 0) {
+          throw AppError.validation('Tag has child tags');
+        }
         // 棚はこのトランザクションの中で読む。先に読んだ棚を書き戻すと、
         // その間の別の更新が消える。put は棚の一覧の監視へ変化を知らせる。
         final collections = await _isar.mediaCollections
@@ -190,6 +195,8 @@ class IsarTagRepository implements TagRepository {
         await _isar.tags.delete(id);
       });
       return Result.success(null);
+    } on AppError catch (e) {
+      return Result.failure(e);
     } catch (e, st) {
       return Result.failure(
         AppError.database('Delete failed: $e', original: e, stackTrace: st),
