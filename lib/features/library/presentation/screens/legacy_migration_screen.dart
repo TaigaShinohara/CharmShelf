@@ -286,7 +286,9 @@ class _LegacyMigrationScreenState extends ConsumerState<LegacyMigrationScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Icon(
-                      complete ? Icons.check_circle_outline : Icons.restore,
+                      complete
+                          ? Icons.check_circle_outline
+                          : Icons.restore_outlined,
                       size: 48,
                     ),
                     const SizedBox(height: 20),
@@ -395,7 +397,7 @@ class _LegacyMigrationScreenState extends ConsumerState<LegacyMigrationScreen> {
                       ),
                     ] else if (record == null) ...[
                       _ChoiceCard(
-                        icon: Icons.folder_open,
+                        icon: Icons.folder_open_outlined,
                         title: l10n.legacyFolderTitle,
                         description: l10n.legacyFolderBody,
                         action: FilledButton(
@@ -405,7 +407,7 @@ class _LegacyMigrationScreenState extends ConsumerState<LegacyMigrationScreen> {
                       ),
                     ] else if (choice) ...[
                       _ChoiceCard(
-                        icon: Icons.restore,
+                        icon: Icons.restore_outlined,
                         title: l10n.legacyRestore,
                         description: l10n.legacyChoiceBody,
                         recommendation: l10n.legacyRecommended,

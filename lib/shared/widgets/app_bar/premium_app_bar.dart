@@ -39,6 +39,14 @@ class PremiumAppBar extends StatelessWidget implements PreferredSizeWidget {
   final double? toolbarHeight;
   final PreferredSizeWidget? bottom;
 
+  /// The one header title style shared by every screen (small title + back).
+  static TextStyle? titleStyle(ThemeData theme) =>
+      theme.textTheme.titleMedium?.copyWith(
+        color: theme.colorScheme.primary,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.3,
+      );
+
   @override
   Size get preferredSize {
     final actualToolbarHeight = toolbarHeight ?? kToolbarHeight;
@@ -86,11 +94,7 @@ class PremiumAppBar extends StatelessWidget implements PreferredSizeWidget {
             titleText,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: titleColor,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.3,
-            ),
+            style: PremiumAppBar.titleStyle(theme),
           )
         : (title ?? const SizedBox.shrink());
 
@@ -193,8 +197,8 @@ class PremiumAppBar extends StatelessWidget implements PreferredSizeWidget {
                       child: Align(
                         alignment: Alignment.center,
                         child: IconButton(
-                          icon: const Icon(Icons.arrow_back),
-                          onPressed: () => Navigator.of(context).pop(),
+                          icon: const Icon(Icons.arrow_back_outlined),
+                          onPressed: () => Navigator.of(context).maybePop(),
                           tooltip: MaterialLocalizations.of(context)
                               .backButtonTooltip,
                         ),

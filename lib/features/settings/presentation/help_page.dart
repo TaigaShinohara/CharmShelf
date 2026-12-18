@@ -1,3 +1,4 @@
+import 'package:private_shelf/shared/widgets/app_bar/premium_app_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -52,7 +53,7 @@ class HelpPage extends StatelessWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.helpTitle)),
+      appBar: PremiumAppBar(titleText: l10n.helpTitle),
       body: SafeArea(
         child: ListView.builder(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),

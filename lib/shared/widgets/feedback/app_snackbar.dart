@@ -264,7 +264,7 @@ class _FrontSnackBarWidgetState extends State<_FrontSnackBarWidget>
             tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
             color: widget.snackBar.closeIconColor ?? snackTheme.closeIconColor,
             onPressed: _dismiss,
-            icon: const Icon(Icons.close),
+            icon: const Icon(Icons.close_outlined),
           ),
       ],
     );

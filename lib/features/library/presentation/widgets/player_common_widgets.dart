@@ -27,7 +27,7 @@ class PlayerVolumeIconButton extends ConsumerWidget {
     return IconButton(
       tooltip: isMuted ? l10n.tooltipUnmute : l10n.tooltipMute,
       icon: Icon(
-        isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+        isMuted ? Icons.volume_off_outlined : Icons.volume_up_outlined,
         color: colorScheme.onSurface.withValues(alpha: 0.7),
         size: 24,
       ),
@@ -218,9 +218,8 @@ class PlayerFullscreenControlPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: Theme.of(
-        context,
-      ).colorScheme.surfaceContainer.withValues(alpha: 0.92),
+      color: Theme.of(context).colorScheme.surfaceContainer
+          .withValues(alpha: 0.92),
       padding: EdgeInsets.fromLTRB(
         20,
         16,
@@ -279,7 +278,10 @@ class PlayerMainControls extends ConsumerWidget {
         IconButton(
           iconSize: 32,
           tooltip: l10n.tooltipPreviousTrack,
-          icon: Icon(Icons.skip_previous_rounded, color: colorScheme.onSurface),
+          icon: Icon(
+            Icons.skip_previous_outlined,
+            color: colorScheme.onSurface,
+          ),
           onPressed: () {
             ref.read(playerNotifierProvider.notifier).playPreviousItem();
           },
@@ -287,7 +289,7 @@ class PlayerMainControls extends ConsumerWidget {
         IconButton(
           iconSize: 36,
           tooltip: l10n.tooltipRewind10,
-          icon: Icon(Icons.replay_10_rounded, color: colorScheme.onSurface),
+          icon: Icon(Icons.replay_10_outlined, color: colorScheme.onSurface),
           onPressed: () {
             ref
                 .read(playerNotifierProvider.notifier)
@@ -305,7 +307,7 @@ class PlayerMainControls extends ConsumerWidget {
             iconSize: 40,
             tooltip: isPlaying ? l10n.tooltipPause : l10n.tooltipPlay,
             icon: Icon(
-              isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+              isPlaying ? Icons.pause_outlined : Icons.play_arrow_outlined,
               color: colorScheme.onPrimary,
             ),
             onPressed: () {
@@ -320,7 +322,7 @@ class PlayerMainControls extends ConsumerWidget {
         IconButton(
           iconSize: 36,
           tooltip: l10n.tooltipForward10,
-          icon: Icon(Icons.forward_10_rounded, color: colorScheme.onSurface),
+          icon: Icon(Icons.forward_10_outlined, color: colorScheme.onSurface),
           onPressed: () {
             ref
                 .read(playerNotifierProvider.notifier)
@@ -330,7 +332,7 @@ class PlayerMainControls extends ConsumerWidget {
         IconButton(
           iconSize: 32,
           tooltip: l10n.tooltipNextTrack,
-          icon: Icon(Icons.skip_next_rounded, color: colorScheme.onSurface),
+          icon: Icon(Icons.skip_next_outlined, color: colorScheme.onSurface),
           onPressed: () {
             ref.read(playerNotifierProvider.notifier).playNextItem();
           },

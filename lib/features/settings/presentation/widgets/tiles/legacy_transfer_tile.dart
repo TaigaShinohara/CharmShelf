@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../../../core/preferences/app_preferences.dart';
 import '../../../../../core/providers/shared_preferences_provider.dart';
 import '../../../../../features/library/presentation/providers/legacy_migration_provider.dart';
@@ -31,8 +32,8 @@ class LegacyTransferTile extends ConsumerWidget {
         : l.legacyReturningHint;
     return SettingsTile(
       key: const ValueKey('settings-legacy-transfer'),
-      icon: Icons.restore,
-      trailing: const Icon(Icons.chevron_right),
+      icon: Icons.restore_outlined,
+      trailing: const Icon(Icons.chevron_right_outlined),
       title: l.legacyTransferTitle,
       subtitle: subtitle,
       onTap: () async {

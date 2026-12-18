@@ -73,10 +73,10 @@ class DataRestoreScreen extends ConsumerWidget {
         : l10n.dataRestoreDescription;
 
     final heroIcon = isSuccess
-        ? Icons.check_circle_outline_rounded
+        ? Icons.check_circle_outline_outlined
         : (isRestoring
-              ? Icons.sync_rounded
-              : Icons.settings_backup_restore_rounded);
+              ? Icons.sync_outlined
+              : Icons.settings_backup_restore_outlined);
 
     return PopScope(
       canPop: !isRestoring,
@@ -159,7 +159,7 @@ class DataRestoreScreen extends ConsumerWidget {
                         onPressed: () => ref
                             .read(dataRestoreNotifierProvider.notifier)
                             .executeRestore(),
-                        icon: const Icon(Icons.folder_open),
+                        icon: const Icon(Icons.folder_open_outlined),
                         label: Text(l10n.dataRestoreSelectFolder),
                       ),
 
@@ -219,8 +219,8 @@ class DataRestoreScreen extends ConsumerWidget {
                               )
                             : Icon(
                                 isSuccess
-                                    ? Icons.arrow_forward_rounded
-                                    : Icons.settings_backup_restore_rounded,
+                                    ? Icons.arrow_forward_outlined
+                                    : Icons.settings_backup_restore_outlined,
                                 size: AppIconSize.sm,
                               ),
                         label: Text(
@@ -494,7 +494,7 @@ class _ErrorBanner extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(
-                Icons.error_outline_rounded,
+                Icons.error_outline_outlined,
                 size: 20,
                 color: theme.colorScheme.error,
               ),
@@ -516,7 +516,7 @@ class _ErrorBanner extends StatelessWidget {
             alignment: Alignment.centerRight,
             child: OutlinedButton.icon(
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh, size: 16),
+              icon: const Icon(Icons.refresh_outlined, size: 16),
               label: Text(l10n.commonRetry),
               style: OutlinedButton.styleFrom(
                 foregroundColor: theme.colorScheme.error,

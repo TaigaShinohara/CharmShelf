@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -96,9 +97,8 @@ class _MediaThumbnailPreviewDialogState
               aspectRatio: 16 / 9,
               child: Container(
                 decoration: BoxDecoration(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.12),
+                  color: Theme.of(context).colorScheme.onSurface
+                      .withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 clipBehavior: Clip.antiAlias,
@@ -122,7 +122,9 @@ class _MediaThumbnailPreviewDialogState
                         File(p.join(docsDir, _tempPreviewPath!)),
                         fit: BoxFit.contain,
                       )
-                    : const Center(child: Icon(Icons.image_not_supported)),
+                    : const Center(
+                        child: Icon(Icons.image_not_supported_outlined),
+                      ),
               ),
             ),
             const SizedBox(height: 16),

@@ -1,3 +1,4 @@
+import 'package:private_shelf/shared/widgets/app_bar/premium_app_bar.dart';
 import 'package:private_shelf/core/feedback/snackbar_service.dart';
 import 'package:private_shelf/core/feedback/snackbar_config.dart';
 import 'package:material_ui/material_ui.dart';
@@ -81,9 +82,8 @@ class _MoveDestinationScreenState extends ConsumerState<MoveDestinationScreen> {
     final l10n = AppLocalizations.of(context)!;
     final asyncItems = ref.watch(libraryViewModelProvider);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.isCopy ? l10n.libraryCopyTo : l10n.libraryMoveTo),
-        leading: const BackButton(),
+      appBar: PremiumAppBar(
+        titleText: widget.isCopy ? l10n.libraryCopyTo : l10n.libraryMoveTo,
       ),
       body: asyncItems.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -202,7 +202,7 @@ class _MoveDestinationScreenState extends ConsumerState<MoveDestinationScreen> {
               if (disabled)
                 Text(l10n.libraryMoveCurrentLocationBadge)
               else
-                const Icon(Icons.chevron_right),
+                const Icon(Icons.chevron_right_outlined),
             ],
           ),
         ),

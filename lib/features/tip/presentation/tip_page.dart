@@ -121,7 +121,7 @@ class _TipContent extends StatelessWidget {
       ),
       children: [
         Icon(
-          Icons.favorite_rounded,
+          Icons.favorite_outlined,
           size: 52,
           color: Theme.of(context).colorScheme.primary,
         ),
@@ -129,17 +129,15 @@ class _TipContent extends StatelessWidget {
         Text(
           l10n.tipPageHeading,
           textAlign: TextAlign.center,
-          style: Theme.of(
-            context,
-          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.headlineSmall
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(
           l10n.tipPageDescription,
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: AppSpacing.xl),
         if (!catalog.isStoreAvailable ||
@@ -178,9 +176,8 @@ class _TipContent extends StatelessWidget {
         Text(
           l10n.tipPurchaseNotice,
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       ],
     );
@@ -236,9 +233,8 @@ class _TipCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     _itemName(l10n, item),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
               ],

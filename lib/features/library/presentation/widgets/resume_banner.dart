@@ -249,36 +249,39 @@ class _ResumeBannerState extends ConsumerState<ResumeBanner> {
     ),
   );
 
-  Widget _error(String message, VoidCallback retry, {bool opening = false}) =>
-      _frame(
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Semantics(liveRegion: true, child: Text(message)),
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerRight,
-                child: OutlinedButton.icon(
-                  key: ValueKey(opening ? 'resume-open' : 'resume-reload'),
-                  onPressed: retry,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                  ),
-                  icon: Icon(opening ? Icons.open_in_new : Icons.refresh),
-                  label: Text(
-                    opening
-                        ? AppLocalizations.of(context)!.commonRetry
-                        : AppLocalizations.of(context)!.importResultsReload,
-                  ),
-                ),
+  Widget _error(
+    String message,
+    VoidCallback retry, {
+    bool opening = false,
+  }) => _frame(
+    Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Semantics(liveRegion: true, child: Text(message)),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: OutlinedButton.icon(
+              key: ValueKey(opening ? 'resume-open' : 'resume-reload'),
+              onPressed: retry,
+              style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+              icon: Icon(
+                opening ? Icons.open_in_new_outlined : Icons.refresh_outlined,
               ),
-            ],
+              label: Text(
+                opening
+                    ? AppLocalizations.of(context)!.commonRetry
+                    : AppLocalizations.of(context)!.importResultsReload,
+              ),
+            ),
           ),
-        ),
-      );
+        ],
+      ),
+    ),
+  );
 
   Widget _ready(CatalogResumeTarget target, AppLocalizations l10n) {
     final theme = Theme.of(context);
@@ -517,12 +520,12 @@ class _ResumeBannerState extends ConsumerState<ResumeBanner> {
   }
 
   IconData _getIconData(MediaItem item) {
-    if (item.type == MediaType.folder) return Icons.folder;
-    if (item.isImage) return Icons.image;
-    if (item.isVideo) return Icons.movie;
-    if (item.isAudio) return Icons.audiotrack;
-    if (item.isDocument) return Icons.description;
-    if (item.isArchive) return Icons.folder_zip;
-    return Icons.insert_drive_file;
+    if (item.type == MediaType.folder) return Icons.folder_outlined;
+    if (item.isImage) return Icons.image_outlined;
+    if (item.isVideo) return Icons.movie_outlined;
+    if (item.isAudio) return Icons.audiotrack_outlined;
+    if (item.isDocument) return Icons.description_outlined;
+    if (item.isArchive) return Icons.folder_zip_outlined;
+    return Icons.insert_drive_file_outlined;
   }
 }

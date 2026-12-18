@@ -178,7 +178,7 @@ class CatalogTile extends ConsumerWidget {
                           )
                         : IconButton(
                             tooltip: AppLocalizations.of(context)!.commonMenu,
-                            icon: const Icon(Icons.more_vert),
+                            icon: const Icon(Icons.more_vert_outlined),
                             onPressed: () {
                               final latestCollection = ref
                                   .read(collectionNotifierProvider(path))
@@ -256,7 +256,7 @@ class CatalogTile extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 3),
       child: Icon(
-        Icons.link,
+        Icons.link_outlined,
         size: 11,
         color: Theme.of(context).colorScheme.primary,
       ),
@@ -304,21 +304,21 @@ class CatalogTile extends ConsumerWidget {
       mimeType: mimeType,
       originalPath: originalPath,
     )) {
-      return (icon: Icons.image, label: l10n.importFilterImages);
+      return (icon: Icons.image_outlined, label: l10n.importFilterImages);
     }
     if (MediaFormatUtils.isVideo(
       filePath,
       mimeType: mimeType,
       originalPath: originalPath,
     )) {
-      return (icon: Icons.movie, label: l10n.importFilterVideos);
+      return (icon: Icons.movie_outlined, label: l10n.importFilterVideos);
     }
     if (MediaFormatUtils.isAudio(
       filePath,
       mimeType: mimeType,
       originalPath: originalPath,
     )) {
-      return (icon: Icons.audiotrack, label: l10n.importFilterAudio);
+      return (icon: Icons.audiotrack_outlined, label: l10n.importFilterAudio);
     }
     if (MediaFormatUtils.isDocument(
           filePath,
@@ -330,12 +330,18 @@ class CatalogTile extends ConsumerWidget {
           mimeType: mimeType,
           originalPath: originalPath,
         )) {
-      return (icon: Icons.description, label: l10n.importFilterDocs);
+      return (icon: Icons.description_outlined, label: l10n.importFilterDocs);
     }
     if (MediaFormatUtils.isArchive(filePath, originalPath: originalPath)) {
-      return (icon: Icons.folder_zip, label: l10n.libraryDisplayTypeFile);
+      return (
+        icon: Icons.folder_zip_outlined,
+        label: l10n.libraryDisplayTypeFile,
+      );
     }
-    return (icon: Icons.insert_drive_file, label: l10n.libraryDisplayTypeFile);
+    return (
+      icon: Icons.insert_drive_file_outlined,
+      label: l10n.libraryDisplayTypeFile,
+    );
   }
 
   String _fileTypeLabel(AppLocalizations l10n) {
@@ -540,9 +546,9 @@ class CatalogTile extends ConsumerWidget {
       return _filePresentation(AppLocalizations.of(context)!).icon;
     }
     if (latestCollection != null && latestCollection.isCatalog) {
-      return Icons.auto_stories;
+      return Icons.auto_stories_outlined;
     }
-    return Icons.folder_rounded;
+    return Icons.folder_outlined;
   }
 
   Color _getPlaceholderIconColor(
@@ -684,7 +690,7 @@ class CatalogTile extends ConsumerWidget {
         children: [
           if (isExternal) ...[
             Icon(
-              Icons.link,
+              Icons.link_outlined,
               color: Theme.of(context).colorScheme.primary,
               size: 12,
             ),

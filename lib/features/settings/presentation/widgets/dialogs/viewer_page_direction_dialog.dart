@@ -17,12 +17,12 @@ Future<void> showViewerPageDirectionDialog(
       SelectionOption<ViewerPageDirection>(
         value: ViewerPageDirection.leftToRight,
         title: l10n.settingsViewerPageDirectionLeftToRight,
-        icon: Icons.arrow_forward,
+        icon: Icons.arrow_forward_outlined,
       ),
       SelectionOption<ViewerPageDirection>(
         value: ViewerPageDirection.rightToLeft,
         title: l10n.settingsViewerPageDirectionRightToLeft,
-        icon: Icons.arrow_back,
+        icon: Icons.arrow_back_outlined,
       ),
     ],
     selectedValue: currentDirection,

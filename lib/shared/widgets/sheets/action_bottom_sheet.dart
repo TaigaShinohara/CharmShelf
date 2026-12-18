@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
+
 import '../widgets.dart';
 import '../feedback/app_menu_action_feedback.dart';
 import 'sheet_handle.dart';
@@ -127,7 +128,7 @@ class _ActionBottomSheetItemTile<T> extends ConsumerWidget {
         title: AppText(item.label, style: TextStyle(color: titleColor)),
         enabled: item.enabled,
         trailing: item.selected
-            ? Icon(Icons.check, color: scheme.primary)
+            ? Icon(Icons.check_outlined, color: scheme.primary)
             : null,
         onTap: onTap,
       );

@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -152,7 +153,7 @@ class ActionSheetTile extends ConsumerWidget {
                 trailing!
               else
                 Icon(
-                  Icons.chevron_right_rounded,
+                  Icons.chevron_right_outlined,
                   size: 20,
                   color: theme.colorScheme.outlineVariant,
                 ),
@@ -345,7 +346,7 @@ class ActionSheetPropertyCard extends ConsumerWidget {
               Padding(
                 padding: EdgeInsets.only(top: maxLines > 1 ? 2.0 : 0.0),
                 child: Icon(
-                  Icons.chevron_right_rounded,
+                  Icons.chevron_right_outlined,
                   size: 18,
                   color: theme.colorScheme.outlineVariant,
                 ),

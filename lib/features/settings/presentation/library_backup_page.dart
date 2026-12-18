@@ -1,3 +1,4 @@
+import 'package:private_shelf/shared/widgets/app_bar/premium_app_bar.dart';
 import 'package:private_shelf/shared/widgets/dialogs/dialog_actions.dart';
 
 import 'dart:async';
@@ -541,7 +542,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
-        appBar: AppBar(title: Text(l10n.libraryBackupTitle)),
+        appBar: PremiumAppBar(titleText: l10n.libraryBackupTitle),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
           children: [
@@ -567,7 +568,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                 width: double.infinity,
                 child: FilledButton.icon(
                   onPressed: _busy || _confirming ? null : _export,
-                  icon: const Icon(Icons.save_alt),
+                  icon: const Icon(Icons.save_alt_outlined),
                   label: Text(l10n.libraryBackupCreate),
                 ),
               ),
@@ -576,7 +577,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   onPressed: _busy || _confirming ? null : _chooseRestore,
-                  icon: const Icon(Icons.restore),
+                  icon: const Icon(Icons.restore_outlined),
                   label: Text(l10n.libraryBackupChoose),
                 ),
               ),
@@ -615,7 +616,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                     child: Row(
                       children: [
                         Icon(
-                          Icons.check_circle_rounded,
+                          Icons.check_circle_outlined,
                           color: colorScheme.primary,
                           size: 20,
                         ),
@@ -656,7 +657,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(
-                          Icons.error_outline_rounded,
+                          Icons.error_outline_outlined,
                           color: colorScheme.error,
                           size: 20,
                         ),
@@ -872,7 +873,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                             ),
                             const SizedBox(width: 2),
                             Icon(
-                              Icons.arrow_forward_rounded,
+                              Icons.arrow_forward_outlined,
                               size: 10,
                               color: colorScheme.primary,
                             ),
@@ -883,7 +884,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              Icons.arrow_back_rounded,
+                              Icons.arrow_back_outlined,
                               size: 10,
                               color: colorScheme.secondary,
                             ),
@@ -985,7 +986,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildIncludedItem(
-                  icon: Icons.folder_open_rounded,
+                  icon: Icons.folder_open_outlined,
                   title: l10n.libraryBackupIncludedFilesTitle,
                   subtitle: l10n.libraryBackupIncludedFilesSubtitle,
                   colorScheme: colorScheme,
@@ -1001,7 +1002,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                 ),
                 const SizedBox(height: 8),
                 _buildIncludedItem(
-                  icon: Icons.history_toggle_off_rounded,
+                  icon: Icons.history_toggle_off_outlined,
                   title: l10n.libraryBackupIncludedStatusTitle,
                   subtitle: l10n.libraryBackupIncludedStatusSubtitle,
                   colorScheme: colorScheme,
@@ -1030,7 +1031,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                   child: Row(
                     children: [
                       Icon(
-                        Icons.remove_circle_outline_rounded,
+                        Icons.remove_circle_outline_outlined,
                         size: 15,
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -1207,14 +1208,14 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                 ),
                 const SizedBox(height: 8),
                 _buildNoticeRow(
-                  icon: Icons.sync_disabled_rounded,
+                  icon: Icons.sync_disabled_outlined,
                   text: l10n.libraryBackupNoticeManual,
                   colorScheme: colorScheme,
                   textTheme: textTheme,
                 ),
                 const SizedBox(height: 6),
                 _buildNoticeRow(
-                  icon: Icons.link_off_rounded,
+                  icon: Icons.link_off_outlined,
                   text: l10n.libraryBackupNoticeExternal,
                   colorScheme: colorScheme,
                   textTheme: textTheme,
@@ -1293,7 +1294,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(
-                        Icons.task_alt_rounded,
+                        Icons.task_alt_outlined,
                         color: colorScheme.onPrimaryContainer,
                         size: 20,
                       ),
@@ -1390,7 +1391,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                     const SizedBox(width: 6),
                     Expanded(
                       child: _buildMetricBadge(
-                        icon: Icons.data_usage_rounded,
+                        icon: Icons.data_usage_outlined,
                         label: l10n.libraryBackupMetricSize,
                         value: _size(prepared.totalBytes),
                         colorScheme: colorScheme,

@@ -55,7 +55,7 @@ class _AppLockRecoveryScreenState extends State<AppLockRecoveryScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Icons.lock_reset,
+                      Icons.lock_reset_outlined,
                       size: 48,
                       color: theme.colorScheme.primary,
                     ),

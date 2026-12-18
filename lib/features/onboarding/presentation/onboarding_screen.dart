@@ -1,3 +1,4 @@
+import 'package:private_shelf/shared/widgets/app_bar/premium_app_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../gen_l10n/app_localizations.dart';
@@ -34,7 +35,7 @@ class OnboardingScreen extends StatelessWidget {
         OnboardingPage(
           title: l10n.onboardingWelcomeTitle,
           description: l10n.onboardingWelcomeMessage,
-          icon: Icons.linear_scale_rounded,
+          icon: Icons.linear_scale_outlined,
           descriptionBeforeContent: true,
           content: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -85,15 +86,15 @@ class _OnboardingGuideState extends State<_OnboardingGuide> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.onboardingGuideTitle),
+      appBar: PremiumAppBar(
+        titleText: l10n.onboardingGuideTitle,
         automaticallyImplyLeading: false,
         actions: [
           IconButton(
             key: const ValueKey('onboarding-guide-close'),
             tooltip: l10n.onboardingClose,
             onPressed: widget.onClose,
-            icon: const Icon(Icons.close),
+            icon: const Icon(Icons.close_outlined),
           ),
         ],
       ),
@@ -105,7 +106,7 @@ class _OnboardingGuideState extends State<_OnboardingGuide> {
           OnboardingPage(
             title: l10n.onboardingCatalogTitle,
             description: l10n.onboardingCatalogMessage,
-            icon: Icons.linear_scale_rounded,
+            icon: Icons.linear_scale_outlined,
             descriptionBeforeContent: true,
             content: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -126,7 +127,7 @@ class _OnboardingGuideState extends State<_OnboardingGuide> {
                         index: 1,
                         key: 'music',
                         label: l10n.onboardingCatalogChoiceMusic,
-                        icon: Icons.music_note_rounded,
+                        icon: Icons.music_note_outlined,
                       ),
                     ])
                       ChoiceChip(
@@ -167,7 +168,7 @@ class _OnboardingGuideState extends State<_OnboardingGuide> {
             title: l10n.onboardingDataTitle,
             description: l10n.onboardingDataMessage,
             label: l10n.onboardingDataLimits,
-            icon: Icons.phone_android_rounded,
+            icon: Icons.phone_android_outlined,
             descriptionBeforeContent: true,
             content: JourneyMotion(
               scene: 'data',
@@ -186,7 +187,7 @@ class _OnboardingGuideState extends State<_OnboardingGuide> {
                   ),
                   const SizedBox(height: 10),
                   JourneyInfoCard(
-                    icon: Icons.save_alt_rounded,
+                    icon: Icons.save_alt_outlined,
                     label: l10n.onboardingDataBackup,
                   ),
                 ],

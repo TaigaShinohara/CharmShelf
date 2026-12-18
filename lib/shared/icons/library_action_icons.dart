@@ -9,17 +9,17 @@ export '../widgets/icon/charm_icon.dart';
 /// do not slowly diverge into different symbols for the same operation.
 abstract final class LibraryActionIcons {
   // Catalog and charm symbols use CatalogizeIcon and CharmIcon SVG widgets.
-  static const selectAll = Icons.select_all;
-  static const deselectAll = Icons.deselect;
+  static const selectAll = Icons.select_all_outlined;
+  static const deselectAll = Icons.deselect_outlined;
   static const duplicate = Icons.content_copy_outlined;
   static const move = Icons.drive_file_move_outlined;
   static const rank = Icons.star_outline;
-  static const sort = Icons.sort;
+  static const sort = Icons.sort_outlined;
   static const filter = Icons.filter_alt_outlined;
-  static const filterClear = Icons.filter_alt_off;
+  static const filterClear = Icons.filter_alt_off_outlined;
   static const download = Icons.download_outlined;
-  static const importData = Icons.input;
-  static const exportData = Icons.output;
+  static const importData = Icons.input_outlined;
+  static const exportData = Icons.output_outlined;
 
   // Supporting actions shown in the settings reference page.
   static const favorite = Icons.favorite_border;

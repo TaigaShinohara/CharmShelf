@@ -66,7 +66,7 @@ class DialogCloseButton extends StatelessWidget {
         child: IconButton(
           onPressed: onPressed,
           tooltip: semanticLabel,
-          icon: const Icon(Icons.close_rounded, size: 28, weight: 700),
+          icon: const Icon(Icons.close_outlined, size: 28, weight: 700),
         ),
       ),
     );

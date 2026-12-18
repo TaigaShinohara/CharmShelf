@@ -134,7 +134,7 @@ class SettingsTile extends ConsumerWidget {
                   ? (onTap == null
                         ? null
                         : Icon(
-                            Icons.chevron_right,
+                            Icons.chevron_right_outlined,
                             size: 18,
                             color: colorScheme.outline,
                           ))
@@ -223,7 +223,11 @@ class _SettingsValueBadge extends StatelessWidget {
         ),
         if (showChevron) ...[
           const SizedBox(width: 4),
-          Icon(Icons.chevron_right, size: 18, color: colorScheme.outline),
+          Icon(
+            Icons.chevron_right_outlined,
+            size: 18,
+            color: colorScheme.outline,
+          ),
         ],
       ],
     );

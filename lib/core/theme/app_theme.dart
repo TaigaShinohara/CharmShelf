@@ -31,10 +31,7 @@ class AppTheme {
   static ThemeData get dark => darkWith();
 
   /// カスタム色を指定してライトテーマを生成
-  static ThemeData lightWith({
-    Color? primaryColor,
-    Color? secondaryColor,
-  }) {
+  static ThemeData lightWith({Color? primaryColor, Color? secondaryColor}) {
     final primary = primaryColor ?? AppColors.primary;
     final secondary = secondaryColor ?? AppColors.secondary;
     final cacheKey = (primary.toARGB32(), secondary.toARGB32());
@@ -76,50 +73,50 @@ class AppTheme {
 
     final textTheme = AppTypography.textTheme(colorScheme);
 
-    return _cacheLight(cacheKey, ThemeData(
-      useMaterial3: AppConfig.theme.useMaterial3,
-      colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.scaffold,
-      shadowColor: AppColors.shadow,
-      textTheme: textTheme,
-      extensions: [AppColorsExtension.light()],
-      // ボタンスタイル
-      filledButtonTheme: _filledButtonTheme(colorScheme),
-      outlinedButtonTheme: _outlinedButtonTheme(colorScheme),
-      textButtonTheme: _textButtonTheme(colorScheme),
-      elevatedButtonTheme: _elevatedButtonTheme(colorScheme),
-      // カードスタイル
-      cardTheme: _cardTheme(colorScheme),
-      // 入力フィールドスタイル
-      inputDecorationTheme: _inputDecorationTheme(colorScheme),
-      // AppBarスタイル
-      appBarTheme: _appBarTheme(colorScheme, Brightness.light),
-      // BottomNavigationBarスタイル
-      bottomNavigationBarTheme: _bottomNavigationBarTheme(colorScheme),
-      // NavigationBarスタイル（Material3）
-      navigationBarTheme: _navigationBarTheme(colorScheme),
-      // ListTileスタイル
-      listTileTheme: _listTileTheme(colorScheme),
-      // Dividerスタイル
-      dividerTheme: _dividerTheme(colorScheme),
-      // SnackBarスタイル
-      snackBarTheme: _snackBarTheme(colorScheme),
-      // Dialogスタイル
-      dialogTheme: _dialogTheme(colorScheme),
-      // Chipスタイル
-      chipTheme: _chipTheme(colorScheme),
-      // ポップアップメニュースタイル
-      popupMenuTheme: _popupMenuTheme(colorScheme),
-      // 画面遷移アニメーションの最適化
-      pageTransitionsTheme: _pageTransitionsTheme(),
-    ));
+    return _cacheLight(
+      cacheKey,
+      ThemeData(
+        useMaterial3: AppConfig.theme.useMaterial3,
+        colorScheme: colorScheme,
+        scaffoldBackgroundColor: AppColors.scaffold,
+        shadowColor: AppColors.shadow,
+        textTheme: textTheme,
+        extensions: [AppColorsExtension.light()],
+        // ボタンスタイル
+        filledButtonTheme: _filledButtonTheme(colorScheme),
+        outlinedButtonTheme: _outlinedButtonTheme(colorScheme),
+        textButtonTheme: _textButtonTheme(colorScheme),
+        elevatedButtonTheme: _elevatedButtonTheme(colorScheme),
+        // カードスタイル
+        cardTheme: _cardTheme(colorScheme),
+        // 入力フィールドスタイル
+        inputDecorationTheme: _inputDecorationTheme(colorScheme),
+        // AppBarスタイル
+        appBarTheme: _appBarTheme(colorScheme, Brightness.light),
+        // BottomNavigationBarスタイル
+        bottomNavigationBarTheme: _bottomNavigationBarTheme(colorScheme),
+        // NavigationBarスタイル（Material3）
+        navigationBarTheme: _navigationBarTheme(colorScheme),
+        // ListTileスタイル
+        listTileTheme: _listTileTheme(colorScheme),
+        // Dividerスタイル
+        dividerTheme: _dividerTheme(colorScheme),
+        // SnackBarスタイル
+        snackBarTheme: _snackBarTheme(colorScheme),
+        // Dialogスタイル
+        dialogTheme: _dialogTheme(colorScheme),
+        // Chipスタイル
+        chipTheme: _chipTheme(colorScheme),
+        // ポップアップメニュースタイル
+        popupMenuTheme: _popupMenuTheme(colorScheme),
+        // 画面遷移アニメーションの最適化
+        pageTransitionsTheme: _pageTransitionsTheme(),
+      ),
+    );
   }
 
   /// カスタム色を指定してダークテーマを生成
-  static ThemeData darkWith({
-    Color? primaryColor,
-    Color? secondaryColor,
-  }) {
+  static ThemeData darkWith({Color? primaryColor, Color? secondaryColor}) {
     final primary = primaryColor ?? AppColors.primary;
     final secondary = secondaryColor ?? AppColors.secondary;
     final cacheKey = (primary.toARGB32(), secondary.toARGB32());
@@ -175,43 +172,46 @@ class AppTheme {
 
     final textTheme = AppTypography.textTheme(colorScheme);
 
-    return _cacheDark(cacheKey, ThemeData(
-      useMaterial3: AppConfig.theme.useMaterial3,
-      colorScheme: colorScheme,
-      scaffoldBackgroundColor: scaffold,
-      shadowColor: AppColors.shadow,
-      textTheme: textTheme,
-      extensions: [AppColorsExtension.dark()],
-      // ボタンスタイル
-      filledButtonTheme: _filledButtonTheme(colorScheme),
-      outlinedButtonTheme: _outlinedButtonTheme(colorScheme),
-      textButtonTheme: _textButtonTheme(colorScheme),
-      elevatedButtonTheme: _elevatedButtonTheme(colorScheme),
-      // カードスタイル
-      cardTheme: _cardTheme(colorScheme),
-      // 入力フィールドスタイル
-      inputDecorationTheme: _inputDecorationTheme(colorScheme),
-      // AppBarスタイル
-      appBarTheme: _appBarTheme(colorScheme, Brightness.dark),
-      // BottomNavigationBarスタイル
-      bottomNavigationBarTheme: _bottomNavigationBarTheme(colorScheme),
-      // NavigationBarスタイル（Material3）
-      navigationBarTheme: _navigationBarTheme(colorScheme),
-      // ListTileスタイル
-      listTileTheme: _listTileTheme(colorScheme),
-      // Dividerスタイル
-      dividerTheme: _dividerTheme(colorScheme),
-      // SnackBarスタイル
-      snackBarTheme: _snackBarTheme(colorScheme),
-      // Dialogスタイル
-      dialogTheme: _dialogTheme(colorScheme),
-      // Chipスタイル
-      chipTheme: _chipTheme(colorScheme),
-      // ポップアップメニュースタイル
-      popupMenuTheme: _popupMenuTheme(colorScheme),
-      // 画面遷移アニメーションの最適化
-      pageTransitionsTheme: _pageTransitionsTheme(),
-    ));
+    return _cacheDark(
+      cacheKey,
+      ThemeData(
+        useMaterial3: AppConfig.theme.useMaterial3,
+        colorScheme: colorScheme,
+        scaffoldBackgroundColor: scaffold,
+        shadowColor: AppColors.shadow,
+        textTheme: textTheme,
+        extensions: [AppColorsExtension.dark()],
+        // ボタンスタイル
+        filledButtonTheme: _filledButtonTheme(colorScheme),
+        outlinedButtonTheme: _outlinedButtonTheme(colorScheme),
+        textButtonTheme: _textButtonTheme(colorScheme),
+        elevatedButtonTheme: _elevatedButtonTheme(colorScheme),
+        // カードスタイル
+        cardTheme: _cardTheme(colorScheme),
+        // 入力フィールドスタイル
+        inputDecorationTheme: _inputDecorationTheme(colorScheme),
+        // AppBarスタイル
+        appBarTheme: _appBarTheme(colorScheme, Brightness.dark),
+        // BottomNavigationBarスタイル
+        bottomNavigationBarTheme: _bottomNavigationBarTheme(colorScheme),
+        // NavigationBarスタイル（Material3）
+        navigationBarTheme: _navigationBarTheme(colorScheme),
+        // ListTileスタイル
+        listTileTheme: _listTileTheme(colorScheme),
+        // Dividerスタイル
+        dividerTheme: _dividerTheme(colorScheme),
+        // SnackBarスタイル
+        snackBarTheme: _snackBarTheme(colorScheme),
+        // Dialogスタイル
+        dialogTheme: _dialogTheme(colorScheme),
+        // Chipスタイル
+        chipTheme: _chipTheme(colorScheme),
+        // ポップアップメニュースタイル
+        popupMenuTheme: _popupMenuTheme(colorScheme),
+        // 画面遷移アニメーションの最適化
+        pageTransitionsTheme: _pageTransitionsTheme(),
+      ),
+    );
   }
 
   // ===== 画面遷移スタイル =====
@@ -369,9 +369,9 @@ class AppTheme {
     return AppBarTheme(
       elevation: 0,
       scrolledUnderElevation: 1,
-      centerTitle: true,
+      centerTitle: false,
       backgroundColor: colorScheme.surface,
-      foregroundColor: colorScheme.onSurface,
+      foregroundColor: colorScheme.primary,
       // AppBar itself creates an AnnotatedRegion and therefore takes priority
       // over the app-level System UI style. Keep the platform icons in sync
       // here as well so light AppBars never retain white status-bar icons.
@@ -379,12 +379,14 @@ class AppTheme {
         brightness,
         navigationBarColor: colorScheme.surface,
       ),
-      titleTextStyle: TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.w600,
-        color: colorScheme.onSurface,
+      // Same small title as PremiumAppBar (header type B on every screen).
+      titleTextStyle: AppTypography.titleMedium.copyWith(
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.3,
+        color: colorScheme.primary,
       ),
-      iconTheme: IconThemeData(color: colorScheme.onSurface),
+      iconTheme: IconThemeData(color: colorScheme.primary),
+      actionsIconTheme: IconThemeData(color: colorScheme.primary),
     );
   }
 

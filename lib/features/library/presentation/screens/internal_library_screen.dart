@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:private_shelf/features/library/presentation/widgets/retained_library_list.dart';
 import 'package:private_shelf/shared/widgets/feedback/deferred_progress_bar.dart';
 import 'package:material_ui/material_ui.dart';
@@ -113,9 +114,7 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
     if (mounted && _isSearchPending) {
       setState(() => _isSearchPending = false);
     }
-    ref
-        .read(mediaFilterNotifierProvider.notifier)
-        .updateSearchQuery(query);
+    ref.read(mediaFilterNotifierProvider.notifier).updateSearchQuery(query);
   }
 
   @override
@@ -141,9 +140,7 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
     _searchController.clear();
     _suppressSearchControllerUpdates = false;
     _debounce?.cancel();
-    ref
-        .read(mediaFilterNotifierProvider.notifier)
-        .endSearch();
+    ref.read(mediaFilterNotifierProvider.notifier).endSearch();
   }
 
   void _clearSearchInput() {
@@ -158,16 +155,12 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
 
   void _clearSearch() {
     _clearSearchInput();
-    ref
-        .read(mediaFilterNotifierProvider.notifier)
-        .endSearch();
+    ref.read(mediaFilterNotifierProvider.notifier).endSearch();
   }
 
   void _clearSearchAndFilters() {
     _clearSearchInput();
-    ref
-        .read(mediaFilterNotifierProvider.notifier)
-        .clearDiscoveryConditions();
+    ref.read(mediaFilterNotifierProvider.notifier).clearDiscoveryConditions();
   }
 
   Future<void> _showAddMenu() async {
@@ -190,7 +183,7 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
             value: 'import_file',
           ),
           ActionSheetItem<String>(
-            icon: Icons.create_new_folder,
+            icon: Icons.create_new_folder_outlined,
             label: l10n.libraryCreateNewFolder,
             value: 'folder',
           ),
@@ -357,14 +350,10 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
                 onStopSearch: _stopSearch,
                 onSearchSubmitted: _submitSearch,
                 onSearchTargetChanged: (target) => ref
-                    .read(
-                      mediaFilterNotifierProvider.notifier,
-                    )
+                    .read(mediaFilterNotifierProvider.notifier)
                     .updateSearchTarget(target),
                 onSearchScopeChanged: (withinParent) => ref
-                    .read(
-                      mediaFilterNotifierProvider.notifier,
-                    )
+                    .read(mediaFilterNotifierProvider.notifier)
                     .updateSearchWithinParent(withinParent),
                 onOpenFilter: () => _actionHandler.handleMenuAction(
                   'filter',
@@ -396,9 +385,7 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
                               rootLabel: l10n.libraryInternalTitle,
                               onPathSelected: (path) {
                                 ref
-                                    .read(
-                                      mediaFilterNotifierProvider.notifier,
-                                    )
+                                    .read(mediaFilterNotifierProvider.notifier)
                                     .updateParentPath(path);
                               },
                             );
@@ -582,7 +569,7 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
     if (vm.isSelectionMode) {
       return [
         IconButton(
-          icon: const Icon(Icons.close),
+          icon: const Icon(Icons.close_outlined),
           tooltip: l10n.commonCancel,
           onPressed: () => vm.clearSelection(),
         ),
@@ -592,7 +579,7 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
 
     return [
       IconButton(
-        icon: const Icon(Icons.search),
+        icon: const Icon(Icons.search_outlined),
         tooltip: l10n.librarySearchAction,
         onPressed: _startSearch,
       ),
@@ -600,14 +587,10 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
         // MainTabPage の戻る処理と同じNavigatorに載せ、閉じる操作を画面遷移へ伝播させない。
         useRootNavigator: true,
         constraints: BoxConstraints.tightFor(width: menuWidth),
-        icon: const Icon(Icons.more_vert),
+        icon: const Icon(Icons.more_vert_outlined),
         tooltip: l10n.libraryMoreActions,
-        onSelected: (value) => _actionHandler.handleMenuAction(
-          value,
-          context,
-          ref,
-          filter,
-        ),
+        onSelected: (value) =>
+            _actionHandler.handleMenuAction(value, context, ref, filter),
         itemBuilder: (context) => [
           AppPopupMenuItem.text(
             showSelectionFeedback: false,
@@ -625,8 +608,8 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
             showSelectionFeedback: false,
             value: 'view_mode',
             iconData: viewMode == ViewMode.grid
-                ? Icons.view_list
-                : Icons.grid_view,
+                ? Icons.view_list_outlined
+                : Icons.grid_view_outlined,
             text: viewMode == ViewMode.grid
                 ? l10n.libraryViewModeList
                 : l10n.libraryViewModeGrid,
@@ -724,9 +707,7 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
     final theme = Theme.of(context);
 
     if (conditions.hasConditions) {
-      final notifier = ref.read(
-        mediaFilterNotifierProvider.notifier,
-      );
+      final notifier = ref.read(mediaFilterNotifierProvider.notifier);
       return LibraryDiscoveryEmptyState(
         conditions: conditions,
         onSearchEntireLibrary: () => notifier.updateSearchWithinParent(false),
@@ -741,7 +722,7 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
 
     if (_isSearching) {
       return EmptyStateWidget(
-        icon: Icons.search_rounded,
+        icon: Icons.search_outlined,
         title: l10n.librarySearchPromptTitle,
         subtitle: l10n.librarySearchPromptDescription,
         iconColor: theme.colorScheme.primary.withValues(alpha: 0.6),
@@ -869,7 +850,7 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
       iconColor: theme.colorScheme.primary.withValues(alpha: 0.5),
       action: FilledButton.icon(
         key: const ValueKey('empty-folder-add'),
-        icon: const Icon(Icons.add),
+        icon: const Icon(Icons.add_outlined),
         label: Text(l10n.commonAdd),
         onPressed: _showAddMenu,
       ),
@@ -888,7 +869,7 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
         return FloatingActionButton(
           tooltip: AppLocalizations.of(context)!.libraryAddFiles,
           onPressed: _showAddMenu,
-          child: const Icon(Icons.add),
+          child: const Icon(Icons.add_outlined),
         );
       },
     );

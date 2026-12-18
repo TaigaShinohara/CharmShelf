@@ -1,6 +1,8 @@
 import 'viewer/content_ready.dart';
+
 import 'dart:io';
 import 'dart:isolate';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
@@ -182,7 +184,7 @@ class _TextFileViewState extends State<_TextFileView> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
-                      Icons.warning_amber_rounded,
+                      Icons.warning_amber_outlined,
                       color: colorScheme.error,
                       size: 56,
                     ),
@@ -209,7 +211,7 @@ class _TextFileViewState extends State<_TextFileView> {
                       onPressed: () async {
                         await OpenFile.open(widget.file.path);
                       },
-                      icon: const Icon(Icons.open_in_new_rounded),
+                      icon: const Icon(Icons.open_in_new_outlined),
                       label: Text(l10n.viewerOpenExternal),
                     ),
                     if (result.fileSize <= _maxInAppSizeBytes) ...[
@@ -430,7 +432,9 @@ List<String> splitTextIntoChunks(
     }
     if (newline >= earliest) {
       final hasCarriageReturn = newline > start && text[newline - 1] == '\r';
-      chunks.add(text.substring(start, hasCarriageReturn ? newline - 1 : newline));
+      chunks.add(
+        text.substring(start, hasCarriageReturn ? newline - 1 : newline),
+      );
       start = newline + 1;
       continue;
     }

@@ -63,9 +63,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
         isFavorite: null,
         mediaTypes: null,
         hasTags: null,
-        isHidden: (ref.read(secretModeProvider).value ?? false)
-            ? null
-            : false,
+        isHidden: (ref.read(secretModeProvider).value ?? false) ? null : false,
         tagIds: null,
         excludedTagIds: null,
       );
@@ -114,9 +112,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
   }
 
   void _applyAndClose() {
-    final notifier = ref.read(
-      mediaFilterNotifierProvider.notifier,
-    );
+    final notifier = ref.read(mediaFilterNotifierProvider.notifier);
     notifier.applyFilterConditions(_draftFilter);
     Navigator.of(context).pop();
   }
@@ -169,7 +165,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
                         ),
                         const Spacer(),
                         AppMenuActionFeedback(
-                          icon: Icons.refresh,
+                          icon: Icons.refresh_outlined,
                           iconSize: 18,
                           onPressed: _resetDraft,
                           builder: (context, icon, onPressed) =>
@@ -603,7 +599,11 @@ class _TagFilterSectionState extends ConsumerState<_TagFilterSection> {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Icon(_expanded ? Icons.expand_less : Icons.expand_more),
+                  Icon(
+                    _expanded
+                        ? Icons.expand_less_outlined
+                        : Icons.expand_more_outlined,
+                  ),
                 ],
               ),
             ),
@@ -635,7 +635,7 @@ class _TagFilterSectionState extends ConsumerState<_TagFilterSection> {
             suffixIcon: _query.isNotEmpty
                 ? IconButton(
                     tooltip: l10n.commonClear,
-                    icon: const Icon(Icons.clear, size: 18),
+                    icon: const Icon(Icons.clear_outlined, size: 18),
                     onPressed: _searchController.clear,
                   )
                 : null,
@@ -757,7 +757,7 @@ class _TagFilterSectionState extends ConsumerState<_TagFilterSection> {
           ListTile(
             dense: true,
             visualDensity: VisualDensity.compact,
-            leading: Icon(Icons.circle, color: facetColor, size: 10),
+            leading: Icon(Icons.circle_outlined, color: facetColor, size: 10),
             title: Text(
               facetName,
               style: theme.textTheme.labelLarge?.copyWith(
@@ -776,7 +776,9 @@ class _TagFilterSectionState extends ConsumerState<_TagFilterSection> {
                 ),
                 const SizedBox(width: 4),
                 Icon(
-                  isExpanded ? Icons.expand_less : Icons.expand_more,
+                  isExpanded
+                      ? Icons.expand_less_outlined
+                      : Icons.expand_more_outlined,
                   size: 20,
                 ),
               ],

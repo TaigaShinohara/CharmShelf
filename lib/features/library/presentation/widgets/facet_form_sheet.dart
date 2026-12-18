@@ -87,14 +87,17 @@ class _FacetFormSheetState extends ConsumerState<FacetFormSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Facet名入力
-            _SectionHeader(title: l10n.tagFacetLabel, icon: Icons.view_list),
+            _SectionHeader(
+              title: l10n.tagFacetLabel,
+              icon: Icons.view_list_outlined,
+            ),
             const SizedBox(height: 8),
             TextField(
               enabled: !_isSaving,
               controller: _nameController,
               decoration: InputDecoration(
                 hintText: l10n.tagFacetNameHint,
-                prefixIcon: const Icon(Icons.view_list),
+                prefixIcon: const Icon(Icons.view_list_outlined),
                 fillColor: theme.colorScheme.surfaceContainerHighest.withValues(
                   alpha: 0.3,
                 ),
@@ -136,7 +139,9 @@ class _FacetFormSheetState extends ConsumerState<FacetFormSheet> {
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : Icon(_isEditMode ? Icons.save : Icons.add),
+                  : Icon(
+                      _isEditMode ? Icons.save_outlined : Icons.add_outlined,
+                    ),
               label: Text(
                 _isEditMode ? l10n.commonUpdate : l10n.commonCreate,
                 style: const TextStyle(fontSize: 16),
@@ -201,7 +206,7 @@ class _FacetFormSheetState extends ConsumerState<FacetFormSheet> {
               ),
               child: isSelected
                   ? Icon(
-                      Icons.check,
+                      Icons.check_outlined,
                       size: 20,
                       color: color.computeLuminance() > 0.5
                           ? Colors.black87
@@ -220,9 +225,8 @@ class _FacetFormSheetState extends ConsumerState<FacetFormSheet> {
     final l10n = AppLocalizations.of(context)!;
     final name = _nameController.text.trim();
     if (name.isEmpty) {
-      AppSnackBarMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.tagFacetNameRequired)));
+      AppSnackBarMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.tagFacetNameRequired)));
       return;
     }
 

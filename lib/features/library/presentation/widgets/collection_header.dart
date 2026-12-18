@@ -1,5 +1,7 @@
 import 'package:private_shelf/shared/icons/library_action_icons.dart';
+
 import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -32,9 +34,7 @@ class CollectionHeader extends ConsumerWidget {
 
     final latestCollection =
         ref.watch(
-          collectionNotifierProvider(
-            collection.path,
-          ).select((s) => s.value),
+          collectionNotifierProvider(collection.path).select((s) => s.value),
         ) ??
         collection;
 
@@ -162,7 +162,7 @@ class CollectionHeader extends ConsumerWidget {
                         ),
                         IconButton(
                           tooltip: l10n.libraryMoreActions,
-                          icon: const Icon(Icons.more_vert, size: 20),
+                          icon: const Icon(Icons.more_vert_outlined, size: 20),
                           onPressed: () =>
                               _showActionSheet(context, ref, latestCollection),
                           padding: EdgeInsets.zero,
@@ -226,13 +226,12 @@ class CollectionHeader extends ConsumerWidget {
                     margin: const EdgeInsets.only(right: 2),
                     padding: const EdgeInsets.all(1.5),
                     decoration: BoxDecoration(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.scrim.withValues(alpha: 0.4),
+                      color: Theme.of(context).colorScheme.scrim
+                          .withValues(alpha: 0.4),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      Icons.link,
+                      Icons.link_outlined,
                       color: Theme.of(context).colorScheme.onSurface,
                       size: 7,
                     ),
@@ -241,9 +240,8 @@ class CollectionHeader extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.all(1.5),
                     decoration: BoxDecoration(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.scrim.withValues(alpha: 0.4),
+                      color: Theme.of(context).colorScheme.scrim
+                          .withValues(alpha: 0.4),
                       shape: BoxShape.circle,
                     ),
                     child: const CatalogizeIcon(color: Colors.white, size: 10),
@@ -261,28 +259,25 @@ class CollectionHeader extends ConsumerWidget {
                   child: Container(
                     padding: const EdgeInsets.all(1.5),
                     decoration: BoxDecoration(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.scrim.withValues(alpha: 0.6),
+                      color: Theme.of(context).colorScheme.scrim
+                          .withValues(alpha: 0.6),
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.outlineVariant.withValues(alpha: 0.5),
+                        color: Theme.of(context).colorScheme.outlineVariant
+                            .withValues(alpha: 0.5),
                         width: 0.5,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.scrim.withValues(alpha: 0.2),
+                          color: Theme.of(context).colorScheme.scrim
+                              .withValues(alpha: 0.2),
                           blurRadius: 2,
                           offset: const Offset(0, 1),
                         ),
                       ],
                     ),
                     child: Icon(
-                      Icons.favorite,
+                      Icons.favorite_outlined,
                       color: Theme.of(context).colorScheme.error,
                       size: 8,
                     ),
@@ -295,28 +290,25 @@ class CollectionHeader extends ConsumerWidget {
                   child: Container(
                     padding: const EdgeInsets.all(1.5),
                     decoration: BoxDecoration(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.scrim.withValues(alpha: 0.6),
+                      color: Theme.of(context).colorScheme.scrim
+                          .withValues(alpha: 0.6),
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.outlineVariant.withValues(alpha: 0.5),
+                        color: Theme.of(context).colorScheme.outlineVariant
+                            .withValues(alpha: 0.5),
                         width: 0.5,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.scrim.withValues(alpha: 0.2),
+                          color: Theme.of(context).colorScheme.scrim
+                              .withValues(alpha: 0.2),
                           blurRadius: 2,
                           offset: const Offset(0, 1),
                         ),
                       ],
                     ),
                     child: Icon(
-                      Icons.push_pin,
+                      Icons.push_pin_outlined,
                       color: Theme.of(context).colorScheme.onSurface,
                       size: 8,
                     ),
@@ -379,11 +371,7 @@ class CollectionHeader extends ConsumerWidget {
               error,
               stackTrace,
             );
-            return _buildPlaceholderIcon(
-              context,
-              latestCollection,
-              isCatalog,
-            );
+            return _buildPlaceholderIcon(context, latestCollection, isCatalog);
           },
         );
       }
@@ -415,16 +403,16 @@ class CollectionHeader extends ConsumerWidget {
     switch (latestCollection.type) {
       case CollectionType.folder:
         if (latestCollection.isCatalog) {
-          return Icons.auto_stories;
+          return Icons.auto_stories_outlined;
         }
-        return Icons.folder;
+        return Icons.folder_outlined;
       case CollectionType.file:
-        return Icons.auto_awesome_motion;
+        return Icons.auto_awesome_motion_outlined;
       case CollectionType.externalFolder:
         if (latestCollection.isCatalog) {
-          return Icons.auto_stories;
+          return Icons.auto_stories_outlined;
         }
-        return Icons.folder;
+        return Icons.folder_outlined;
     }
   }
 

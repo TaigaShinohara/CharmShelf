@@ -3,6 +3,8 @@ import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'premium_app_bar.dart';
+
 /// アプリ全体で統一されたプレミアムなヘッダー
 ///
 /// 特徴:
@@ -124,7 +126,7 @@ class PremiumSliverAppBar extends StatelessWidget {
           final curvedT = Curves.easeInCubic.transform(t);
 
           final titleColor = inlineTitle
-              ? colorScheme.onSurface
+              ? colorScheme.primary
               : (Color.lerp(
                       colorScheme.primary,
                       colorScheme.onSurface,
@@ -154,20 +156,27 @@ class PremiumSliverAppBar extends StatelessWidget {
                   titleText,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: titleColor,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.35,
-                    shadows: inlineTitle
-                        ? null
-                        : [
-                            Shadow(
-                              color: Colors.black.withValues(alpha: 0.1),
-                              offset: const Offset(0, 1),
-                              blurRadius: 4,
-                            ),
-                          ],
-                  ),
+                  style:
+                      (inlineTitle
+                              ? PremiumAppBar.titleStyle(theme)
+                              : theme.textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.35,
+                                ))
+                          ?.copyWith(
+                            color: titleColor,
+                            shadows: inlineTitle
+                                ? null
+                                : [
+                                    Shadow(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.1,
+                                      ),
+                                      offset: const Offset(0, 1),
+                                      blurRadius: 4,
+                                    ),
+                                  ],
+                          ),
                 )
               : (title ?? const SizedBox.shrink());
 
@@ -356,9 +365,9 @@ class PremiumSliverAppBar extends StatelessWidget {
                                 child: Align(
                                   alignment: Alignment.center,
                                   child: IconButton(
-                                    icon: const Icon(Icons.arrow_back),
+                                    icon: const Icon(Icons.arrow_back_outlined),
                                     onPressed: () =>
-                                        Navigator.of(context).pop(),
+                                        Navigator.of(context).maybePop(),
                                     tooltip: MaterialLocalizations.of(context)
                                         .backButtonTooltip,
                                   ),

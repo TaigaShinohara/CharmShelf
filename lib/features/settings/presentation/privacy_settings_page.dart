@@ -41,7 +41,7 @@ class PrivacySettingsPage extends ConsumerWidget {
                 children: [
                   // アプリロック
                   SettingsSwitchTile(
-                    icon: Icons.lock,
+                    icon: Icons.lock_outlined,
                     title: l10n.privacyAppLock,
                     value: settings.isAppLockEnabled,
                     onInfoTap: () => _showAppLockInfo(context, l10n),
@@ -120,9 +120,12 @@ class PrivacySettingsPage extends ConsumerWidget {
                   ),
                   if (settings.isAppLockEnabled) ...[
                     SettingsTile(
-                      icon: Icons.password,
+                      icon: Icons.password_outlined,
                       title: l10n.privacyPasscodeChange,
-                      trailing: const Icon(Icons.chevron_right, size: 18),
+                      trailing: const Icon(
+                        Icons.chevron_right_outlined,
+                        size: 18,
+                      ),
                       onTap: () async {
                         final success = await PasscodeRoute(
                           $extra: PasscodeRouteArgs(
@@ -159,7 +162,7 @@ class PrivacySettingsPage extends ConsumerWidget {
                   // 生体認証
                   if (!(settings.isAppLockEnabled && hasPasscode))
                     SettingsTile(
-                      icon: Icons.fingerprint,
+                      icon: Icons.fingerprint_outlined,
                       title: l10n.privacyBiometrics,
                       subtitle: l10n.privacyPasscodeRequiredForBiometric,
                       onInfoTap: () => _showBiometricsInfo(context, l10n),
@@ -178,7 +181,7 @@ class PrivacySettingsPage extends ConsumerWidget {
                     )
                   else
                     SettingsSwitchTile(
-                      icon: Icons.fingerprint,
+                      icon: Icons.fingerprint_outlined,
                       title: l10n.privacyBiometrics,
                       subtitle: l10n.privacyBiometricsSubtitle,
                       value: settings.isBiometricEnabled,
@@ -321,7 +324,7 @@ class PrivacySettingsPage extends ConsumerWidget {
                 children: [
                   // マルチタスク隠し
                   SettingsSwitchTile(
-                    icon: Icons.visibility_off,
+                    icon: Icons.visibility_off_outlined,
                     title: l10n.privacyHideContentInMultitasking,
                     value: settings.hideContentInMultitasking,
                     onInfoTap: () => _showMultitaskingInfo(
@@ -343,7 +346,7 @@ class PrivacySettingsPage extends ConsumerWidget {
                   ),
                   // シークレットサムネモード
                   SettingsSwitchTile(
-                    icon: Icons.hide_image,
+                    icon: Icons.hide_image_outlined,
                     title: l10n.privacySecretThumbnailMode,
                     value: settings.useSecretThumbnailMode,
                     onInfoTap: () => _showSecretThumbnailInfo(context, l10n),
@@ -367,7 +370,7 @@ class PrivacySettingsPage extends ConsumerWidget {
       icon: Icons.lock_outline,
       title: l10n.privacyAppLockInfoDialogTitle,
       intro: l10n.privacyAppLockInfoIntro,
-      featureIcon: Icons.password,
+      featureIcon: Icons.password_outlined,
       featureTitle: l10n.privacyAppLockInfoFeatureTitle,
       featureBody: l10n.privacyAppLockInfoFeatureBody,
       note: l10n.privacyAppLockInfoNote,
@@ -378,7 +381,7 @@ class PrivacySettingsPage extends ConsumerWidget {
   void _showBiometricsInfo(BuildContext context, AppLocalizations l10n) {
     _showFeatureInfoDialog(
       context: context,
-      icon: Icons.fingerprint,
+      icon: Icons.fingerprint_outlined,
       title: l10n.privacyBiometricsInfoDialogTitle,
       intro: l10n.privacyBiometricsInfoIntro,
       featureIcon: Icons.touch_app_outlined,

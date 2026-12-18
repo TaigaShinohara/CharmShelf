@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/core/feedback/feedback_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -101,9 +102,8 @@ class MediaListTile extends ConsumerWidget {
                     child: CustomPaint(
                       painter: _TreeGuidePainter(
                         depth: clampedDepth,
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.outlineVariant.withValues(alpha: 0.4),
+                        color: Theme.of(context).colorScheme.outlineVariant
+                            .withValues(alpha: 0.4),
                       ),
                     ),
                   ),
@@ -126,7 +126,7 @@ class MediaListTile extends ConsumerWidget {
                         child: Transform.translate(
                           offset: const Offset(-6, 0),
                           child: Icon(
-                            Icons.arrow_right_rounded,
+                            Icons.arrow_right_outlined,
                             size: 24,
                             color: Theme.of(context)
                                 .colorScheme
@@ -207,7 +207,11 @@ class MediaListTile extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (isExternal)
-            Icon(Icons.link, size: iconSize, color: colorScheme.primary),
+            Icon(
+              Icons.link_outlined,
+              size: iconSize,
+              color: colorScheme.primary,
+            ),
         ],
       ),
     );
@@ -413,9 +417,7 @@ class MediaListTile extends ConsumerWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            color: Theme.of(
-              context,
-            ).colorScheme.onSurfaceVariant,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontSize: 10,
           ),
         ),
@@ -488,9 +490,7 @@ class MediaListTile extends ConsumerWidget {
                     child: Text(
                       bottomLineText,
                       style: TextStyle(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.onSurfaceVariant,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 10,
                       ),
                       maxLines: 1,
@@ -507,9 +507,8 @@ class MediaListTile extends ConsumerWidget {
               child: Text(
                 folderSummaryText,
                 style: TextStyle(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant
+                      .withValues(alpha: 0.7),
                   fontSize: 11,
                 ),
                 maxLines: 1,
@@ -559,7 +558,7 @@ class MediaListTile extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     return IconButton(
       tooltip: l10n.libraryMoreActions,
-      icon: const Icon(Icons.more_vert),
+      icon: const Icon(Icons.more_vert_outlined),
       iconSize: 28,
       onPressed: () {
         showAppBottomSheet(
@@ -597,9 +596,8 @@ class MediaListTile extends ConsumerWidget {
       height: isSimpleDisplay ? 40 : 50,
       decoration: BoxDecoration(
         color: isFolder && !representsCollection
-            ? Theme.of(
-                context,
-              ).colorScheme.primaryContainer.withValues(alpha: 0.35)
+            ? Theme.of(context).colorScheme.primaryContainer
+                  .withValues(alpha: 0.35)
             : Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(8),
       ),
@@ -766,31 +764,31 @@ class MediaListTile extends ConsumerWidget {
         switch (summary.contentType) {
           case FolderContentType.deepDirectory:
             iconData = isPrimaryFolder
-                ? Icons.folder_open_rounded
-                : Icons.folder_copy_rounded;
+                ? Icons.folder_open_outlined
+                : Icons.folder_copy_outlined;
             iconColor = theme.colorScheme.primary;
             break;
           case FolderContentType.imageMedia:
             iconData = isPrimaryFolder
-                ? Icons.folder_open_rounded
+                ? Icons.folder_open_outlined
                 : Icons.photo_library_outlined;
             iconColor = theme.colorScheme.primary;
             break;
           case FolderContentType.videoMedia:
             iconData = isPrimaryFolder
-                ? Icons.folder_open_rounded
+                ? Icons.folder_open_outlined
                 : Icons.video_library_outlined;
             iconColor = theme.colorScheme.primary;
             break;
           case FolderContentType.mixedMedia:
             iconData = isPrimaryFolder
-                ? Icons.folder_open_rounded
+                ? Icons.folder_open_outlined
                 : Icons.perm_media_outlined;
             iconColor = theme.colorScheme.primary;
             break;
           case FolderContentType.documents:
             iconData = isPrimaryFolder
-                ? Icons.folder_open_rounded
+                ? Icons.folder_open_outlined
                 : Icons.snippet_folder_outlined;
             iconColor = theme.colorScheme.primary;
             break;
@@ -804,8 +802,8 @@ class MediaListTile extends ConsumerWidget {
             break;
           case FolderContentType.standard:
             iconData = isPrimaryFolder
-                ? Icons.folder_open_rounded
-                : Icons.folder_rounded;
+                ? Icons.folder_open_outlined
+                : Icons.folder_outlined;
             iconColor = theme.colorScheme.primary;
             break;
         }
@@ -813,12 +811,12 @@ class MediaListTile extends ConsumerWidget {
         return Icon(iconData, color: iconColor, size: 26);
       },
       loading: () => Icon(
-        isPrimaryFolder ? Icons.folder_open_rounded : Icons.folder_rounded,
+        isPrimaryFolder ? Icons.folder_open_outlined : Icons.folder_outlined,
         color: theme.colorScheme.primary,
         size: 26,
       ),
       error: (_, _) => Icon(
-        isPrimaryFolder ? Icons.folder_open_rounded : Icons.folder_rounded,
+        isPrimaryFolder ? Icons.folder_open_outlined : Icons.folder_outlined,
         color: theme.colorScheme.primary,
         size: 26,
       ),
@@ -826,13 +824,13 @@ class MediaListTile extends ConsumerWidget {
   }
 
   IconData _getIconData() {
-    if (item.type == MediaType.folder) return Icons.folder;
-    if (item.isImage) return Icons.image;
-    if (item.isVideo) return Icons.movie;
-    if (item.isAudio) return Icons.audiotrack;
-    if (item.isDocument) return Icons.description;
-    if (item.isArchive) return Icons.folder_zip;
-    return Icons.insert_drive_file;
+    if (item.type == MediaType.folder) return Icons.folder_outlined;
+    if (item.isImage) return Icons.image_outlined;
+    if (item.isVideo) return Icons.movie_outlined;
+    if (item.isAudio) return Icons.audiotrack_outlined;
+    if (item.isDocument) return Icons.description_outlined;
+    if (item.isArchive) return Icons.folder_zip_outlined;
+    return Icons.insert_drive_file_outlined;
   }
 }
 

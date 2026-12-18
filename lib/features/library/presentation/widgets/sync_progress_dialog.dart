@@ -112,7 +112,7 @@ class SyncProgressDialog extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(
-                    Icons.warning_amber_rounded,
+                    Icons.warning_amber_outlined,
                     size: 18,
                     color: theme.colorScheme.error,
                   ),

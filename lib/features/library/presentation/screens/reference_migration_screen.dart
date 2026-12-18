@@ -1,3 +1,4 @@
+import 'package:private_shelf/shared/widgets/app_bar/premium_app_bar.dart';
 import 'package:private_shelf/shared/widgets/dialogs/dialog_actions.dart';
 
 import 'dart:io';
@@ -161,7 +162,7 @@ class _ReferenceMigrationScreenState
     final l = AppLocalizations.of(context)!;
     if (!_authorized) {
       return Scaffold(
-        appBar: AppBar(title: Text(l.referenceMigrationTitle)),
+        appBar: PremiumAppBar(titleText: l.referenceMigrationTitle),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
@@ -169,7 +170,7 @@ class _ReferenceMigrationScreenState
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
-        appBar: AppBar(title: Text(l.referenceMigrationTitle)),
+        appBar: PremiumAppBar(titleText: l.referenceMigrationTitle),
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -266,7 +267,7 @@ class _ReferenceMigrationScreenState
                                           ? item.path
                                           : item.originalPath,
                                     ),
-                                    trailing: const Icon(Icons.link),
+                                    trailing: const Icon(Icons.link_outlined),
                                     onTap: _busy
                                         ? null
                                         : () => _reconnect(group, item),

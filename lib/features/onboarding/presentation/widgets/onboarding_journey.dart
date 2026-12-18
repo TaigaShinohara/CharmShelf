@@ -188,9 +188,8 @@ class JourneyInfoCard extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: foreground ?? colors.onPrimaryContainer,
-                ),
+                style: Theme.of(context).textTheme.bodyLarge
+                    ?.copyWith(color: foreground ?? colors.onPrimaryContainer),
               ),
             ),
           ],
@@ -305,13 +304,13 @@ class JourneySearchExample extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         JourneyInfoCard(
-          icon: Icons.search,
+          icon: Icons.search_outlined,
           iconWidget: const CharmIcon.search(),
           label: label,
         ),
         const Padding(
           padding: EdgeInsets.all(10),
-          child: ExcludeSemantics(child: Icon(Icons.south_rounded)),
+          child: ExcludeSemantics(child: Icon(Icons.south_outlined)),
         ),
         JourneyInfoCard(
           icon: Icons.photo_library_outlined,

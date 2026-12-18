@@ -40,7 +40,7 @@ class TagExportController extends Notifier<bool> {
           title: l10n.tagExportScopeTitle,
           items: [
             ActionSheetItem(
-              icon: Icons.all_inclusive,
+              icon: Icons.all_inclusive_outlined,
               label: l10n.tagExportAll,
               value: _ExportScope.all,
             ),

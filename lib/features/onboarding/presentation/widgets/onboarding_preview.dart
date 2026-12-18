@@ -70,9 +70,8 @@ class ExampleShelf extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8),
                           child:
                               labels[index] ==
-                                  AppLocalizations.of(
-                                    context,
-                                  )!.onboardingExampleMemory
+                                  AppLocalizations.of(context)!
+                                      .onboardingExampleMemory
                               ? _BundledCover(
                                   asset: _sample(
                                     context,
@@ -83,9 +82,8 @@ class ExampleShelf extends StatelessWidget {
                               : _PaperLines(
                                   personal:
                                       labels[index] ==
-                                      AppLocalizations.of(
-                                        context,
-                                      )!.onboardingExamplePrivate,
+                                      AppLocalizations.of(context)!
+                                          .onboardingExamplePrivate,
                                 ),
                         ),
                       ),
@@ -132,7 +130,7 @@ class CopyPreview extends StatelessWidget {
         ),
         const Padding(
           padding: EdgeInsets.all(8),
-          child: ExcludeSemantics(child: Icon(Icons.south_rounded)),
+          child: ExcludeSemantics(child: Icon(Icons.south_outlined)),
         ),
         _CopyCard(label: l10n.onboardingExampleCopy, icon: Icons.copy_outlined),
       ],
@@ -157,9 +155,8 @@ class _CopyCard extends StatelessWidget {
 }
 
 SampleCatalog _sample(BuildContext context, SampleKind kind) =>
-    SampleCatalog.forLocale(
-      Localizations.localeOf(context).languageCode,
-    ).firstWhere((sample) => sample.kind == kind);
+    SampleCatalog.forLocale(Localizations.localeOf(context).languageCode)
+        .firstWhere((sample) => sample.kind == kind);
 
 /// A local-only group of individual files managed as one catalog.
 /// Loading an example never creates a library record or audio session.
@@ -191,7 +188,7 @@ class CatalogExamplePreview extends StatelessWidget {
     final assets = _sample(context, kind).assets;
     final icon = switch (kind) {
       SampleKind.photos => Icons.photo_outlined,
-      SampleKind.music => Icons.music_note_rounded,
+      SampleKind.music => Icons.music_note_outlined,
       SampleKind.art => Icons.palette_outlined,
       SampleKind.text => Icons.description_outlined,
     };
@@ -327,9 +324,8 @@ class _PaperLines extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 2),
               child: Container(
                 height: 2,
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSecondaryContainer.withValues(alpha: .45),
+                color: Theme.of(context).colorScheme.onSecondaryContainer
+                    .withValues(alpha: .45),
               ),
             ),
         ],

@@ -268,7 +268,7 @@ class _StorageClearProgressDialogState
             ? [
                 FilledButton.icon(
                   onPressed: _retryPendingClear,
-                  icon: const Icon(Icons.refresh),
+                  icon: const Icon(Icons.refresh_outlined),
                   label: Text(l10n.commonRetry),
                 ),
               ]

@@ -99,7 +99,7 @@ class _ImportNotificationPermissionTileState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _FeaturePoint(
-                icon: Icons.hourglass_top_rounded,
+                icon: Icons.hourglass_top_outlined,
                 title: l10n.settingsImportNotificationFeatureProgressTitle,
                 description: l10n.settingsImportNotificationFeatureProgressBody,
               ),

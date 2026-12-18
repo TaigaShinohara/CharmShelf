@@ -71,7 +71,7 @@ class LibrarySelectionMenu extends ConsumerWidget {
 
     return PopupMenuButton<String>(
       useRootNavigator: true,
-      icon: const Icon(Icons.more_vert),
+      icon: const Icon(Icons.more_vert_outlined),
       tooltip: l10n.libraryMoreActions,
       constraints: BoxConstraints.tightFor(
         width: (MediaQuery.sizeOf(context).width - 24).clamp(0.0, 344.0),

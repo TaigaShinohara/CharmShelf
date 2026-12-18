@@ -108,15 +108,15 @@ class SettingsPage extends ConsumerWidget {
                 icon: Icons.menu_book_outlined,
                 children: [
                   SettingsTile(
-                    icon: Icons.swap_horiz,
+                    icon: Icons.swap_horiz_outlined,
                     title: l10n.settingsViewerPageDirectionShort,
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
                           viewerPageDirection == ViewerPageDirection.rightToLeft
-                              ? Icons.arrow_back
-                              : Icons.arrow_forward,
+                              ? Icons.arrow_back_outlined
+                              : Icons.arrow_forward_outlined,
                           semanticLabel:
                               viewerPageDirection ==
                                   ViewerPageDirection.rightToLeft
@@ -124,7 +124,7 @@ class SettingsPage extends ConsumerWidget {
                               : l10n.settingsViewerPageDirectionLeftToRight,
                         ),
                         const SizedBox(width: 4),
-                        const Icon(Icons.chevron_right, size: 18),
+                        const Icon(Icons.chevron_right_outlined, size: 18),
                       ],
                     ),
                     onTap: () => showViewerPageDirectionDialog(
@@ -141,7 +141,7 @@ class SettingsPage extends ConsumerWidget {
                 children: [
                   if (FeatureFlags.enableHaptics)
                     SettingsSwitchTile(
-                      icon: Icons.vibration,
+                      icon: Icons.vibration_outlined,
                       title: l10n.settingsHaptics,
                       value: hapticsEnabled,
                       onChanged: (v) => ref
@@ -168,7 +168,10 @@ class SettingsPage extends ConsumerWidget {
                     SettingsTile(
                       icon: Icons.shield_outlined,
                       title: l10n.privacyTitle,
-                      trailing: const Icon(Icons.chevron_right, size: 18),
+                      trailing: const Icon(
+                        Icons.chevron_right_outlined,
+                        size: 18,
+                      ),
                       onTap: () => TabNavigator.push(
                         context,
                         const PrivacySettingsPage(),
@@ -185,7 +188,10 @@ class SettingsPage extends ConsumerWidget {
                     icon: Icons.backup_outlined,
                     title: l10n.libraryBackupTitle,
                     subtitle: l10n.libraryBackupDescription,
-                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    trailing: const Icon(
+                      Icons.chevron_right_outlined,
+                      size: 18,
+                    ),
                     onTap: () =>
                         TabNavigator.push(context, const LibraryBackupPage()),
                   ),
@@ -195,7 +201,10 @@ class SettingsPage extends ConsumerWidget {
                     key: const ValueKey('settings-storage-navigation'),
                     icon: Icons.folder_outlined,
                     title: l10n.settingsStorageManagement,
-                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    trailing: const Icon(
+                      Icons.chevron_right_outlined,
+                      size: 18,
+                    ),
                     onTap: () =>
                         TabNavigator.push(context, const StorageSettingsPage()),
                   ),
@@ -211,7 +220,10 @@ class SettingsPage extends ConsumerWidget {
                     SettingsTile(
                       icon: Icons.lightbulb_outline,
                       title: l10n.settingsTutorialView,
-                      trailing: const Icon(Icons.chevron_right, size: 18),
+                      trailing: const Icon(
+                        Icons.chevron_right_outlined,
+                        size: 18,
+                      ),
                       onTap: () =>
                           TabNavigator.push(context, const TutorialListPage()),
                     ),
@@ -225,20 +237,29 @@ class SettingsPage extends ConsumerWidget {
                     SettingsTile(
                       icon: Icons.favorite_outline,
                       title: l10n.settingsTip,
-                      trailing: const Icon(Icons.chevron_right, size: 18),
+                      trailing: const Icon(
+                        Icons.chevron_right_outlined,
+                        size: 18,
+                      ),
                       onTap: () => TabNavigator.push(context, const TipPage()),
                     ),
                   SettingsTile(
                     icon: Icons.help_outline,
                     title: l10n.settingsHelp,
-                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    trailing: const Icon(
+                      Icons.chevron_right_outlined,
+                      size: 18,
+                    ),
                     onTap: () => TabNavigator.push(context, const HelpPage()),
                   ),
                   SettingsTile(
                     icon: Icons.bug_report_outlined,
                     title: l10n.settingsDiagnosticsCopy,
                     subtitle: l10n.settingsDiagnosticsCopySubtitle,
-                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    trailing: const Icon(
+                      Icons.chevron_right_outlined,
+                      size: 18,
+                    ),
                     onInfoTap: () => _showDiagnosticsInfo(context, l10n),
                     onTap: () => _copyDiagnostics(context, ref),
                   ),
@@ -258,7 +279,10 @@ class SettingsPage extends ConsumerWidget {
                     title: l10n.settingsLicense,
                     subtitle: l10n.settingsLicenseSubtitle,
                     semanticLabel: l10n.settingsLicenseSemanticLabel,
-                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    trailing: const Icon(
+                      Icons.chevron_right_outlined,
+                      size: 18,
+                    ),
                     onTap: () => showLicensePage(
                       context: context,
                       applicationName: l10n.appTitle,
@@ -279,7 +303,10 @@ class SettingsPage extends ConsumerWidget {
                     icon: Icons.privacy_tip_outlined,
                     title: l10n.settingsPrivacyPolicy,
                     subtitle: l10n.settingsPrivacyPolicySubtitle,
-                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    trailing: const Icon(
+                      Icons.chevron_right_outlined,
+                      size: 18,
+                    ),
                     onTap: () => TabNavigator.push(
                       context,
                       InfoPage(
@@ -292,7 +319,10 @@ class SettingsPage extends ConsumerWidget {
                     icon: Icons.description_outlined,
                     title: l10n.settingsTermsOfService,
                     subtitle: l10n.settingsTermsOfServiceSubtitle,
-                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    trailing: const Icon(
+                      Icons.chevron_right_outlined,
+                      size: 18,
+                    ),
                     onTap: () => TabNavigator.push(
                       context,
                       InfoPage(
@@ -302,10 +332,10 @@ class SettingsPage extends ConsumerWidget {
                     ),
                   ),
                   SettingsTile(
-                    icon: Icons.public,
+                    icon: Icons.public_outlined,
                     title: l10n.settingsExternalLegalPage,
                     trailing: const Icon(
-                      Icons.open_in_new,
+                      Icons.open_in_new_outlined,
                       size: AppIconSize.sm,
                     ),
                     onTap: () => _openExternalLegalPage(context, ref),

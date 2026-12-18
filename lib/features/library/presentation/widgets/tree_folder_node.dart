@@ -193,7 +193,7 @@ class TreeFolderNode extends ConsumerWidget {
             child: Row(
               children: [
                 Icon(
-                  Icons.subdirectory_arrow_right_rounded,
+                  Icons.subdirectory_arrow_right_outlined,
                   size: 16,
                   color: theme.colorScheme.onSurfaceVariant.withValues(
                     alpha: 0.5,

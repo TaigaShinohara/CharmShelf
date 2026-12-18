@@ -1,5 +1,7 @@
 import 'package:private_shelf/shared/icons/library_action_icons.dart';
+
 import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -203,7 +205,7 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
                   Padding(
                     padding: const EdgeInsets.only(top: 10),
                     child: AppMenuActionFeedback(
-                      icon: Icons.view_list,
+                      icon: Icons.view_list_outlined,
                       iconColor: theme.colorScheme.primary,
                       iconSize: 20,
                       onPressed: widget.onOpenContents!,
@@ -269,7 +271,7 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
                     duration: const Duration(milliseconds: 200),
                     turns: _isInfoExpanded ? 0.5 : 0.0,
                     child: Icon(
-                      Icons.keyboard_arrow_down_rounded,
+                      Icons.keyboard_arrow_down_outlined,
                       size: 18,
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -618,14 +620,14 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
 
   IconData _getIconData() {
     final item = widget.item;
-    if (item == null) return Icons.folder;
-    if (item.type == MediaType.folder) return Icons.folder;
-    if (item.isImage) return Icons.image;
-    if (item.isVideo) return Icons.movie;
-    if (item.isAudio) return Icons.audiotrack;
-    if (item.isDocument) return Icons.description;
-    if (item.isArchive) return Icons.folder_zip;
-    return Icons.insert_drive_file;
+    if (item == null) return Icons.folder_outlined;
+    if (item.type == MediaType.folder) return Icons.folder_outlined;
+    if (item.isImage) return Icons.image_outlined;
+    if (item.isVideo) return Icons.movie_outlined;
+    if (item.isAudio) return Icons.audiotrack_outlined;
+    if (item.isDocument) return Icons.description_outlined;
+    if (item.isArchive) return Icons.folder_zip_outlined;
+    return Icons.insert_drive_file_outlined;
   }
 }
 

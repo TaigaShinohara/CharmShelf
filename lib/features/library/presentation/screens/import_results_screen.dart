@@ -1,3 +1,4 @@
+import 'package:private_shelf/shared/widgets/app_bar/premium_app_bar.dart';
 import 'package:private_shelf/core/feedback/snackbar_service.dart';
 import 'package:private_shelf/core/feedback/snackbar_config.dart';
 import 'package:material_ui/material_ui.dart';
@@ -191,7 +192,7 @@ class ImportResultsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final repository = ref.watch(mediaRepositoryProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.importOpenResults)),
+      appBar: PremiumAppBar(titleText: l10n.importOpenResults),
       body: repository.when(
         skipLoadingOnRefresh: false,
         skipLoadingOnReload: false,
@@ -324,7 +325,7 @@ class _ImportedResultTileState extends ConsumerState<_ImportedResultTile> {
         return ListTile(
           leading: const Icon(Icons.insert_drive_file_outlined),
           title: Text(p.basename(item.path)),
-          trailing: const Icon(Icons.chevron_right),
+          trailing: const Icon(Icons.chevron_right_outlined),
           onTap: _opening
               ? null
               : () async {
@@ -354,7 +355,7 @@ class _ImportResultsReloadButton extends StatelessWidget {
     return OutlinedButton.icon(
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
-      icon: const Icon(Icons.refresh),
+      icon: const Icon(Icons.refresh_outlined),
       label: Text(AppLocalizations.of(context)!.importResultsReload),
     );
   }

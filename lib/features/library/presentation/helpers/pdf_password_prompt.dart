@@ -108,7 +108,11 @@ class _PdfPasswordDialogState extends State<_PdfPasswordDialog> {
                 ? l10n.viewerPdfShowPassword
                 : l10n.viewerPdfHidePassword,
             onPressed: () => setState(() => _obscured = !_obscured),
-            icon: Icon(_obscured ? Icons.visibility : Icons.visibility_off),
+            icon: Icon(
+              _obscured
+                  ? Icons.visibility_outlined
+                  : Icons.visibility_off_outlined,
+            ),
           ),
         ),
         onChanged: (_) => setState(() {}),

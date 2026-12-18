@@ -1,6 +1,8 @@
 import '../../library/presentation/helpers/library_action_handler.dart';
 import '../../library/presentation/widgets/library_import_button.dart';
+
 import 'dart:async';
+
 import 'providers/personal_library_state_provider.dart';
 import 'widgets/last_opened_file_card.dart';
 import 'widgets/recent_history_widgets.dart';
@@ -34,6 +36,7 @@ import 'providers/favorite_collections_provider.dart';
 import 'providers/recently_viewed_collections_provider.dart';
 
 import 'package:flutter_svg/flutter_svg.dart';
+
 import '../../../core/providers/tab_navigation_provider.dart';
 import '../../../core/providers/tutorial_providers.dart';
 import '../../../shared/widgets/tutorial/tutorial_catalog.dart';
@@ -179,7 +182,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               SliverToBoxAdapter(
                 child: RecentHistorySection<RecentlyOpenedFile>(
                   title: l10n.homeLastOpenedTitle,
-                  icon: const Icon(Icons.history),
+                  icon: const Icon(Icons.history_outlined),
                   provider: recentlyOpenedFilesProvider,
                   listProvider: recentFilesHistoryProvider,
                   itemBuilder: (_, entry) => LastOpenedFileCard(
@@ -245,7 +248,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                     if (items.isNotEmpty) ...[
                       SliverToBoxAdapter(
                         child: _CollectionSection(
-                          icon: const Icon(Icons.favorite),
+                          icon: const Icon(Icons.favorite_outlined),
                           iconColorType: _HomeIconColorType.error,
                           titleKey: _HomeSectionTitle.favorite,
                           provider: favoriteCollectionsProvider,
@@ -365,7 +368,7 @@ class _CollectionSectionState extends ConsumerState<_CollectionSection> {
                   );
                 },
                 icon: const Icon(
-                  Icons.arrow_forward_rounded,
+                  Icons.arrow_forward_outlined,
                   size: AppIconSize.sm,
                 ),
                 label: AppText(l10n.homeSeeMore),
@@ -503,9 +506,8 @@ class _SectionTitle extends StatelessWidget {
             label,
             maxLines: 2,
             minFontSize: 14,
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.bold),
           ),
         ),
       ],
@@ -532,7 +534,7 @@ class _CollectionCatalogListPage extends ConsumerWidget {
         : l10n.homeRecentlyViewedTitle;
 
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: PremiumAppBar(titleText: title),
       body: collectionsAsync.when(
         data: (collections) => collections.isEmpty
             ? const SizedBox.shrink()
@@ -595,13 +597,12 @@ class _SectionErrorState extends StatelessWidget {
           children: [
             AppText(
               l10n.commonErrorOccurred,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.error,
-              ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: Theme.of(context).colorScheme.error),
             ),
             AppSpacing.gapHorizontalXs,
             IconButton(
-              icon: const Icon(Icons.refresh, size: AppIconSize.md),
+              icon: const Icon(Icons.refresh_outlined, size: AppIconSize.md),
               tooltip: l10n.commonRetry,
               onPressed: onRetry,
             ),

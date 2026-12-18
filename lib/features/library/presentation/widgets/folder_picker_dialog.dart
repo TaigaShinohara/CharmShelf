@@ -435,7 +435,7 @@ class _FolderPickerDialogState extends ConsumerState<FolderPickerDialog> {
                   )
                 else
                   Icon(
-                    Icons.chevron_right_rounded,
+                    Icons.chevron_right_outlined,
                     color: theme.colorScheme.primary.withValues(alpha: 0.8),
                     size: 20,
                   ),

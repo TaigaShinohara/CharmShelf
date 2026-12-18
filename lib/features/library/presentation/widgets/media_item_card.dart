@@ -1,6 +1,8 @@
 import 'package:private_shelf/shared/icons/library_action_icons.dart';
+
 import 'dart:async';
 import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:private_shelf/core/feedback/feedback_providers.dart';
@@ -27,6 +29,7 @@ import 'package:private_shelf/core/logger/log_tag.dart';
 import 'package:private_shelf/core/utils/file_size_utils.dart';
 import 'package:private_shelf/features/library/presentation/providers/folder_summary_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
+
 import 'compact_tag_preview.dart';
 import 'library_selection_indicator.dart';
 import 'catalog_status_icon.dart';
@@ -77,9 +80,8 @@ class MediaItemCard extends ConsumerWidget {
         : itemName;
     final semanticsTitle = displayTitle;
     final cardBorderSide = BorderSide(
-      color: Theme.of(
-        context,
-      ).colorScheme.outlineVariant.withValues(alpha: isFolder ? 0.45 : 0.25),
+      color: Theme.of(context).colorScheme.outlineVariant
+          .withValues(alpha: isFolder ? 0.45 : 0.25),
       width: 1.0,
     );
 
@@ -300,9 +302,9 @@ class MediaItemCard extends ConsumerWidget {
                                       Text(
                                         effectiveCollection.title,
                                         style: TextStyle(
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.primary,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .primary,
                                           fontSize: 10.5,
                                           fontWeight: FontWeight.w600,
                                           height: 1.0,
@@ -421,9 +423,7 @@ class MediaItemCard extends ConsumerWidget {
       child: Text(
         DateTimeUtils.formatCompactDate(context, updatedAt),
         style: TextStyle(
-          color: Theme.of(
-            context,
-          ).colorScheme.onSurfaceVariant,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
           fontSize: 9,
         ),
         textAlign: TextAlign.end,
@@ -484,7 +484,11 @@ class MediaItemCard extends ConsumerWidget {
             width: slotWidth,
             height: iconSize,
             child: isExternal
-                ? Icon(Icons.link, color: colorScheme.primary, size: iconSize)
+                ? Icon(
+                    Icons.link_outlined,
+                    color: colorScheme.primary,
+                    size: iconSize,
+                  )
                 : null,
           ),
           SizedBox(
@@ -558,7 +562,7 @@ class MediaItemCard extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.folder,
+              Icons.folder_outlined,
               color: colorScheme.onSecondaryContainer,
               size: 11,
             ),
@@ -625,7 +629,7 @@ class MediaItemCard extends ConsumerWidget {
       constraints: const BoxConstraints.tightFor(width: 48, height: 48),
       padding: const EdgeInsets.all(12),
       icon: Icon(
-        Icons.more_vert,
+        Icons.more_vert_outlined,
         color: Theme.of(context).colorScheme.onSurfaceVariant,
         size: 24,
       ),
@@ -797,7 +801,7 @@ class MediaItemCard extends ConsumerWidget {
     BuildContext context, {
     bool representsCollection = false,
   }) {
-    var iconData = Icons.insert_drive_file;
+    var iconData = Icons.insert_drive_file_outlined;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     var iconColor = colorScheme.onSurfaceVariant;
@@ -814,13 +818,13 @@ class MediaItemCard extends ConsumerWidget {
           final asyncSummary = ref.watch(folderSummaryProvider(item.path));
           return asyncSummary.when(
             data: (summary) {
-              var fIcon = Icons.folder_rounded;
+              var fIcon = Icons.folder_outlined;
               var fColor = colorScheme.primary.withValues(alpha: 0.9);
               var fBg = colorScheme.primaryContainer.withValues(alpha: 0.35);
 
               switch (summary.contentType) {
                 case FolderContentType.deepDirectory:
-                  fIcon = Icons.folder_copy_rounded;
+                  fIcon = Icons.folder_copy_outlined;
                   fColor = colorScheme.primary;
                   fBg = colorScheme.primaryContainer.withValues(alpha: 0.45);
                   break;
@@ -852,7 +856,7 @@ class MediaItemCard extends ConsumerWidget {
                   );
                   break;
                 case FolderContentType.standard:
-                  fIcon = Icons.folder_rounded;
+                  fIcon = Icons.folder_outlined;
                   break;
               }
 
@@ -865,7 +869,7 @@ class MediaItemCard extends ConsumerWidget {
               color: colorScheme.primaryContainer.withValues(alpha: 0.35),
               child: Center(
                 child: Icon(
-                  Icons.folder_rounded,
+                  Icons.folder_outlined,
                   color: colorScheme.primary.withValues(alpha: 0.85),
                   size: 48,
                 ),
@@ -875,7 +879,7 @@ class MediaItemCard extends ConsumerWidget {
               color: colorScheme.primaryContainer.withValues(alpha: 0.35),
               child: Center(
                 child: Icon(
-                  Icons.folder_rounded,
+                  Icons.folder_outlined,
                   color: colorScheme.primary.withValues(alpha: 0.85),
                   size: 48,
                 ),
@@ -885,15 +889,15 @@ class MediaItemCard extends ConsumerWidget {
         },
       );
     } else if (item.isImage) {
-      iconData = Icons.image;
+      iconData = Icons.image_outlined;
     } else if (item.isVideo) {
-      iconData = Icons.movie;
+      iconData = Icons.movie_outlined;
     } else if (item.isAudio) {
-      iconData = Icons.audiotrack;
+      iconData = Icons.audiotrack_outlined;
     } else if (item.isDocument) {
-      iconData = Icons.description;
+      iconData = Icons.description_outlined;
     } else if (item.isArchive) {
-      iconData = Icons.folder_zip;
+      iconData = Icons.folder_zip_outlined;
     }
 
     return Container(
@@ -916,9 +920,8 @@ class MediaItemCard extends ConsumerWidget {
       return Text(
         FileSizeUtils.formatBytes(item.size),
         style: TextStyle(
-          color: Theme.of(
-            context,
-          ).colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
+          color: Theme.of(context).colorScheme.onSurfaceVariant
+              .withValues(alpha: 0.8),
           fontSize: 10,
           fontWeight: FontWeight.w500,
         ),
@@ -950,9 +953,8 @@ class MediaItemCard extends ConsumerWidget {
           child: Text(
             label,
             style: TextStyle(
-              color: Theme.of(
-                context,
-              ).colorScheme.onSurfaceVariant.withValues(alpha: 0.85),
+              color: Theme.of(context).colorScheme.onSurfaceVariant
+                  .withValues(alpha: 0.85),
               fontSize: 10,
               fontWeight: FontWeight.w500,
             ),
@@ -963,9 +965,8 @@ class MediaItemCard extends ConsumerWidget {
       loading: () => Text(
         l10n?.libraryItemTypeFolder ?? 'Folder',
         style: TextStyle(
-          color: Theme.of(
-            context,
-          ).colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+          color: Theme.of(context).colorScheme.onSurfaceVariant
+              .withValues(alpha: 0.7),
           fontSize: 10,
           fontWeight: FontWeight.w500,
         ),
@@ -975,9 +976,8 @@ class MediaItemCard extends ConsumerWidget {
       error: (_, _) => Text(
         l10n?.libraryItemTypeFolder ?? 'Folder',
         style: TextStyle(
-          color: Theme.of(
-            context,
-          ).colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+          color: Theme.of(context).colorScheme.onSurfaceVariant
+              .withValues(alpha: 0.7),
           fontSize: 10,
           fontWeight: FontWeight.w500,
         ),
