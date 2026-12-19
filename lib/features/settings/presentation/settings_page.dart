@@ -110,23 +110,10 @@ class SettingsPage extends ConsumerWidget {
                   SettingsTile(
                     icon: Icons.swap_horiz_outlined,
                     title: l10n.settingsViewerPageDirectionShort,
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          viewerPageDirection == ViewerPageDirection.rightToLeft
-                              ? Icons.arrow_back_outlined
-                              : Icons.arrow_forward_outlined,
-                          semanticLabel:
-                              viewerPageDirection ==
-                                  ViewerPageDirection.rightToLeft
-                              ? l10n.settingsViewerPageDirectionRightToLeft
-                              : l10n.settingsViewerPageDirectionLeftToRight,
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(Icons.chevron_right_outlined, size: 18),
-                      ],
-                    ),
+                    value:
+                        viewerPageDirection == ViewerPageDirection.rightToLeft
+                        ? l10n.settingsViewerPageDirectionRightToLeftValue
+                        : l10n.settingsViewerPageDirectionLeftToRightValue,
                     onTap: () => showViewerPageDirectionDialog(
                       context,
                       ref,

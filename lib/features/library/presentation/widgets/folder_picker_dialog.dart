@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/shared/widgets/feedback/app_snackbar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -118,7 +119,9 @@ class _FolderPickerDialogState extends ConsumerState<FolderPickerDialog> {
     return AlertDialog(
       actionsAlignment: MainAxisAlignment.spaceBetween,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+      ),
       titlePadding: const EdgeInsets.fromLTRB(20, 20, 16, 8),
       contentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -129,7 +132,7 @@ class _FolderPickerDialogState extends ConsumerState<FolderPickerDialog> {
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: theme.colorScheme.primaryContainer.withValues(alpha: 0.6),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Icon(
               LibraryActionIcons.move,
@@ -319,13 +322,13 @@ class _FolderPickerDialogState extends ConsumerState<FolderPickerDialog> {
     return Container(
       decoration: BoxDecoration(
         color: tileBgColor,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: borderColor, width: 1),
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -337,7 +340,7 @@ class _FolderPickerDialogState extends ConsumerState<FolderPickerDialog> {
                   height: 36,
                   decoration: BoxDecoration(
                     color: iconBgColor,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
                   child: Icon(icon, color: iconColor, size: 20),
                 ),
@@ -398,7 +401,7 @@ class _FolderPickerDialogState extends ConsumerState<FolderPickerDialog> {
                       color: theme.colorScheme.secondaryContainer.withValues(
                         alpha: 0.7,
                       ),
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                     child: Text(
                       l10n.libraryMoveCurrentLocationBadge,
@@ -417,7 +420,7 @@ class _FolderPickerDialogState extends ConsumerState<FolderPickerDialog> {
                     ),
                     decoration: BoxDecoration(
                       color: theme.colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                       border: Border.all(
                         color: theme.colorScheme.outlineVariant.withValues(
                           alpha: 0.5,

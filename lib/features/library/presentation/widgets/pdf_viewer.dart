@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:private_shelf/core/feedback/snackbar_service.dart';
 import 'package:private_shelf/core/feedback/snackbar_config.dart';
 
@@ -404,7 +405,7 @@ class _PdfViewerState extends ConsumerState<PdfViewer> {
               for (final rect in link.rects) {
                 final bounds = RRect.fromRectAndRadius(
                   rect.toRectInDocument(page: page, pageRect: pageRect),
-                  const Radius.circular(3),
+                  const Radius.circular(AppRadius.xs),
                 );
                 canvas.drawRRect(
                   bounds,

@@ -1,4 +1,7 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/shared/widgets/feedback/app_snackbar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -863,9 +866,7 @@ class LibraryActionSheetController {
     final l10n = AppLocalizations.of(context)!;
     final isExternal = item.sourceType == MediaSourceType.externalReference;
 
-    final collection = ref
-        .read(collectionNotifierProvider(item.path))
-        .value;
+    final collection = ref.read(collectionNotifierProvider(item.path)).value;
     final isCatalog = collection != null && collection.isCatalog;
 
     final itemName = p.basename(item.path);
@@ -906,10 +907,10 @@ class LibraryActionSheetController {
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Theme.of(
-                          dialogContext,
-                        ).colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(12),
+                        color: Theme.of(dialogContext)
+                            .colorScheme
+                            .surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
                       child: Row(
                         children: [
@@ -923,9 +924,9 @@ class LibraryActionSheetController {
                                   itemName,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(
-                                    dialogContext,
-                                  ).textTheme.titleSmall,
+                                  style: Theme.of(dialogContext)
+                                      .textTheme
+                                      .titleSmall,
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
@@ -934,9 +935,9 @@ class LibraryActionSheetController {
                                       .textTheme
                                       .bodySmall
                                       ?.copyWith(
-                                        color: Theme.of(
-                                          dialogContext,
-                                        ).colorScheme.onSurfaceVariant,
+                                        color: Theme.of(dialogContext)
+                                            .colorScheme
+                                            .onSurfaceVariant,
                                       ),
                                 ),
                               ],
@@ -950,9 +951,9 @@ class LibraryActionSheetController {
                       l10n.settingsFileDeleteConfirmMessage,
                       style: Theme.of(dialogContext).textTheme.bodyMedium
                           ?.copyWith(
-                            color: Theme.of(
-                              dialogContext,
-                            ).colorScheme.onSurfaceVariant,
+                            color: Theme.of(dialogContext)
+                                .colorScheme
+                                .onSurfaceVariant,
                           ),
                     ),
                   ],
@@ -1153,7 +1154,7 @@ class LibraryActionSheetController {
                     color: theme.colorScheme.surfaceContainerHighest.withValues(
                       alpha: 0.5,
                     ),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                     border: Border.all(
                       color: theme.colorScheme.outlineVariant.withValues(
                         alpha: 0.5,

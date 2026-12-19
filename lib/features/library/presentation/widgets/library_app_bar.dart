@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/shared/icons/library_action_icons.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -136,7 +137,7 @@ class LibraryAppBar extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.surfaceContainerHighest
                     .withValues(alpha: 0.65),
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(AppRadius.xl),
                 border: Border.all(
                   color: Theme.of(context).colorScheme.outlineVariant
                       .withValues(alpha: 0.25),

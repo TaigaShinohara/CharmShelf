@@ -1,5 +1,8 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/core/feedback/haptics_service.dart';
 
@@ -35,7 +38,7 @@ class FacetChip extends StatelessWidget {
           : theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
     );
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       side: side,
     );
     final semanticsLabel = count == null ? label : '$label, $count';
@@ -120,7 +123,7 @@ class FacetChip extends StatelessWidget {
                                 alpha: 0.22,
                               )
                             : theme.colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                       ),
                       child: Text(
                         '$count',

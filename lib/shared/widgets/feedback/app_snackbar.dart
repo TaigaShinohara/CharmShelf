@@ -1,3 +1,5 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -224,7 +226,7 @@ class _FrontSnackBarWidgetState extends State<_FrontSnackBarWidget>
         snackTheme.shape ??
         (isFloating
             ? const RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(Radius.circular(4)),
+                borderRadius: BorderRadius.all(Radius.circular(AppRadius.xs)),
               )
             : null);
     final margin = isFloating

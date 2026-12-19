@@ -79,6 +79,8 @@
   "settingsViewerPageDirectionShort": "ページ送り",
   "settingsViewerPageDirectionLeftToRight": "左から右（通常）",
   "settingsViewerPageDirectionRightToLeft": "右から左（漫画）",
+  "settingsViewerPageDirectionLeftToRightValue": "左から右",
+  "settingsViewerPageDirectionRightToLeftValue": "右から左",
   "settingsTagPresetSection": "チャーム・プリセット",
   "settingsTagPresetImport": "チャームの読み込み",
   "settingsTagPresetImportSubtitle": "JSONファイルまたはテキストからチャームを登録します",

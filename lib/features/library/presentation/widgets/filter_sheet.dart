@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:private_shelf/core/error/user_safe_error_message.dart';
@@ -130,7 +131,9 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
         return Container(
           decoration: BoxDecoration(
             color: theme.colorScheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppRadius.xl),
+            ),
           ),
           child: Column(
             children: [
@@ -146,7 +149,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
                         color: theme.colorScheme.onSurfaceVariant.withValues(
                           alpha: 0.4,
                         ),
-                        borderRadius: BorderRadius.circular(2),
+                        borderRadius: BorderRadius.circular(AppRadius.xs),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -473,7 +476,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                             ),
                           ),
                           child: Text(l10n.commonCancel),
@@ -493,7 +496,9 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
                                     vertical: 14,
                                   ),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.md,
+                                    ),
                                   ),
                                 ),
                                 icon: icon,
@@ -573,9 +578,9 @@ class _TagFilterSectionState extends ConsumerState<_TagFilterSection> {
           color: theme.colorScheme.surfaceContainerHighest.withValues(
             alpha: 0.35,
           ),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           child: InkWell(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             onTap: () => setState(() => _expanded = !_expanded),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -645,7 +650,7 @@ class _TagFilterSectionState extends ConsumerState<_TagFilterSection> {
               horizontal: 12,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               borderSide: BorderSide(color: theme.colorScheme.outlineVariant),
             ),
           ),
@@ -747,7 +752,7 @@ class _TagFilterSectionState extends ConsumerState<_TagFilterSection> {
       elevation: 0,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         side: BorderSide(
           color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
         ),

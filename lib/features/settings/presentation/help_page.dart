@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:private_shelf/shared/widgets/app_bar/premium_app_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
@@ -46,7 +47,7 @@ class HelpPage extends StatelessWidget {
       h3Padding: const EdgeInsets.only(top: 12, bottom: 6),
       blockquoteDecoration: BoxDecoration(
         color: colors.primaryContainer.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border(left: BorderSide(color: colors.primary, width: 4)),
       ),
       blockquotePadding: const EdgeInsets.all(12),
@@ -82,7 +83,7 @@ class HelpPage extends StatelessWidget {
                             height: 44,
                             decoration: BoxDecoration(
                               color: colors.primaryContainer,
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(AppRadius.lg),
                             ),
                             child: IconTheme.merge(
                               data: IconThemeData(

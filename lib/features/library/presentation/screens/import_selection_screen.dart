@@ -1,3 +1,5 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import '../../domain/models/import_preview_source.dart';
 
 import 'dart:async';
@@ -261,7 +263,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
             elevation: 0,
             color: theme.colorScheme.surfaceContainerLow,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(AppRadius.xl),
               side: BorderSide(color: theme.colorScheme.outlineVariant),
             ),
             child: Padding(
@@ -313,7 +315,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
               if (!isImporting) ...[
                 Icon(
                   isCancelling ? Icons.cancel_outlined : icon,
-                  size: 56,
+                  size: AppIconSize.emptyState,
                   color: isCancelling
                       ? theme.colorScheme.error
                       : theme.colorScheme.primary,
@@ -509,7 +511,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Text(
                   l10n.importAdvancedSettings,
@@ -552,12 +554,13 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
       child: Card(
+        margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         child: onTap == null
             ? Padding(padding: const EdgeInsets.all(16), child: summary)
             : InkWell(
                 onTap: onTap,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Row(
@@ -613,7 +616,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -722,7 +725,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                       elevation: 0,
                       color: theme.colorScheme.surfaceContainerLow,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(AppRadius.xl),
                         side: BorderSide(
                           color: theme.colorScheme.outlineVariant,
                         ),
@@ -913,7 +916,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
         DecoratedBox(
           decoration: BoxDecoration(
             border: Border.all(color: theme.colorScheme.outlineVariant),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           child: RadioGroup<ImportCatalogMode>(
             groupValue: mode,
@@ -992,7 +995,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                   height: 72,
                   decoration: BoxDecoration(
                     color: theme.colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: _FileThumbnailImage(
@@ -1031,7 +1034,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: IconTheme.merge(
         data: IconThemeData(size: 36, color: theme.colorScheme.primary),
@@ -1108,9 +1111,9 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
               child: InkWell(
                 excludeFromSemantics: true,
                 onTap: () => _openMediaViewer(context, node),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                   child: SizedBox.square(
                     dimension: 48,
                     child: _FileThumbnailImage(
@@ -1259,7 +1262,9 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                               style: FilledButton.styleFrom(
                                 minimumSize: const Size(double.infinity, 56),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.lg,
+                                  ),
                                 ),
                               ),
                             ),
@@ -1276,7 +1281,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                           style: OutlinedButton.styleFrom(
                             minimumSize: const Size(double.infinity, 56),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(AppRadius.lg),
                             ),
                           ),
                         ),
@@ -1324,7 +1329,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
               children: [
                 Icon(
                   Icons.info_outline,
-                  size: 48,
+                  size: AppIconSize.emptyState,
                   color: Theme.of(context).appColors.textSecondary,
                 ),
                 const SizedBox(height: 16),
@@ -1841,7 +1846,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
       elevation: 0,
       color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         side: BorderSide(
           color: theme.colorScheme.outline.withValues(alpha: 0.2),
         ),
@@ -2051,7 +2056,7 @@ class _TreeNodeTile extends StatelessWidget {
                   onChanged: isEnabled ? (_) => onToggleCollection() : null,
                   materialTapTargetSize: MaterialTapTargetSize.padded,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(AppRadius.xs),
                   ),
                 ),
               ),
@@ -2071,7 +2076,7 @@ class _TreeNodeTile extends StatelessWidget {
         height: 38,
         decoration: BoxDecoration(
           color: theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
         ),
         alignment: Alignment.center,
         child: Icon(
@@ -2087,7 +2092,7 @@ class _TreeNodeTile extends StatelessWidget {
       height: 38,
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
         border: Border.all(
           color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
         ),
@@ -2131,7 +2136,7 @@ class _TreeNodeTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
             decoration: BoxDecoration(
               color: theme.colorScheme.primaryContainer.withValues(alpha: 0.6),
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(AppRadius.xs),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -2231,7 +2236,7 @@ class _FileThumbnailImage extends ConsumerWidget {
               ),
               decoration: BoxDecoration(
                 color: theme.colorScheme.scrim.withValues(alpha: 0.65),
-                borderRadius: BorderRadius.circular(2.5),
+                borderRadius: BorderRadius.circular(AppRadius.xs),
               ),
               child: Text(
                 badgeText,

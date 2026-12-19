@@ -1,3 +1,5 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -58,7 +60,7 @@ class CollectionCard extends ConsumerWidget {
     final displayName = alias?.isNotEmpty == true ? alias! : originalName;
 
     Widget cardContent = ClipRRect(
-      borderRadius: BorderRadius.circular(14.0),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       child: Stack(
         children: [
           Column(

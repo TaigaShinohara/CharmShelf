@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:private_shelf/shared/icons/library_action_icons.dart';
 
 import 'dart:io';
@@ -88,7 +89,7 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(
           color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
         ),
@@ -123,7 +124,9 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
                                   margin: const EdgeInsets.only(bottom: 4),
                                   decoration: BoxDecoration(
                                     color: theme.colorScheme.primaryContainer,
-                                    borderRadius: BorderRadius.circular(6),
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.sm,
+                                    ),
                                   ),
                                   child: Text(
                                     collection.displayTypeLabel(context),
@@ -223,7 +226,9 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
                               ),
                               minimumSize: const Size.fromHeight(42),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.md,
+                                ),
                               ),
                             ),
                             onPressed: onPressed,
@@ -463,7 +468,7 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
         height: size,
         decoration: BoxDecoration(
           color: theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: _buildItemIcon(
           color: theme.colorScheme.onSurfaceVariant,
@@ -497,7 +502,7 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
       height: size,
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: _buildItemIcon(
         color: theme.colorScheme.onSurfaceVariant,
@@ -517,7 +522,7 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
     final file = File(p.join(docsPath, relativePath));
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: Image.file(
         file,
         width: size,
@@ -557,7 +562,7 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
       data: (bytes) {
         if (bytes != null && bytes.isNotEmpty) {
           return ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             child: Image.memory(
               bytes,
               width: size,
@@ -573,7 +578,7 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
           height: size,
           decoration: BoxDecoration(
             color: theme.colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           child: _buildItemIcon(
             color: theme.colorScheme.onSurfaceVariant,
@@ -586,7 +591,7 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
         height: size,
         decoration: BoxDecoration(
           color: theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: const Center(
           child: SizedBox(
@@ -601,7 +606,7 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
         height: size,
         decoration: BoxDecoration(
           color: theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: _buildItemIcon(
           color: theme.colorScheme.onSurfaceVariant,

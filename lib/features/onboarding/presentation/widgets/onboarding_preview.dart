@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../gen_l10n/app_localizations.dart';
@@ -17,7 +18,7 @@ class OnboardingPreview extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
       child: Column(
@@ -58,7 +59,7 @@ class ExampleShelf extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 8),
             child: Material(
               color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Row(
@@ -67,7 +68,7 @@ class ExampleShelf extends StatelessWidget {
                       child: SizedBox.square(
                         dimension: 44,
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
                           child:
                               labels[index] ==
                                   AppLocalizations.of(context)!
@@ -203,7 +204,7 @@ class CatalogExamplePreview extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: colors.surface,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 border: Border.all(color: colors.outlineVariant),
               ),
               child: Padding(
@@ -264,7 +265,7 @@ class _ExampleFile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: ColoredBox(
         color: colors.surfaceContainerLow,
         child: Column(

@@ -1,3 +1,5 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -92,7 +94,7 @@ class _MediaViewerBottomOverlayState extends State<MediaViewerBottomOverlay> {
                       decoration: BoxDecoration(
                         color: Theme.of(context).appColors.overlay
                             .withValues(alpha: 0.6),
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
                         border: Border.all(
                           color: Theme.of(context).appColors.border,
                           width: 0.5,

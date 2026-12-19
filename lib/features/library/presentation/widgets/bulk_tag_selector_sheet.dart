@@ -1,3 +1,5 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -233,7 +235,9 @@ class _BulkTagSelectorSheetState extends ConsumerState<BulkTagSelectorSheet> {
                                         .surfaceContainerHighest
                                         .withValues(alpha: 0.4),
                                     border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.md,
+                                      ),
                                       borderSide: BorderSide.none,
                                     ),
                                     contentPadding: const EdgeInsets.symmetric(
@@ -248,7 +252,9 @@ class _BulkTagSelectorSheetState extends ConsumerState<BulkTagSelectorSheet> {
                             IconButton.filledTonal(
                               style: IconButton.styleFrom(
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.md,
+                                  ),
                                 ),
                               ),
                               onPressed: () =>
@@ -263,7 +269,9 @@ class _BulkTagSelectorSheetState extends ConsumerState<BulkTagSelectorSheet> {
                             IconButton.filledTonal(
                               style: IconButton.styleFrom(
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.md,
+                                  ),
                                 ),
                               ),
                               onPressed: () {
@@ -391,7 +399,7 @@ class _BulkTagSelectorSheetState extends ConsumerState<BulkTagSelectorSheet> {
                         style: FilledButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
                           ),
                         ),
                       ),
@@ -435,7 +443,7 @@ class _BulkTagSelectorSheetState extends ConsumerState<BulkTagSelectorSheet> {
         key: const ValueKey('bulk-tag-selected-section'),
         decoration: BoxDecoration(
           color: theme.colorScheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(
             color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
           ),
@@ -659,7 +667,7 @@ class _BulkTagSelectorSheetState extends ConsumerState<BulkTagSelectorSheet> {
                         minimumSize: const Size(48, 48),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
                         ),
                       ),
                       icon: const Icon(Icons.add_outlined, size: 16),

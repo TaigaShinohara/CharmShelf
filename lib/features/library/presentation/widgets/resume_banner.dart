@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:private_shelf/core/feedback/snackbar_service.dart';
 import 'package:private_shelf/core/feedback/snackbar_config.dart';
 
@@ -218,7 +219,7 @@ class _ResumeBannerState extends ConsumerState<ResumeBanner> {
       margin: const EdgeInsets.fromLTRB(16, 2, 16, 6),
       decoration: BoxDecoration(
         color: scheme.primaryContainer.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: scheme.primary.withValues(alpha: 0.2)),
       ),
       child: Material(color: Colors.transparent, child: child),
@@ -344,7 +345,7 @@ class _ResumeBannerState extends ConsumerState<ResumeBanner> {
         child: ExcludeSemantics(
           child: InkWell(
             onTap: open,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: LayoutBuilder(
@@ -393,7 +394,7 @@ class _ResumeBannerState extends ConsumerState<ResumeBanner> {
       height: size,
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       clipBehavior: Clip.antiAlias,
       child: useSecretMode

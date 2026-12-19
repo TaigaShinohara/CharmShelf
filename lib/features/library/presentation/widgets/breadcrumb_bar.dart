@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/shared/widgets/feedback/app_snackbar.dart';
 import 'package:flutter/services.dart';
@@ -164,7 +165,9 @@ class _BreadcrumbBarState extends ConsumerState<BreadcrumbBar> {
     final selected = await showMenu<String>(
       context: context,
       position: position,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
       items: siblings.map((item) {
         final isCurrent = item.path == segment.path;
         final folderName = p.basename(item.path);
@@ -291,14 +294,16 @@ class _BreadcrumbBarState extends ConsumerState<BreadcrumbBar> {
                         onLongPress: !segment.isRoot
                             ? () => _showSiblingMenu(segment, itemContext)
                             : null,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                           decoration: isLast && !segment.isRoot
                               ? BoxDecoration(
                                   color: theme.colorScheme.primaryContainer
                                       .withValues(alpha: 0.35),
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.sm,
+                                  ),
                                 )
                               : null,
                           child: Center(

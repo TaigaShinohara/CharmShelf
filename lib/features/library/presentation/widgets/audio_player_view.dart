@@ -1,3 +1,5 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import 'dart:async';
 
 import 'package:just_audio/just_audio.dart' as ja;
@@ -262,7 +264,7 @@ class _AudioPlayerViewState extends ConsumerState<AudioPlayerView> {
                         decoration: BoxDecoration(
                           color: Theme.of(context).appColors.overlay
                               .withValues(alpha: 0.5),
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
                         ),
                         child: Icon(
                           _isForward
@@ -286,7 +288,7 @@ class _AudioPlayerViewState extends ConsumerState<AudioPlayerView> {
                         decoration: BoxDecoration(
                           color: Theme.of(context).appColors.overlay
                               .withValues(alpha: 0.6),
-                          borderRadius: BorderRadius.circular(24),
+                          borderRadius: BorderRadius.circular(AppRadius.xl),
                         ),
                         child: Text(
                           _speedOverlayText!,

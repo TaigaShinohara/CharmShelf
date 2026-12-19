@@ -869,7 +869,7 @@ class _TagManagementScreenState extends ConsumerState<TagManagementScreen> {
                         minimumSize: const Size(48, 48),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
                         ),
                       ),
                       icon: const Icon(Icons.add_outlined, size: 16),
@@ -939,7 +939,7 @@ class _TagManagementScreenState extends ConsumerState<TagManagementScreen> {
           child: Material(
             color: theme.colorScheme.surfaceContainerLow,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               side: BorderSide(
                 color: theme.colorScheme.outlineVariant.withValues(alpha: 0.35),
               ),
@@ -1002,7 +1002,7 @@ class _TagManagementScreenState extends ConsumerState<TagManagementScreen> {
                     decoration: BoxDecoration(
                       color: theme.colorScheme.surfaceContainerHighest
                           .withValues(alpha: 0.7),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                     child: Text(
                       '${tag.usageCount}',
@@ -1089,7 +1089,7 @@ class _FacetManagementSheet extends ConsumerWidget {
                   style: FilledButton.styleFrom(
                     visualDensity: VisualDensity.compact,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                   ),
                   onPressed: () => showFacetFormSheet(context),
@@ -1131,7 +1131,7 @@ class _FacetManagementSheet extends ConsumerWidget {
                   child: Material(
                     color: theme.colorScheme.surfaceContainerLow,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       side: BorderSide(
                         color: theme.colorScheme.outlineVariant.withValues(
                           alpha: 0.35,

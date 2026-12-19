@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:private_shelf/shared/widgets/dialogs/dialog_actions.dart';
 import 'package:private_shelf/shared/icons/library_action_icons.dart';
 
@@ -417,7 +418,7 @@ class CatalogTile extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 1.5),
       decoration: BoxDecoration(
         color: isUnranked ? tierColor : tierColor.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(AppRadius.xs),
         border: Border.all(color: tierColor.withValues(alpha: 0.9), width: 0.5),
       ),
       child: Row(
@@ -462,7 +463,7 @@ class CatalogTile extends ConsumerWidget {
       height: 60,
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       clipBehavior: Clip.antiAlias,
       child: useSecretMode == true
@@ -664,7 +665,7 @@ class CatalogTile extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(3),
+        borderRadius: BorderRadius.circular(AppRadius.xs),
       ),
       child: AppText(
         '+$remaining',

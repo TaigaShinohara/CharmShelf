@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:private_shelf/shared/widgets/dialogs/dialog_actions.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -130,7 +131,7 @@ class _LegacyWelcomeScreenState extends State<LegacyWelcomeScreen> {
                   children: [
                     Icon(
                       Icons.auto_awesome_outlined,
-                      size: 56,
+                      size: AppIconSize.emptyState,
                       color: theme.colorScheme.primary,
                     ),
                     const SizedBox(height: 24),

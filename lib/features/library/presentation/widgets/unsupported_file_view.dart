@@ -1,3 +1,5 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -257,7 +259,7 @@ class _UnsupportedFileViewState extends ConsumerState<UnsupportedFileView> {
                       color: colorScheme.primaryContainer.withValues(
                         alpha: 0.5,
                       ),
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                     child: Text(
                       ext,
@@ -290,7 +292,7 @@ class _UnsupportedFileViewState extends ConsumerState<UnsupportedFileView> {
                       color: colorScheme.secondaryContainer.withValues(
                         alpha: 0.4,
                       ),
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                     child: Text(
                       '${_archiveMetadata!.entryCount} files',

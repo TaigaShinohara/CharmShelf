@@ -1,3 +1,5 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -474,7 +476,9 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
                                         .surfaceContainerHighest
                                         .withValues(alpha: 0.4),
                                     border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.md,
+                                      ),
                                       borderSide: BorderSide.none,
                                     ),
                                     contentPadding: const EdgeInsets.symmetric(
@@ -489,7 +493,9 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
                             IconButton.filledTonal(
                               style: IconButton.styleFrom(
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.md,
+                                  ),
                                 ),
                               ),
                               onPressed: () =>
@@ -504,7 +510,9 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
                             IconButton.filledTonal(
                               style: IconButton.styleFrom(
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.md,
+                                  ),
                                 ),
                               ),
                               onPressed: () {
@@ -628,7 +636,7 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
           key: const ValueKey('tag-selected-section'),
           decoration: BoxDecoration(
             color: theme.colorScheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(
               color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
             ),
@@ -845,7 +853,7 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
                         minimumSize: const Size(48, 48),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
                         ),
                       ),
                       icon: const Icon(Icons.add_outlined, size: 16),
@@ -907,7 +915,7 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
                       color: Theme.of(context)
                           .colorScheme
                           .surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                   ),
                 ),
@@ -919,7 +927,7 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
                     color: Theme.of(context)
                         .colorScheme
                         .surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -930,7 +938,7 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
                     color: Theme.of(context)
                         .colorScheme
                         .surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                 ),
               ],
@@ -948,7 +956,7 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
                     color: Theme.of(context)
                         .colorScheme
                         .surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
                 ),
               ),

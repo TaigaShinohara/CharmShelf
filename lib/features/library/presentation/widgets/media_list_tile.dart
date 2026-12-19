@@ -1,3 +1,5 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -283,7 +285,7 @@ class MediaListTile extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 1.5),
         decoration: BoxDecoration(
           color: isUnranked ? tierColor : tierColor.withValues(alpha: 0.45),
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(AppRadius.xs),
           border: Border.all(
             color: tierColor.withValues(alpha: 0.9),
             width: 0.5,
@@ -314,7 +316,7 @@ class MediaListTile extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
         decoration: BoxDecoration(
           color: colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(AppRadius.xs),
           border: Border.all(
             color: colorScheme.outlineVariant.withValues(alpha: 0.5),
             width: 0.5,
@@ -599,7 +601,7 @@ class MediaListTile extends ConsumerWidget {
             ? Theme.of(context).colorScheme.primaryContainer
                   .withValues(alpha: 0.35)
             : Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       clipBehavior: Clip.antiAlias,
       child: useSecretMode

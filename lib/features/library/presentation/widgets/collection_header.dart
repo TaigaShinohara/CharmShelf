@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:private_shelf/shared/icons/library_action_icons.dart';
 
 import 'dart:io';
@@ -56,12 +57,12 @@ class CollectionHeader extends ConsumerWidget {
         color: isCatalog
             ? colorScheme.primaryContainer.withValues(alpha: 0.25)
             : colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         clipBehavior: Clip.antiAlias,
         child: Container(
           constraints: const BoxConstraints(minHeight: 62),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(
               color: isCatalog
                   ? colorScheme.primary.withValues(alpha: 0.35)
@@ -79,7 +80,7 @@ class CollectionHeader extends ConsumerWidget {
                     decoration: BoxDecoration(
                       color: tierColor,
                       borderRadius: const BorderRadius.horizontal(
-                        left: Radius.circular(11),
+                        left: Radius.circular(AppRadius.md),
                       ),
                     ),
                   ),
@@ -114,7 +115,9 @@ class CollectionHeader extends ConsumerWidget {
                                     ),
                                     decoration: BoxDecoration(
                                       color: colorScheme.primaryContainer,
-                                      borderRadius: BorderRadius.circular(4),
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.xs,
+                                      ),
                                       border: Border.all(
                                         color: colorScheme.primary.withValues(
                                           alpha: 0.3,

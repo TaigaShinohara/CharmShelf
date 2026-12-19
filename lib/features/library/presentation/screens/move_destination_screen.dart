@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:private_shelf/shared/widgets/app_bar/premium_app_bar.dart';
 import 'package:private_shelf/core/feedback/snackbar_service.dart';
 import 'package:private_shelf/core/feedback/snackbar_config.dart';
@@ -183,7 +184,7 @@ class _MoveDestinationScreenState extends ConsumerState<MoveDestinationScreen> {
           : Theme.of(context).colorScheme.surface,
       child: InkWell(
         onTap: disabled ? null : () => _select(''),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(

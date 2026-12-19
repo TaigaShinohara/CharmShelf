@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:private_shelf/core/theme/app_theme.dart';
@@ -60,7 +61,7 @@ class PlayerVolumeSliderOverlay extends ConsumerWidget {
       width: 48,
       decoration: BoxDecoration(
         color: Theme.of(context).appColors.overlay.withValues(alpha: 0.8),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: colorScheme.outline.withValues(alpha: 0.1)),
       ),
       padding: const EdgeInsets.symmetric(vertical: 8),

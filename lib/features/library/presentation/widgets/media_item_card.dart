@@ -524,7 +524,7 @@ class MediaItemCard extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 1.5),
         decoration: BoxDecoration(
           color: isUnranked ? tierColor : tierColor.withValues(alpha: 0.45),
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(AppRadius.xs),
           border: Border.all(color: tierColor, width: 0.5),
         ),
         child: Row(
@@ -552,7 +552,7 @@ class MediaItemCard extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
         decoration: BoxDecoration(
           color: colorScheme.secondaryContainer.withValues(alpha: 0.8),
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(AppRadius.xs),
           border: Border.all(
             color: colorScheme.secondary.withValues(alpha: 0.2),
             width: 0.5,
@@ -590,7 +590,7 @@ class MediaItemCard extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(AppRadius.xs),
         border: Border.all(
           color: colorScheme.outlineVariant.withValues(alpha: 0.5),
           width: 0.5,

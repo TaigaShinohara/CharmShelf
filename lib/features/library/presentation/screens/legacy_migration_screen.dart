@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:private_shelf/shared/widgets/dialogs/dialog_actions.dart';
 
 import 'dart:async';
@@ -289,7 +290,7 @@ class _LegacyMigrationScreenState extends ConsumerState<LegacyMigrationScreen> {
                       complete
                           ? Icons.check_circle_outline
                           : Icons.restore_outlined,
-                      size: 48,
+                      size: AppIconSize.emptyState,
                     ),
                     const SizedBox(height: 20),
                     Text(
@@ -534,7 +535,7 @@ class _ChoiceCard extends StatelessWidget {
         color: recommendation != null
             ? colors.primaryContainer
             : colors.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(
           color: recommendation != null
               ? colors.primary
@@ -572,7 +573,7 @@ class _ChoiceCard extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: colors.primary,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
                     ),
                     child: Text(
                       recommendation!,

@@ -1,3 +1,5 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -331,7 +333,7 @@ class _MiniThumbnail extends ConsumerWidget {
       height: 42,
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       clipBehavior: Clip.antiAlias,
       child: _buildThumbnailContent(context, ref, useSecretMode),

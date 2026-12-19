@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -54,13 +55,13 @@ MarkdownStyleSheet markdownStyleSheetFromTheme(ThemeData theme) {
     blockquotePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
     blockquoteDecoration: BoxDecoration(
       color: colorScheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(3),
+      borderRadius: BorderRadius.circular(AppRadius.xs),
       border: Border(left: BorderSide(color: colorScheme.primary, width: 3)),
     ),
     codeblockPadding: const EdgeInsets.all(8),
     codeblockDecoration: BoxDecoration(
       color: theme.cardTheme.color ?? theme.cardColor,
-      borderRadius: BorderRadius.circular(2),
+      borderRadius: BorderRadius.circular(AppRadius.xs),
     ),
     horizontalRuleDecoration: BoxDecoration(
       border: Border(top: BorderSide(width: 5, color: theme.dividerColor)),

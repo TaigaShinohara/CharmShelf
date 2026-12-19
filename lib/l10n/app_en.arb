@@ -2041,6 +2041,8 @@
   "settingsViewerPageDirectionShort": "Page direction",
   "settingsViewerPageDirectionLeftToRight": "Left to right (standard)",
   "settingsViewerPageDirectionRightToLeft": "Right to left (manga)",
+  "settingsViewerPageDirectionLeftToRightValue": "Left to right",
+  "settingsViewerPageDirectionRightToLeftValue": "Right to left",
   "settingsTagPresetSection": "Charms & Presets",
   "settingsTagPresetImport": "Import Charms",
   "settingsTagPresetImportSubtitle": "Add charms from a JSON file or text",

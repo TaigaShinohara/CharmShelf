@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 
@@ -61,7 +62,11 @@ class ViewerStatePanel extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 56, color: colorScheme.onSurfaceVariant),
+                Icon(
+                  icon,
+                  size: AppIconSize.emptyState,
+                  color: colorScheme.onSurfaceVariant,
+                ),
                 const SizedBox(height: 16),
                 Text(
                   title,

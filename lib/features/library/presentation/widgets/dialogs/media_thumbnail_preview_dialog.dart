@@ -1,3 +1,5 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -99,7 +101,7 @@ class _MediaThumbnailPreviewDialogState
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.onSurface
                       .withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: _isGenerating

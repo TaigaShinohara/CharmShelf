@@ -1,3 +1,5 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import 'viewer/content_ready.dart';
 
 import 'dart:io';
@@ -186,7 +188,7 @@ class _TextFileViewState extends State<_TextFileView> {
                     Icon(
                       Icons.warning_amber_outlined,
                       color: colorScheme.error,
-                      size: 56,
+                      size: AppIconSize.emptyState,
                     ),
                     const SizedBox(height: 16),
                     Text(
