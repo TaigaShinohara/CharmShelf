@@ -111,7 +111,7 @@ class LibrarySelectionMenu extends ConsumerWidget {
         ),
         AppPopupMenuItem.text(
           value: 'tag',
-          icon: const CharmIcon.bulkAdd(),
+          icon: const CharmIcon.add(),
           text: l10n.libraryBulkTag,
           enabled: canTag,
           height: 48,

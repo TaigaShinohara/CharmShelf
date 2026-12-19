@@ -452,7 +452,8 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
                                               .onSurfaceVariant
                                               .withValues(alpha: 0.6),
                                         ),
-                                    prefixIcon: CharmIcon.search(
+                                    prefixIcon: Icon(
+                                      Icons.search_outlined,
                                       size: 20,
                                       color: theme.colorScheme.onSurfaceVariant,
                                     ),

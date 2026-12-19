@@ -1,12 +1,17 @@
 import 'themed_svg_icon.dart';
 
-/// Shared folder-and-charm catalog symbol for managed files and their actions.
+/// Shared catalog symbol: a folder carrying a charm tag.
 class CatalogizeIcon extends ThemedSvgIcon {
+  /// Solid version for selected states and small badges.
   const CatalogizeIcon({super.key, super.size, super.color})
     : super('assets/images/icon/catalogize.svg');
 
   const CatalogizeIcon.outlined({super.key, super.size, super.color})
     : super('assets/images/icon/catalogize_outline.svg');
+
+  /// A single file made into a catalog.
+  const CatalogizeIcon.file({super.key, super.size, super.color})
+    : super('assets/images/icon/catalog_file.svg');
 
   const CatalogizeIcon.release({super.key, super.size, super.color})
     : super('assets/images/icon/catalog_release.svg');

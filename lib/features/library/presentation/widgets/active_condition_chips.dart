@@ -120,7 +120,7 @@ class ActiveConditionChips extends ConsumerWidget {
     if (filter.hasTags != null) {
       chips.add(
         InputChip(
-          avatar: const CharmIcon(size: 18),
+          avatar: const CharmIcon.filled(size: 18),
           label: Text(
             filter.hasTags!
                 ? l10n.libraryFilterHasTags

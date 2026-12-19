@@ -586,7 +586,10 @@ class _TagFilterSectionState extends ConsumerState<_TagFilterSection> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               child: Row(
                 children: [
-                  CharmIcon.filter(color: theme.colorScheme.primary),
+                  Icon(
+                    Icons.filter_alt_outlined,
+                    color: theme.colorScheme.primary,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -636,7 +639,7 @@ class _TagFilterSectionState extends ConsumerState<_TagFilterSection> {
           controller: _searchController,
           decoration: InputDecoration(
             hintText: l10n.librarySearchHint,
-            prefixIcon: const CharmIcon.search(size: 20),
+            prefixIcon: const Icon(Icons.search_outlined, size: 20),
             suffixIcon: _query.isNotEmpty
                 ? IconButton(
                     tooltip: l10n.commonClear,
