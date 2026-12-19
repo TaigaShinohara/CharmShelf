@@ -74,10 +74,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(
-      find.bySemanticsLabel('Checking your data safely…'),
-      findsOneWidget,
-    );
+    expect(find.bySemanticsLabel('Checking your data safely…'), findsOneWidget);
     semantics.dispose();
   });
 
@@ -149,16 +146,13 @@ void main() {
         AppPreferences.homeTabIndex,
       );
       final next = find.byKey(const ValueKey('onboarding-next'));
-      expect(
-        find.byKey(const ValueKey('onboarding-page-progress')),
-        findsNothing,
-      );
-      expect(
-        find.byKey(const ValueKey('onboarding-need-gather')),
-        findsNothing,
-      );
-      expect(flow.completions, 0);
-      expect(container.read(pendingLibraryLaunchActionProvider), isNull);
+      // 案内は飛ばせない。最後のページまで進まないと完了しない。
+      for (var page = 0; page < 2; page++) {
+        await tester.tap(next);
+        await tester.pumpAndSettle();
+        expect(flow.completions, 0);
+        expect(container.read(pendingLibraryLaunchActionProvider), isNull);
+      }
       expect(tester.widget<FilledButton>(next).onPressed, isNotNull);
       await tester.ensureVisible(next);
       // Two taps before rebuilding exercise the actual completion guard.
