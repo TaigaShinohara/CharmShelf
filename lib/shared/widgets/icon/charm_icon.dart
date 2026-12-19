@@ -1,19 +1,16 @@
 import 'themed_svg_icon.dart';
 
-/// Shared symbol for charm management, assignment and filtering.
+/// Shared symbol for charms: a tag with a hole, the mark people hang on
+/// their catalogs. Search and filter use the standard Material icons.
 class CharmIcon extends ThemedSvgIcon {
   const CharmIcon({super.key, super.size, super.color})
     : super('assets/images/icon/charm.svg');
 
+  /// Selected or active state.
+  const CharmIcon.filled({super.key, super.size, super.color})
+    : super('assets/images/icon/charm_filled.svg');
+
+  /// Adding charms, to one item or to a selection.
   const CharmIcon.add({super.key, super.size, super.color})
     : super('assets/images/icon/charm_add.svg');
-
-  const CharmIcon.bulkAdd({super.key, super.size, super.color})
-    : super('assets/images/icon/charm_add_bulk.svg');
-
-  const CharmIcon.search({super.key, super.size, super.color})
-    : super('assets/images/icon/charm_search.svg');
-
-  const CharmIcon.filter({super.key, super.size, super.color})
-    : super('assets/images/icon/charm_filter.svg');
 }

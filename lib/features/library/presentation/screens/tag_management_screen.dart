@@ -397,7 +397,8 @@ class _TagManagementScreenState extends ConsumerState<TagManagementScreen> {
                             alpha: 0.6,
                           ),
                         ),
-                        prefixIcon: CharmIcon.search(
+                        prefixIcon: Icon(
+                          Icons.search_outlined,
                           size: AppIconSize.md,
                           color: theme.colorScheme.onSurfaceVariant,
                         ),

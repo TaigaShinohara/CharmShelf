@@ -69,14 +69,13 @@ void main() {
             );
           }
 
-          // The folder and separate charm retain their rims in both variants.
-          expect(pixel(10, 64), foreground);
-          expect(pixel(41, 21), foreground);
-          expect(pixel(63, 39), background);
-          // Only the solid folder fills its center; the solid charm's sparkle
-          // is a transparent cutout, while the outlined charm has a solid star.
-          expect(pixel(48, 64), outlined ? background : foreground);
-          expect(pixel(63, 21), outlined ? foreground : background);
+          // The folder rim and the charm tag stay visible in both variants,
+          // and a transparent gap keeps the tag apart from the folder.
+          expect(pixel(14, 48), foreground);
+          expect(pixel(82, 70), foreground);
+          expect(pixel(56, 78), background);
+          // Only the solid folder fills its center.
+          expect(pixel(32, 48), outlined ? background : foreground);
           image.dispose();
         });
       });
@@ -118,7 +117,7 @@ void main() {
       final bytes = (await image.toByteData(
         format: ui.ImageByteFormat.rawRgba,
       ))!;
-      // Fully inside the sparkle: half-opacity black over white is gray.
+      // On the tag's rim: half-opacity black over white is gray.
       final offset = (48 * image.width + 53) * 4;
       expect(bytes.getUint8(offset), closeTo(127, 1));
       expect(bytes.getUint8(offset + 1), closeTo(127, 1));

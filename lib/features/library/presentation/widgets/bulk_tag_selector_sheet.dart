@@ -211,7 +211,8 @@ class _BulkTagSelectorSheetState extends ConsumerState<BulkTagSelectorSheet> {
                                               .onSurfaceVariant
                                               .withValues(alpha: 0.6),
                                         ),
-                                    prefixIcon: CharmIcon.search(
+                                    prefixIcon: Icon(
+                                      Icons.search_outlined,
                                       size: 20,
                                       color: theme.colorScheme.onSurfaceVariant,
                                     ),

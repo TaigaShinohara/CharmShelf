@@ -306,7 +306,6 @@ class JourneySearchExample extends StatelessWidget {
       children: [
         JourneyInfoCard(
           icon: Icons.search_outlined,
-          iconWidget: const CharmIcon.search(),
           label: label,
         ),
         const Padding(
