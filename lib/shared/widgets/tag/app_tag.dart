@@ -1,5 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 
 export 'facet_chip.dart';
@@ -21,7 +23,10 @@ enum AppTagSize {
   );
 
   /// 文字サイズに比例した角丸。拡大・縮小時も輪郭が崩れにくい。
-  double get borderRadius => fontSize * 0.9;
+  double get borderRadius => fontSize * 0.45;
+
+  /// チャームを下げるひもと留め輪のための上の余白。
+  double get hangerHeight => fontSize * 0.75;
 }
 
 enum AppTagVariant { filled, outline }
@@ -48,14 +53,110 @@ class AppTagWrap extends StatelessWidget {
     return Align(
       alignment: AlignmentDirectional.topStart,
       heightFactor: 1,
-      child: Wrap(
-        alignment: WrapAlignment.start,
+      child: _AppTagStringScope(
         spacing: spacing,
-        runSpacing: runSpacing,
-        crossAxisAlignment: crossAxisAlignment,
-        children: children,
+        child: Wrap(
+          alignment: WrapAlignment.start,
+          spacing: spacing,
+          runSpacing: runSpacing,
+          crossAxisAlignment: crossAxisAlignment,
+          children: children,
+        ),
       ),
     );
+  }
+}
+
+/// 並んだチャームのひもを、すき間の半分ずつ左右へ伸ばしてつなげる。
+class _AppTagStringScope extends InheritedWidget {
+  const _AppTagStringScope({required this.spacing, required super.child});
+
+  final double spacing;
+
+  static double extentOf(BuildContext context) {
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<_AppTagStringScope>();
+    return (scope?.spacing ?? 0) / 2;
+  }
+
+  @override
+  bool updateShouldNotify(_AppTagStringScope oldWidget) =>
+      spacing != oldWidget.spacing;
+}
+
+/// 同じチャームはどの画面でも同じ角度で下がる。
+const _tiltDegrees = [-2.5, 1.8, -1.2, 2.4, -1.8, 1.2];
+
+double _baseTiltFor(String label) {
+  var hash = 0;
+  for (final unit in label.codeUnits) {
+    hash = (hash * 31 + unit) & 0x7fffffff;
+  }
+  return _tiltDegrees[hash % _tiltDegrees.length] * math.pi / 180;
+}
+
+/// 留め輪を軸にチャームを傾ける。長いチャームほど端が大きく下がるので、
+/// 端の下がり幅が [maxDrop] を超えないよう、実際の幅から角度を抑える。
+class _CharmTilt extends SingleChildRenderObjectWidget {
+  const _CharmTilt({
+    required this.angle,
+    required this.pivotY,
+    required this.maxDrop,
+    required super.child,
+  });
+
+  final double angle;
+  final double pivotY;
+  final double maxDrop;
+
+  @override
+  _RenderCharmTilt createRenderObject(BuildContext context) =>
+      _RenderCharmTilt(angle, pivotY, maxDrop);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderCharmTilt renderObject) {
+    renderObject
+      ..angle = angle
+      ..pivotY = pivotY
+      ..maxDrop = maxDrop;
+  }
+}
+
+class _RenderCharmTilt extends RenderTransform {
+  _RenderCharmTilt(this._angle, this._pivotY, this._maxDrop)
+    : super(transform: Matrix4.identity());
+
+  double _angle;
+  set angle(double value) {
+    if (value == _angle) return;
+    _angle = value;
+    markNeedsLayout();
+  }
+
+  double _pivotY;
+  set pivotY(double value) {
+    if (value == _pivotY) return;
+    _pivotY = value;
+    markNeedsLayout();
+  }
+
+  double _maxDrop;
+  set maxDrop(double value) {
+    if (value == _maxDrop) return;
+    _maxDrop = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final halfWidth = size.width / 2;
+    final limit = halfWidth <= 0 ? 0.0 : math.atan(_maxDrop / halfWidth);
+    final angle = _angle.sign * math.min(_angle.abs(), limit);
+    transform = Matrix4.identity()
+      ..translateByDouble(halfWidth, _pivotY, 0, 1)
+      ..rotateZ(angle)
+      ..translateByDouble(-halfWidth, -_pivotY, 0, 1);
   }
 }
 
@@ -129,26 +230,25 @@ class AppTag extends StatelessWidget {
         : (color ?? theme.colorScheme.secondary);
 
     final backgroundColor = colorless
-        ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45)
-        : (isSelectedMode
-              ? Color.alphaBlend(
-                  baseColor.withValues(alpha: 0.14),
-                  theme.colorScheme.surface,
-                )
-              : (isFilled
-                    ? Color.alphaBlend(
-                        baseColor.withValues(alpha: 0.08),
-                        theme.colorScheme.surface,
-                      )
-                    : theme.colorScheme.surface.withValues(alpha: 0.86)));
+        ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6)
+        : Color.alphaBlend(
+            baseColor.withValues(
+              alpha: isSelectedMode ? 0.26 : (isFilled ? 0.13 : 0.06),
+            ),
+            theme.colorScheme.surface,
+          );
 
     final borderColor = colorless
-        ? theme.colorScheme.outline.withValues(alpha: 0.24)
-        : (isSelectedMode
-              ? baseColor.withValues(alpha: 0.55)
-              : (isFilled
-                    ? baseColor.withValues(alpha: 0.22)
-                    : baseColor.withValues(alpha: 0.35)));
+        ? theme.colorScheme.outline.withValues(alpha: 0.3)
+        : baseColor.withValues(alpha: isSelectedMode ? 0.75 : 0.38);
+
+    // ひもは背景に溶ける灰色、留め輪はチャームの色。
+    final stringColor = theme.colorScheme.onSurfaceVariant.withValues(
+      alpha: 0.45,
+    );
+    final ringColor = colorless
+        ? theme.colorScheme.onSurfaceVariant
+        : baseColor;
 
     final l10n = AppLocalizations.of(context);
     final actionSemanticsLabel = actionType == null
@@ -208,10 +308,7 @@ class AppTag extends StatelessWidget {
     final contentPadding = actionType == null
         ? size.padding
         : EdgeInsets.only(left: size.padding.left, right: size.padding.right);
-    final borderWidth = (size.fontSize * 0.06).clamp(0.6, 1.0).toDouble();
-    final ribbonWidth = (size.fontSize * (isSelectedMode ? 0.27 : 0.22))
-        .clamp(2.0, 4.0)
-        .toDouble();
+    final borderWidth = (size.fontSize * 0.08).clamp(0.8, 1.2).toDouble();
 
     Widget content = AnimatedContainer(
       duration: const Duration(milliseconds: 140),
@@ -225,23 +322,9 @@ class AppTag extends StatelessWidget {
         borderRadius: BorderRadius.circular(size.borderRadius),
         border: Border.all(
           color: borderColor,
-          width: isSelectedMode ? borderWidth + 0.2 : borderWidth,
+          width: isSelectedMode ? borderWidth + 0.4 : borderWidth,
         ),
       ),
-      // チャームの目印。前景に重ねるため、チップの横幅を増やさない。
-      foregroundDecoration: colorless
-          ? null
-          : BoxDecoration(
-              borderRadius: BorderRadius.circular(size.borderRadius),
-              border: Border(
-                left: BorderSide(
-                  color: baseColor.withValues(
-                    alpha: isSelectedMode ? 0.95 : 0.68,
-                  ),
-                  width: ribbonWidth,
-                ),
-              ),
-            ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -331,6 +414,34 @@ class AppTag extends StatelessWidget {
       ),
     );
 
+    // 留め輪から少し傾いて下がる。傾きは見た目だけで、並びの幅は変えない。
+    final hanger = size.hangerHeight;
+    final ringRadius = size.fontSize * 0.2;
+    final ringStroke = (size.fontSize * 0.08).clamp(1.0, 1.6).toDouble();
+    final stringY = ringRadius + ringStroke;
+    content = CustomPaint(
+      painter: _CharmRingPainter(
+        color: ringColor,
+        ringRadius: ringRadius,
+        stroke: ringStroke,
+        stringY: stringY,
+        hangerHeight: hanger,
+      ),
+      child: Padding(
+        padding: EdgeInsets.only(top: hanger),
+        child: _CharmTilt(
+          angle: _baseTiltFor(label),
+          pivotY: stringY - hanger,
+          maxDrop: size.fontSize * 0.3,
+          child: content,
+        ),
+      ),
+    );
+
+    if (isDimmed) {
+      content = Opacity(opacity: opacity, child: content);
+    }
+
     content = ConstrainedBox(
       constraints: BoxConstraints(
         minWidth: isInteractive ? 48 : 0,
@@ -354,8 +465,9 @@ class AppTag extends StatelessWidget {
             borderRadius: BorderRadius.circular(size.borderRadius),
             // アクセシビリティ用のタップ領域は48dpを保ち、
             // 視覚的なチップ本体だけは文字サイズに合わせて縮める。
+            // ひもの高さを行でそろえるため、本体は上に寄せる。
             child: Align(
-              alignment: AlignmentDirectional.centerStart,
+              alignment: AlignmentDirectional.topStart,
               widthFactor: 1,
               heightFactor: 1,
               child: ExcludeSemantics(child: content),
@@ -365,10 +477,88 @@ class AppTag extends StatelessWidget {
       ),
     );
 
-    if (isDimmed) {
-      content = Opacity(opacity: opacity, child: content);
-    }
-
-    return content;
+    // ひもはタップ領域の幅いっぱいに引き、隣のチャームとつなげる。
+    return CustomPaint(
+      painter: _CharmStringPainter(
+        color: stringColor,
+        y: stringY,
+        stroke: (size.fontSize * 0.08).clamp(1.0, 1.4).toDouble(),
+        extent: _AppTagStringScope.extentOf(context),
+      ),
+      child: content,
+    );
   }
+}
+
+class _CharmStringPainter extends CustomPainter {
+  const _CharmStringPainter({
+    required this.color,
+    required this.y,
+    required this.stroke,
+    required this.extent,
+  });
+
+  final Color color;
+  final double y;
+  final double stroke;
+  final double extent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = stroke;
+    canvas.drawLine(Offset(-extent, y), Offset(size.width + extent, y), paint);
+  }
+
+  @override
+  bool shouldRepaint(_CharmStringPainter old) =>
+      old.color != color ||
+      old.y != y ||
+      old.stroke != stroke ||
+      old.extent != extent;
+}
+
+class _CharmRingPainter extends CustomPainter {
+  const _CharmRingPainter({
+    required this.color,
+    required this.ringRadius,
+    required this.stroke,
+    required this.stringY,
+    required this.hangerHeight,
+  });
+
+  final Color color;
+  final double ringRadius;
+  final double stroke;
+  final double stringY;
+  final double hangerHeight;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cx = size.width / 2;
+    canvas.drawLine(
+      Offset(cx, stringY + ringRadius),
+      Offset(cx, hangerHeight + stroke),
+      Paint()
+        ..color = color.withValues(alpha: 0.7)
+        ..strokeWidth = stroke,
+    );
+    canvas.drawCircle(
+      Offset(cx, stringY),
+      ringRadius,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CharmRingPainter old) =>
+      old.color != color ||
+      old.ringRadius != ringRadius ||
+      old.stroke != stroke ||
+      old.stringY != stringY ||
+      old.hangerHeight != hangerHeight;
 }

@@ -2,7 +2,7 @@ import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../gen_l10n/app_localizations.dart';
-import '../../../../shared/widgets/icon/charm_icon.dart';
+import '../../../../shared/widgets/tag/app_tag.dart';
 import '../../../samples/domain/sample_catalog.dart';
 
 /// 初回の案内の絵。3ページとも同じ旅行の写真を使い、フォルダがカタログになり、
@@ -12,6 +12,10 @@ List<String> _photos(BuildContext context) =>
     SampleCatalog.forLocale(Localizations.localeOf(context).languageCode)
         .firstWhere((sample) => sample.kind == SampleKind.photos)
         .assets;
+
+/// 案内の絵のチャームの色。2ページ目と3ページ目で同じチャームは同じ色にする。
+const _travelColor = Colors.blue;
+const _landscapeColor = Colors.green;
 
 /// 1ページ目: フォルダを取り込むと、表紙つきのカタログになる。
 class OnboardingCatalogScene extends StatelessWidget {
@@ -42,7 +46,6 @@ class OnboardingCharmScene extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colors = Theme.of(context).colorScheme;
     final travel = l10n.onboardingCharmTravel;
     final landscape = l10n.onboardingCharmLandscape;
     return Column(
@@ -50,24 +53,25 @@ class OnboardingCharmScene extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ExcludeSemantics(
-          child: Wrap(
-            spacing: 8,
+          child: AppTagWrap(
+            spacing: 10,
             runSpacing: 8,
             children: [
-              _Charm(
+              AppTag(
                 label: travel,
-                background: colors.primary,
-                foreground: colors.onPrimary,
+                size: AppTagSize.xLarge,
+                color: _travelColor,
+                isSelected: true,
               ),
-              _Charm(
+              AppTag(
                 label: landscape,
-                background: colors.surfaceContainerHighest,
-                foreground: colors.onSurfaceVariant,
+                size: AppTagSize.xLarge,
+                color: _landscapeColor,
               ),
-              _Charm(
+              AppTag(
                 label: l10n.onboardingCatalogChoiceMusic,
-                background: colors.surfaceContainerHighest,
-                foreground: colors.onSurfaceVariant,
+                size: AppTagSize.xLarge,
+                color: Colors.deepPurple,
               ),
             ],
           ),
@@ -197,16 +201,15 @@ class _Catalog extends StatelessWidget {
     final colors = theme.colorScheme;
     final l10n = AppLocalizations.of(context)!;
     final largeText = MediaQuery.textScalerOf(context).scale(16) > 24;
-    final charmRow = Wrap(
+    final charmRow = AppTagWrap(
       spacing: 6,
-      runSpacing: 6,
+      runSpacing: 4,
       children: [
-        for (final charm in charms)
-          _Charm(
+        for (final (index, charm) in charms.indexed)
+          AppTag(
             label: charm,
-            background: colors.secondaryContainer,
-            foreground: colors.onSecondaryContainer,
-            small: true,
+            size: AppTagSize.medium,
+            color: index == 0 ? _travelColor : _landscapeColor,
           ),
       ],
     );
@@ -263,50 +266,6 @@ class _Catalog extends StatelessWidget {
               const SizedBox(height: 8),
               charmRow,
             ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Charm extends StatelessWidget {
-  const _Charm({
-    required this.label,
-    required this.background,
-    required this.foreground,
-    this.small = false,
-  });
-
-  final String label;
-  final Color background;
-  final Color foreground;
-  final bool small;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(AppRadius.full),
-      ),
-      child: Padding(
-        padding: small
-            ? const EdgeInsets.symmetric(horizontal: 8, vertical: 4)
-            : const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CharmIcon(size: small ? 14 : 18, color: foreground),
-            SizedBox(width: small ? 4 : 6),
-            Flexible(
-              child: Text(
-                label,
-                style: (small ? textTheme.labelMedium : textTheme.labelLarge)
-                    ?.copyWith(color: foreground),
-              ),
-            ),
           ],
         ),
       ),
