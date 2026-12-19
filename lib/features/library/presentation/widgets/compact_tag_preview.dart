@@ -95,28 +95,32 @@ class CompactTagPreview extends ConsumerWidget {
                 },
               ),
             ),
-            child: compactRemainingCount
-                ? Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 1,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(AppRadius.xs),
-                    ),
-                    child: Text(
-                      '+$remaining',
-                      style: TextStyle(
-                        fontSize: 8,
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.onSurface,
+            // チャーム本体はひもの下に下がるので、本体の高さにそろえる。
+            child: Padding(
+              padding: EdgeInsets.only(top: AppTagSize.small.hangerHeight),
+              child: compactRemainingCount
+                  ? Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 1,
                       ),
-                    ),
-                  )
-                : Text(l10n.commonMoreCount(remaining)),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(AppRadius.xs),
+                      ),
+                      child: Text(
+                        '+$remaining',
+                        style: TextStyle(
+                          fontSize: 8,
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                      ),
+                    )
+                  : Text(l10n.commonMoreCount(remaining)),
+            ),
           ),
       ],
     );

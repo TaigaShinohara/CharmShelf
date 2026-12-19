@@ -86,15 +86,21 @@ void main() {
       ];
       final left = tester.getRect(find.byKey(const ValueKey('layout'))).left;
       expect(outer[1].top, outer[0].top, reason: '短いチャームは同じ行に並ぶ');
-      expect(visual[0].left, left, reason: '外枠だけでなく本体も左詰め');
+      // 本体は留め輪からわずかに傾くので、角の出入りは1px未満まで許す。
+      expect(visual[0].left, closeTo(left, 1), reason: '外枠だけでなく本体も左詰め');
       for (var i = 0; i < 5; i++) {
-        expect(visual[i].left, outer[i].left);
+        expect(visual[i].left, closeTo(outer[i].left, 1));
         expect(outer[i].width, lessThan(110));
         if (interactive) {
           expect(outer[i].width, greaterThanOrEqualTo(48));
           expect(outer[i].height, greaterThanOrEqualTo(48));
         } else {
-          expect(outer[i].size, visual[i].size);
+          // 外枠は本体と、上に下がるひも・留め輪の分だけ。
+          expect(outer[i].width, closeTo(visual[i].width, 1));
+          expect(
+            outer[i].height,
+            closeTo(visual[i].height + AppTagSize.small.hangerHeight, 1),
+          );
         }
         if (i > 0) expect(outer[i].overlaps(outer[i - 1]), isFalse);
       }

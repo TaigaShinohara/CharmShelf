@@ -415,9 +415,10 @@ void main() {
         of: find.widgetWithText(AppTag, tag.label),
         matching: find.byType(AnimatedContainer),
       );
+      // 本体は留め輪からわずかに傾くので、角の出入りは1px未満まで許す。
       expect(
         tester.getRect(visual).left,
-        tester.getRect(find.widgetWithText(AppTag, tag.label)).left,
+        closeTo(tester.getRect(find.widgetWithText(AppTag, tag.label)).left, 1),
       );
     }
     final secondRowRect = tagRects.firstWhere(
@@ -456,7 +457,7 @@ void main() {
     );
     expect(more.width, greaterThanOrEqualTo(48));
     expect(more.height, greaterThanOrEqualTo(48));
-    expect(badge.center.dy, closeTo(body.center.dy, .01));
+    expect(badge.center.dy, closeTo(body.center.dy, 1));
     expect(more.left, greaterThanOrEqualTo(body.right + 2));
     await tester.tapAt(Offset(more.right - 8, more.center.dy));
     await tester.pumpAndSettle();

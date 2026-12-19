@@ -661,15 +661,19 @@ class CatalogTile extends ConsumerWidget {
   }
 
   Widget _buildRemainingChip(BuildContext context, int remaining) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppRadius.xs),
-      ),
-      child: AppText(
-        '+$remaining',
-        style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w600),
+    // チャーム本体はひもの下に下がるので、本体の位置にそろえる。
+    return Padding(
+      padding: EdgeInsets.only(top: AppTagSize.small.hangerHeight),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(AppRadius.xs),
+        ),
+        child: AppText(
+          '+$remaining',
+          style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w600),
+        ),
       ),
     );
   }
