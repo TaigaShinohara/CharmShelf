@@ -134,9 +134,8 @@ Future<void> _capture(WidgetTester tester, String name) async {
     try {
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
       await Directory(_outputPath).create(recursive: true);
-      await File(
-        '$_outputPath/$name.png',
-      ).writeAsBytes(png!.buffer.asUint8List());
+      await File('$_outputPath/$name.png')
+          .writeAsBytes(png!.buffer.asUint8List());
     } finally {
       image.dispose();
     }
@@ -160,158 +159,141 @@ void main() {
     }
   });
   for (final brightness in Brightness.values) {
-    testWidgets('${brightness.name} catalog and charm symbols at product sizes', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(390, 400);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final theme = _theme(brightness);
-      final colors = theme.colorScheme;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: theme,
-          home: RepaintBoundary(
-            key: _boundaryKey,
-            child: Scaffold(
-              body: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('カタログ・チャーム・外部参照'),
-                    for (final size in [7.0, 10.0, 18.0, 24.0, 32.0])
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Row(
-                          children: [
-                            SizedBox(
-                              width: 48,
-                              child: Text('${size.toInt()}dp'),
-                            ),
-                            SizedBox(
-                              width: 48,
-                              child: Center(
+    testWidgets(
+      '${brightness.name} catalog and charm symbols at product sizes',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 400);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final theme = _theme(brightness);
+        final colors = theme.colorScheme;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: RepaintBoundary(
+              key: _boundaryKey,
+              child: Scaffold(
+                body: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('カタログ・チャーム・外部参照'),
+                      for (final size in [7.0, 10.0, 18.0, 24.0, 32.0])
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: 48,
+                                child: Text('${size.toInt()}dp'),
+                              ),
+                              SizedBox(
+                                width: 48,
+                                child: Center(
+                                  child: CatalogizeIcon(
+                                    size: size,
+                                    color: colors.primary,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(
+                                width: 48,
+                                child: Center(
+                                  child: CharmIcon(
+                                    size: size,
+                                    color: colors.primary,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(
+                                width: 48,
+                                child: Center(
+                                  child: Icon(
+                                    Icons.link,
+                                    size: size,
+                                    color: colors.primary,
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.all(1.5),
+                                decoration: BoxDecoration(
+                                  color: colors.scrim.withValues(alpha: .4),
+                                  shape: BoxShape.circle,
+                                ),
                                 child: CatalogizeIcon(
                                   size: size,
-                                  color: colors.primary,
+                                  color: Colors.white,
                                 ),
                               ),
-                            ),
-                            SizedBox(
-                              width: 48,
-                              child: Center(
-                                child: CharmIcon(
-                                  size: size,
-                                  color: colors.primary,
-                                ),
-                              ),
-                            ),
-                            SizedBox(
-                              width: 48,
-                              child: Center(
-                                child: Icon(
-                                  Icons.link,
-                                  size: size,
-                                  color: colors.primary,
-                                ),
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.all(1.5),
-                              decoration: BoxDecoration(
-                                color: colors.scrim.withValues(alpha: .4),
-                                shape: BoxShape.circle,
-                              ),
-                              child: CatalogizeIcon(
-                                size: size,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          CatalogizeIcon.release(
+                            size: 32,
+                            color: colors.primary,
+                          ),
+                          const CatalogRegistrationIcon.folder(),
+                          const CatalogRegistrationIcon.file(),
+                          CharmIcon.add(size: 32, color: colors.primary),
+                        ],
                       ),
-                    const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        CatalogizeIcon.release(size: 32, color: colors.primary),
-                        const CatalogRegistrationIcon.folder(),
-                        const CatalogRegistrationIcon.file(),
-                        CharmIcon.add(size: 32, color: colors.primary),
-                      ],
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await _capture(tester, '${brightness.name}-chain-charm-symbols');
-    }, tags: 'golden');
+        );
+        await tester.pumpAndSettle();
+        await _capture(tester, '${brightness.name}-chain-charm-symbols');
+      },
+      tags: 'golden',
+    );
   }
   for (final locale in ['ja', 'en']) {
     for (final brightness in Brightness.values) {
       for (final scale in [1.0, 2.0]) {
-        testWidgets(
-          '$locale ${brightness.name} entry and optional guide at $scale×',
-          (tester) async {
-            addTearDown(tester.view.resetPhysicalSize);
-            addTearDown(tester.view.resetDevicePixelRatio);
-            await _pumpJourney(
-              tester,
-              locale: locale,
-              brightness: brightness,
-              size: scale == 1 ? const Size(390, 844) : const Size(320, 568),
-              textScale: scale,
-            );
-            final prefix =
-                '$locale-${brightness.name}-${(scale * 100).toInt()}pct';
-            await _capture(tester, '$prefix-entry-top');
+        testWidgets('$locale ${brightness.name} three pages at $scale×', (
+          tester,
+        ) async {
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          await _pumpJourney(
+            tester,
+            locale: locale,
+            brightness: brightness,
+            size: scale == 1 ? const Size(390, 844) : const Size(320, 568),
+            textScale: scale,
+          );
+          final prefix =
+              '$locale-${brightness.name}-${(scale * 100).toInt()}pct';
+          for (var page = 0; page < 3; page++) {
+            final scene = ['catalog', 'charms', 'original'][page];
+            await _capture(tester, '$prefix-$scene-top');
             if (scale == 2) {
               await tester.drag(
-                find.byKey(const PageStorageKey('onboarding-page-0')),
+                find.byKey(PageStorageKey('onboarding-page-$page')),
                 const Offset(0, -1800),
               );
-              await _capture(tester, '$prefix-entry-bottom');
+              await _capture(tester, '$prefix-$scene-bottom');
             }
-            await _tap(tester, const ValueKey('onboarding-guide'));
-            for (var page = 0; page < 3; page++) {
-              final scene = ['chain', 'charms', 'data'][page];
-              await _capture(tester, '$prefix-guide-$scene-top');
-              if (scale == 2) {
-                await tester.drag(
-                  find.byKey(PageStorageKey('onboarding-page-$page')),
-                  const Offset(0, -1800),
-                );
-                await _capture(tester, '$prefix-guide-$scene-bottom');
-              }
-              if (page < 2) await _tap(tester, _nextKey);
-            }
-            await _tap(tester, const ValueKey('onboarding-guide-close'));
-            expect(
-              find.byKey(const ValueKey('onboarding-sample')),
-              findsOneWidget,
-            );
-          },
-          tags: 'golden',
-        );
+            if (page < 2) await _tap(tester, _nextKey);
+          }
+          expect(
+            find.byKey(const ValueKey('onboarding-sample')),
+            findsOneWidget,
+          );
+        }, tags: 'golden');
       }
     }
-    testWidgets('$locale: catalog selection stays above the example', (
-      tester,
-    ) async {
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await _pumpJourney(tester, locale: locale);
-      await _tap(tester, const ValueKey('onboarding-guide'));
-      await _tap(tester, const ValueKey('onboarding-catalog-music'));
-      await _capture(tester, '$locale-guide-catalog-music');
-    }, tags: 'golden');
-    testWidgets('$locale: first actions remain available at 320×400 and 200%', (
+    testWidgets('$locale: actions remain available at 320×400 and 200%', (
       tester,
     ) async {
       addTearDown(tester.view.resetPhysicalSize);
@@ -322,21 +304,23 @@ void main() {
         size: const Size(320, 400),
         textScale: 2,
       );
-      await _capture(tester, '$locale-200pct-short-entry');
-      for (final key in [_nextKey, const ValueKey('onboarding-sample')]) {
-        final action = find.byKey(key);
-        await tester.ensureVisible(action);
-        expect(action.hitTestable(), findsOneWidget);
-        expect(MediaQuery.textScalerOf(tester.element(action)).scale(16), 32);
-      }
-      await _tap(tester, const ValueKey('onboarding-guide'));
       for (var page = 0; page < 3; page++) {
-        await _capture(tester, '$locale-200pct-short-guide-$page-top');
+        await _capture(tester, '$locale-200pct-short-$page-top');
         await tester.drag(
           find.byKey(PageStorageKey('onboarding-page-$page')),
           const Offset(0, -1800),
         );
-        await _capture(tester, '$locale-200pct-short-guide-$page-bottom');
+        await _capture(tester, '$locale-200pct-short-$page-bottom');
+        final keys = [
+          _nextKey,
+          if (page == 2) const ValueKey('onboarding-sample'),
+        ];
+        for (final key in keys) {
+          final action = find.byKey(key);
+          await tester.ensureVisible(action);
+          expect(action.hitTestable(), findsOneWidget);
+          expect(MediaQuery.textScalerOf(tester.element(action)).scale(16), 32);
+        }
         if (page < 2) await _tap(tester, _nextKey);
       }
     }, tags: 'golden');
