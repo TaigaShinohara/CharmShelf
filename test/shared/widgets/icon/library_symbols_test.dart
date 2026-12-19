@@ -71,9 +71,9 @@ void main() {
 
           // The folder rim and the charm tag stay visible in both variants,
           // and a transparent gap keeps the tag apart from the folder.
-          expect(pixel(14, 48), foreground);
-          expect(pixel(82, 70), foreground);
-          expect(pixel(56, 78), background);
+          expect(pixel(13, 48), foreground);
+          expect(pixel(66, 80), foreground);
+          expect(pixel(52, 77), background);
           // Only the solid folder fills its center.
           expect(pixel(32, 48), outlined ? background : foreground);
           image.dispose();
@@ -118,7 +118,7 @@ void main() {
         format: ui.ImageByteFormat.rawRgba,
       ))!;
       // On the tag's rim: half-opacity black over white is gray.
-      final offset = (48 * image.width + 53) * 4;
+      final offset = (48 * image.width + 19) * 4;
       expect(bytes.getUint8(offset), closeTo(127, 1));
       expect(bytes.getUint8(offset + 1), closeTo(127, 1));
       expect(bytes.getUint8(offset + 2), closeTo(127, 1));
