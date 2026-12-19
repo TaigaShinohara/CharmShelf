@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:private_shelf/core/providers/path_provider.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/presentation/widgets/unsupported_file_view.dart';
+
 import '../../../../helpers/test_helpers.dart';
 
 void main() {
@@ -29,9 +30,9 @@ void main() {
       expect(find.text('report.docx'), findsOneWidget);
       expect(find.text('DOCX'), findsOneWidget);
       expect(find.text('50.00 KB'), findsOneWidget);
-      expect(find.byIcon(Icons.open_in_new_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.share_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.description_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.open_in_new_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.share_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.description_outlined), findsOneWidget);
     });
 
     testWidgets('ZIPアーカイブのアイコンが正しく表示される', (tester) async {
@@ -56,7 +57,7 @@ void main() {
       expect(find.text('archive.zip'), findsOneWidget);
       expect(find.text('ZIP'), findsOneWidget);
       expect(find.text('2.00 MB'), findsOneWidget);
-      expect(find.byIcon(Icons.folder_zip_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.folder_zip_outlined), findsOneWidget);
     });
   });
 }

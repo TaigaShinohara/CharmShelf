@@ -1,4 +1,5 @@
 import '../../helpers/visual_review_capture.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -75,9 +76,8 @@ Future<void> _pump(
       overrides: [
         hapticsEnabledProvider.overrideWith((ref) => false),
         appDocumentsPathSyncProvider.overrideWithValue(documentsPath ?? '/tmp'),
-        collectionNotifierProvider(
-          item.path,
-        ).overrideWith(() => _Collection(collection)),
+        collectionNotifierProvider(item.path)
+            .overrideWith(() => _Collection(collection)),
         privacySettingsNotifierProvider.overrideWith(() => _Privacy(secret)),
         globalSimpleDisplayProvider.overrideWith((ref) => simple),
       ],
@@ -87,9 +87,8 @@ Future<void> _pump(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
           child: RepaintBoundary(key: reviewBoundaryKey, child: child!),
         ),
         home: Scaffold(
@@ -132,13 +131,21 @@ void main() {
   setUpAll(loadReviewFonts);
   for (final simple in [false, true]) {
     for (final entry in [
-      (name: 'sound.mp3', icon: Icons.audiotrack, label: '音声 · MP3'),
-      (name: 'photo.png', icon: Icons.image, label: '画像 · PNG'),
-      (name: 'movie.mp4', icon: Icons.movie, label: '動画 · MP4'),
-      (name: 'book.pdf', icon: Icons.description, label: '文書 · PDF'),
-      (name: 'README.md', icon: Icons.description, label: '文書 · MD'),
-      (name: 'notes.yaml', icon: Icons.description, label: '文書 · YAML'),
-      (name: 'unknown.xyz', icon: Icons.insert_drive_file, label: 'ファイル · XYZ'),
+      (name: 'sound.mp3', icon: Icons.audiotrack_outlined, label: '音声 · MP3'),
+      (name: 'photo.png', icon: Icons.image_outlined, label: '画像 · PNG'),
+      (name: 'movie.mp4', icon: Icons.movie_outlined, label: '動画 · MP4'),
+      (name: 'book.pdf', icon: Icons.description_outlined, label: '文書 · PDF'),
+      (name: 'README.md', icon: Icons.description_outlined, label: '文書 · MD'),
+      (
+        name: 'notes.yaml',
+        icon: Icons.description_outlined,
+        label: '文書 · YAML',
+      ),
+      (
+        name: 'unknown.xyz',
+        icon: Icons.insert_drive_file_outlined,
+        label: 'ファイル · XYZ',
+      ),
     ]) {
       testWidgets('${entry.name} remains identifiable, simple=$simple', (
         tester,
@@ -160,8 +167,8 @@ void main() {
       throughLibrary: true,
     );
     expect(find.byType(CatalogTile), findsOneWidget);
-    expect(find.byIcon(Icons.audiotrack), findsOneWidget);
-    expect(find.byIcon(Icons.image), findsNothing);
+    expect(find.byIcon(Icons.audiotrack_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.image_outlined), findsNothing);
     expect(find.text('音声 · MP3'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -173,7 +180,7 @@ void main() {
       ..mimeType = 'audio/mpeg'
       ..originalPath = 'sound.mp3';
     await _pump(tester, item: item);
-    expect(find.byIcon(Icons.audiotrack), findsOneWidget);
+    expect(find.byIcon(Icons.audiotrack_outlined), findsOneWidget);
     expect(find.text('音声 · MP3'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -187,7 +194,7 @@ void main() {
       provideItem: false,
       simple: true,
     );
-    expect(find.byIcon(Icons.audiotrack), findsOneWidget);
+    expect(find.byIcon(Icons.audiotrack_outlined), findsOneWidget);
     expect(find.text('音声 · MP3'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -196,8 +203,8 @@ void main() {
     tester,
   ) async {
     await _pump(tester, item: _file('a-folder.mp3')..type = MediaType.folder);
-    expect(find.byIcon(Icons.folder_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.audiotrack), findsNothing);
+    expect(find.byIcon(Icons.folder_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.audiotrack_outlined), findsNothing);
     expect(find.text('音声 · MP3'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -249,12 +256,12 @@ void main() {
       expect(find.text('音声 · MP3'), findsOneWidget);
       if (coverState == 'valid') {
         expect(find.byType(Image), findsOneWidget);
-        expect(find.byIcon(Icons.audiotrack), findsNothing);
+        expect(find.byIcon(Icons.audiotrack_outlined), findsNothing);
       } else {
-        expect(find.byIcon(Icons.audiotrack), findsOneWidget);
+        expect(find.byIcon(Icons.audiotrack_outlined), findsOneWidget);
         if (coverState == 'secret') expect(find.byType(Image), findsNothing);
       }
-      expect(find.byIcon(Icons.image), findsNothing);
+      expect(find.byIcon(Icons.image_outlined), findsNothing);
       await captureReview(tester, 'catalog-cover-$coverState');
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());

@@ -77,7 +77,7 @@ void main() {
     expect(findAppTextContaining('アプリ内で復旧・再発行はできません'), findsOneWidget);
 
     // キャンセルボタンを押して閉じる
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(find.byIcon(Icons.close_outlined));
     await tester.pumpAndSettle();
     expect(findAppText('パスコードを設定しますか？'), findsNothing);
   });

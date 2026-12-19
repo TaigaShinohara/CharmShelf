@@ -97,8 +97,9 @@ void main() {
     expect(shared_find.findAppText('生体認証'), findsOneWidget);
     expect(shared_find.findAppText('画面プレビューを隠す'), findsOneWidget);
     expect(shared_find.findAppText('サムネイルを隠す'), findsOneWidget);
-    expect(find.byIcon(Icons.lock_outline), findsOneWidget);
-    expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
+    // セクション見出しと先頭の行は、同じ線のアイコンを使う。
+    expect(find.byIcon(Icons.lock_outlined), findsNWidgets(2));
+    expect(find.byIcon(Icons.visibility_off_outlined), findsNWidgets(2));
   });
 
   testWidgets('Infoボタンをタップすると詳細ダイアログが表示される', (tester) async {
@@ -117,7 +118,7 @@ void main() {
     expect(find.text('アプリロックとは？'), findsOneWidget);
     expect(find.text('ほかの人にアプリの中を見られたくないときに使います。'), findsOneWidget);
     expect(find.text('オンにすると'), findsOneWidget);
-    expect(find.byIcon(Icons.password), findsOneWidget);
+    expect(find.byIcon(Icons.password_outlined), findsOneWidget);
     expect(find.byTooltip('閉じる'), findsWidgets);
 
     await tester.tap(find.byTooltip('閉じる').last);

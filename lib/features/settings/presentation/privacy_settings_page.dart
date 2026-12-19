@@ -38,7 +38,7 @@ class PrivacySettingsPage extends ConsumerWidget {
             delegate: SliverChildListDelegate([
               SettingsSection(
                 title: l10n.settingsSecurity,
-                icon: Icons.lock_outline,
+                icon: Icons.lock_outlined,
                 children: [
                   // アプリロック
                   SettingsSwitchTile(
@@ -368,7 +368,7 @@ class PrivacySettingsPage extends ConsumerWidget {
   void _showAppLockInfo(BuildContext context, AppLocalizations l10n) {
     _showFeatureInfoDialog(
       context: context,
-      icon: Icons.lock_outline,
+      icon: Icons.lock_outlined,
       title: l10n.privacyAppLockInfoDialogTitle,
       intro: l10n.privacyAppLockInfoIntro,
       featureIcon: Icons.password_outlined,

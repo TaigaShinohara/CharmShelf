@@ -16,6 +16,7 @@ import 'package:private_shelf/features/permission/data/repositories/permission_r
 import 'package:private_shelf/features/permission/domain/repositories/permission_repository.dart';
 import 'package:private_shelf/features/settings/data/repositories/privacy_repository.dart';
 import 'package:private_shelf/features/settings/presentation/providers/privacy_settings_provider.dart';
+
 import '../../shared/finders.dart' as shared_find;
 
 class AdvancedSettingsPage extends StatelessWidget {
@@ -257,9 +258,8 @@ void main() {
           child: MaterialApp(
             locale: const Locale('ja'),
             builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(textScaler: const TextScaler.linear(1.3)),
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(1.3)),
               child: child!,
             ),
             localizationsDelegates: const [
@@ -300,7 +300,7 @@ void main() {
             of: shared_find.findAppText('ライブラリを最適化'),
             matching: find.byType(ListTile),
           ),
-          matching: find.byIcon(Icons.chevron_right),
+          matching: find.byIcon(Icons.chevron_right_outlined),
         ),
         findsNothing,
       );
@@ -317,7 +317,7 @@ void main() {
 
       expect(find.textContaining('アプリ内に取り込んだファイルをもう一度確認'), findsOneWidget);
       expect(syncCalls, 1);
-      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.tap(find.byIcon(Icons.close_outlined));
       await tester.pumpAndSettle();
     });
 
@@ -738,7 +738,7 @@ void main() {
       expect(find.text('消去へ進む'), findsOneWidget);
 
       // 追加した最終確認で取り消せば、カウントダウンは開始しない
-      await tester.tap(find.byIcon(Icons.close_rounded).last);
+      await tester.tap(find.byIcon(Icons.close_outlined).last);
       await tester.pumpAndSettle();
       expect(find.byType(StorageClearProgressDialog), findsNothing);
 

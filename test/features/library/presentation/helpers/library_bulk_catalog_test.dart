@@ -111,7 +111,7 @@ void main() {
     selection.selectAll(items.map((item) => item.id));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.tap(find.byIcon(Icons.more_vert_outlined));
     await tester.pumpAndSettle();
     await tester.tap(find.text('それぞれカタログにする'));
     await tester.pumpAndSettle();

@@ -404,7 +404,10 @@ void main() {
 
       final header = find.byType(CollectionHeader);
       await tester.tap(
-        find.descendant(of: header, matching: find.byIcon(Icons.more_vert)),
+        find.descendant(
+          of: header,
+          matching: find.byIcon(Icons.more_vert_outlined),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -518,7 +521,7 @@ void main() {
       expect(find.text('対応形式を見る'), findsOneWidget);
       expect(find.byType(FloatingActionButton), findsNothing);
       expect(find.byKey(const ValueKey('empty-library-add')), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, 'ファイルを取り込む'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, 'ファイルを取り込む'), findsOneWidget);
       expect(find.widgetWithText(FilledButton, 'フォルダを取り込む'), findsOneWidget);
       expect(find.widgetWithText(TextButton, '新規フォルダ作成'), findsOneWidget);
 
@@ -1021,7 +1024,7 @@ void main() {
 
       // カタログ選択時でもルート画面では「CharmShelf」が表示され、戻るボタンはない
       expect(find.text('CharmShelf'), findsOneWidget);
-      expect(find.byIcon(Icons.arrow_back), findsNothing);
+      expect(find.byIcon(Icons.arrow_back_outlined), findsNothing);
       expect(find.text('すべてのカタログを表示'), findsNothing);
     });
 
@@ -1042,7 +1045,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('CharmShelf'), findsOneWidget);
-      expect(find.byIcon(Icons.arrow_back), findsNothing);
+      expect(find.byIcon(Icons.arrow_back_outlined), findsNothing);
     });
 
     testWidgets('フォルダ内ではパンくずリストを表示する', (tester) async {
@@ -1085,7 +1088,7 @@ void main() {
       await tester.pump();
 
       expect(find.byType(TextField), findsOneWidget);
-      expect(find.byIcon(Icons.arrow_back), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_back_outlined), findsOneWidget);
       expect(find.text('検索語を入力してください'), findsOneWidget);
     });
 
@@ -1561,13 +1564,13 @@ void main() {
             .first,
       );
       expect(scaffold.bottomNavigationBar, isNull);
-      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.tap(find.byIcon(Icons.more_vert_outlined));
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.download_outlined), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.close).first);
+      await tester.tap(find.byIcon(Icons.close_outlined).first);
       await tester.pumpAndSettle();
 
       expect(find.text('1件選択中'), findsNothing);

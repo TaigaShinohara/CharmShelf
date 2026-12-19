@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:private_shelf/core/error/app_error.dart';
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:private_shelf/core/error/result.dart';
 import 'package:private_shelf/core/feedback/feedback_providers.dart';
 import 'package:private_shelf/core/providers/path_provider.dart';
@@ -143,11 +144,12 @@ void main() {
       app(
         const InternalLibraryScreen(),
         overrides: [
-          mediaFilterNotifierProvider.overrideWith(() => _Filter(inFolder: true)),
+          mediaFilterNotifierProvider.overrideWith(
+            () => _Filter(inFolder: true),
+          ),
           libraryViewModelProvider.overrideWith(_Items.new),
-          collectionNotifierProvider(
-            'subfolder',
-          ).overrideWith(() => _Collection(null)),
+          collectionNotifierProvider('subfolder')
+              .overrideWith(() => _Collection(null)),
         ],
       ),
     );
@@ -187,9 +189,7 @@ void main() {
 
   testWidgets('最近見た順の表示と実際のソート設定が一致する', (tester) async {
     final container = ProviderContainer(
-      overrides: [
-        mediaFilterNotifierProvider.overrideWith(_Filter.new),
-      ],
+      overrides: [mediaFilterNotifierProvider.overrideWith(_Filter.new)],
     );
     addTearDown(container.dispose);
     final subscription = container.listen(
@@ -205,8 +205,7 @@ void main() {
           Consumer(
             builder: (context, ref, _) {
               return TextButton(
-                onPressed: () =>
-                    showLibrarySortDialog(context, ref),
+                onPressed: () => showLibrarySortDialog(context, ref),
                 child: const Text('sort'),
               );
             },
@@ -240,9 +239,7 @@ void main() {
           sortOrderLabel: '追加順',
           showSearchQuery: false,
         ),
-        overrides: [
-          mediaFilterNotifierProvider.overrideWith(_Filter.new),
-        ],
+        overrides: [mediaFilterNotifierProvider.overrideWith(_Filter.new)],
       ),
     );
     await tester.pumpAndSettle();
@@ -274,9 +271,7 @@ void main() {
           sortOrderLabel: '名前順',
           onClearAll: () => cleared = true,
         ),
-        overrides: [
-          mediaFilterNotifierProvider.overrideWith(_Filter.new),
-        ],
+        overrides: [mediaFilterNotifierProvider.overrideWith(_Filter.new)],
       ),
     );
     await tester.pumpAndSettle();
@@ -369,11 +364,11 @@ void main() {
     final decoration = moreChip.decoration! as BoxDecoration;
     expect(
       decoration.color,
-      Theme.of(
-        tester.element(find.text('+2')),
-      ).colorScheme.surfaceContainerHighest,
+      Theme.of(tester.element(find.text('+2')))
+          .colorScheme
+          .surfaceContainerHighest,
     );
-    expect(decoration.borderRadius, BorderRadius.circular(3));
+    expect(decoration.borderRadius, BorderRadius.circular(AppRadius.xs));
     final moreText = tester.widget<Text>(find.text('+2'));
     expect(moreText.style?.fontSize, 8);
     expect(moreText.style?.fontWeight, FontWeight.w600);
@@ -669,9 +664,8 @@ void main() {
           child: CollectionActionSheet(collectionPath: 'catalog'),
         ),
         overrides: [
-          collectionNotifierProvider(
-            'catalog',
-          ).overrideWith(() => _Collection(collection)),
+          collectionNotifierProvider('catalog')
+              .overrideWith(() => _Collection(collection)),
           secretModeProvider.overrideWith(() => _Secret(false)),
         ],
       ),
@@ -730,9 +724,8 @@ void main() {
         SingleChildScrollView(child: FileActionSheet(item: item)),
         overrides: [
           libraryViewModelProvider.overrideWith(_Items.new),
-          collectionNotifierProvider(
-            item.path,
-          ).overrideWith(() => _Collection(null)),
+          collectionNotifierProvider(item.path)
+              .overrideWith(() => _Collection(null)),
           secretModeProvider.overrideWith(() => _Secret(false)),
         ],
       ),

@@ -206,8 +206,8 @@ void main() {
     final never = find.byKey(const ValueKey('app-review-never-button'));
 
     expect(dialog, findsOneWidget);
-    expect(find.byIcon(Icons.rate_review_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.auto_awesome_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.rate_review_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.auto_awesome_outlined), findsOneWidget);
     expect(tester.getCenter(later).dx, lessThan(tester.getCenter(rate).dx));
     expect(tester.getSize(later).height, greaterThanOrEqualTo(48));
     expect(tester.getSize(rate).height, greaterThanOrEqualTo(48));

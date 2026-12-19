@@ -79,7 +79,7 @@ void main() {
 
     expect(selected, isNull);
     expect(find.text('コピー'), findsOneWidget);
-    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.check_outlined), findsOneWidget);
 
     await tester.pump(const Duration(milliseconds: 999));
     expect(selected, isNull);
@@ -118,6 +118,6 @@ void main() {
 
     expect(selected, 'filter');
     expect(find.text('フィルター'), findsNothing);
-    expect(find.byIcon(Icons.check_rounded), findsNothing);
+    expect(find.byIcon(Icons.check_outlined), findsNothing);
   });
 }

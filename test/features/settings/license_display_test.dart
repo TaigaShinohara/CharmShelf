@@ -158,7 +158,16 @@ void main() {
           expect(find.byType(InfoPage), findsOneWidget);
         }
 
-        await tester.tap(find.byIcon(Icons.arrow_back).last);
+        await tester.tap(
+          find
+              .byWidgetPredicate(
+                (w) =>
+                    w is Icon &&
+                    (w.icon == Icons.arrow_back ||
+                        w.icon == Icons.arrow_back_outlined),
+              )
+              .last,
+        );
         await tester.pumpAndSettle();
         expect(observer.pushes, observer.pops + 1);
         expect(find.byType(SettingsPage), findsOneWidget);
