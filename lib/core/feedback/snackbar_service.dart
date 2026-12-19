@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../shared/widgets/feedback/app_snackbar.dart';
@@ -198,4 +199,43 @@ class SnackBarService {
 @Riverpod(keepAlive: true)
 SnackBarService snackBarService(Ref ref) {
   return SnackBarService(ref);
+}
+
+/// Shows a snackbar from widgets that hold only a [BuildContext].
+///
+/// Every screen uses the same placement, icon and colors through
+/// [SnackBarService]. Without a [ProviderScope] (isolated helper tests), the
+/// message still appears through the app's front overlay.
+void showAppSnackBar(
+  BuildContext context, {
+  required String message,
+  SnackBarType type = SnackBarType.defaultType,
+  Duration? duration,
+}) {
+  ProviderContainer? container;
+  try {
+    container = ProviderScope.containerOf(context, listen: false);
+  } on StateError {
+    container = null;
+  }
+  if (container != null) {
+    container
+        .read(snackBarServiceProvider)
+        .show(
+          context: context,
+          message: message,
+          type: type,
+          duration: duration,
+        );
+    return;
+  }
+  AppSnackBarMessenger.maybeOf(context)?.showSnackBar(
+    AppSnackBar.create(
+      message: message,
+      config: duration == null
+          ? SnackBarConfig.defaultConfig()
+          : SnackBarConfig.defaultConfig().copyWith(duration: duration),
+      type: type,
+    ),
+  );
 }

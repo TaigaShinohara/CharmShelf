@@ -1,7 +1,14 @@
+import 'package:private_shelf/shared/widgets/app_bar/premium_app_bar.dart';
+import 'package:private_shelf/core/feedback/snackbar_service.dart';
+import 'package:private_shelf/core/feedback/snackbar_config.dart';
+import 'package:private_shelf/shared/widgets/dialogs/dialog_actions.dart';
+
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
+
 import '../../../gen_l10n/app_localizations.dart';
 import '../../library/domain/models/import_preview_source.dart';
 import '../../library/presentation/screens/import_source_screen.dart';
@@ -193,7 +200,7 @@ class _DeviceFilesScreenState extends ConsumerState<DeviceFilesScreen>
 
   void _message(String text) {
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+      showAppSnackBar(context, message: text, type: SnackBarType.info);
     }
   }
 
@@ -204,13 +211,15 @@ class _DeviceFilesScreenState extends ConsumerState<DeviceFilesScreen>
         title: Text(l.deviceIndexTitle),
         content: Text(l.deviceIndexExplanation),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l.deviceIndexUpdate),
+          DialogActionRow(
+            leading: DialogCloseButton(
+              onPressed: () => Navigator.pop(context, false),
+              semanticLabel: l.commonCancel,
+            ),
+            trailing: FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l.deviceIndexUpdate),
+            ),
           ),
         ],
       ),
@@ -267,13 +276,15 @@ class _DeviceFilesScreenState extends ConsumerState<DeviceFilesScreen>
         title: Text(l.deviceExclude),
         content: Text(l.deviceExcludeExplanation),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l.deviceExclude),
+          DialogActionRow(
+            leading: DialogCloseButton(
+              onPressed: () => Navigator.pop(context, false),
+              semanticLabel: l.commonCancel,
+            ),
+            trailing: FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l.deviceExclude),
+            ),
           ),
         ],
       ),
@@ -311,7 +322,7 @@ class _DeviceFilesScreenState extends ConsumerState<DeviceFilesScreen>
                         ListTile(
                           title: Text(Uri.parse(uri).toFilePath()),
                           trailing: IconButton(
-                            icon: const Icon(Icons.undo),
+                            icon: const Icon(Icons.undo_outlined),
                             tooltip: l.deviceInclude,
                             onPressed: () async {
                               try {
@@ -454,21 +465,19 @@ class _DeviceFilesScreenState extends ConsumerState<DeviceFilesScreen>
   Widget build(BuildContext context) {
     final items = _visible;
     return Scaffold(
-      appBar: AppBar(
+      appBar: PremiumAppBar(
         leading: IconButton(
-          icon: const Icon(Icons.close),
+          icon: const Icon(Icons.close_outlined),
           tooltip: l.commonClose,
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text(
-          l.deviceFilesTitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        titleText: l.deviceFilesTitle,
         actions: [
           if (_allowed && !widget.selectForImport)
             IconButton(
-              icon: Icon(_selecting ? Icons.close : Icons.checklist),
+              icon: Icon(
+                _selecting ? Icons.close_outlined : Icons.checklist_outlined,
+              ),
               tooltip: l.deviceSelectImport,
               onPressed: _busy
                   ? null
@@ -553,7 +562,7 @@ class _DeviceFilesScreenState extends ConsumerState<DeviceFilesScreen>
                             labelText: _indexed
                                 ? l.deviceSearchAll
                                 : l.deviceSearchFolder,
-                            prefixIcon: const Icon(Icons.search),
+                            prefixIcon: const Icon(Icons.search_outlined),
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -754,7 +763,9 @@ class _DeviceFilesScreenState extends ConsumerState<DeviceFilesScreen>
                                                 entry.uri.toFilePath(),
                                               ),
                                               trailing: IconButton(
-                                                icon: const Icon(Icons.close),
+                                                icon: const Icon(
+                                                  Icons.close_outlined,
+                                                ),
                                                 tooltip: l.deviceUnselect,
                                                 onPressed: () {
                                                   setState(

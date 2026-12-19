@@ -1,6 +1,10 @@
+import 'package:private_shelf/shared/widgets/app_bar/premium_app_bar.dart';
+import 'package:private_shelf/core/feedback/snackbar_service.dart';
+import 'package:private_shelf/core/feedback/snackbar_config.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
+
 import '../helpers/catalog_navigation_helper.dart';
 
 import 'package:private_shelf/core/router/app_router.dart';
@@ -95,9 +99,11 @@ Future<void> openImportedCatalog(
         collection.isHidden ||
         collection.isArchived ||
         collection.isTrashed) {
-      ScaffoldMessenger.of(
+      showAppSnackBar(
         context,
-      ).showSnackBar(SnackBar(content: Text(l10n.importResultsUnavailable)));
+        message: l10n.importResultsUnavailable,
+        type: SnackBarType.warning,
+      );
       return;
     }
     await openFolderCatalogViewer(
@@ -109,8 +115,10 @@ Future<void> openImportedCatalog(
     );
   } catch (error) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(userSafeErrorMessage(error, l10n))),
+      showAppSnackBar(
+        context,
+        message: userSafeErrorMessage(error, l10n),
+        type: SnackBarType.error,
       );
     }
   }
@@ -128,9 +136,11 @@ Future<void> openImportedFile(
     final item = await resolveImportedItem(repository, reference);
     if (!context.mounted) return;
     if (item == null || item.type != MediaType.file) {
-      ScaffoldMessenger.of(
+      showAppSnackBar(
         context,
-      ).showSnackBar(SnackBar(content: Text(l10n.importResultsUnavailable)));
+        message: l10n.importResultsUnavailable,
+        type: SnackBarType.warning,
+      );
       return;
     }
     final args = ViewerRouteArgs(
@@ -145,15 +155,14 @@ Future<void> openImportedFile(
       // screens can live in either the root or a tab's nested Navigator.
       final router = GoRouter.of(context);
       onReadyToOpen();
-      await router.push<void>(
-        route.location,
-        extra: args,
-      );
+      await router.push<void>(route.location, extra: args);
     }
   } catch (error) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(userSafeErrorMessage(error, l10n))),
+      showAppSnackBar(
+        context,
+        message: userSafeErrorMessage(error, l10n),
+        type: SnackBarType.error,
       );
     }
   }
@@ -183,7 +192,7 @@ class ImportResultsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final repository = ref.watch(mediaRepositoryProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.importOpenResults)),
+      appBar: PremiumAppBar(titleText: l10n.importOpenResults),
       body: repository.when(
         skipLoadingOnRefresh: false,
         skipLoadingOnReload: false,
@@ -316,7 +325,7 @@ class _ImportedResultTileState extends ConsumerState<_ImportedResultTile> {
         return ListTile(
           leading: const Icon(Icons.insert_drive_file_outlined),
           title: Text(p.basename(item.path)),
-          trailing: const Icon(Icons.chevron_right),
+          trailing: const Icon(Icons.chevron_right_outlined),
           onTap: _opening
               ? null
               : () async {
@@ -346,7 +355,7 @@ class _ImportResultsReloadButton extends StatelessWidget {
     return OutlinedButton.icon(
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
-      icon: const Icon(Icons.refresh),
+      icon: const Icon(Icons.refresh_outlined),
       label: Text(AppLocalizations.of(context)!.importResultsReload),
     );
   }

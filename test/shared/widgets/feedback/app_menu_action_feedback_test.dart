@@ -38,7 +38,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 225));
 
     expect(callCount, 1);
-    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.check_outlined), findsOneWidget);
     expect(find.byIcon(Icons.copy_outlined), findsNothing);
 
     await tester.pump(const Duration(milliseconds: 700));
@@ -70,13 +70,13 @@ void main() {
 
     expect(pressedCount, 1);
     expect(completedCount, 0);
-    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.check_outlined), findsOneWidget);
 
     await tester.pump(const Duration(milliseconds: 999));
     expect(completedCount, 0);
 
     await tester.pump(const Duration(milliseconds: 1));
     expect(completedCount, 1);
-    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.check_outlined), findsOneWidget);
   });
 }

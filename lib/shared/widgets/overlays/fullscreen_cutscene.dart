@@ -1,7 +1,11 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+
 import '../widgets.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/feedback/feedback_providers.dart';
@@ -204,13 +208,12 @@ class _FullscreenCutsceneWidgetState extends State<_FullscreenCutsceneWidget>
                     ),
                     decoration: BoxDecoration(
                       color: AppColors.overlay.withValues(alpha: 0.35),
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(AppRadius.full),
                     ),
                     child: AppText(
                       '終了まで ${_remainingSeconds!}秒',
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: scheme.onInverseSurface,
-                      ),
+                      style: Theme.of(context).textTheme.labelMedium
+                          ?.copyWith(color: scheme.onInverseSurface),
                     ),
                   ),
                 ),
@@ -238,9 +241,8 @@ class _LoadingCutscene extends StatelessWidget {
           const SizedBox(height: 16),
           AppText(
             message!,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: scheme.onSurface),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: scheme.onSurface),
             textAlign: TextAlign.center,
           ),
         ],
@@ -269,7 +271,7 @@ class _ErrorCutscene extends ConsumerWidget {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: scheme.surface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

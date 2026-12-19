@@ -201,13 +201,13 @@ class _TagManagementScreenState extends ConsumerState<TagManagementScreen> {
           selected: _sortMode == 'name',
         ),
         ActionSheetItem(
-          icon: Icons.numbers,
+          icon: Icons.numbers_outlined,
           label: l10n.commonSortByUsageCount,
           value: 'count',
           selected: _sortMode == 'count',
         ),
         ActionSheetItem(
-          icon: Icons.update,
+          icon: Icons.update_outlined,
           label: l10n.commonSortByUpdateDate,
           value: 'date',
           selected: _sortMode == 'date',
@@ -337,7 +337,7 @@ class _TagManagementScreenState extends ConsumerState<TagManagementScreen> {
                 },
               ),
               PopupMenuButton<String>(
-                icon: const Icon(Icons.more_vert),
+                icon: const Icon(Icons.more_vert_outlined),
                 tooltip: l10n.commonMenu,
                 onSelected: (value) {
                   if (value == 'facets') {
@@ -404,7 +404,7 @@ class _TagManagementScreenState extends ConsumerState<TagManagementScreen> {
                         suffixIcon: _searchQuery.isNotEmpty
                             ? IconButton(
                                 icon: const Icon(
-                                  Icons.clear,
+                                  Icons.clear_outlined,
                                   size: AppIconSize.sm,
                                 ),
                                 tooltip: l10n.commonClear,
@@ -473,7 +473,10 @@ class _TagManagementScreenState extends ConsumerState<TagManagementScreen> {
 
                       // ＋ 分類追加ボタン
                       ActionChip(
-                        avatar: const Icon(Icons.add, size: AppIconSize.sm),
+                        avatar: const Icon(
+                          Icons.add_outlined,
+                          size: AppIconSize.sm,
+                        ),
                         label: AppText(l10n.tagFacetTabTitle),
                         onPressed: () => showFacetFormSheet(context),
                       ),
@@ -664,7 +667,7 @@ class _TagManagementScreenState extends ConsumerState<TagManagementScreen> {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                Icons.auto_awesome,
+                Icons.auto_awesome_outlined,
                 size: AppIconSize.xxl,
                 color: theme.colorScheme.primary,
               ),
@@ -708,7 +711,7 @@ class _TagManagementScreenState extends ConsumerState<TagManagementScreen> {
                       height: AppIconSize.sm,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(Icons.bolt),
+                  : const Icon(Icons.bolt_outlined),
               label: AppText(l10n.tagSetupPresetsAction),
             ),
             AppSpacing.gapVerticalMd,
@@ -725,7 +728,7 @@ class _TagManagementScreenState extends ConsumerState<TagManagementScreen> {
                 ),
               ),
               onPressed: () => showTagFormSheet(context),
-              icon: const Icon(Icons.add),
+              icon: const Icon(Icons.add_outlined),
               label: Text(l10n.tagCreate),
             ),
           ],
@@ -779,7 +782,7 @@ class _TagManagementScreenState extends ConsumerState<TagManagementScreen> {
               // ＋ タグを追加ボタン
               AppTag(
                 label: l10n.tagQuickAdd,
-                icon: Icons.add,
+                icon: Icons.add_outlined,
                 variant: AppTagVariant.outline,
                 size: AppTagSize.large,
                 color: theme.colorScheme.primary,
@@ -866,10 +869,10 @@ class _TagManagementScreenState extends ConsumerState<TagManagementScreen> {
                         minimumSize: const Size(48, 48),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
                         ),
                       ),
-                      icon: const Icon(Icons.add, size: 16),
+                      icon: const Icon(Icons.add_outlined, size: 16),
                       label: Text(
                         l10n.tagQuickAdd,
                         style: theme.textTheme.labelSmall?.copyWith(
@@ -936,7 +939,7 @@ class _TagManagementScreenState extends ConsumerState<TagManagementScreen> {
           child: Material(
             color: theme.colorScheme.surfaceContainerLow,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               side: BorderSide(
                 color: theme.colorScheme.outlineVariant.withValues(alpha: 0.35),
               ),
@@ -999,7 +1002,7 @@ class _TagManagementScreenState extends ConsumerState<TagManagementScreen> {
                     decoration: BoxDecoration(
                       color: theme.colorScheme.surfaceContainerHighest
                           .withValues(alpha: 0.7),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                     child: Text(
                       '${tag.usageCount}',
@@ -1012,7 +1015,7 @@ class _TagManagementScreenState extends ConsumerState<TagManagementScreen> {
                   const SizedBox(width: 4),
                   PopupMenuButton<String>(
                     icon: Icon(
-                      Icons.more_vert,
+                      Icons.more_vert_outlined,
                       size: 18,
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -1086,11 +1089,11 @@ class _FacetManagementSheet extends ConsumerWidget {
                   style: FilledButton.styleFrom(
                     visualDensity: VisualDensity.compact,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                   ),
                   onPressed: () => showFacetFormSheet(context),
-                  icon: const Icon(Icons.add, size: 16),
+                  icon: const Icon(Icons.add_outlined, size: 16),
                   label: Text(l10n.commonAdd),
                 ),
               ],
@@ -1128,7 +1131,7 @@ class _FacetManagementSheet extends ConsumerWidget {
                   child: Material(
                     color: theme.colorScheme.surfaceContainerLow,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       side: BorderSide(
                         color: theme.colorScheme.outlineVariant.withValues(
                           alpha: 0.35,
@@ -1166,7 +1169,7 @@ class _FacetManagementSheet extends ConsumerWidget {
                                 showFacetFormSheet(context, facet: facet),
                           ),
                           Icon(
-                            Icons.drag_handle,
+                            Icons.drag_handle_outlined,
                             size: 20,
                             color: theme.colorScheme.onSurfaceVariant,
                           ),

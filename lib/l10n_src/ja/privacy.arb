@@ -13,7 +13,7 @@
   "settingsSecurity": "セキュリティ",
   "settingsLocalAuth": "生体認証・ロック",
   "localAuthTitle": "本人確認",
-  "localAuthButton": "認証を実行",
+  "localAuthButton": "認証する",
   "privacySubtitle": "アプリロック、生体認証、画面保護の設定",
   "privacyBiometricEnabledSuccess": "生体認証を有効にしました",
   "privacyBiometricDisabledSuccess": "生体認証を無効にしました",

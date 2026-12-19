@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/features/security/presentation/providers/passcode_provider.dart';
 import 'package:private_shelf/features/security/presentation/screens/passcode_screen.dart';
@@ -55,8 +56,8 @@ class _AppLockRecoveryScreenState extends State<AppLockRecoveryScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Icons.lock_reset,
-                      size: 48,
+                      Icons.lock_reset_outlined,
+                      size: AppIconSize.emptyState,
                       color: theme.colorScheme.primary,
                     ),
                     const SizedBox(height: 16),

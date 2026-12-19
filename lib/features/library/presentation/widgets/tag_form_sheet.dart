@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/shared/widgets/feedback/app_snackbar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -192,7 +193,7 @@ class _TagFormSheetState extends ConsumerState<TagFormSheet> {
                 vertical: 12,
               ),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 borderSide: BorderSide(
                   color: theme.colorScheme.outlineVariant.withValues(
                     alpha: 0.5,
@@ -200,7 +201,7 @@ class _TagFormSheetState extends ConsumerState<TagFormSheet> {
                 ),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 borderSide: BorderSide(
                   color: theme.colorScheme.outlineVariant.withValues(
                     alpha: 0.5,
@@ -268,7 +269,7 @@ class _TagFormSheetState extends ConsumerState<TagFormSheet> {
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(50),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
               ),
             ),
             child: _isSaving
@@ -294,7 +295,7 @@ class _TagFormSheetState extends ConsumerState<TagFormSheet> {
                 side: BorderSide(color: theme.colorScheme.error),
                 minimumSize: const Size.fromHeight(50),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                 ),
               ),
               icon: const Icon(Icons.delete_outline),
@@ -312,9 +313,8 @@ class _TagFormSheetState extends ConsumerState<TagFormSheet> {
     final l10n = AppLocalizations.of(context)!;
     final name = _nameController.text.trim();
     if (name.isEmpty) {
-      AppSnackBarMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.tagTitleRequired)));
+      AppSnackBarMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.tagTitleRequired)));
       return;
     }
 

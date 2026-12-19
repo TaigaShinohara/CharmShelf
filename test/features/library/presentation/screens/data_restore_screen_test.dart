@@ -97,14 +97,14 @@ void main() {
       expect(find.text('12'), findsOneWidget);
       expect(find.text('チャーム'), findsOneWidget);
       expect(find.text('0'), findsOneWidget);
-      expect(find.text('コレクション'), findsOneWidget);
+      expect(find.text('カタログ'), findsOneWidget);
       expect(find.text('アプリを始める'), findsOneWidget);
       // 長い内部パスは非表示
       expect(find.text('/test/path'), findsNothing);
       // Semanticsラベルが設定されている
       expect(find.bySemanticsLabel('メディアファイル 42 件'), findsOneWidget);
       expect(find.bySemanticsLabel('チャーム 12 件'), findsOneWidget);
-      expect(find.bySemanticsLabel('コレクション 0 件'), findsOneWidget);
+      expect(find.bySemanticsLabel('カタログ 0 件'), findsOneWidget);
 
       await tester.tap(find.text('アプリを始める'));
       await tester.pump();

@@ -1,4 +1,9 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+import 'package:private_shelf/core/feedback/snackbar_service.dart';
+import 'package:private_shelf/core/feedback/snackbar_config.dart';
+
 import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -130,12 +135,10 @@ class _ResumeBannerState extends ConsumerState<ResumeBanner> {
           target.item.id != displayed.item.id ||
           target.item.path != displayed.item.path) {
         ref.invalidate(catalogResumeTargetProvider(request));
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)!.resumeBannerUnavailable,
-            ),
-          ),
+        showAppSnackBar(
+          context,
+          message: AppLocalizations.of(context)!.resumeBannerUnavailable,
+          type: SnackBarType.warning,
         );
         return;
       }
@@ -216,7 +219,7 @@ class _ResumeBannerState extends ConsumerState<ResumeBanner> {
       margin: const EdgeInsets.fromLTRB(16, 2, 16, 6),
       decoration: BoxDecoration(
         color: scheme.primaryContainer.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: scheme.primary.withValues(alpha: 0.2)),
       ),
       child: Material(color: Colors.transparent, child: child),
@@ -247,36 +250,39 @@ class _ResumeBannerState extends ConsumerState<ResumeBanner> {
     ),
   );
 
-  Widget _error(String message, VoidCallback retry, {bool opening = false}) =>
-      _frame(
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Semantics(liveRegion: true, child: Text(message)),
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerRight,
-                child: OutlinedButton.icon(
-                  key: ValueKey(opening ? 'resume-open' : 'resume-reload'),
-                  onPressed: retry,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                  ),
-                  icon: Icon(opening ? Icons.open_in_new : Icons.refresh),
-                  label: Text(
-                    opening
-                        ? AppLocalizations.of(context)!.commonRetry
-                        : AppLocalizations.of(context)!.importResultsReload,
-                  ),
-                ),
+  Widget _error(
+    String message,
+    VoidCallback retry, {
+    bool opening = false,
+  }) => _frame(
+    Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Semantics(liveRegion: true, child: Text(message)),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: OutlinedButton.icon(
+              key: ValueKey(opening ? 'resume-open' : 'resume-reload'),
+              onPressed: retry,
+              style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+              icon: Icon(
+                opening ? Icons.open_in_new_outlined : Icons.refresh_outlined,
               ),
-            ],
+              label: Text(
+                opening
+                    ? AppLocalizations.of(context)!.commonRetry
+                    : AppLocalizations.of(context)!.importResultsReload,
+              ),
+            ),
           ),
-        ),
-      );
+        ],
+      ),
+    ),
+  );
 
   Widget _ready(CatalogResumeTarget target, AppLocalizations l10n) {
     final theme = Theme.of(context);
@@ -339,7 +345,7 @@ class _ResumeBannerState extends ConsumerState<ResumeBanner> {
         child: ExcludeSemantics(
           child: InkWell(
             onTap: open,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: LayoutBuilder(
@@ -388,7 +394,7 @@ class _ResumeBannerState extends ConsumerState<ResumeBanner> {
       height: size,
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       clipBehavior: Clip.antiAlias,
       child: useSecretMode
@@ -515,12 +521,12 @@ class _ResumeBannerState extends ConsumerState<ResumeBanner> {
   }
 
   IconData _getIconData(MediaItem item) {
-    if (item.type == MediaType.folder) return Icons.folder;
-    if (item.isImage) return Icons.image;
-    if (item.isVideo) return Icons.movie;
-    if (item.isAudio) return Icons.audiotrack;
-    if (item.isDocument) return Icons.description;
-    if (item.isArchive) return Icons.folder_zip;
-    return Icons.insert_drive_file;
+    if (item.type == MediaType.folder) return Icons.folder_outlined;
+    if (item.isImage) return Icons.image_outlined;
+    if (item.isVideo) return Icons.movie_outlined;
+    if (item.isAudio) return Icons.audiotrack_outlined;
+    if (item.isDocument) return Icons.description_outlined;
+    if (item.isArchive) return Icons.folder_zip_outlined;
+    return Icons.insert_drive_file_outlined;
   }
 }

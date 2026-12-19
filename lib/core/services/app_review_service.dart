@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../shared/widgets/widgets.dart';
+
 import 'package:in_app_review/in_app_review.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -204,7 +206,7 @@ class AppReviewService {
                         key: const ValueKey('app-review-rate-button'),
                         onPressed: () =>
                             Navigator.of(context).pop(_ReviewAction.review),
-                        icon: const Icon(Icons.star_rounded, size: 19),
+                        icon: const Icon(Icons.star_outlined, size: 19),
                         style: FilledButton.styleFrom(
                           minimumSize: const Size.fromHeight(48),
                         ),
@@ -255,7 +257,7 @@ class _ReviewDialogArtwork extends StatelessWidget {
               shape: BoxShape.circle,
             ),
             child: Icon(
-              Icons.rate_review_rounded,
+              Icons.rate_review_outlined,
               size: 36,
               color: colors.onPrimaryContainer,
             ),
@@ -264,7 +266,7 @@ class _ReviewDialogArtwork extends StatelessWidget {
             top: 2,
             right: 4,
             child: Icon(
-              Icons.auto_awesome_rounded,
+              Icons.auto_awesome_outlined,
               size: 18,
               color: colors.tertiary,
             ),

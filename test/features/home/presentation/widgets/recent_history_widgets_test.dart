@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -23,16 +24,15 @@ Widget _app(ProviderContainer container, {double scale = 1}) =>
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('en'),
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(scale)),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(scale)),
           child: child!,
         ),
         home: Scaffold(
           body: SingleChildScrollView(
             child: RecentHistorySection<String>(
               title: 'Recent files',
-              icon: const Icon(Icons.history),
+              icon: const Icon(Icons.history_outlined),
               provider: _history,
               listProvider: _all,
               itemBuilder: (_, title) => RecentHistoryCard(
@@ -119,7 +119,7 @@ void main() {
     await tester.pumpWidget(_app(container));
     await tester.pumpAndSettle();
     expect(find.text('Recent files'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.refresh));
+    await tester.tap(find.byIcon(Icons.refresh_outlined));
     await tester.pumpAndSettle();
     expect(attempts, 2);
     expect(find.text('Recent files'), findsNothing);

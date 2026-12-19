@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -24,8 +25,7 @@ class PrivacySettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final privacySettingsAsync = ref.watch(privacySettingsNotifierProvider);
-    final settings =
-        privacySettingsAsync.value ?? const PrivacySettings();
+    final settings = privacySettingsAsync.value ?? const PrivacySettings();
     final hasPasscode = ref.watch(hasPasscodeProvider).value ?? false;
     final isAndroid = Theme.of(context).platform == TargetPlatform.android;
     final snackBar = ref.read(snackBarServiceProvider);
@@ -38,11 +38,11 @@ class PrivacySettingsPage extends ConsumerWidget {
             delegate: SliverChildListDelegate([
               SettingsSection(
                 title: l10n.settingsSecurity,
-                icon: Icons.lock_outline,
+                icon: Icons.lock_outlined,
                 children: [
                   // アプリロック
                   SettingsSwitchTile(
-                    icon: Icons.lock,
+                    icon: Icons.lock_outlined,
                     title: l10n.privacyAppLock,
                     value: settings.isAppLockEnabled,
                     onInfoTap: () => _showAppLockInfo(context, l10n),
@@ -121,9 +121,12 @@ class PrivacySettingsPage extends ConsumerWidget {
                   ),
                   if (settings.isAppLockEnabled) ...[
                     SettingsTile(
-                      icon: Icons.password,
+                      icon: Icons.password_outlined,
                       title: l10n.privacyPasscodeChange,
-                      trailing: const Icon(Icons.chevron_right, size: 18),
+                      trailing: const Icon(
+                        Icons.chevron_right_outlined,
+                        size: 18,
+                      ),
                       onTap: () async {
                         final success = await PasscodeRoute(
                           $extra: PasscodeRouteArgs(
@@ -160,7 +163,7 @@ class PrivacySettingsPage extends ConsumerWidget {
                   // 生体認証
                   if (!(settings.isAppLockEnabled && hasPasscode))
                     SettingsTile(
-                      icon: Icons.fingerprint,
+                      icon: Icons.fingerprint_outlined,
                       title: l10n.privacyBiometrics,
                       subtitle: l10n.privacyPasscodeRequiredForBiometric,
                       onInfoTap: () => _showBiometricsInfo(context, l10n),
@@ -179,7 +182,7 @@ class PrivacySettingsPage extends ConsumerWidget {
                     )
                   else
                     SettingsSwitchTile(
-                      icon: Icons.fingerprint,
+                      icon: Icons.fingerprint_outlined,
                       title: l10n.privacyBiometrics,
                       subtitle: l10n.privacyBiometricsSubtitle,
                       value: settings.isBiometricEnabled,
@@ -322,7 +325,7 @@ class PrivacySettingsPage extends ConsumerWidget {
                 children: [
                   // マルチタスク隠し
                   SettingsSwitchTile(
-                    icon: Icons.visibility_off,
+                    icon: Icons.visibility_off_outlined,
                     title: l10n.privacyHideContentInMultitasking,
                     value: settings.hideContentInMultitasking,
                     onInfoTap: () => _showMultitaskingInfo(
@@ -344,7 +347,7 @@ class PrivacySettingsPage extends ConsumerWidget {
                   ),
                   // シークレットサムネモード
                   SettingsSwitchTile(
-                    icon: Icons.hide_image,
+                    icon: Icons.hide_image_outlined,
                     title: l10n.privacySecretThumbnailMode,
                     value: settings.useSecretThumbnailMode,
                     onInfoTap: () => _showSecretThumbnailInfo(context, l10n),
@@ -365,10 +368,10 @@ class PrivacySettingsPage extends ConsumerWidget {
   void _showAppLockInfo(BuildContext context, AppLocalizations l10n) {
     _showFeatureInfoDialog(
       context: context,
-      icon: Icons.lock_outline,
+      icon: Icons.lock_outlined,
       title: l10n.privacyAppLockInfoDialogTitle,
       intro: l10n.privacyAppLockInfoIntro,
-      featureIcon: Icons.password,
+      featureIcon: Icons.password_outlined,
       featureTitle: l10n.privacyAppLockInfoFeatureTitle,
       featureBody: l10n.privacyAppLockInfoFeatureBody,
       note: l10n.privacyAppLockInfoNote,
@@ -379,7 +382,7 @@ class PrivacySettingsPage extends ConsumerWidget {
   void _showBiometricsInfo(BuildContext context, AppLocalizations l10n) {
     _showFeatureInfoDialog(
       context: context,
-      icon: Icons.fingerprint,
+      icon: Icons.fingerprint_outlined,
       title: l10n.privacyBiometricsInfoDialogTitle,
       intro: l10n.privacyBiometricsInfoIntro,
       featureIcon: Icons.touch_app_outlined,
@@ -484,7 +487,7 @@ class PrivacySettingsPage extends ConsumerWidget {
                         : theme.colorScheme.surfaceContainerHighest.withValues(
                             alpha: 0.5,
                           ),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                     border: isWarning
                         ? Border.all(
                             color: theme.colorScheme.error.withValues(
@@ -526,9 +529,9 @@ class PrivacySettingsPage extends ConsumerWidget {
           ),
         ),
         actions: [
-          FilledButton(
+          DialogCloseButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: Text(l10n.commonClose),
+            semanticLabel: l10n.commonClose,
           ),
         ],
       ),
@@ -620,7 +623,7 @@ class _FeaturePoint extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: theme.colorScheme.primaryContainer.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

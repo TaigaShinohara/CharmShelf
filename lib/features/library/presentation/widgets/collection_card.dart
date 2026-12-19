@@ -1,4 +1,7 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:private_shelf/core/feedback/feedback_providers.dart';
@@ -15,9 +18,12 @@ import 'package:private_shelf/core/logger/log_tag.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 import 'package:private_shelf/shared/widgets/text/app_text.dart';
 import 'package:private_shelf/shared/widgets/cards/app_card.dart';
+
 import '../../presentation/providers/collection_provider.dart';
 import '../../../settings/presentation/providers/privacy_settings_provider.dart';
+
 import 'package:private_shelf/core/providers/path_provider.dart';
+
 import '../providers/collection_cover_thumbnail_provider.dart';
 
 class CollectionCard extends ConsumerWidget {
@@ -54,7 +60,7 @@ class CollectionCard extends ConsumerWidget {
     final displayName = alias?.isNotEmpty == true ? alias! : originalName;
 
     Widget cardContent = ClipRRect(
-      borderRadius: BorderRadius.circular(14.0),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       child: Stack(
         children: [
           Column(
@@ -98,7 +104,7 @@ class CollectionCard extends ConsumerWidget {
                                 ],
                               ),
                               child: Icon(
-                                Icons.visibility_off,
+                                Icons.visibility_off_outlined,
                                 color: theme.colorScheme.onPrimary,
                                 size: 11,
                               ),
@@ -128,7 +134,7 @@ class CollectionCard extends ConsumerWidget {
                                 ],
                               ),
                               child: Icon(
-                                Icons.favorite,
+                                Icons.favorite_outlined,
                                 color: theme.colorScheme.error,
                                 size: 11,
                               ),
@@ -201,7 +207,7 @@ class CollectionCard extends ConsumerWidget {
             right: -2,
             child: IconButton(
               tooltip: AppLocalizations.of(context)!.libraryMoreActions,
-              icon: const Icon(Icons.more_vert),
+              icon: const Icon(Icons.more_vert_outlined),
               iconSize: 20,
               padding: const EdgeInsets.all(14),
               constraints: const BoxConstraints.tightFor(width: 48, height: 48),
@@ -246,16 +252,15 @@ class CollectionCard extends ConsumerWidget {
   }
 
   Widget _getCollectionIcon(BuildContext context, MediaCollection coll) {
-    final color = Theme.of(
-      context,
-    ).colorScheme.onSurfaceVariant.withValues(alpha: 0.3);
+    final color = Theme.of(context).colorScheme.onSurfaceVariant
+        .withValues(alpha: 0.3);
     switch (coll.type) {
       case CollectionType.folder:
         return CatalogizeIcon(size: 28, color: color);
       case CollectionType.file:
-        return Icon(Icons.auto_awesome_motion, color: color, size: 28);
+        return Icon(Icons.auto_awesome_motion_outlined, color: color, size: 28);
       case CollectionType.externalFolder:
-        return Icon(Icons.snippet_folder, color: color, size: 28);
+        return Icon(Icons.snippet_folder_outlined, color: color, size: 28);
     }
   }
 

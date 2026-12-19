@@ -149,7 +149,7 @@ void main() {
       expect(tester.getRect(text).height, greaterThan(20));
       await tester.tap(text);
       expect(taps, 1);
-      await tester.tap(find.byIcon(Icons.close));
+      await tester.tap(find.byIcon(Icons.close_outlined));
       expect(actions, 1);
       expect(taps, 1, reason: 'アクションはラベル側のタップを発火しない');
       await tester.longPress(text);
@@ -200,7 +200,7 @@ void main() {
     await tester.tap(find.text('公開タグ'));
     expect(tapped, isTrue);
 
-    await tester.tap(find.byIcon(Icons.close));
+    await tester.tap(find.byIcon(Icons.close_outlined));
     expect(actionTapped, isTrue);
 
     semantics.dispose();
@@ -258,10 +258,10 @@ void main() {
     );
 
     expect(find.text('追加タグ'), findsOneWidget);
-    expect(find.byIcon(Icons.add), findsOneWidget);
+    expect(find.byIcon(Icons.add_outlined), findsOneWidget);
     expect(find.bySemanticsLabel('追加タグ を追加'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byIcon(Icons.add_outlined));
     expect(actionTapped, isTrue);
   });
 
@@ -333,7 +333,7 @@ void main() {
 
     expect(find.text('選択中タグ'), findsOneWidget);
     expect(find.text('5'), findsOneWidget);
-    expect(find.byIcon(Icons.check), findsOneWidget);
+    expect(find.byIcon(Icons.check_outlined), findsOneWidget);
 
     await tester.tap(find.text('選択中タグ'));
     expect(tapped, isTrue);

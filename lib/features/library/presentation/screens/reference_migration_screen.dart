@@ -1,8 +1,14 @@
+import 'package:private_shelf/shared/widgets/app_bar/premium_app_bar.dart';
+import 'package:private_shelf/shared/widgets/dialogs/dialog_actions.dart';
+
 import 'dart:io';
+
 import '../../../security/presentation/utils/security_action_guard.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
+
 import '../../../../gen_l10n/app_localizations.dart';
 import '../../data/services/external_storage_service.dart';
 import '../../data/services/reference_migration_service.dart';
@@ -53,9 +59,9 @@ class _ReferenceMigrationScreenState
       await action(_service!);
       if (mounted) {
         setState(
-          () => _message = AppLocalizations.of(
-            context,
-          )!.referenceMigrationSuccess,
+          () =>
+              _message = AppLocalizations.of(context)!
+                  .referenceMigrationSuccess,
         );
       }
     } on MigrationInterrupted {
@@ -100,13 +106,15 @@ class _ReferenceMigrationScreenState
             title: Text(l.referenceMigrationTitle),
             content: Text(text),
             actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(l.commonCancel),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(l.commonConfirm),
+              DialogActionRow(
+                leading: DialogCloseButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  semanticLabel: l.commonCancel,
+                ),
+                trailing: FilledButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: Text(l.commonConfirm),
+                ),
               ),
             ],
           );
@@ -154,7 +162,7 @@ class _ReferenceMigrationScreenState
     final l = AppLocalizations.of(context)!;
     if (!_authorized) {
       return Scaffold(
-        appBar: AppBar(title: Text(l.referenceMigrationTitle)),
+        appBar: PremiumAppBar(titleText: l.referenceMigrationTitle),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
@@ -162,7 +170,7 @@ class _ReferenceMigrationScreenState
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
-        appBar: AppBar(title: Text(l.referenceMigrationTitle)),
+        appBar: PremiumAppBar(titleText: l.referenceMigrationTitle),
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -259,7 +267,7 @@ class _ReferenceMigrationScreenState
                                           ? item.path
                                           : item.originalPath,
                                     ),
-                                    trailing: const Icon(Icons.link),
+                                    trailing: const Icon(Icons.link_outlined),
                                     onTap: _busy
                                         ? null
                                         : () => _reconnect(group, item),

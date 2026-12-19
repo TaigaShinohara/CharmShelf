@@ -37,7 +37,7 @@ class ActiveConditionChips extends ConsumerWidget {
       if (showSearchQuery) {
         chips.add(
           InputChip(
-            avatar: const Icon(Icons.search, size: 18),
+            avatar: const Icon(Icons.search_outlined, size: 18),
             label: Text(l10n.libraryActiveSearchQuery(searchQuery)),
             onDeleted: () => notifier.updateSearchQuery(''),
           ),
@@ -134,8 +134,7 @@ class ActiveConditionChips extends ConsumerWidget {
     final tagIds = filter.tagIds ?? const <int>[];
     if (tagIds.isNotEmpty) {
       final tags = ref.watch(visibleTagListProvider).value ?? const [];
-      final facets =
-          ref.watch(tagFacetListViewModelProvider).value ?? const [];
+      final facets = ref.watch(tagFacetListViewModelProvider).value ?? const [];
       final tagById = {for (final tag in tags) tag.id: tag};
       final facetById = {for (final facet in facets) facet.id: facet};
 

@@ -1,3 +1,5 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -127,9 +129,9 @@ class _PasscodeScreenState extends ConsumerState<PasscodeScreen> {
                               shape: BoxShape.circle,
                               color: isFilled
                                   ? Theme.of(context).colorScheme.primary
-                                  : Theme.of(
-                                      context,
-                                    ).colorScheme.surfaceContainerHighest,
+                                  : Theme.of(context)
+                                        .colorScheme
+                                        .surfaceContainerHighest,
                               border: Border.all(
                                 color: Theme.of(context).dividerColor,
                               ),
@@ -191,20 +193,18 @@ class _PasscodeScreenState extends ConsumerState<PasscodeScreen> {
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.errorContainer.withValues(alpha: 0.3),
-                            borderRadius: BorderRadius.circular(12),
+                            color: Theme.of(context).colorScheme.errorContainer
+                                .withValues(alpha: 0.3),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
                             border: Border.all(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.error.withValues(alpha: 0.2),
+                              color: Theme.of(context).colorScheme.error
+                                  .withValues(alpha: 0.2),
                             ),
                           ),
                           child: Row(
                             children: [
                               Icon(
-                                Icons.warning_amber_rounded,
+                                Icons.warning_amber_outlined,
                                 size: 20,
                                 color: Theme.of(context).colorScheme.error,
                               ),
@@ -214,9 +214,9 @@ class _PasscodeScreenState extends ConsumerState<PasscodeScreen> {
                                   l10n.privacyPasscodeRecoveryDescription,
                                   style: Theme.of(context).textTheme.bodySmall
                                       ?.copyWith(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.onSurfaceVariant,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
                                       ),
                                 ),
                               ),

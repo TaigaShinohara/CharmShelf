@@ -145,7 +145,7 @@ void main() {
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.tap(find.byIcon(Icons.close_outlined));
       await tester.pumpAndSettle();
 
       expect(find.byType(CreateFolderDialog), findsNothing);

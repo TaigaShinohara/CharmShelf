@@ -1,4 +1,7 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/shared/widgets/feedback/app_snackbar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -53,23 +56,23 @@ class _UnsupportedFileViewState extends ConsumerState<UnsupportedFileView> {
   IconData _getIconForFile(String path) {
     final ext = MediaFormatUtils.resolveExtension(path);
     if (ext == '.pdf') {
-      return Icons.picture_as_pdf_rounded;
+      return Icons.picture_as_pdf_outlined;
     } else if ({'.doc', '.docx', '.pages', '.rtf'}.contains(ext)) {
-      return Icons.description_rounded;
+      return Icons.description_outlined;
     } else if ({'.xls', '.xlsx', '.numbers', '.csv'}.contains(ext)) {
-      return Icons.table_chart_rounded;
+      return Icons.table_chart_outlined;
     } else if ({'.ppt', '.pptx', '.key'}.contains(ext)) {
-      return Icons.slideshow_rounded;
+      return Icons.slideshow_outlined;
     } else if (MediaFormatUtils.isArchive(path)) {
-      return Icons.folder_zip_rounded;
+      return Icons.folder_zip_outlined;
     } else if (MediaFormatUtils.isAudio(path)) {
-      return Icons.audio_file_rounded;
+      return Icons.audio_file_outlined;
     } else if (MediaFormatUtils.isVideo(path)) {
-      return Icons.video_file_rounded;
+      return Icons.video_file_outlined;
     } else if (MediaFormatUtils.isImage(path)) {
-      return Icons.image_rounded;
+      return Icons.image_outlined;
     }
-    return Icons.insert_drive_file_rounded;
+    return Icons.insert_drive_file_outlined;
   }
 
   String _formatBytes(int bytes) {
@@ -134,9 +137,8 @@ class _UnsupportedFileViewState extends ConsumerState<UnsupportedFileView> {
         if (file != null) {
           final result = await OpenFile.open(file.path);
           if (result.type != ResultType.done && mounted) {
-            AppSnackBarMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text(l10n.errorFile)));
+            AppSnackBarMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(l10n.errorFile)));
           }
         } else if (mounted) {
           AppSnackBarMessenger.of(context).showSnackBar(
@@ -257,7 +259,7 @@ class _UnsupportedFileViewState extends ConsumerState<UnsupportedFileView> {
                       color: colorScheme.primaryContainer.withValues(
                         alpha: 0.5,
                       ),
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                     child: Text(
                       ext,
@@ -290,7 +292,7 @@ class _UnsupportedFileViewState extends ConsumerState<UnsupportedFileView> {
                       color: colorScheme.secondaryContainer.withValues(
                         alpha: 0.4,
                       ),
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                     child: Text(
                       '${_archiveMetadata!.entryCount} files',
@@ -325,7 +327,7 @@ class _UnsupportedFileViewState extends ConsumerState<UnsupportedFileView> {
                             height: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(Icons.open_in_new_rounded, size: 20),
+                        : const Icon(Icons.open_in_new_outlined, size: 20),
                     label: Text(l10n.viewerOpenExternal),
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -340,7 +342,7 @@ class _UnsupportedFileViewState extends ConsumerState<UnsupportedFileView> {
                             height: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(Icons.share_rounded, size: 20),
+                        : const Icon(Icons.share_outlined, size: 20),
                     label: Text(l10n.viewerShare),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),

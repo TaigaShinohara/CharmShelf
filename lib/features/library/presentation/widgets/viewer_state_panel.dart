@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 
@@ -61,7 +62,11 @@ class ViewerStatePanel extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 56, color: colorScheme.onSurfaceVariant),
+                Icon(
+                  icon,
+                  size: AppIconSize.emptyState,
+                  color: colorScheme.onSurfaceVariant,
+                ),
                 const SizedBox(height: 16),
                 Text(
                   title,
@@ -76,9 +81,8 @@ class ViewerStatePanel extends StatelessWidget {
                   Text(
                     message!,
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: colorScheme.onSurfaceVariant),
                   ),
                 ],
                 const SizedBox(height: 20),
@@ -90,13 +94,13 @@ class ViewerStatePanel extends StatelessWidget {
                     if (onRetry != null)
                       FilledButton.icon(
                         onPressed: onRetry,
-                        icon: const Icon(Icons.refresh),
+                        icon: const Icon(Icons.refresh_outlined),
                         label: Text(l10n.viewerRetry),
                       ),
                     if (onOpenExternal != null)
                       OutlinedButton.icon(
                         onPressed: onOpenExternal,
-                        icon: const Icon(Icons.open_in_new),
+                        icon: const Icon(Icons.open_in_new_outlined),
                         label: Text(l10n.viewerOpenExternal),
                       ),
                     if (onShare != null)
@@ -108,7 +112,7 @@ class ViewerStatePanel extends StatelessWidget {
                     if (onBack != null)
                       TextButton.icon(
                         onPressed: onBack,
-                        icon: const Icon(Icons.arrow_back),
+                        icon: const Icon(Icons.arrow_back_outlined),
                         label: Text(l10n.viewerBackToLibrary),
                       ),
                   ],

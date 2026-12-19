@@ -834,7 +834,7 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
                       key: const Key('media_viewer_pdf_preview_close'),
                       tooltip: l10n.commonClose,
                       onPressed: _handleClosePressed,
-                      icon: const Icon(Icons.close),
+                      icon: const Icon(Icons.close_outlined),
                     ),
                   ),
                 ),
@@ -875,8 +875,8 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
                                     tooltip: l10n.commonClose,
                                     icon: Icon(
                                       widget.embeddedInOverlay
-                                          ? Icons.keyboard_arrow_down
-                                          : Icons.close,
+                                          ? Icons.keyboard_arrow_down_outlined
+                                          : Icons.close_outlined,
                                     ),
                                     onPressed: _handleClosePressed,
                                   ),
@@ -899,7 +899,9 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
                                           'catalog-pages-retry',
                                         ),
                                         tooltip: l10n.commonRetry,
-                                        icon: const Icon(Icons.refresh),
+                                        icon: const Icon(
+                                          Icons.refresh_outlined,
+                                        ),
                                         onPressed: onRetrySource,
                                       ),
                                     if (!isPlayer)

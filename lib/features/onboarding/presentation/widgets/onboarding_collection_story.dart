@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../gen_l10n/app_localizations.dart';
@@ -97,7 +98,7 @@ class _PhotoFolder extends StatelessWidget {
               decoration: BoxDecoration(
                 color: colors.surfaceContainerHighest,
                 borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(6),
+                  top: Radius.circular(AppRadius.sm),
                 ),
                 border: Border.all(color: colors.outlineVariant),
               ),
@@ -107,7 +108,7 @@ class _PhotoFolder extends StatelessWidget {
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: colors.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(color: colors.outlineVariant),
             ),
             child: Row(
@@ -195,7 +196,7 @@ class _PersonalizedCatalog extends StatelessWidget {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: colors.primaryContainer.withValues(alpha: .35),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: colors.primary.withValues(alpha: .3)),
       ),
       child: largeText
@@ -223,7 +224,7 @@ class _StoryCharm extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: background,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppRadius.lg),
     ),
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -235,9 +236,8 @@ class _StoryCharm extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              style: Theme.of(
-                context,
-              ).textTheme.labelMedium?.copyWith(color: foreground),
+              style: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(color: foreground),
             ),
           ),
         ],
@@ -257,7 +257,7 @@ class _StoryPhoto extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return ExcludeSemantics(
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(7),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
         child: SizedBox(
           height: height,
           child: Image.asset(

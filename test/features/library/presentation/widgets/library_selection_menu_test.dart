@@ -57,7 +57,7 @@ void main() {
       tester.element(find.byType(LibrarySelectionMenu)),
     );
     for (final count in [2, 0]) {
-      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.tap(find.byIcon(Icons.more_vert_outlined));
       await tester.pumpAndSettle();
       final all = find.byWidgetPredicate(
         (widget) => widget is AppPopupMenuItem<String> && widget.value == 'all',
@@ -87,7 +87,7 @@ void main() {
     container.read(librarySelectionNotifierProvider.notifier).selectAll([1]);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.tap(find.byIcon(Icons.more_vert_outlined));
     await tester.pumpAndSettle();
     await tester.tap(
       find.byWidgetPredicate(
@@ -127,7 +127,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     for (final action in ['uncatalog', 'tag', 'move', 'copy', 'save']) {
-      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.tap(find.byIcon(Icons.more_vert_outlined));
       await tester.pumpAndSettle();
       final entry = find.byWidgetPredicate(
         (widget) =>
@@ -162,7 +162,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.tap(find.byIcon(Icons.more_vert_outlined));
       await tester.pumpAndSettle();
 
       final iconFinder = find.byType(CharmIcon);
@@ -202,7 +202,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.tap(find.byIcon(Icons.more_vert_outlined));
       await tester.pumpAndSettle();
 
       final iconFinder = find.byType(CharmIcon);
@@ -242,7 +242,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.tap(find.byIcon(Icons.more_vert_outlined));
       await tester.pumpAndSettle();
 
       final iconFinder = find.byType(CharmIcon);
@@ -283,7 +283,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.tap(find.byIcon(Icons.more_vert_outlined));
       await tester.pumpAndSettle();
 
       final iconFinder = find.byType(CharmIcon);
@@ -310,9 +310,8 @@ void main() {
         createProviderApp(
           Builder(
             builder: (context) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(textScaler: const TextScaler.linear(2)),
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(2)),
               child: const LibrarySelectionMenu(),
             ),
           ),
@@ -333,7 +332,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.tap(find.byIcon(Icons.more_vert_outlined));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       // SVG icons fit their fixed-size viewport. Menu labels must never shrink.
@@ -405,26 +404,17 @@ class _RecordingActionHandler extends LibraryActionHandler {
   }
 
   @override
-  Future<void> handleBulkMove(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
+  Future<void> handleBulkMove(BuildContext context, WidgetRef ref) async {
     calls.add('move');
   }
 
   @override
-  Future<void> handleBulkDuplicate(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
+  Future<void> handleBulkDuplicate(BuildContext context, WidgetRef ref) async {
     calls.add('copy');
   }
 
   @override
-  Future<void> handleBulkDownload(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
+  Future<void> handleBulkDownload(BuildContext context, WidgetRef ref) async {
     calls.add('save');
   }
 }

@@ -1,7 +1,9 @@
 import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
+
 import '../../../../core/providers/path_provider.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../library/domain/models/collection.dart';
@@ -65,8 +67,9 @@ class RecentCollectionCard extends ConsumerWidget {
       onTap: onTap,
       onActions: onActions,
       badges: [
-        if (collection.isHidden) const _Badge(icon: Icons.visibility_off),
-        if (collection.isFavorite) const _Badge(icon: Icons.favorite),
+        if (collection.isHidden)
+          const _Badge(icon: Icons.visibility_off_outlined),
+        if (collection.isFavorite) const _Badge(icon: Icons.favorite_outlined),
       ],
     );
   }

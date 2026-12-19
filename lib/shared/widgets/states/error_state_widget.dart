@@ -46,7 +46,7 @@ class ErrorStateWidget extends ConsumerWidget {
                   ref.read(feedbackServiceProvider).lightImpact();
                   onRetry?.call();
                 },
-                icon: const Icon(Icons.refresh, size: AppIconSize.sm),
+                icon: const Icon(Icons.refresh_outlined, size: AppIconSize.sm),
                 label: AppText(l10n.commonRetry),
               ),
             ],

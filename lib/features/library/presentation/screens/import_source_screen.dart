@@ -1,9 +1,16 @@
+import 'package:private_shelf/shared/widgets/app_bar/premium_app_bar.dart';
+import 'package:private_shelf/core/feedback/snackbar_service.dart';
+import 'package:private_shelf/core/feedback/snackbar_config.dart';
+import 'package:private_shelf/shared/widgets/dialogs/dialog_actions.dart';
+
 import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_storage/shared_storage.dart' as saf;
 import 'package:uuid/uuid.dart';
+
 import '../../../../core/providers/shared_preferences_provider.dart';
 import '../../../../gen_l10n/app_localizations.dart';
 import '../../data/repositories/import_source_repository.dart';
@@ -170,13 +177,15 @@ class _ImportSourceScreenState extends ConsumerState<ImportSourceScreen> {
           title: Text(title),
           content: Text(body),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l10n.commonCancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l10n.importSourceContinue),
+            DialogActionRow(
+              leading: DialogCloseButton(
+                onPressed: () => Navigator.pop(context, false),
+                semanticLabel: l10n.commonCancel,
+              ),
+              trailing: FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(l10n.importSourceContinue),
+              ),
             ),
           ],
         ),
@@ -339,9 +348,11 @@ class _ImportSourceScreenState extends ConsumerState<ImportSourceScreen> {
     final tree = await _browser.selection(_source!, _selected.values.toList());
     if (!mounted) return;
     if (!tree.isMedia) {
-      ScaffoldMessenger.of(
+      showAppSnackBar(
         context,
-      ).showSnackBar(SnackBar(content: Text(l10n.importSourceNoSupported)));
+        message: l10n.importSourceNoSupported,
+        type: SnackBarType.warning,
+      );
       return;
     }
     await _completeSelection(ImportSourceSelection(tree: tree));
@@ -403,7 +414,7 @@ class _ImportSourceScreenState extends ConsumerState<ImportSourceScreen> {
                     title: Text(entry.path.isEmpty ? entry.name : entry.path),
                     trailing: IconButton(
                       tooltip: l10n.importSourceUnselect,
-                      icon: const Icon(Icons.close),
+                      icon: const Icon(Icons.close_outlined),
                       onPressed: () {
                         _toggle(entry);
                         update(() {});
@@ -422,18 +433,14 @@ class _ImportSourceScreenState extends ConsumerState<ImportSourceScreen> {
   Widget build(BuildContext context) {
     final source = _source;
     return Scaffold(
-      appBar: AppBar(
+      appBar: PremiumAppBar(
         leading: IconButton(
           key: const ValueKey('source-close'),
           tooltip: l10n.commonClose,
-          icon: const Icon(Icons.close),
+          icon: const Icon(Icons.close_outlined),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text(
-          l10n.importSourceTitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        titleText: l10n.importSourceTitle,
       ),
       body: SafeArea(
         child: Column(
@@ -469,7 +476,9 @@ class _ImportSourceScreenState extends ConsumerState<ImportSourceScreen> {
                                               _trail.length - 1,
                                             ),
                                           ),
-                                    icon: const Icon(Icons.arrow_upward),
+                                    icon: const Icon(
+                                      Icons.arrow_upward_outlined,
+                                    ),
                                     label: Text(l10n.importSourceUp),
                                   ),
                               ],
@@ -543,7 +552,7 @@ class _ImportSourceScreenState extends ConsumerState<ImportSourceScreen> {
                             onTap: _busy ? null : () => _open(item),
                             trailing: IconButton(
                               tooltip: l10n.importSourceRemove,
-                              icon: const Icon(Icons.link_off),
+                              icon: const Icon(Icons.link_off_outlined),
                               onPressed: _busy ? null : () => _remove(item),
                             ),
                           ),
@@ -551,7 +560,7 @@ class _ImportSourceScreenState extends ConsumerState<ImportSourceScreen> {
                           onPressed: _busy || _repository == null
                               ? null
                               : () => _register(),
-                          icon: const Icon(Icons.add),
+                          icon: const Icon(Icons.add_outlined),
                           label: Text(l10n.importSourceAdd),
                         ),
                         TextButton(

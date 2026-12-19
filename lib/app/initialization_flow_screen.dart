@@ -1,11 +1,15 @@
 import '../features/library/presentation/providers/legacy_migration_provider.dart';
 import '../features/onboarding/presentation/legacy_welcome_screen.dart';
 import '../features/onboarding/data/fresh_start_service.dart';
+
 import 'dart:async';
+
 import '../features/samples/presentation/sample_preview_screen.dart';
 
 import 'package:material_ui/material_ui.dart';
+
 import '../features/library/presentation/screens/legacy_migration_screen.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -292,7 +296,7 @@ class _StartupFlowError extends StatelessWidget {
                 const SizedBox(height: 16),
                 FilledButton.icon(
                   onPressed: onRetry,
-                  icon: const Icon(Icons.refresh),
+                  icon: const Icon(Icons.refresh_outlined),
                   label: Text(l10n?.commonRetry ?? 'Retry'),
                 ),
               ],
@@ -436,7 +440,7 @@ class _StartupOperationsBlockedState extends State<StartupOperationsBlocked> {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Row(
                   children: [
-                    const Icon(Icons.history, size: 20),
+                    const Icon(Icons.history_outlined, size: 20),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(

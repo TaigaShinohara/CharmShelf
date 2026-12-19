@@ -1,6 +1,11 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import 'dart:async';
+
 import 'package:just_audio/just_audio.dart' as ja;
+
 import 'viewer/content_ready.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -216,7 +221,7 @@ class _AudioPlayerViewState extends ConsumerState<AudioPlayerView> {
               children: [
                 Center(
                   child: Icon(
-                    Icons.music_note_rounded,
+                    Icons.music_note_outlined,
                     size: 160,
                     color: colorScheme.onSurface.withValues(alpha: 0.2),
                   ),
@@ -257,13 +262,14 @@ class _AudioPlayerViewState extends ConsumerState<AudioPlayerView> {
                       child: Container(
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
-                          color: Theme.of(
-                            context,
-                          ).appColors.overlay.withValues(alpha: 0.5),
-                          borderRadius: BorderRadius.circular(16),
+                          color: Theme.of(context).appColors.overlay
+                              .withValues(alpha: 0.5),
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
                         ),
                         child: Icon(
-                          _isForward ? Icons.forward_10 : Icons.replay_10,
+                          _isForward
+                              ? Icons.forward_10_outlined
+                              : Icons.replay_10_outlined,
                           color: colorScheme.onSurface,
                           size: 40,
                         ),
@@ -280,10 +286,9 @@ class _AudioPlayerViewState extends ConsumerState<AudioPlayerView> {
                           vertical: 12,
                         ),
                         decoration: BoxDecoration(
-                          color: Theme.of(
-                            context,
-                          ).appColors.overlay.withValues(alpha: 0.6),
-                          borderRadius: BorderRadius.circular(24),
+                          color: Theme.of(context).appColors.overlay
+                              .withValues(alpha: 0.6),
+                          borderRadius: BorderRadius.circular(AppRadius.xl),
                         ),
                         child: Text(
                           _speedOverlayText!,
@@ -303,6 +308,7 @@ class _AudioPlayerViewState extends ConsumerState<AudioPlayerView> {
       ),
     );
   }
+
   /// ファイル情報画面の表示（通常は FileActionSheet で表示されるものを流用）
   void _showFileInfoSheet(BuildContext context, WidgetRef ref, MediaItem item) {
     final l10n = AppLocalizations.of(context)!;

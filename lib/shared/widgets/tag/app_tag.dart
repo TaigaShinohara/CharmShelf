@@ -183,7 +183,8 @@ class AppTag extends StatelessWidget {
 
     // 削除ボタン等がある場合はチェックアイコンを重複して出さない
     final effectiveIcon =
-        icon ?? (isSelectedMode && actionType == null ? Icons.check : null);
+        icon ??
+        (isSelectedMode && actionType == null ? Icons.check_outlined : null);
 
     final rawDisplayValue = value != null ? value.toString() : count;
     final shouldShowBadge =
@@ -315,8 +316,8 @@ class AppTag extends StatelessWidget {
                     child: ExcludeSemantics(
                       child: Icon(
                         actionType == AppTagActionType.plus
-                            ? Icons.add
-                            : Icons.close,
+                            ? Icons.add_outlined
+                            : Icons.close_outlined,
                         size: size.fontSize * 1.05,
                         color: textColor.withValues(alpha: 0.75),
                       ),

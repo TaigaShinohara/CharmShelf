@@ -1,3 +1,5 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -322,7 +324,7 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
               height: 18,
               child: CircularProgressIndicator(strokeWidth: 2),
             )
-          : const Icon(Icons.add),
+          : const Icon(Icons.add_outlined),
       label: Text(label),
     );
   }
@@ -343,13 +345,13 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
           selected: _sortMode == 'name',
         ),
         ActionSheetItem(
-          icon: Icons.numbers,
+          icon: Icons.numbers_outlined,
           label: l10n.commonSortByUsageCount,
           value: 'count',
           selected: _sortMode == 'count',
         ),
         ActionSheetItem(
-          icon: Icons.update,
+          icon: Icons.update_outlined,
           label: l10n.commonSortByUpdateDate,
           value: 'date',
           selected: _sortMode == 'date',
@@ -458,7 +460,7 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
                                         _searchController.text.isNotEmpty
                                         ? IconButton(
                                             icon: const Icon(
-                                              Icons.clear,
+                                              Icons.clear_outlined,
                                               size: 18,
                                             ),
                                             tooltip: l10n.commonClear,
@@ -474,7 +476,9 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
                                         .surfaceContainerHighest
                                         .withValues(alpha: 0.4),
                                     border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.md,
+                                      ),
                                       borderSide: BorderSide.none,
                                     ),
                                     contentPadding: const EdgeInsets.symmetric(
@@ -489,7 +493,9 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
                             IconButton.filledTonal(
                               style: IconButton.styleFrom(
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.md,
+                                  ),
                                 ),
                               ),
                               onPressed: () =>
@@ -504,7 +510,9 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
                             IconButton.filledTonal(
                               style: IconButton.styleFrom(
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.md,
+                                  ),
                                 ),
                               ),
                               onPressed: () {
@@ -628,7 +636,7 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
           key: const ValueKey('tag-selected-section'),
           decoration: BoxDecoration(
             color: theme.colorScheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(
               color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
             ),
@@ -845,10 +853,10 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
                         minimumSize: const Size(48, 48),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
                         ),
                       ),
-                      icon: const Icon(Icons.add, size: 16),
+                      icon: const Icon(Icons.add_outlined, size: 16),
                       label: Text(
                         l10n.tagQuickAdd,
                         style: theme.textTheme.labelSmall?.copyWith(
@@ -904,10 +912,10 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
                   child: Container(
                     height: 42,
                     decoration: BoxDecoration(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(12),
+                      color: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                   ),
                 ),
@@ -916,10 +924,10 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
                   height: 42,
                   width: 42,
                   decoration: BoxDecoration(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(10),
+                    color: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -927,10 +935,10 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
                   height: 42,
                   width: 42,
                   decoration: BoxDecoration(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(10),
+                    color: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                 ),
               ],
@@ -945,10 +953,10 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
                   height: 32,
                   width: 70,
                   decoration: BoxDecoration(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(14),
+                    color: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                   ),
                 ),
               ),

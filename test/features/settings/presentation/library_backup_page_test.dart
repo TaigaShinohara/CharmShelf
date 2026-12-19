@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+
 import '../../../helpers/picker_test_file.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -108,9 +110,8 @@ void main() {
         knownLength: 2048,
       ),
     );
-    when(
-      () => picker.getDirectoryPath(dialogTitle: any(named: 'dialogTitle')),
-    ).thenAnswer((_) async => null);
+    when(() => picker.getDirectoryPath(dialogTitle: any(named: 'dialogTitle')))
+        .thenAnswer((_) async => null);
     when(
       () => service.prepareRestore(
         any(),
@@ -273,17 +274,18 @@ void main() {
   );
 
   group('記録と実体の食い違い', () {
-    void stubBackup(Future<File> Function(void Function(int)) answer) => when(
-      () => service.createBackup(
-        cancellation: any(named: 'cancellation'),
-        onProgress: any(named: 'onProgress'),
-        onMissingRecords: any(named: 'onMissingRecords'),
-      ),
-    ).thenAnswer(
-      (invocation) => answer(
-        invocation.namedArguments[#onMissingRecords] as void Function(int),
-      ),
-    );
+    void stubBackup(Future<File> Function(void Function(int)) answer) =>
+        when(
+          () => service.createBackup(
+            cancellation: any(named: 'cancellation'),
+            onProgress: any(named: 'onProgress'),
+            onMissingRecords: any(named: 'onMissingRecords'),
+          ),
+        ).thenAnswer(
+          (invocation) => answer(
+            invocation.namedArguments[#onMissingRecords] as void Function(int),
+          ),
+        );
 
     testWidgets('見つからない項目を記録だけ含めたら、件数を添えて知らせる', (tester) async {
       final dirs = (await tester.runAsync(
@@ -361,9 +363,8 @@ void main() {
           onMissingRecords: any(named: 'onMissingRecords'),
         ),
       ).thenAnswer((_) async => chosen);
-      when(
-        () => security.hasPasscode(),
-      ).thenAnswer((_) async => Result.success(true));
+      when(() => security.hasPasscode())
+          .thenAnswer((_) async => Result.success(true));
     });
 
     void verifyNothingExported() {
@@ -453,7 +454,8 @@ void main() {
       );
       verifyNothingExported();
 
-      await tap(tester, 'Cancel');
+      await tester.tap(find.byTooltip('Cancel').last);
+      await tester.pumpAndSettle();
       verifyNothingExported();
 
       await tap(tester, 'Save backup');
@@ -687,38 +689,39 @@ void main() {
   );
 
   group('読み込めないバックアップの案内', () {
-    for (final (name, error, locale, message) in <(String, Object, String, String)>[
-      (
-        '新しい版は、アプリの更新を案内する（ja）',
-        const LibraryBackupNewerVersion(),
-        'ja',
-        'このバックアップは、新しいバージョンのCharmShelfで作られています。'
-            'CharmShelfを最新版に更新してから、もう一度選んでください。'
-            'ライブラリのデータは変更していません。',
-      ),
-      (
-        '新しい版は、アプリの更新を案内する（en）',
-        const LibraryBackupNewerVersion(),
-        'en',
-        'This backup was made with a newer version of CharmShelf. Update '
-            'CharmShelf to the latest version, then choose it again. Your '
-            'library has not changed.',
-      ),
-      (
-        '壊れたファイルの文は変えない（ja）',
-        const FormatException('damaged'),
-        'ja',
-        'バックアップを確認できませんでした。CharmShelfで作成した完全なバックアップを'
-            '選び直してください。ライブラリのデータは変更していません。',
-      ),
-      (
-        '壊れたファイルの文は変えない（en）',
-        const FormatException('damaged'),
-        'en',
-        'Could not verify the backup. Choose a complete backup created by '
-            'CharmShelf. Your library has not changed.',
-      ),
-    ]) {
+    for (final (name, error, locale, message)
+        in <(String, Object, String, String)>[
+          (
+            '新しい版は、アプリの更新を案内する（ja）',
+            const LibraryBackupNewerVersion(),
+            'ja',
+            'このバックアップは、新しいバージョンのCharmShelfで作られています。'
+                'CharmShelfを最新版に更新してから、もう一度選んでください。'
+                'ライブラリのデータは変更していません。',
+          ),
+          (
+            '新しい版は、アプリの更新を案内する（en）',
+            const LibraryBackupNewerVersion(),
+            'en',
+            'This backup was made with a newer version of CharmShelf. Update '
+                'CharmShelf to the latest version, then choose it again. Your '
+                'library has not changed.',
+          ),
+          (
+            '壊れたファイルの文は変えない（ja）',
+            const FormatException('damaged'),
+            'ja',
+            'バックアップを確認できませんでした。CharmShelfで作成した完全なバックアップを'
+                '選び直してください。ライブラリのデータは変更していません。',
+          ),
+          (
+            '壊れたファイルの文は変えない（en）',
+            const FormatException('damaged'),
+            'en',
+            'Could not verify the backup. Choose a complete backup created by '
+                'CharmShelf. Your library has not changed.',
+          ),
+        ]) {
       testWidgets(name, (tester) async {
         when(
           () => service.prepareRestore(
@@ -729,13 +732,19 @@ void main() {
         ).thenAnswer((_) async => throw error);
         await pump(tester, locale: Locale(locale));
 
-        await tester.ensureVisible(find.byIcon(Icons.restore));
-        await tester.tap(find.byIcon(Icons.restore));
+        await tester.ensureVisible(find.byIcon(Icons.restore_outlined));
+        await tester.tap(find.byIcon(Icons.restore_outlined));
         await tester.pumpAndSettle();
 
         expect(find.text(message), findsOneWidget);
         // 同じファイルを読み直しても結果は変わらないので、選び直しだけを出す。
-        expect(find.byIcon(Icons.folder_open_outlined), findsOneWidget);
+        expect(
+          find.ancestor(
+            of: find.byIcon(Icons.folder_open_outlined),
+            matching: find.byWidgetPredicate((w) => w is TextButton),
+          ),
+          findsOneWidget,
+        );
         expect(copies.removed, [chosen.path]);
         verifyNever(
           () => service.restore(
@@ -851,7 +860,8 @@ void main() {
       await tap(tester, 'Add this backup to my library');
 
       await tap(tester, 'Save backup');
-      await tap(tester, 'Cancel');
+      await tester.tap(find.byTooltip('Cancel').last);
+      await tester.pumpAndSettle();
 
       expect(find.text('Retry'), findsOneWidget);
       expect(copies.removed, isEmpty);
@@ -859,9 +869,8 @@ void main() {
 
     testWidgets('本人確認をやめたら、再試行は出さず複製を消す', (tester) async {
       failRestore();
-      when(
-        () => security.hasPasscode(),
-      ).thenAnswer((_) async => Result.success(true));
+      when(() => security.hasPasscode())
+          .thenAnswer((_) async => Result.success(true));
       await pump(
         tester,
         settings: () async => const PrivacySettings(isAppLockEnabled: true),

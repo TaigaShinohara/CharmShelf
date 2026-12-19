@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -137,7 +138,7 @@ class TreeFolderNode extends ConsumerWidget {
                         color: theme.colorScheme.primaryContainer.withValues(
                           alpha: 0.14,
                         ),
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                         border: Border(
                           left: BorderSide(
                             color: theme.colorScheme.primary,
@@ -193,7 +194,7 @@ class TreeFolderNode extends ConsumerWidget {
             child: Row(
               children: [
                 Icon(
-                  Icons.subdirectory_arrow_right_rounded,
+                  Icons.subdirectory_arrow_right_outlined,
                   size: 16,
                   color: theme.colorScheme.onSurfaceVariant.withValues(
                     alpha: 0.5,
@@ -221,10 +222,10 @@ class TreeFolderNode extends ConsumerWidget {
               alpha: 0.65,
             ),
             borderRadius: const BorderRadius.only(
-              bottomLeft: Radius.circular(8),
-              bottomRight: Radius.circular(8),
-              topLeft: Radius.circular(4),
-              topRight: Radius.circular(4),
+              bottomLeft: Radius.circular(AppRadius.sm),
+              bottomRight: Radius.circular(AppRadius.sm),
+              topLeft: Radius.circular(AppRadius.xs),
+              topRight: Radius.circular(AppRadius.xs),
             ),
             border: Border(
               left: BorderSide(

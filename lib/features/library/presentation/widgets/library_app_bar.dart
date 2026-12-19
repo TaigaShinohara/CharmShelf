@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/shared/icons/library_action_icons.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -107,7 +108,7 @@ class LibraryAppBar extends StatelessWidget {
           ? null
           : showSearch
           ? IconButton(
-              icon: const Icon(Icons.arrow_back),
+              icon: const Icon(Icons.arrow_back_outlined),
               tooltip: l10n.libraryCloseSearch,
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints.tightFor(width: 48, height: 48),
@@ -115,10 +116,9 @@ class LibraryAppBar extends StatelessWidget {
             )
           : (hasBackButton
                 ? IconButton(
-                    icon: const Icon(Icons.arrow_back),
-                    tooltip: MaterialLocalizations.of(
-                      context,
-                    ).backButtonTooltip,
+                    icon: const Icon(Icons.arrow_back_outlined),
+                    tooltip: MaterialLocalizations.of(context)
+                        .backButtonTooltip,
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints.tightFor(
                       width: 48,
@@ -135,14 +135,12 @@ class LibraryAppBar extends StatelessWidget {
               key: const ValueKey('library-search-field'),
               height: 48,
               decoration: BoxDecoration(
-                color: Theme.of(
-                  context,
-                ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.65),
-                borderRadius: BorderRadius.circular(24),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest
+                    .withValues(alpha: 0.65),
+                borderRadius: BorderRadius.circular(AppRadius.xl),
                 border: Border.all(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.outlineVariant.withValues(alpha: 0.25),
+                  color: Theme.of(context).colorScheme.outlineVariant
+                      .withValues(alpha: 0.25),
                   width: 0.8,
                 ),
               ),
@@ -170,7 +168,7 @@ class LibraryAppBar extends StatelessWidget {
                         fontSize: 14.5,
                       ),
                       prefixIcon: Icon(
-                        Icons.search,
+                        Icons.search_outlined,
                         size: 20,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
@@ -186,7 +184,7 @@ class LibraryAppBar extends StatelessWidget {
                       ),
                       suffixIcon: value.text.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(Icons.close, size: 18),
+                              icon: const Icon(Icons.close_outlined, size: 18),
                               tooltip: l10n.commonClear,
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints.tightFor(
@@ -232,13 +230,13 @@ class LibraryAppBar extends StatelessWidget {
               PopupMenuButton<SearchTarget>(
                 key: const ValueKey('library-search-options'),
                 tooltip: l10n.librarySearchTarget,
-                icon: const Icon(Icons.more_horiz),
+                icon: const Icon(Icons.more_horiz_outlined),
                 onSelected: onSearchTargetChanged,
                 itemBuilder: (context) => [
                   _searchTargetMenuItem(
                     target: SearchTarget.filesIncluded,
                     currentTarget: searchTarget,
-                    icon: Icons.search,
+                    icon: Icons.search_outlined,
                     label: l10n.librarySearchFilesIncluded,
                   ),
                   _searchTargetMenuItem(
@@ -287,12 +285,12 @@ class LibraryAppBar extends StatelessWidget {
                                         minimumSize: const Size(48, 48),
                                         foregroundColor:
                                             filter.searchWithinParent
-                                            ? Theme.of(
-                                                context,
-                                              ).colorScheme.primary
-                                            : Theme.of(
-                                                context,
-                                              ).colorScheme.onSurfaceVariant,
+                                            ? Theme.of(context)
+                                                  .colorScheme
+                                                  .primary
+                                            : Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
                                       ),
                                       onPressed: () =>
                                           onSearchScopeChanged?.call(true),
@@ -309,12 +307,12 @@ class LibraryAppBar extends StatelessWidget {
                                         minimumSize: const Size(48, 48),
                                         foregroundColor:
                                             filter.searchWithinParent
-                                            ? Theme.of(
-                                                context,
-                                              ).colorScheme.onSurfaceVariant
-                                            : Theme.of(
-                                                context,
-                                              ).colorScheme.primary,
+                                            ? Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurfaceVariant
+                                            : Theme.of(context)
+                                                  .colorScheme
+                                                  .primary,
                                       ),
                                       onPressed: () =>
                                           onSearchScopeChanged?.call(false),
@@ -338,7 +336,7 @@ class LibraryAppBar extends StatelessWidget {
                                   children: [
                                     Expanded(child: Text(targetLabel)),
                                     const SizedBox(width: 8),
-                                    const Icon(Icons.close, size: 20),
+                                    const Icon(Icons.close_outlined, size: 20),
                                   ],
                                 ),
                               ),
@@ -371,7 +369,7 @@ class LibraryAppBar extends StatelessWidget {
       icon: iconWidget,
       title: Text(label),
       trailing: target == currentTarget
-          ? const Icon(Icons.check, size: 20)
+          ? const Icon(Icons.check_outlined, size: 20)
           : null,
     );
   }

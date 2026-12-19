@@ -51,14 +51,20 @@ class TutorialListPage extends ConsumerWidget {
                     icon: Icons.auto_awesome_outlined,
                     title: l10n.tutorialOnboardingTitle,
                     subtitle: l10n.tutorialSceneOnboarding,
-                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    trailing: const Icon(
+                      Icons.chevron_right_outlined,
+                      size: 18,
+                    ),
                     onTap: () => _showOnboarding(context),
                   ),
                   SettingsTile(
                     icon: Icons.library_books_outlined,
                     title: l10n.tutorialLibraryTitle,
                     subtitle: l10n.tutorialSceneLibrary,
-                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    trailing: const Icon(
+                      Icons.chevron_right_outlined,
+                      size: 18,
+                    ),
                     onTap: () => _reviewOnScreen(
                       context,
                       ref,
@@ -70,7 +76,10 @@ class TutorialListPage extends ConsumerWidget {
                     icon: Icons.home_outlined,
                     title: l10n.tutorialHomeTitle,
                     subtitle: l10n.tutorialSceneHome,
-                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    trailing: const Icon(
+                      Icons.chevron_right_outlined,
+                      size: 18,
+                    ),
                     onTap: () => _reviewOnScreen(
                       context,
                       ref,
@@ -82,7 +91,10 @@ class TutorialListPage extends ConsumerWidget {
                     icon: Icons.visibility_off_outlined,
                     title: l10n.tutorialHiddenTitle,
                     subtitle: l10n.tutorialSceneAfterHide,
-                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    trailing: const Icon(
+                      Icons.chevron_right_outlined,
+                      size: 18,
+                    ),
                     onTap: () => _reviewOnScreen(
                       context,
                       ref,
@@ -94,7 +106,10 @@ class TutorialListPage extends ConsumerWidget {
                     icon: Icons.archive_outlined,
                     title: l10n.tutorialArchiveTitle,
                     subtitle: l10n.tutorialSceneAfterArchive,
-                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    trailing: const Icon(
+                      Icons.chevron_right_outlined,
+                      size: 18,
+                    ),
                     onTap: () => _reviewOnScreen(
                       context,
                       ref,
@@ -106,7 +121,10 @@ class TutorialListPage extends ConsumerWidget {
                     icon: Icons.add_to_photos_outlined,
                     title: l10n.tutorialImportPickerTitle,
                     subtitle: l10n.tutorialSceneImport,
-                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    trailing: const Icon(
+                      Icons.chevron_right_outlined,
+                      size: 18,
+                    ),
                     onTap: () => _reviewOnScreen(
                       context,
                       ref,
@@ -124,7 +142,7 @@ class TutorialListPage extends ConsumerWidget {
                     icon: Icons.auto_stories_outlined,
                     title: l10n.tutorialWelcomeGuideTitle,
                     subtitle: l10n.tutorialWelcomeGuideSubtitle,
-                    trailing: const Icon(Icons.open_in_new, size: 18),
+                    trailing: const Icon(Icons.open_in_new_outlined, size: 18),
                     onTap: () => ref
                         .read(currentTabIndexProvider.notifier)
                         .goToLibrary(),
@@ -133,10 +151,10 @@ class TutorialListPage extends ConsumerWidget {
               ),
               SettingsSection(
                 title: l10n.settingsTutorialManagementTitle,
-                icon: Icons.restart_alt,
+                icon: Icons.restart_alt_outlined,
                 children: [
                   SettingsTile(
-                    icon: Icons.restart_alt,
+                    icon: Icons.restart_alt_outlined,
                     title: l10n.settingsTutorialReset,
                     subtitle: l10n.settingsTutorialResetSubtitle,
                     onTap: () => _confirmTutorialReset(context, ref),

@@ -73,7 +73,7 @@ class TrashScreen extends ConsumerWidget {
                   icon: Icons.delete_outline,
                   title: l10n.libraryTrashEmpty,
                   action: FilledButton.icon(
-                    icon: const Icon(Icons.arrow_back),
+                    icon: const Icon(Icons.arrow_back_outlined),
                     label: Text(l10n.libraryTitle),
                     onPressed: () {
                       ref.read(currentTabIndexProvider.notifier).goToLibrary();
@@ -159,12 +159,12 @@ class TrashScreen extends ConsumerWidget {
         title: p.basename(item.path),
         items: [
           ActionSheetItem<_TrashAction>(
-            icon: Icons.restore,
+            icon: Icons.restore_outlined,
             label: l10n.libraryTrashRestore,
             value: _TrashAction.restore,
           ),
           ActionSheetItem<_TrashAction>(
-            icon: Icons.delete_forever,
+            icon: Icons.delete_forever_outlined,
             label: l10n.libraryTrashDeletePermanently,
             value: _TrashAction.deletePermanently,
             isDestructive: true,

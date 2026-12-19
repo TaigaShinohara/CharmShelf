@@ -14,6 +14,7 @@ import 'package:private_shelf/features/library/application/use_cases/restore_tra
 import 'package:private_shelf/features/library/presentation/providers/trash_provider.dart';
 import 'package:private_shelf/features/library/presentation/screens/trash_screen.dart';
 import 'package:private_shelf/features/library/presentation/widgets/media_list_tile.dart';
+
 import '../../../../helpers/test_helpers.dart';
 
 class _MockMediaRepository extends Mock implements MediaRepository {}
@@ -40,18 +41,14 @@ void main() {
       ..isTrashRoot = true
       ..trashPath = '.trash/delete-1/a.jpg';
 
-    when(
-      () => repository.getTrashedRoots(),
-    ).thenAnswer((_) async => Result.success([root]));
-    when(
-      () => repository.getTrashedItems(any()),
-    ).thenAnswer((_) async => Result.success([root]));
-    when(
-      () => repository.getTrashedCollections(any()),
-    ).thenAnswer((_) async => Result.success(const <MediaCollection>[]));
-    when(
-      () => restore.invoke(root, newName: null, newParentPath: null),
-    ).thenAnswer((_) async => Result.success(null));
+    when(() => repository.getTrashedRoots())
+        .thenAnswer((_) async => Result.success([root]));
+    when(() => repository.getTrashedItems(any()))
+        .thenAnswer((_) async => Result.success([root]));
+    when(() => repository.getTrashedCollections(any()))
+        .thenAnswer((_) async => Result.success(const <MediaCollection>[]));
+    when(() => restore.invoke(root, newName: null, newParentPath: null))
+        .thenAnswer((_) async => Result.success(null));
   });
 
   testWidgets('空のゴミ箱からライブラリに戻れる', (tester) async {
@@ -66,7 +63,7 @@ void main() {
 
     expect(find.text('ごみ箱は空です'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'ライブラリ'), findsOneWidget);
-    expect(find.byIcon(Icons.arrow_back), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_back_outlined), findsOneWidget);
   });
 
   testWidgets('ゴミ箱から元に戻す前に確認を表示する', (tester) async {
@@ -84,20 +81,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byIcon(Icons.restore_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.more_vert), findsNothing);
+    expect(find.byIcon(Icons.more_vert_outlined), findsNothing);
 
     await tester.tap(find.byIcon(Icons.restore_outlined));
     await tester.pumpAndSettle();
 
-    expect(find.text('「a.jpg」をゴミ箱から元に戻しますか？'), findsOneWidget);
+    expect(find.text('「a.jpg」をごみ箱から元に戻しますか？'), findsOneWidget);
     verifyNever(() => restore.invoke(root, newName: null, newParentPath: null));
 
     await tester.tap(find.text('元に戻す').last);
     await tester.pumpAndSettle();
 
-    verify(
-      () => restore.invoke(root, newName: null, newParentPath: null),
-    ).called(1);
+    verify(() => restore.invoke(root, newName: null, newParentPath: null))
+        .called(1);
   });
 
   testWidgets('完全削除の確認に件数と不可逆性を表示する', (tester) async {
@@ -123,7 +119,7 @@ void main() {
     tester.widget<MediaListTile>(find.byType(MediaListTile)).onTap!();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.delete_forever));
+    await tester.tap(find.byIcon(Icons.delete_forever_outlined));
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
 

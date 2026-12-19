@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/shared/widgets/feedback/app_snackbar.dart';
 import 'package:private_shelf/shared/widgets/feedback/app_menu_action_feedback.dart';
@@ -152,7 +153,7 @@ class CollectionActionSheet extends ConsumerWidget {
                             _showAliasDialog(context, ref, collection, l10n),
                       ),
                       ActionSheetTile(
-                        icon: Icons.edit_note,
+                        icon: Icons.edit_note_outlined,
                         label: l10n.settingsCollectionNotes,
                         subtitle: collection.notes,
                         onTap: () =>
@@ -166,9 +167,8 @@ class CollectionActionSheet extends ConsumerWidget {
                         onChanged: (value) async {
                           await ref
                               .read(
-                                collectionNotifierProvider(
-                                  collectionPath,
-                                ).notifier,
+                                collectionNotifierProvider(collectionPath)
+                                    .notifier,
                               )
                               .updateSplitSpreadView(value);
                         },
@@ -231,7 +231,7 @@ class CollectionActionSheet extends ConsumerWidget {
               children: [
                 ActionSheetSwitchTile(
                   icon: collection.isHidden
-                      ? Icons.visibility_off
+                      ? Icons.visibility_off_outlined
                       : Icons.visibility_outlined,
                   label: l10n.settingsFileActionHide,
                   value: collection.isHidden,
@@ -254,7 +254,7 @@ class CollectionActionSheet extends ConsumerWidget {
             ActionSheetDangerSection(
               actions: [
                 DangerAction(
-                  icon: isExternal ? Icons.link_off : null,
+                  icon: isExternal ? Icons.link_off_outlined : null,
                   iconWidget: isExternal
                       ? null
                       : const CatalogizeIcon.release(),
@@ -312,7 +312,7 @@ class CollectionActionSheet extends ConsumerWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: theme.colorScheme.primaryContainer.withValues(alpha: 0.4),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(
               color: theme.colorScheme.primary.withValues(alpha: 0.3),
             ),
@@ -343,7 +343,7 @@ class CollectionActionSheet extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         visualDensity: VisualDensity.compact,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
                       ),
                       onPressed: onPressed,
@@ -447,7 +447,7 @@ class CollectionActionSheet extends ConsumerWidget {
         ),
         ActionSheetItem(
           label: l10n.settingsCollectionTitle,
-          icon: Icons.title,
+          icon: Icons.title_outlined,
           value: 'title',
         ),
         ActionSheetItem(

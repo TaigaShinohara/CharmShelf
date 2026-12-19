@@ -1,13 +1,15 @@
 import 'dart:math' as math;
 import 'dart:ui';
+
 import 'package:material_ui/material_ui.dart';
+
+import 'premium_app_bar.dart';
 
 /// アプリ全体で統一されたプレミアムなヘッダー
 ///
 /// 特徴:
 /// - グラスモーフィズム (12px blur)
 /// - グラデーション背景
-/// - 装飾的な浮遊円
 /// - SliverAppBar ベースで伸縮・ピン留めに対応
 class PremiumSliverAppBar extends StatelessWidget {
   const PremiumSliverAppBar({
@@ -24,7 +26,6 @@ class PremiumSliverAppBar extends StatelessWidget {
     this.stretch = true,
     this.gradient,
     this.background,
-    this.showDecoration = true,
     this.centerTitle = false,
     this.titlePadding,
     this.leading,
@@ -50,7 +51,6 @@ class PremiumSliverAppBar extends StatelessWidget {
   final bool stretch;
   final Gradient? gradient;
   final Widget? background;
-  final bool showDecoration;
   final bool centerTitle;
   final EdgeInsetsGeometry? titlePadding;
   final PreferredSizeWidget? bottom;
@@ -126,7 +126,7 @@ class PremiumSliverAppBar extends StatelessWidget {
           final curvedT = Curves.easeInCubic.transform(t);
 
           final titleColor = inlineTitle
-              ? colorScheme.onSurface
+              ? colorScheme.primary
               : (Color.lerp(
                       colorScheme.primary,
                       colorScheme.onSurface,
@@ -156,20 +156,27 @@ class PremiumSliverAppBar extends StatelessWidget {
                   titleText,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: titleColor,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.35,
-                    shadows: inlineTitle
-                        ? null
-                        : [
-                            Shadow(
-                              color: Colors.black.withValues(alpha: 0.1),
-                              offset: const Offset(0, 1),
-                              blurRadius: 4,
-                            ),
-                          ],
-                  ),
+                  style:
+                      (inlineTitle
+                              ? PremiumAppBar.titleStyle(theme)
+                              : theme.textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.35,
+                                ))
+                          ?.copyWith(
+                            color: titleColor,
+                            shadows: inlineTitle
+                                ? null
+                                : [
+                                    Shadow(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.1,
+                                      ),
+                                      offset: const Offset(0, 1),
+                                      blurRadius: 4,
+                                    ),
+                                  ],
+                          ),
                 )
               : (title ?? const SizedBox.shrink());
 
@@ -198,27 +205,6 @@ class PremiumSliverAppBar extends StatelessWidget {
                               ),
                         ),
                       ),
-                      if (showDecoration)
-                        Stack(
-                          children: [
-                            Positioned(
-                              right: -40,
-                              top: -30,
-                              child: _DecorationCircle(
-                                size: 160,
-                                color: onPrimary.withValues(alpha: 0.12),
-                              ),
-                            ),
-                            Positioned(
-                              left: -20,
-                              top: 40,
-                              child: _DecorationCircle(
-                                size: 100,
-                                color: onPrimary.withValues(alpha: 0.08),
-                              ),
-                            ),
-                          ],
-                        ),
                       if (background != null) ...[background!],
                       Container(
                         decoration: BoxDecoration(
@@ -379,12 +365,11 @@ class PremiumSliverAppBar extends StatelessWidget {
                                 child: Align(
                                   alignment: Alignment.center,
                                   child: IconButton(
-                                    icon: const Icon(Icons.arrow_back),
+                                    icon: const Icon(Icons.arrow_back_outlined),
                                     onPressed: () =>
-                                        Navigator.of(context).pop(),
-                                    tooltip: MaterialLocalizations.of(
-                                      context,
-                                    ).backButtonTooltip,
+                                        Navigator.of(context).maybePop(),
+                                    tooltip: MaterialLocalizations.of(context)
+                                        .backButtonTooltip,
                                   ),
                                 ),
                               )
@@ -440,22 +425,6 @@ class PremiumSliverAppBar extends StatelessWidget {
           );
         },
       ),
-    );
-  }
-}
-
-class _DecorationCircle extends StatelessWidget {
-  const _DecorationCircle({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
   }
 }

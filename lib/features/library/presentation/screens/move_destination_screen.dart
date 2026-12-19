@@ -1,3 +1,7 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+import 'package:private_shelf/shared/widgets/app_bar/premium_app_bar.dart';
+import 'package:private_shelf/core/feedback/snackbar_service.dart';
+import 'package:private_shelf/core/feedback/snackbar_config.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -63,8 +67,10 @@ class _MoveDestinationScreenState extends ConsumerState<MoveDestinationScreen> {
           .createFolder(name.trim());
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(userSafeErrorMessage(error, l10n))),
+        showAppSnackBar(
+          context,
+          message: userSafeErrorMessage(error, l10n),
+          type: SnackBarType.error,
         );
       }
     } finally {
@@ -77,9 +83,8 @@ class _MoveDestinationScreenState extends ConsumerState<MoveDestinationScreen> {
     final l10n = AppLocalizations.of(context)!;
     final asyncItems = ref.watch(libraryViewModelProvider);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.isCopy ? l10n.libraryCopyTo : l10n.libraryMoveTo),
-        leading: const BackButton(),
+      appBar: PremiumAppBar(
+        titleText: widget.isCopy ? l10n.libraryCopyTo : l10n.libraryMoveTo,
       ),
       body: asyncItems.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -179,7 +184,7 @@ class _MoveDestinationScreenState extends ConsumerState<MoveDestinationScreen> {
           : Theme.of(context).colorScheme.surface,
       child: InkWell(
         onTap: disabled ? null : () => _select(''),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(
@@ -198,7 +203,7 @@ class _MoveDestinationScreenState extends ConsumerState<MoveDestinationScreen> {
               if (disabled)
                 Text(l10n.libraryMoveCurrentLocationBadge)
               else
-                const Icon(Icons.chevron_right),
+                const Icon(Icons.chevron_right_outlined),
             ],
           ),
         ),

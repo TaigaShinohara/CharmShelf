@@ -187,7 +187,7 @@ class _DefaultErrorWidget extends StatelessWidget {
             const SizedBox(height: 24),
             FilledButton.icon(
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(Icons.refresh_outlined),
               label: Text(l10n.commonRetry),
             ),
           ],

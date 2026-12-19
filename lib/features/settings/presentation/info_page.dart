@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -64,7 +65,7 @@ class InfoPage extends StatelessWidget {
       ),
       codeblockDecoration: BoxDecoration(
         color: colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(8.0),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
         border: Border.all(
           color: colorScheme.outlineVariant.withValues(alpha: 0.5),
         ),
@@ -72,7 +73,7 @@ class InfoPage extends StatelessWidget {
       codeblockPadding: const EdgeInsets.all(12.0),
       blockquoteDecoration: BoxDecoration(
         color: colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(4.0),
+        borderRadius: BorderRadius.circular(AppRadius.xs),
         border: Border(
           left: BorderSide(color: colorScheme.primary, width: 4.0),
         ),
@@ -100,7 +101,7 @@ class InfoPage extends StatelessWidget {
                   child: Material(
                     color: colorScheme.surfaceContainerLow,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
                       side: BorderSide(
                         color: colorScheme.outlineVariant.withValues(
                           alpha: 0.4,
@@ -120,7 +121,9 @@ class InfoPage extends StatelessWidget {
                               height: 42,
                               decoration: BoxDecoration(
                                 color: colorScheme.primaryContainer,
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.md,
+                                ),
                               ),
                               child: Icon(
                                 Icons.article_outlined,

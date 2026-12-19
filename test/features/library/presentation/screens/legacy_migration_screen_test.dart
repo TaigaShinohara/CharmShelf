@@ -182,7 +182,7 @@ void main() {
     await tester.tap(find.text('元のデータを削除する'));
     await tester.pumpAndSettle();
     expect(find.text('以前のデータを削除しますか？'), findsOneWidget);
-    await tester.tap(find.text('キャンセル'));
+    await tester.tap(find.byTooltip('キャンセル').last);
     await tester.pumpAndSettle();
     verifyNever(() => service.deleteRestoredOriginals());
     await tester.tap(find.text('元のデータを削除する'));
@@ -243,7 +243,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('以前のデータを削除しますか？'), findsOneWidget);
     expect(find.textContaining('元に戻せません'), findsOneWidget);
-    await tester.tap(find.text('キャンセル'));
+    await tester.tap(find.byTooltip('キャンセル').last);
     await tester.pumpAndSettle();
     verifyNever(() => service.execute(restore: false));
     expect(find.widgetWithText(FilledButton, '引き継ぐ'), findsOneWidget);

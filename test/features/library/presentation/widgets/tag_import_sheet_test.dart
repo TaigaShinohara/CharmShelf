@@ -38,7 +38,7 @@ void main() {
     // 「テキストからインポート」セグメントをタップ
     final textSegmentFinder = find.descendant(
       of: find.byType(SegmentedButton<bool>),
-      matching: find.byIcon(Icons.text_fields),
+      matching: find.byIcon(Icons.text_fields_outlined),
     );
     expect(textSegmentFinder, findsOneWidget);
     await tester.tap(textSegmentFinder);

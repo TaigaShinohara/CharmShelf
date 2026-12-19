@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
+
 import '../widgets.dart';
 import 'sheet_handle.dart';
 
@@ -66,7 +67,7 @@ class AppBottomSheet extends StatelessWidget {
                   if (title != null || showCloseButton)
                     IconButton(
                       tooltip: l10n.tooltipClose,
-                      icon: const Icon(Icons.close),
+                      icon: const Icon(Icons.close_outlined),
                       onPressed: dismissBlocked
                           ? null
                           : () => Navigator.maybePop(context),

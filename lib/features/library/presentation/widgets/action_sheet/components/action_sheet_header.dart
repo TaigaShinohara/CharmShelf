@@ -1,5 +1,8 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:private_shelf/shared/icons/library_action_icons.dart';
+
 import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -86,7 +89,7 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(
           color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
         ),
@@ -121,7 +124,9 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
                                   margin: const EdgeInsets.only(bottom: 4),
                                   decoration: BoxDecoration(
                                     color: theme.colorScheme.primaryContainer,
-                                    borderRadius: BorderRadius.circular(6),
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.sm,
+                                    ),
                                   ),
                                   child: Text(
                                     collection.displayTypeLabel(context),
@@ -203,7 +208,7 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
                   Padding(
                     padding: const EdgeInsets.only(top: 10),
                     child: AppMenuActionFeedback(
-                      icon: Icons.view_list,
+                      icon: Icons.view_list_outlined,
                       iconColor: theme.colorScheme.primary,
                       iconSize: 20,
                       onPressed: widget.onOpenContents!,
@@ -221,7 +226,9 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
                               ),
                               minimumSize: const Size.fromHeight(42),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.md,
+                                ),
                               ),
                             ),
                             onPressed: onPressed,
@@ -269,7 +276,7 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
                     duration: const Duration(milliseconds: 200),
                     turns: _isInfoExpanded ? 0.5 : 0.0,
                     child: Icon(
-                      Icons.keyboard_arrow_down_rounded,
+                      Icons.keyboard_arrow_down_outlined,
                       size: 18,
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -461,7 +468,7 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
         height: size,
         decoration: BoxDecoration(
           color: theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: _buildItemIcon(
           color: theme.colorScheme.onSurfaceVariant,
@@ -495,7 +502,7 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
       height: size,
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: _buildItemIcon(
         color: theme.colorScheme.onSurfaceVariant,
@@ -515,7 +522,7 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
     final file = File(p.join(docsPath, relativePath));
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: Image.file(
         file,
         width: size,
@@ -555,7 +562,7 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
       data: (bytes) {
         if (bytes != null && bytes.isNotEmpty) {
           return ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             child: Image.memory(
               bytes,
               width: size,
@@ -571,7 +578,7 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
           height: size,
           decoration: BoxDecoration(
             color: theme.colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           child: _buildItemIcon(
             color: theme.colorScheme.onSurfaceVariant,
@@ -584,7 +591,7 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
         height: size,
         decoration: BoxDecoration(
           color: theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: const Center(
           child: SizedBox(
@@ -599,7 +606,7 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
         height: size,
         decoration: BoxDecoration(
           color: theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: _buildItemIcon(
           color: theme.colorScheme.onSurfaceVariant,
@@ -618,14 +625,14 @@ class _ActionSheetHeaderState extends ConsumerState<ActionSheetHeader> {
 
   IconData _getIconData() {
     final item = widget.item;
-    if (item == null) return Icons.folder;
-    if (item.type == MediaType.folder) return Icons.folder;
-    if (item.isImage) return Icons.image;
-    if (item.isVideo) return Icons.movie;
-    if (item.isAudio) return Icons.audiotrack;
-    if (item.isDocument) return Icons.description;
-    if (item.isArchive) return Icons.folder_zip;
-    return Icons.insert_drive_file;
+    if (item == null) return Icons.folder_outlined;
+    if (item.type == MediaType.folder) return Icons.folder_outlined;
+    if (item.isImage) return Icons.image_outlined;
+    if (item.isVideo) return Icons.movie_outlined;
+    if (item.isAudio) return Icons.audiotrack_outlined;
+    if (item.isDocument) return Icons.description_outlined;
+    if (item.isArchive) return Icons.folder_zip_outlined;
+    return Icons.insert_drive_file_outlined;
   }
 }
 

@@ -42,9 +42,9 @@ class CatalogStatusIcon extends StatelessWidget {
         shaderCallback: gradient.createShader,
         child: Icon(
           switch (_type) {
-            _CatalogStatusIconType.favorite => Icons.favorite,
-            _CatalogStatusIconType.hidden => Icons.visibility_off,
-            _CatalogStatusIconType.pin => Icons.push_pin,
+            _CatalogStatusIconType.favorite => Icons.favorite_outlined,
+            _CatalogStatusIconType.hidden => Icons.visibility_off_outlined,
+            _CatalogStatusIconType.pin => Icons.push_pin_outlined,
           },
           color: Colors.white,
           size: size * 0.71,

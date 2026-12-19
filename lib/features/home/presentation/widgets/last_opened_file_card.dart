@@ -1,4 +1,8 @@
+import 'package:private_shelf/core/feedback/snackbar_service.dart';
+import 'package:private_shelf/core/feedback/snackbar_config.dart';
+
 import 'dart:io';
+
 import 'recent_history_widgets.dart';
 import '../../../library/presentation/widgets/file_action_sheet.dart';
 import '../../../../shared/widgets/sheets/app_bottom_sheet.dart';
@@ -91,8 +95,7 @@ class _LastOpenedFileCardState extends ConsumerState<LastOpenedFileCard> {
         sourceType: MediaSourceType.localCopy,
         includeHidden: hidden,
       );
-      if (!mounted ||
-          hidden != (ref.read(secretModeProvider).value ?? false)) {
+      if (!mounted || hidden != (ref.read(secretModeProvider).value ?? false)) {
         return;
       }
       if (item == null) {
@@ -114,10 +117,10 @@ class _LastOpenedFileCardState extends ConsumerState<LastOpenedFileCard> {
   void _unavailable() {
     ref.invalidate(recentlyOpenedFilesProvider);
     ref.invalidate(recentFilesHistoryProvider);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(AppLocalizations.of(context)!.homeRecentUnavailable),
-      ),
+    showAppSnackBar(
+      context,
+      message: AppLocalizations.of(context)!.homeRecentUnavailable,
+      type: SnackBarType.warning,
     );
   }
 

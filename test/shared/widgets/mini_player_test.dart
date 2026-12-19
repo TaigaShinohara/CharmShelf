@@ -94,12 +94,12 @@ void main() {
     expect(mockNotifier.expandCalled, isTrue);
 
     // 一時停止ボタンをタップ
-    await tester.tap(find.byIcon(Icons.pause_rounded));
+    await tester.tap(find.byIcon(Icons.pause_outlined));
     await tester.pump();
     expect(mockNotifier.pauseCalled, isTrue);
 
     // 閉じるボタンをタップ
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(find.byIcon(Icons.close_outlined));
     await tester.pump();
     expect(mockNotifier.stopCalled, isTrue);
   });

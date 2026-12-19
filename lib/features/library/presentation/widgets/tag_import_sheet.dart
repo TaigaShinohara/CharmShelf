@@ -239,12 +239,12 @@ Exciting
               ButtonSegment(
                 value: true,
                 label: Text(l10n.settingsTagPresetImportFromFile),
-                icon: const Icon(Icons.file_present),
+                icon: const Icon(Icons.file_present_outlined),
               ),
               ButtonSegment(
                 value: false,
                 label: Text(l10n.settingsTagPresetImportFromText),
-                icon: const Icon(Icons.text_fields),
+                icon: const Icon(Icons.text_fields_outlined),
               ),
             ],
             selected: {_isFileMode},
@@ -292,7 +292,7 @@ Exciting
                   height: 16,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Icon(Icons.search),
+              : const Icon(Icons.search_outlined),
           label: Text(
             _isImporting
                 ? l10n.settingsTagPresetImporting
@@ -370,7 +370,7 @@ Exciting
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: theme.colorScheme.errorContainer,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: ListView.builder(
               shrinkWrap: true,
@@ -397,7 +397,10 @@ Exciting
             ),
             child: Row(
               children: [
-                Icon(Icons.check_circle, color: theme.appColors.success),
+                Icon(
+                  Icons.check_circle_outlined,
+                  color: theme.appColors.success,
+                ),
                 AppSpacing.gapHorizontalSm,
                 Expanded(
                   child: AppText(
@@ -422,7 +425,7 @@ Exciting
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.fact_check),
+                    : const Icon(Icons.fact_check_outlined),
                 label: Text(l10n.settingsTagPresetImportCheck),
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 56)),
               ),
@@ -604,7 +607,7 @@ Exciting
           color: theme.colorScheme.surfaceContainerHighest.withValues(
             alpha: 0.3,
           ),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
           border: Border.all(color: theme.dividerColor),
         ),
         child: Center(
@@ -630,7 +633,7 @@ Exciting
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
         border: Border.all(color: theme.dividerColor),
       ),
       child: Column(
@@ -662,7 +665,7 @@ Exciting
                           ),
                           decoration: BoxDecoration(
                             color: theme.colorScheme.primaryContainer,
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
                           ),
                           child: AppText(
                             facetName,
@@ -686,7 +689,7 @@ Exciting
                             children: [
                               hasParent
                                   ? Icon(
-                                      Icons.subdirectory_arrow_right,
+                                      Icons.subdirectory_arrow_right_outlined,
                                       size: 14,
                                       color: theme.colorScheme.primary,
                                     )

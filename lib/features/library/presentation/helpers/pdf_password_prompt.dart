@@ -1,3 +1,5 @@
+import 'package:private_shelf/shared/widgets/dialogs/dialog_actions.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -106,20 +108,26 @@ class _PdfPasswordDialogState extends State<_PdfPasswordDialog> {
                 ? l10n.viewerPdfShowPassword
                 : l10n.viewerPdfHidePassword,
             onPressed: () => setState(() => _obscured = !_obscured),
-            icon: Icon(_obscured ? Icons.visibility : Icons.visibility_off),
+            icon: Icon(
+              _obscured
+                  ? Icons.visibility_outlined
+                  : Icons.visibility_off_outlined,
+            ),
           ),
         ),
         onChanged: (_) => setState(() {}),
         onSubmitted: (_) => _submit(),
       ),
       actions: [
-        TextButton(
-          onPressed: () => _close(null),
-          child: Text(l10n.commonCancel),
-        ),
-        TextButton(
-          onPressed: _controller.text.isEmpty ? null : _submit,
-          child: Text(l10n.viewerPdfPasswordOpen),
+        DialogActionRow(
+          leading: DialogCloseButton(
+            onPressed: () => _close(null),
+            semanticLabel: l10n.commonCancel,
+          ),
+          trailing: FilledButton(
+            onPressed: _controller.text.isEmpty ? null : _submit,
+            child: Text(l10n.viewerPdfPasswordOpen),
+          ),
         ),
       ],
     );

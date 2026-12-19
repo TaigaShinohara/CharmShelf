@@ -1,4 +1,7 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -65,9 +68,8 @@ class MiniPlayer extends ConsumerWidget {
           padding: outerPadding,
           child: Material(
             elevation: 4,
-            shadowColor: Theme.of(
-              context,
-            ).colorScheme.shadow.withValues(alpha: isDark ? 0.28 : 0.14),
+            shadowColor: Theme.of(context).colorScheme.shadow
+                .withValues(alpha: isDark ? 0.28 : 0.14),
             color: colorScheme.surfaceContainerHigh,
             shape: RoundedRectangleBorder(
               borderRadius: borderRadius,
@@ -145,8 +147,8 @@ class MiniPlayer extends ConsumerWidget {
                                   padding: const EdgeInsets.all(8),
                                   icon: Icon(
                                     isPlaying
-                                        ? Icons.pause_rounded
-                                        : Icons.play_arrow_rounded,
+                                        ? Icons.pause_outlined
+                                        : Icons.play_arrow_outlined,
                                     color: colorScheme.onSurface,
                                   ),
                                   onPressed: () {
@@ -173,7 +175,7 @@ class MiniPlayer extends ConsumerWidget {
                               ),
                               padding: const EdgeInsets.all(8),
                               icon: Icon(
-                                Icons.close_rounded,
+                                Icons.close_outlined,
                                 color: colorScheme.onSurfaceVariant,
                               ),
                               onPressed: () {
@@ -331,7 +333,7 @@ class _MiniThumbnail extends ConsumerWidget {
       height: 42,
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       clipBehavior: Clip.antiAlias,
       child: _buildThumbnailContent(context, ref, useSecretMode),
@@ -345,7 +347,7 @@ class _MiniThumbnail extends ConsumerWidget {
   ) {
     if (useSecretMode == true) {
       return Icon(
-        item.isVideo ? Icons.videocam_rounded : Icons.music_note_rounded,
+        item.isVideo ? Icons.videocam_outlined : Icons.music_note_outlined,
         color: Theme.of(context).colorScheme.onSurfaceVariant,
         size: 22,
       );
@@ -374,7 +376,7 @@ class _MiniThumbnail extends ConsumerWidget {
           '[ImageDecodeTrace] mini_player skip non-image thumbnail itemId=${item.id} thumbPath=$thumbPath file=${file.path} ext=$ext',
         );
         return Icon(
-          item.isVideo ? Icons.videocam_rounded : Icons.music_note_rounded,
+          item.isVideo ? Icons.videocam_outlined : Icons.music_note_outlined,
           color: Theme.of(context).colorScheme.onSurfaceVariant,
           size: 22,
         );
@@ -391,7 +393,7 @@ class _MiniThumbnail extends ConsumerWidget {
             stackTrace,
           );
           return Icon(
-            item.isVideo ? Icons.videocam_rounded : Icons.music_note_rounded,
+            item.isVideo ? Icons.videocam_outlined : Icons.music_note_outlined,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
             size: 22,
           );
@@ -399,7 +401,7 @@ class _MiniThumbnail extends ConsumerWidget {
       );
     }
     return Icon(
-      item.isVideo ? Icons.videocam_rounded : Icons.music_note_rounded,
+      item.isVideo ? Icons.videocam_outlined : Icons.music_note_outlined,
       color: Theme.of(context).colorScheme.onSurfaceVariant,
       size: 22,
     );

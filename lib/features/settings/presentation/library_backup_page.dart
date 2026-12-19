@@ -1,3 +1,7 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+import 'package:private_shelf/shared/widgets/app_bar/premium_app_bar.dart';
+import 'package:private_shelf/shared/widgets/dialogs/dialog_actions.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -138,13 +142,15 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
           title: Text(l10n.libraryBackupPlaintextTitle),
           content: Text(l10n.libraryBackupPlaintextMessage),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(l10n.commonCancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(l10n.libraryBackupPlaintextConfirm),
+            DialogActionRow(
+              leading: DialogCloseButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                semanticLabel: l10n.commonCancel,
+              ),
+              trailing: FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(l10n.libraryBackupPlaintextConfirm),
+              ),
             ),
           ],
         ),
@@ -388,9 +394,8 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
     if (prepared == null) return;
     final l10n = AppLocalizations.of(context)!;
     final folderName = l10n.libraryBackupFolderName(
-      DateFormat.yMMMd(
-        Localizations.localeOf(context).toLanguageTag(),
-      ).format(prepared.createdAt.toLocal()),
+      DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag())
+          .format(prepared.createdAt.toLocal()),
     );
     _begin(l10n.libraryBackupRestoring);
     var restored = false;
@@ -538,7 +543,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
-        appBar: AppBar(title: Text(l10n.libraryBackupTitle)),
+        appBar: PremiumAppBar(titleText: l10n.libraryBackupTitle),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
           children: [
@@ -564,7 +569,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                 width: double.infinity,
                 child: FilledButton.icon(
                   onPressed: _busy || _confirming ? null : _export,
-                  icon: const Icon(Icons.save_alt),
+                  icon: const Icon(Icons.save_alt_outlined),
                   label: Text(l10n.libraryBackupCreate),
                 ),
               ),
@@ -572,10 +577,8 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  onPressed: _busy || _confirming
-                      ? null
-                      : _chooseRestore,
-                  icon: const Icon(Icons.restore),
+                  onPressed: _busy || _confirming ? null : _chooseRestore,
+                  icon: const Icon(Icons.restore_outlined),
                   label: Text(l10n.libraryBackupChoose),
                 ),
               ),
@@ -606,7 +609,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                       color: colorScheme.primaryContainer.withValues(
                         alpha: 0.35,
                       ),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       border: Border.all(
                         color: colorScheme.primary.withValues(alpha: 0.3),
                       ),
@@ -614,7 +617,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                     child: Row(
                       children: [
                         Icon(
-                          Icons.check_circle_rounded,
+                          Icons.check_circle_outlined,
                           color: colorScheme.primary,
                           size: 20,
                         ),
@@ -646,7 +649,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                     ),
                     decoration: BoxDecoration(
                       color: colorScheme.errorContainer,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       border: Border.all(
                         color: colorScheme.error.withValues(alpha: 0.35),
                       ),
@@ -655,7 +658,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(
-                          Icons.error_outline_rounded,
+                          Icons.error_outline_outlined,
                           color: colorScheme.error,
                           size: 20,
                         ),
@@ -740,7 +743,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         side: BorderSide(
           color: colorScheme.outlineVariant.withValues(alpha: 0.4),
         ),
@@ -806,7 +809,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                 color: colorScheme.surfaceContainerHighest.withValues(
                   alpha: 0.35,
                 ),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 border: Border.all(
                   color: colorScheme.outlineVariant.withValues(alpha: 0.25),
                 ),
@@ -819,7 +822,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       decoration: BoxDecoration(
                         color: colorScheme.surface,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                       ),
                       child: Column(
                         children: [
@@ -871,7 +874,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                             ),
                             const SizedBox(width: 2),
                             Icon(
-                              Icons.arrow_forward_rounded,
+                              Icons.arrow_forward_outlined,
                               size: 10,
                               color: colorScheme.primary,
                             ),
@@ -882,7 +885,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              Icons.arrow_back_rounded,
+                              Icons.arrow_back_outlined,
                               size: 10,
                               color: colorScheme.secondary,
                             ),
@@ -907,7 +910,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       decoration: BoxDecoration(
                         color: colorScheme.surface,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                       ),
                       child: Column(
                         children: [
@@ -918,7 +921,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                             ),
                             decoration: BoxDecoration(
                               color: colorScheme.primary,
-                              borderRadius: BorderRadius.circular(3),
+                              borderRadius: BorderRadius.circular(AppRadius.xs),
                             ),
                             child: const Text(
                               '.tagshelf',
@@ -973,7 +976,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
           elevation: 0,
           margin: EdgeInsets.zero,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             side: BorderSide(
               color: colorScheme.outlineVariant.withValues(alpha: 0.4),
             ),
@@ -984,7 +987,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildIncludedItem(
-                  icon: Icons.folder_open_rounded,
+                  icon: Icons.folder_open_outlined,
                   title: l10n.libraryBackupIncludedFilesTitle,
                   subtitle: l10n.libraryBackupIncludedFilesSubtitle,
                   colorScheme: colorScheme,
@@ -1000,7 +1003,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                 ),
                 const SizedBox(height: 8),
                 _buildIncludedItem(
-                  icon: Icons.history_toggle_off_rounded,
+                  icon: Icons.history_toggle_off_outlined,
                   title: l10n.libraryBackupIncludedStatusTitle,
                   subtitle: l10n.libraryBackupIncludedStatusSubtitle,
                   colorScheme: colorScheme,
@@ -1024,12 +1027,12 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                     color: colorScheme.surfaceContainerHighest.withValues(
                       alpha: 0.5,
                     ),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
                   child: Row(
                     children: [
                       Icon(
-                        Icons.remove_circle_outline_rounded,
+                        Icons.remove_circle_outline_outlined,
                         size: 15,
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -1065,7 +1068,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(
           color: colorScheme.outlineVariant.withValues(alpha: 0.25),
         ),
@@ -1078,7 +1081,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
             height: 30,
             decoration: BoxDecoration(
               color: colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
             child: Icon(icon, size: 16, color: colorScheme.onPrimaryContainer),
           ),
@@ -1123,7 +1126,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: colorScheme.primaryContainer.withValues(alpha: 0.3),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(
               color: colorScheme.primary.withValues(alpha: 0.25),
             ),
@@ -1178,7 +1181,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
           elevation: 0,
           margin: EdgeInsets.zero,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             side: BorderSide(
               color: colorScheme.outlineVariant.withValues(alpha: 0.4),
             ),
@@ -1206,14 +1209,14 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                 ),
                 const SizedBox(height: 8),
                 _buildNoticeRow(
-                  icon: Icons.sync_disabled_rounded,
+                  icon: Icons.sync_disabled_outlined,
                   text: l10n.libraryBackupNoticeManual,
                   colorScheme: colorScheme,
                   textTheme: textTheme,
                 ),
                 const SizedBox(height: 6),
                 _buildNoticeRow(
-                  icon: Icons.link_off_rounded,
+                  icon: Icons.link_off_outlined,
                   text: l10n.libraryBackupNoticeExternal,
                   colorScheme: colorScheme,
                   textTheme: textTheme,
@@ -1260,9 +1263,8 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
     required AppLocalizations l10n,
   }) {
     final folderName = l10n.libraryBackupFolderName(
-      DateFormat.yMMMd(
-        Localizations.localeOf(context).toLanguageTag(),
-      ).format(prepared.createdAt.toLocal()),
+      DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag())
+          .format(prepared.createdAt.toLocal()),
     );
 
     return Column(
@@ -1273,7 +1275,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
           elevation: 0,
           margin: EdgeInsets.zero,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             side: BorderSide(
               color: colorScheme.outlineVariant.withValues(alpha: 0.4),
             ),
@@ -1290,10 +1292,10 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                       height: 38,
                       decoration: BoxDecoration(
                         color: colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
                       child: Icon(
-                        Icons.task_alt_rounded,
+                        Icons.task_alt_outlined,
                         color: colorScheme.onPrimaryContainer,
                         size: 20,
                       ),
@@ -1333,7 +1335,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                     color: colorScheme.surfaceContainerHighest.withValues(
                       alpha: 0.45,
                     ),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
                   child: Row(
                     children: [
@@ -1390,7 +1392,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                     const SizedBox(width: 6),
                     Expanded(
                       child: _buildMetricBadge(
-                        icon: Icons.data_usage_rounded,
+                        icon: Icons.data_usage_outlined,
                         label: l10n.libraryBackupMetricSize,
                         value: _size(prepared.totalBytes),
                         colorScheme: colorScheme,
@@ -1426,7 +1428,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: colorScheme.primaryContainer.withValues(alpha: 0.3),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(
               color: colorScheme.primary.withValues(alpha: 0.25),
             ),
@@ -1498,7 +1500,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
         border: Border.all(
           color: colorScheme.outlineVariant.withValues(alpha: 0.25),
         ),
@@ -1540,7 +1542,9 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
       color: colorScheme.surfaceContainerHigh,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -1566,7 +1570,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
             const SizedBox(height: 8),
             LinearProgressIndicator(
               value: _total > 0 ? _completed / _total : null,
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(AppRadius.xs),
             ),
             if (_total > 0)
               Padding(

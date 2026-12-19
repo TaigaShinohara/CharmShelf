@@ -38,7 +38,7 @@ class ArchiveScreen extends ConsumerWidget {
                   icon: Icons.archive_outlined,
                   title: l10n.homeArchivedEmpty,
                   action: FilledButton.icon(
-                    icon: const Icon(Icons.arrow_back),
+                    icon: const Icon(Icons.arrow_back_outlined),
                     label: Text(l10n.libraryTitle),
                     onPressed: () {
                       ref.read(currentTabIndexProvider.notifier).goToLibrary();

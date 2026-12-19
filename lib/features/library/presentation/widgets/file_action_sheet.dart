@@ -165,7 +165,7 @@ class FileActionSheet extends ConsumerWidget {
           children: [
             ActionSheetSwitchTile(
               icon: currentItem.isHidden
-                  ? Icons.visibility_off
+                  ? Icons.visibility_off_outlined
                   : Icons.visibility_outlined,
               label: l10n.settingsFileActionHide,
               value: currentItem.isHidden,

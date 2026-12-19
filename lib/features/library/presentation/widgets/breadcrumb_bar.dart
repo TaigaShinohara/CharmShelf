@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/shared/widgets/feedback/app_snackbar.dart';
 import 'package:flutter/services.dart';
@@ -164,13 +165,17 @@ class _BreadcrumbBarState extends ConsumerState<BreadcrumbBar> {
     final selected = await showMenu<String>(
       context: context,
       position: position,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
       items: siblings.map((item) {
         final isCurrent = item.path == segment.path;
         final folderName = p.basename(item.path);
         return AppPopupMenuItem<String>(
           value: item.path,
-          iconData: isCurrent ? Icons.folder_open : Icons.folder_outlined,
+          iconData: isCurrent
+              ? Icons.folder_open_outlined
+              : Icons.folder_outlined,
           iconColor: isCurrent
               ? Theme.of(context).colorScheme.primary
               : Theme.of(context).colorScheme.onSurfaceVariant,
@@ -184,7 +189,7 @@ class _BreadcrumbBarState extends ConsumerState<BreadcrumbBar> {
           ),
           trailing: isCurrent
               ? Icon(
-                  Icons.check,
+                  Icons.check_outlined,
                   size: 16,
                   color: Theme.of(context).colorScheme.primary,
                 )
@@ -242,7 +247,7 @@ class _BreadcrumbBarState extends ConsumerState<BreadcrumbBar> {
               ),
             ),
             Icon(
-              Icons.chevron_right,
+              Icons.chevron_right_outlined,
               size: 16,
               color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
             ),
@@ -259,7 +264,7 @@ class _BreadcrumbBarState extends ConsumerState<BreadcrumbBar> {
                   ? segments.length - 1
                   : segments.length,
               separatorBuilder: (context, index) => Icon(
-                Icons.chevron_right,
+                Icons.chevron_right_outlined,
                 size: 16,
                 color: theme.colorScheme.onSurfaceVariant.withValues(
                   alpha: 0.5,
@@ -289,14 +294,16 @@ class _BreadcrumbBarState extends ConsumerState<BreadcrumbBar> {
                         onLongPress: !segment.isRoot
                             ? () => _showSiblingMenu(segment, itemContext)
                             : null,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                           decoration: isLast && !segment.isRoot
                               ? BoxDecoration(
                                   color: theme.colorScheme.primaryContainer
                                       .withValues(alpha: 0.35),
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.sm,
+                                  ),
                                 )
                               : null,
                           child: Center(
@@ -314,7 +321,7 @@ class _BreadcrumbBarState extends ConsumerState<BreadcrumbBar> {
                                   const SizedBox(width: 4),
                                 ] else if (isLast) ...[
                                   Icon(
-                                    Icons.folder_open_rounded,
+                                    Icons.folder_open_outlined,
                                     size: 16,
                                     color: theme.colorScheme.primary,
                                   ),
@@ -356,7 +363,7 @@ class _BreadcrumbBarState extends ConsumerState<BreadcrumbBar> {
                                     onPressed: () =>
                                         _showSiblingMenu(segment, itemContext),
                                     icon: Icon(
-                                      Icons.arrow_drop_down,
+                                      Icons.arrow_drop_down_outlined,
                                       size: 20,
                                       color: isLast
                                           ? theme.colorScheme.primary
@@ -381,7 +388,7 @@ class _BreadcrumbBarState extends ConsumerState<BreadcrumbBar> {
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: IconButton(
-                icon: const Icon(Icons.copy_all, size: 20),
+                icon: const Icon(Icons.copy_all_outlined, size: 20),
                 tooltip: l10n.libraryCopyPath,
                 onPressed: () {
                   Clipboard.setData(ClipboardData(text: widget.physicalPath!));

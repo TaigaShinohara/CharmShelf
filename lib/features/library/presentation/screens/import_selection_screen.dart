@@ -1,4 +1,7 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import '../../domain/models/import_preview_source.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -260,7 +263,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
             elevation: 0,
             color: theme.colorScheme.surfaceContainerLow,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(AppRadius.xl),
               side: BorderSide(color: theme.colorScheme.outlineVariant),
             ),
             child: Padding(
@@ -312,7 +315,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
               if (!isImporting) ...[
                 Icon(
                   isCancelling ? Icons.cancel_outlined : icon,
-                  size: 56,
+                  size: AppIconSize.emptyState,
                   color: isCancelling
                       ? theme.colorScheme.error
                       : theme.colorScheme.primary,
@@ -362,7 +365,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
-                      Icons.warning_amber_rounded,
+                      Icons.warning_amber_outlined,
                       size: 18,
                       color: theme.colorScheme.error,
                     ),
@@ -508,7 +511,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Text(
                   l10n.importAdvancedSettings,
@@ -536,9 +539,8 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
               Icons.insert_drive_file_outlined,
               l10n.importSelectionEstimateFiles(selectedFiles),
             ),
-            if (_collectSelectedLeafFiles(
-              rootNode,
-            ).every((file) => file.size != null && file.size! >= 0))
+            if (_collectSelectedLeafFiles(rootNode)
+                .every((file) => file.size != null && file.size! >= 0))
               _buildStatChip(
                 context,
                 Icons.storage_outlined,
@@ -552,12 +554,13 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
       child: Card(
+        margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         child: onTap == null
             ? Padding(padding: const EdgeInsets.all(16), child: summary)
             : InkWell(
                 onTap: onTap,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Row(
@@ -565,7 +568,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                       Expanded(child: summary),
                       const SizedBox(width: 8),
                       Icon(
-                        Icons.chevron_right_rounded,
+                        Icons.chevron_right_outlined,
                         color: theme.colorScheme.primary,
                         size: 28,
                       ),
@@ -613,7 +616,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -722,7 +725,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                       elevation: 0,
                       color: theme.colorScheme.surfaceContainerLow,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(AppRadius.xl),
                         side: BorderSide(
                           color: theme.colorScheme.outlineVariant,
                         ),
@@ -819,8 +822,8 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                                   ),
                                   icon: Icon(
                                     _showGrouping
-                                        ? Icons.expand_less
-                                        : Icons.expand_more,
+                                        ? Icons.expand_less_outlined
+                                        : Icons.expand_more_outlined,
                                   ),
                                   label: Text(l10n.importGroupingChange),
                                 ),
@@ -839,7 +842,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                                 onPressed: _openAdvancedSettings,
                                 iconAlignment: IconAlignment.end,
                                 icon: const Icon(
-                                  Icons.chevron_right_rounded,
+                                  Icons.chevron_right_outlined,
                                   size: 20,
                                 ),
                                 label: Text(l10n.importAdvancedSettings),
@@ -913,7 +916,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
         DecoratedBox(
           decoration: BoxDecoration(
             border: Border.all(color: theme.colorScheme.outlineVariant),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
           ),
           child: RadioGroup<ImportCatalogMode>(
             groupValue: mode,
@@ -992,7 +995,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                   height: 72,
                   decoration: BoxDecoration(
                     color: theme.colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: _FileThumbnailImage(
@@ -1011,7 +1014,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      Icons.zoom_in,
+                      Icons.zoom_in_outlined,
                       size: 12,
                       color: theme.colorScheme.onPrimary,
                     ),
@@ -1026,12 +1029,12 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
 
     final mainIcon = isFolderImport
         ? const CatalogizeIcon.outlined()
-        : const Icon(Icons.file_copy_rounded);
+        : const Icon(Icons.file_copy_outlined);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: IconTheme.merge(
         data: IconThemeData(size: 36, color: theme.colorScheme.primary),
@@ -1067,7 +1070,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                     _buildSelectedFileRow(context, leafFiles[index]),
               ),
             ),
-            icon: const Icon(Icons.list_alt),
+            icon: const Icon(Icons.list_alt_outlined),
             label: Text(l10n.importReviewAllFiles),
           ),
       ],
@@ -1108,9 +1111,9 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
               child: InkWell(
                 excludeFromSemantics: true,
                 onTap: () => _openMediaViewer(context, node),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                   child: SizedBox.square(
                     dimension: 48,
                     child: _FileThumbnailImage(
@@ -1239,9 +1242,9 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                                 textAlign: TextAlign.center,
                                 style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.error,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .error,
                                     ),
                               ),
                               const SizedBox(height: 8),
@@ -1250,7 +1253,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                               onPressed: state.hasImportSelection
                                   ? notifier.executeImport
                                   : null,
-                              icon: const Icon(Icons.playlist_add),
+                              icon: const Icon(Icons.playlist_add_outlined),
                               label: Text(
                                 _showAdvancedSettings
                                     ? l10n.importStart
@@ -1259,7 +1262,9 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                               style: FilledButton.styleFrom(
                                 minimumSize: const Size(double.infinity, 56),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.lg,
+                                  ),
                                 ),
                               ),
                             ),
@@ -1276,7 +1281,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                           style: OutlinedButton.styleFrom(
                             minimumSize: const Size(double.infinity, 56),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(AppRadius.lg),
                             ),
                           ),
                         ),
@@ -1307,7 +1312,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
         return _buildBusyState(
           context: context,
           status: ImportFlowStatus.importing,
-          icon: Icons.sync,
+          icon: Icons.sync_outlined,
           title: l10n.importImporting,
           subtitle: _busySubtitle(
             context: context,
@@ -1324,7 +1329,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
               children: [
                 Icon(
                   Icons.info_outline,
-                  size: 48,
+                  size: AppIconSize.emptyState,
                   color: Theme.of(context).appColors.textSecondary,
                 ),
                 const SizedBox(height: 16),
@@ -1411,7 +1416,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                         ),
                         child: Icon(
                           isIncomplete
-                              ? Icons.warning_amber_rounded
+                              ? Icons.warning_amber_outlined
                               : Icons.check_circle_rounded,
                           size: 72,
                           color: isIncomplete
@@ -1587,7 +1592,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                     setState(() => _openingResult = false);
                   }
                 },
-          icon: const Icon(Icons.open_in_new),
+          icon: const Icon(Icons.open_in_new_outlined),
           label: Text(
             catalog != null
                 ? l10n.importOpenCatalog
@@ -1601,7 +1606,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
       if (canRetry) ...[
         OutlinedButton.icon(
           onPressed: _retryFailedItems,
-          icon: const Icon(Icons.refresh),
+          icon: const Icon(Icons.refresh_outlined),
           label: Text(l10n.importPendingRetry),
         ),
         const SizedBox(height: 12),
@@ -1648,7 +1653,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             ),
             onPressed: () => notifier.setAllImportSelection(false),
-            icon: const Icon(Icons.check_box_outline_blank, size: 16),
+            icon: const Icon(Icons.check_box_outline_blank_outlined, size: 16),
             label: Text(
               l10n.importDeselectAll,
               style: theme.textTheme.labelSmall,
@@ -1657,12 +1662,12 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
           // 全展開 / 全折りたたみ
           IconButton(
             tooltip: l10n.importExpandAll,
-            icon: const Icon(Icons.unfold_more, size: 18),
+            icon: const Icon(Icons.unfold_more_outlined, size: 18),
             onPressed: () => notifier.setAllExpanded(true),
           ),
           IconButton(
             tooltip: l10n.importCollapseAll,
-            icon: const Icon(Icons.unfold_less, size: 18),
+            icon: const Icon(Icons.unfold_less_outlined, size: 18),
             onPressed: () => notifier.setAllExpanded(false),
           ),
         ],
@@ -1673,26 +1678,26 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
   Widget _buildFilterChips(BuildContext context, AppLocalizations l10n) {
     final theme = Theme.of(context);
     final filters = [
-      (_ImportMediaTypeFilter.all, l10n.importFilterAll, Icons.apps),
+      (_ImportMediaTypeFilter.all, l10n.importFilterAll, Icons.apps_outlined),
       (
         _ImportMediaTypeFilter.images,
         l10n.importFilterImages,
-        Icons.image_rounded,
+        Icons.image_outlined,
       ),
       (
         _ImportMediaTypeFilter.videos,
         l10n.importFilterVideos,
-        Icons.movie_rounded,
+        Icons.movie_outlined,
       ),
       (
         _ImportMediaTypeFilter.audio,
         l10n.importFilterAudio,
-        Icons.audiotrack_rounded,
+        Icons.audiotrack_outlined,
       ),
       (
         _ImportMediaTypeFilter.docs,
         l10n.importFilterDocs,
-        Icons.description_rounded,
+        Icons.description_outlined,
       ),
     ];
 
@@ -1841,7 +1846,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
       elevation: 0,
       color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         side: BorderSide(
           color: theme.colorScheme.outline.withValues(alpha: 0.2),
         ),
@@ -2000,8 +2005,8 @@ class _TreeNodeTile extends StatelessWidget {
                             : l10n.commonExpand,
                         icon: Icon(
                           node.isExpanded
-                              ? Icons.arrow_drop_down
-                              : Icons.arrow_right,
+                              ? Icons.arrow_drop_down_outlined
+                              : Icons.arrow_right_outlined,
                           size: 24,
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -2051,7 +2056,7 @@ class _TreeNodeTile extends StatelessWidget {
                   onChanged: isEnabled ? (_) => onToggleCollection() : null,
                   materialTapTargetSize: MaterialTapTargetSize.padded,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(AppRadius.xs),
                   ),
                 ),
               ),
@@ -2071,11 +2076,11 @@ class _TreeNodeTile extends StatelessWidget {
         height: 38,
         decoration: BoxDecoration(
           color: theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
         ),
         alignment: Alignment.center,
         child: Icon(
-          node.isExpanded ? Icons.folder_open : Icons.folder,
+          node.isExpanded ? Icons.folder_open_outlined : Icons.folder_outlined,
           color: theme.colorScheme.primary,
           size: 22,
         ),
@@ -2087,7 +2092,7 @@ class _TreeNodeTile extends StatelessWidget {
       height: 38,
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
         border: Border.all(
           color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
         ),
@@ -2131,7 +2136,7 @@ class _TreeNodeTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
             decoration: BoxDecoration(
               color: theme.colorScheme.primaryContainer.withValues(alpha: 0.6),
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(AppRadius.xs),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -2231,7 +2236,7 @@ class _FileThumbnailImage extends ConsumerWidget {
               ),
               decoration: BoxDecoration(
                 color: theme.colorScheme.scrim.withValues(alpha: 0.65),
-                borderRadius: BorderRadius.circular(2.5),
+                borderRadius: BorderRadius.circular(AppRadius.xs),
               ),
               child: Text(
                 badgeText,
@@ -2262,7 +2267,7 @@ class _FileThumbnailImage extends ConsumerWidget {
       '.bmp',
       '.heif',
     }.contains(ext)) {
-      return (Icons.image_rounded, theme.colorScheme.primary, cleanExt);
+      return (Icons.image_outlined, theme.colorScheme.primary, cleanExt);
     }
     if (const {
       '.mp4',
@@ -2274,7 +2279,7 @@ class _FileThumbnailImage extends ConsumerWidget {
       '.wmv',
       '.m4v',
     }.contains(ext)) {
-      return (Icons.movie_rounded, theme.colorScheme.tertiary, cleanExt);
+      return (Icons.movie_outlined, theme.colorScheme.tertiary, cleanExt);
     }
     if (const {
       '.mp3',
@@ -2285,7 +2290,7 @@ class _FileThumbnailImage extends ConsumerWidget {
       '.ogg',
       '.opus',
     }.contains(ext)) {
-      return (Icons.audiotrack_rounded, theme.colorScheme.secondary, cleanExt);
+      return (Icons.audiotrack_outlined, theme.colorScheme.secondary, cleanExt);
     }
     if (const {
       '.pdf',
@@ -2296,7 +2301,7 @@ class _FileThumbnailImage extends ConsumerWidget {
       '.cbz',
       '.cbr',
     }.contains(ext)) {
-      return (Icons.description_rounded, theme.colorScheme.primary, cleanExt);
+      return (Icons.description_outlined, theme.colorScheme.primary, cleanExt);
     }
     return (
       Icons.insert_drive_file_outlined,

@@ -50,9 +50,8 @@ Widget _subject({
   localizationsDelegates: AppLocalizations.localizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
   builder: (context, child) => MediaQuery(
-    data: MediaQuery.of(
-      context,
-    ).copyWith(textScaler: TextScaler.linear(textScale)),
+    data: MediaQuery.of(context)
+        .copyWith(textScaler: TextScaler.linear(textScale)),
     child: child!,
   ),
   home: RepaintBoundary(
@@ -86,9 +85,8 @@ Future<void> _capture(WidgetTester tester, String name) async {
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       final directory = Directory(_outputPath);
       await directory.create(recursive: true);
-      await File(
-        '${directory.path}/$name.png',
-      ).writeAsBytes(data!.buffer.asUint8List());
+      await File('${directory.path}/$name.png')
+          .writeAsBytes(data!.buffer.asUint8List());
     } finally {
       image.dispose();
     }
@@ -195,7 +193,8 @@ void main() {
                     ),
                   )
                   .color,
-              scheme.onPrimary,
+              // フォルダは塗りのボタン、ファイルは枠線のボタン。
+              key == _folderKey ? scheme.onPrimary : scheme.primary,
             );
             await tester.tap(button);
           }

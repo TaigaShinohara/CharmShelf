@@ -2,12 +2,11 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-typedef AppMenuActionFeedbackBuilder =
-    Widget Function(
-      BuildContext context,
-      Widget animatedIcon,
-      VoidCallback onPressed,
-    );
+typedef AppMenuActionFeedbackBuilder = Widget Function(
+  BuildContext context,
+  Widget animatedIcon,
+  VoidCallback onPressed,
+);
 
 /// メニュー操作の押下を、回転するチェックアイコンで約1秒間伝える汎用部品。
 class AppMenuActionFeedback extends StatefulWidget {
@@ -107,7 +106,7 @@ class _AppMenuActionFeedbackState extends State<AppMenuActionFeedback>
       ),
       child: _showConfirmation
           ? Icon(
-              Icons.check_rounded,
+              Icons.check_outlined,
               key: const ValueKey('confirmation'),
               size: widget.iconSize,
               color: widget.iconColor,

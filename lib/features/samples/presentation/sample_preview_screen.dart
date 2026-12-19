@@ -1,3 +1,5 @@
+import 'package:private_shelf/shared/widgets/app_bar/premium_app_bar.dart';
+
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -49,7 +51,7 @@ class _SamplePreviewScreenState extends ConsumerState<SamplePreviewScreen> {
     final service = ref.watch(samplePreviewServiceProvider);
     final title = _title(l10n, _kind);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.samplePreviewTitle)),
+      appBar: PremiumAppBar(titleText: l10n.samplePreviewTitle),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
@@ -81,7 +83,7 @@ class _SamplePreviewScreenState extends ConsumerState<SamplePreviewScreen> {
                           icon: switch (sample.kind) {
                             SampleKind.photos => Icons.photo_outlined,
                             SampleKind.art => Icons.palette_outlined,
-                            SampleKind.music => Icons.music_note_rounded,
+                            SampleKind.music => Icons.music_note_outlined,
                             SampleKind.text => Icons.description_outlined,
                           },
                           selected: sample.kind == _kind,
@@ -120,13 +122,12 @@ class _SamplePreviewScreenState extends ConsumerState<SamplePreviewScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   IconButton(
-                    tooltip: MaterialLocalizations.of(
-                      context,
-                    ).previousPageTooltip,
+                    tooltip: MaterialLocalizations.of(context)
+                        .previousPageTooltip,
                     onPressed: _page == 0
                         ? null
                         : () => setState(() => _page--),
-                    icon: const Icon(Icons.chevron_left),
+                    icon: const Icon(Icons.chevron_left_outlined),
                   ),
                   Text(
                     l10n.samplePreviewPosition(
@@ -140,7 +141,7 @@ class _SamplePreviewScreenState extends ConsumerState<SamplePreviewScreen> {
                     onPressed: _page == selected.assets.length - 1
                         ? null
                         : () => setState(() => _page++),
-                    icon: const Icon(Icons.chevron_right),
+                    icon: const Icon(Icons.chevron_right_outlined),
                   ),
                 ],
               ),
@@ -155,7 +156,7 @@ class _SamplePreviewScreenState extends ConsumerState<SamplePreviewScreen> {
               AppSpacing.gapVerticalMd,
               FilledButton.icon(
                 onPressed: widget.onAddFiles,
-                icon: const Icon(Icons.add),
+                icon: const Icon(Icons.add_outlined),
                 label: Text(l10n.samplePreviewAddFiles),
               ),
             ],

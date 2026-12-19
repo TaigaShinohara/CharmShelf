@@ -50,9 +50,8 @@ Future<void> _pumpSamples(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(scale)),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(scale)),
           child: child!,
         ),
         home: SamplePreviewScreen(onAddFiles: () {}),
@@ -210,8 +209,8 @@ void main() {
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
       expect(find.text('Reading sample'), findsOneWidget);
-      await tester.ensureVisible(find.text('Add your files'));
-      await tester.tap(find.text('Add your files'));
+      await tester.ensureVisible(find.text('Import your files'));
+      await tester.tap(find.text('Import your files'));
       expect(adds, 1);
       expect(tester.takeException(), isNull);
     },

@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../gen_l10n/app_localizations.dart';
@@ -94,7 +95,7 @@ class JourneyHero extends StatelessWidget {
                       height: 88,
                       decoration: BoxDecoration(
                         color: colors.primaryContainer,
-                        borderRadius: BorderRadius.circular(26),
+                        borderRadius: BorderRadius.circular(AppRadius.xl),
                         border: Border.all(
                           color: colors.primary.withValues(alpha: .2),
                         ),
@@ -169,7 +170,7 @@ class JourneyInfoCard extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: color ?? colors.primaryContainer,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -188,9 +189,8 @@ class JourneyInfoCard extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: foreground ?? colors.onPrimaryContainer,
-                ),
+                style: Theme.of(context).textTheme.bodyLarge
+                    ?.copyWith(color: foreground ?? colors.onPrimaryContainer),
               ),
             ),
           ],
@@ -305,13 +305,13 @@ class JourneySearchExample extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         JourneyInfoCard(
-          icon: Icons.search,
+          icon: Icons.search_outlined,
           iconWidget: const CharmIcon.search(),
           label: label,
         ),
         const Padding(
           padding: EdgeInsets.all(10),
-          child: ExcludeSemantics(child: Icon(Icons.south_rounded)),
+          child: ExcludeSemantics(child: Icon(Icons.south_outlined)),
         ),
         JourneyInfoCard(
           icon: Icons.photo_library_outlined,
@@ -348,10 +348,10 @@ class JourneyNeedChoice extends StatelessWidget {
       inMutuallyExclusiveGroup: true,
       child: Material(
         color: selected ? colors.primaryContainer : colors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           child: AnimatedContainer(
             duration: _reduceMotion(context)
                 ? Duration.zero
@@ -359,7 +359,7 @@ class JourneyNeedChoice extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 64),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               border: Border.all(
                 color: selected ? colors.primary : colors.outlineVariant,
                 width: 2,

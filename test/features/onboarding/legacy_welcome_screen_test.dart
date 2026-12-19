@@ -61,8 +61,8 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(l.freshStartConfirmBody), findsOneWidget);
         expect(choices, isEmpty);
-        await tester.ensureVisible(find.text(l.commonCancel));
-        await tester.tap(find.text(l.commonCancel));
+        await tester.ensureVisible(find.byTooltip(l.commonCancel).last);
+        await tester.tap(find.byTooltip(l.commonCancel).last);
         await tester.pumpAndSettle();
         expect(choices, isEmpty);
         await tester.tap(find.byType(BackButton));
@@ -89,7 +89,7 @@ void main() {
       await tester.tap(find.text('始める'));
       await tester.pumpAndSettle();
       expect(choices, isEmpty);
-      await tester.tap(find.text('キャンセル'));
+      await tester.tap(find.byTooltip('キャンセル').last);
       await tester.pumpAndSettle();
       expect(choices, isEmpty);
       await tester.tap(find.text('始める'));

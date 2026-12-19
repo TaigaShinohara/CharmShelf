@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:private_shelf/features/library/presentation/providers/reference_migration_provider.dart';
 import 'package:private_shelf/features/library/presentation/screens/reference_migration_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -57,7 +58,7 @@ class _FeaturePoint extends StatelessWidget {
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
             color: theme.colorScheme.primaryContainer,
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
           ),
           child: Icon(
             icon,
@@ -153,7 +154,7 @@ class _StorageClearOverviewDialogState
     return AlertDialog(
       title: Row(
         children: [
-          Icon(Icons.warning_amber_rounded, color: theme.colorScheme.error),
+          Icon(Icons.warning_amber_outlined, color: theme.colorScheme.error),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -294,7 +295,10 @@ class _SettingsStorageSectionState
     final finalConfirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        icon: Icon(Icons.delete_forever, color: theme.colorScheme.error),
+        icon: Icon(
+          Icons.delete_forever_outlined,
+          color: theme.colorScheme.error,
+        ),
         title: Text(l10n.settingsStorageClearFinalTitle),
         content: Text(l10n.settingsStorageClearFinalMessage),
         actions: [
@@ -401,7 +405,7 @@ class _SettingsStorageSectionState
                   color: theme.colorScheme.surfaceContainerHighest.withValues(
                     alpha: 0.5,
                   ),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                   border: Border.all(
                     color: theme.colorScheme.outlineVariant.withValues(
                       alpha: 0.5,
@@ -432,7 +436,7 @@ class _SettingsStorageSectionState
                 semanticLabel: l10n.commonClose,
               ),
               trailing: FilledButton.icon(
-                icon: const Icon(Icons.copy_rounded, size: 18),
+                icon: const Icon(Icons.copy_outlined, size: 18),
                 label: Text(l10n.settingsStoragePathCopy),
                 onPressed: () async {
                   await Clipboard.setData(ClipboardData(text: path));
@@ -488,9 +492,7 @@ class _SettingsStorageSectionState
           title: l10n.settingsStorageSection,
           icon: Icons.folder_outlined,
           children: [
-            if (ref
-                        .watch(referenceMigrationNeedsAttentionProvider)
-                        .value ==
+            if (ref.watch(referenceMigrationNeedsAttentionProvider).value ==
                     true ||
                 ref.watch(referenceMigrationNeedsAttentionProvider).hasError)
               SettingsTile(
@@ -506,7 +508,7 @@ class _SettingsStorageSectionState
             SettingsTile(
               icon: Icons.folder_outlined,
               title: l10n.settingsStoragePath,
-              trailing: const Icon(Icons.chevron_right, size: 18),
+              trailing: const Icon(Icons.chevron_right_outlined, size: 18),
               onTap: () => _showStoragePathDialog(context, l10n, theme),
             ),
             SettingsTile(
@@ -522,7 +524,7 @@ class _SettingsStorageSectionState
                   : IconButton.filledTonal(
                       key: const ValueKey('storage-optimize-button'),
                       tooltip: l10n.settingsStorageSync,
-                      icon: const Icon(Icons.auto_fix_high_rounded),
+                      icon: const Icon(Icons.auto_fix_high_outlined),
                       onPressed: widget.onSync,
                     ),
               onInfoTap: () => _showStorageInfoDialog(
@@ -543,7 +545,7 @@ class _SettingsStorageSectionState
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(Icons.chevron_right, size: 18),
+                  : const Icon(Icons.chevron_right_outlined, size: 18),
               onTap: _isStorageOperationBusy ? null : _handleClearStorage,
             ),
           ],

@@ -14,7 +14,7 @@ import 'package:private_shelf/gen_l10n/app_localizations.dart';
 ///   isButton: true,
 ///   child: IconButton(
 ///     onPressed: () {},
-///     icon: Icon(Icons.settings),
+///     icon: Icon(Icons.settings_outlined),
 ///   ),
 /// )
 /// ```

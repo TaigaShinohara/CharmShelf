@@ -246,8 +246,8 @@ class _TutorialCardState extends ConsumerState<_TutorialCard> {
                       children: [
                         Icon(
                           step.tone == TutorialTone.danger
-                              ? Icons.warning_amber_rounded
-                              : Icons.priority_high_rounded,
+                              ? Icons.warning_amber_outlined
+                              : Icons.priority_high_outlined,
                           size: 18,
                           color: step.tone == TutorialTone.danger
                               ? colorScheme.onError

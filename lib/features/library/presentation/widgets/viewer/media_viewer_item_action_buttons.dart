@@ -53,7 +53,7 @@ class MediaViewerItemActionButtons extends ConsumerWidget {
         if (sourceContext?.kind == ViewerSourceKind.catalog)
           IconButton(
             key: const ValueKey('viewer-back-to-catalog-contents'),
-            icon: const Icon(Icons.view_list),
+            icon: const Icon(Icons.view_list_outlined),
             tooltip: l10n.viewerBackToCatalogContents,
             onPressed: onBackToCatalogContents,
           ),
@@ -69,7 +69,7 @@ class MediaViewerItemActionButtons extends ConsumerWidget {
         ),
         if (item.isVideo)
           IconButton(
-            icon: const Icon(Icons.center_focus_weak),
+            icon: const Icon(Icons.center_focus_weak_outlined),
             tooltip: l10n.viewerSetThumbnail,
             onPressed: () => MediaViewerActionHelper.showThumbnailOptions(
               context,
@@ -94,7 +94,7 @@ class MediaViewerItemActionButtons extends ConsumerWidget {
           ),
         IconButton(
           tooltip: l10n.libraryMoreActions,
-          icon: const Icon(Icons.more_vert),
+          icon: const Icon(Icons.more_vert_outlined),
           onPressed: () => MediaViewerActionHelper.showViewerActions(
             context,
             ref,

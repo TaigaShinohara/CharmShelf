@@ -34,9 +34,8 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('ja'),
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
           child: child!,
         ),
         home: Scaffold(
@@ -73,7 +72,7 @@ void main() {
       expect(find.textContaining('通知'), findsNothing);
       expect(find.textContaining('戻る'), findsNothing);
       expect(find.bySemanticsLabel('キャンセル'), findsOneWidget);
-      expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.close_outlined), findsOneWidget);
       expect(find.text('ファイルを選ぶ'), findsOneWidget);
     });
 
@@ -104,7 +103,7 @@ void main() {
       expect(find.bySemanticsLabel('キャンセル'), findsOneWidget);
       expect(find.text('ファイルを選ぶ'), findsOneWidget);
       expect(
-        tester.getCenter(find.byIcon(Icons.close_rounded)).dy,
+        tester.getCenter(find.byIcon(Icons.close_outlined)).dy,
         closeTo(tester.getCenter(find.text('ファイルを選ぶ')).dy, 1),
       );
       expect(tester.takeException(), isNull);
@@ -192,7 +191,7 @@ void main() {
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.tap(find.byIcon(Icons.close_outlined));
       await tester.pumpAndSettle();
 
       expect(find.byType(ImportPickerGuideDialog), findsNothing);

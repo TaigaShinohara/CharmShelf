@@ -1,4 +1,7 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,17 +24,15 @@ class ActionSheetSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Sections inside a sheet are separated by a hairline, not boxed:
+    // the sheet is already the container.
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: AppSpacing.xs),
       decoration: BoxDecoration(
-        color: isDanger
-            ? theme.colorScheme.errorContainer.withValues(alpha: 0.1)
-            : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isDanger
-              ? theme.colorScheme.error.withValues(alpha: 0.2)
-              : theme.colorScheme.outlineVariant.withValues(alpha: 0.35),
+        border: Border(
+          top: BorderSide(
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+          ),
         ),
       ),
       child: Column(
@@ -101,7 +102,7 @@ class ActionSheetTile extends ConsumerWidget {
       },
       builder: (context, animatedIcon, onPressed) => InkWell(
         onTap: onPressed,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(
@@ -111,7 +112,7 @@ class ActionSheetTile extends ConsumerWidget {
                 height: 36,
                 decoration: BoxDecoration(
                   color: effectiveIconColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: IconTheme.merge(
                   data: IconThemeData(color: effectiveIconColor, size: 20),
@@ -152,7 +153,7 @@ class ActionSheetTile extends ConsumerWidget {
                 trailing!
               else
                 Icon(
-                  Icons.chevron_right_rounded,
+                  Icons.chevron_right_outlined,
                   size: 20,
                   color: theme.colorScheme.outlineVariant,
                 ),
@@ -210,7 +211,7 @@ class ActionSheetSwitchTile extends ConsumerWidget {
                     : theme.colorScheme.surfaceContainerHigh.withValues(
                         alpha: 0.6,
                       ),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Center(child: animatedIcon),
             ),
@@ -291,14 +292,14 @@ class ActionSheetPropertyCard extends ConsumerWidget {
       },
       builder: (context, animatedIcon, onPressed) => InkWell(
         onTap: onPressed,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             color: theme.colorScheme.surfaceContainerHigh.withValues(
               alpha: 0.5,
             ),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(
               color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
             ),
@@ -345,7 +346,7 @@ class ActionSheetPropertyCard extends ConsumerWidget {
               Padding(
                 padding: EdgeInsets.only(top: maxLines > 1 ? 2.0 : 0.0),
                 child: Icon(
-                  Icons.chevron_right_rounded,
+                  Icons.chevron_right_outlined,
                   size: 18,
                   color: theme.colorScheme.outlineVariant,
                 ),

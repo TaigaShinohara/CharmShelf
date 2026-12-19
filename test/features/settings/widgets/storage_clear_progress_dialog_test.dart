@@ -45,7 +45,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(find.byType(StorageClearProgressDialog), findsOneWidget);
-      expect(find.text('ストレージ消去の準備中'), findsOneWidget);
+      expect(find.text('消去の準備中'), findsOneWidget);
       expect(find.text('5'), findsOneWidget);
       expect(find.text('今すぐ中断する'), findsOneWidget);
 

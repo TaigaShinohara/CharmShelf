@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:private_shelf/core/feedback/snackbar_service.dart';
@@ -99,7 +100,7 @@ class _ImportNotificationPermissionTileState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _FeaturePoint(
-                icon: Icons.hourglass_top_rounded,
+                icon: Icons.hourglass_top_outlined,
                 title: l10n.settingsImportNotificationFeatureProgressTitle,
                 description: l10n.settingsImportNotificationFeatureProgressBody,
               ),
@@ -116,7 +117,7 @@ class _ImportNotificationPermissionTileState
                   color: theme.colorScheme.surfaceContainerHighest.withValues(
                     alpha: 0.5,
                   ),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -221,7 +222,7 @@ class _FeaturePoint extends StatelessWidget {
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
             color: theme.colorScheme.primaryContainer,
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
           ),
           child: Icon(
             icon,

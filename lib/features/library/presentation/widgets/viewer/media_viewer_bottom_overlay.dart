@@ -1,4 +1,7 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/core/feedback/haptics_service.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
@@ -70,9 +73,8 @@ class _MediaViewerBottomOverlayState extends State<MediaViewerBottomOverlay> {
           // 横スワイプを背後の PageView へ通す。
           IgnorePointer(
             child: Container(
-              color: Theme.of(
-                context,
-              ).colorScheme.surfaceContainer.withValues(alpha: 0.92),
+              color: Theme.of(context).colorScheme.surfaceContainer
+                  .withValues(alpha: 0.92),
               padding: EdgeInsets.only(
                 left: 16,
                 right: 16,
@@ -90,10 +92,9 @@ class _MediaViewerBottomOverlayState extends State<MediaViewerBottomOverlay> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: Theme.of(
-                          context,
-                        ).appColors.overlay.withValues(alpha: 0.6),
-                        borderRadius: BorderRadius.circular(16),
+                        color: Theme.of(context).appColors.overlay
+                            .withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
                         border: Border.all(
                           color: Theme.of(context).appColors.border,
                           width: 0.5,
@@ -131,9 +132,8 @@ class _MediaViewerBottomOverlayState extends State<MediaViewerBottomOverlay> {
               child: SliderTheme(
                 data: SliderTheme.of(context).copyWith(
                   activeTrackColor: Theme.of(context).colorScheme.primary,
-                  inactiveTrackColor: Theme.of(
-                    context,
-                  ).colorScheme.primary.withValues(alpha: 0.24),
+                  inactiveTrackColor: Theme.of(context).colorScheme.primary
+                      .withValues(alpha: 0.24),
                   thumbColor: Theme.of(context).colorScheme.primary,
                   thumbShape: const RoundSliderThumbShape(
                     enabledThumbRadius: 6,
@@ -201,8 +201,8 @@ class _MediaViewerBottomOverlayState extends State<MediaViewerBottomOverlay> {
                 key: const ValueKey('viewer-toggle-page-direction'),
                 icon: Icon(
                   widget.pageDirection == ViewerPageDirection.rightToLeft
-                      ? Icons.arrow_back
-                      : Icons.arrow_forward,
+                      ? Icons.arrow_back_outlined
+                      : Icons.arrow_forward_outlined,
                 ),
                 tooltip: l10n.settingsViewerPageDirection,
                 onPressed: widget.onPageDirectionChanged,

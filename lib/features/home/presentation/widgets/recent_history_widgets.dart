@@ -1,6 +1,8 @@
+import 'package:private_shelf/shared/widgets/app_bar/premium_app_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderBase;
+
 import '../../../../gen_l10n/app_localizations.dart';
 
 /// Shared presentation for both kinds of home history.
@@ -58,7 +60,7 @@ class RecentHistorySection<T> extends ConsumerWidget {
             Text(l10n.commonErrorOccurred),
             TextButton.icon(
               onPressed: () => ref.invalidate(provider),
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(Icons.refresh_outlined),
               label: Text(l10n.commonRetry),
             ),
           ],
@@ -67,7 +69,7 @@ class RecentHistorySection<T> extends ConsumerWidget {
     );
     if (fullPage) {
       return Scaffold(
-        appBar: AppBar(title: Text(title)),
+        appBar: PremiumAppBar(titleText: title),
         body: SafeArea(
           top: false,
           child: SingleChildScrollView(
@@ -110,9 +112,8 @@ class RecentHistorySection<T> extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       title,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
                     ),
                   ),
                   if ((!state.isLoading || state.isRefreshing) &&
@@ -263,7 +264,7 @@ class RecentHistoryCard extends StatelessWidget {
             child: IconButton(
               onPressed: onActions,
               tooltip: AppLocalizations.of(context)!.libraryMoreActions,
-              icon: const Icon(Icons.more_vert),
+              icon: const Icon(Icons.more_vert_outlined),
             ),
           ),
         ],

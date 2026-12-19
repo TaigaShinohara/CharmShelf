@@ -50,7 +50,7 @@ class PasscodeKeypad extends ConsumerWidget {
           children: [
             if (showBiometrics)
               _IconButton(
-                icon: Icons.fingerprint,
+                icon: Icons.fingerprint_outlined,
                 tooltip: l10n.passcodeBiometrics,
                 onPressed: enabled
                     ? () {

@@ -106,7 +106,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(service.copies, 0);
         expect(find.byType(AlertDialog), findsOneWidget);
-        await tester.tap(find.text(l.commonCancel));
+        await tester.tap(find.byTooltip(l.commonCancel).last);
         await tester.pumpAndSettle();
         expect(service.copies, 0);
         expect(tester.takeException(), isNull);

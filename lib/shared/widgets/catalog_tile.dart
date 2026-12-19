@@ -1,6 +1,10 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+import 'package:private_shelf/shared/widgets/dialogs/dialog_actions.dart';
 import 'package:private_shelf/shared/icons/library_action_icons.dart';
+
 import 'dart:async';
 import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -94,117 +98,114 @@ class CatalogTile extends ConsumerWidget {
     final tile = RepaintBoundary(
       child: Material(
         color: surfaceColor,
-          child: InkWell(
-            enableFeedback: false,
-            onTap: () {
-              unawaited(ref.read(feedbackServiceProvider).lightImpact());
-              onTap?.call();
-            },
-            onLongPress: () {
-              unawaited(ref.read(feedbackServiceProvider).mediumImpact());
-              onLongPress?.call();
-            },
-            child: Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: isSimpleDisplay ? 4 : 6,
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (showTreeLeadingSpacer) const SizedBox(width: 22),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _buildThumbnailWithStatusOverlay(
-                        context,
-                        ref,
-                        latestCollection?.coverImagePath ?? coverImagePath,
-                        latestCollection,
-                        isItemHidden,
-                        effectiveFavorite,
+        child: InkWell(
+          enableFeedback: false,
+          onTap: () {
+            unawaited(ref.read(feedbackServiceProvider).lightImpact());
+            onTap?.call();
+          },
+          onLongPress: () {
+            unawaited(ref.read(feedbackServiceProvider).mediumImpact());
+            onLongPress?.call();
+          },
+          child: Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: isSimpleDisplay ? 4 : 6,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (showTreeLeadingSpacer) const SizedBox(width: 22),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _buildThumbnailWithStatusOverlay(
+                      context,
+                      ref,
+                      latestCollection?.coverImagePath ?? coverImagePath,
+                      latestCollection,
+                      isItemHidden,
+                      effectiveFavorite,
+                    ),
+                    if (latestCollection != null && latestCollection.isCatalog)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: _buildBadge(context, latestCollection),
                       ),
-                      if (latestCollection != null &&
-                          latestCollection.isCatalog)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 3),
-                          child: _buildBadge(context, latestCollection),
+                    if (item?.sourceType == MediaSourceType.externalReference ||
+                        latestCollection?.type == CollectionType.externalFolder)
+                      _buildExternalStatusIcon(context),
+                  ],
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // 1行目: ファイル名（タイトル）
+                      if (_isFile(latestCollection))
+                        FileNameText(
+                          effectiveTitle,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        )
+                      else
+                        AppText(
+                          effectiveTitle,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                      if (item?.sourceType ==
-                              MediaSourceType.externalReference ||
-                          latestCollection?.type ==
-                              CollectionType.externalFolder)
-                        _buildExternalStatusIcon(context),
+                      if (_isFile(latestCollection))
+                        _buildFileInfoAction(context, effectiveTitle),
+                      // 表紙の横にはエイリアスを表示する。
+                      _buildTypeAndAliasRow(context, effectiveAlias),
+                      // 3行目 & 4行目: タグ / 更新日時
+                      _buildBottomInfo(context, ref, latestCollection, tier),
                     ],
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // 1行目: ファイル名（タイトル）
-                        if (_isFile(latestCollection))
-                          FileNameText(
-                            effectiveTitle,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                            ),
+                ),
+                trailing ??
+                    (isSelectionMode
+                        ? LibrarySelectionIndicator(
+                            isSelected: isSelected,
+                            onPressed: () => onTap?.call(),
                           )
-                        else
-                          AppText(
-                            effectiveTitle,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        if (_isFile(latestCollection))
-                          _buildFileInfoAction(context, effectiveTitle),
-                        // 表紙の横にはエイリアスを表示する。
-                        _buildTypeAndAliasRow(context, effectiveAlias),
-                        // 3行目 & 4行目: タグ / 更新日時
-                        _buildBottomInfo(context, ref, latestCollection, tier),
-                      ],
-                    ),
-                  ),
-                  trailing ??
-                      (isSelectionMode
-                          ? LibrarySelectionIndicator(
-                              isSelected: isSelected,
-                              onPressed: () => onTap?.call(),
-                            )
-                          : IconButton(
-                              tooltip: AppLocalizations.of(context)!.commonMenu,
-                              icon: const Icon(Icons.more_vert),
-                              onPressed: () {
-                                final latestCollection = ref
-                                    .read(collectionNotifierProvider(path))
-                                    .value;
-                                final isCatalogCollection =
-                                    latestCollection?.isCatalog == true;
-                                final title =
-                                    latestCollection?.title ?? effectiveTitle;
-                                showAppBottomSheet(
-                                  context,
-                                  title: title,
-                                  child:
-                                      (isCatalogCollection ||
-                                          type == MediaType.folder)
-                                      ? CollectionActionSheet(
-                                          collectionPath: path,
-                                          initialTitle: title,
-                                          item: item,
-                                        )
-                                      : (item != null
-                                            ? FileActionSheet(item: item!)
-                                            : const SizedBox.shrink()),
-                                );
-                              },
-                            )),
-                ],
+                        : IconButton(
+                            tooltip: AppLocalizations.of(context)!.commonMenu,
+                            icon: const Icon(Icons.more_vert_outlined),
+                            onPressed: () {
+                              final latestCollection = ref
+                                  .read(collectionNotifierProvider(path))
+                                  .value;
+                              final isCatalogCollection =
+                                  latestCollection?.isCatalog == true;
+                              final title =
+                                  latestCollection?.title ?? effectiveTitle;
+                              showAppBottomSheet(
+                                context,
+                                title: title,
+                                child:
+                                    (isCatalogCollection ||
+                                        type == MediaType.folder)
+                                    ? CollectionActionSheet(
+                                        collectionPath: path,
+                                        initialTitle: title,
+                                        item: item,
+                                      )
+                                    : (item != null
+                                          ? FileActionSheet(item: item!)
+                                          : const SizedBox.shrink()),
+                              );
+                            },
+                          )),
+              ],
             ),
           ),
         ),
@@ -256,7 +257,7 @@ class CatalogTile extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 3),
       child: Icon(
-        Icons.link,
+        Icons.link_outlined,
         size: 11,
         color: Theme.of(context).colorScheme.primary,
       ),
@@ -304,21 +305,21 @@ class CatalogTile extends ConsumerWidget {
       mimeType: mimeType,
       originalPath: originalPath,
     )) {
-      return (icon: Icons.image, label: l10n.importFilterImages);
+      return (icon: Icons.image_outlined, label: l10n.importFilterImages);
     }
     if (MediaFormatUtils.isVideo(
       filePath,
       mimeType: mimeType,
       originalPath: originalPath,
     )) {
-      return (icon: Icons.movie, label: l10n.importFilterVideos);
+      return (icon: Icons.movie_outlined, label: l10n.importFilterVideos);
     }
     if (MediaFormatUtils.isAudio(
       filePath,
       mimeType: mimeType,
       originalPath: originalPath,
     )) {
-      return (icon: Icons.audiotrack, label: l10n.importFilterAudio);
+      return (icon: Icons.audiotrack_outlined, label: l10n.importFilterAudio);
     }
     if (MediaFormatUtils.isDocument(
           filePath,
@@ -330,12 +331,18 @@ class CatalogTile extends ConsumerWidget {
           mimeType: mimeType,
           originalPath: originalPath,
         )) {
-      return (icon: Icons.description, label: l10n.importFilterDocs);
+      return (icon: Icons.description_outlined, label: l10n.importFilterDocs);
     }
     if (MediaFormatUtils.isArchive(filePath, originalPath: originalPath)) {
-      return (icon: Icons.folder_zip, label: l10n.libraryDisplayTypeFile);
+      return (
+        icon: Icons.folder_zip_outlined,
+        label: l10n.libraryDisplayTypeFile,
+      );
     }
-    return (icon: Icons.insert_drive_file, label: l10n.libraryDisplayTypeFile);
+    return (
+      icon: Icons.insert_drive_file_outlined,
+      label: l10n.libraryDisplayTypeFile,
+    );
   }
 
   String _fileTypeLabel(AppLocalizations l10n) {
@@ -382,9 +389,9 @@ class CatalogTile extends ConsumerWidget {
                   ),
                 ),
                 actions: [
-                  TextButton(
+                  DialogCloseButton(
                     onPressed: () => Navigator.of(dialogContext).pop(),
-                    child: Text(l10n.commonClose),
+                    semanticLabel: l10n.commonClose,
                   ),
                 ],
               ),
@@ -411,7 +418,7 @@ class CatalogTile extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 1.5),
       decoration: BoxDecoration(
         color: isUnranked ? tierColor : tierColor.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(AppRadius.xs),
         border: Border.all(color: tierColor.withValues(alpha: 0.9), width: 0.5),
       ),
       child: Row(
@@ -456,7 +463,7 @@ class CatalogTile extends ConsumerWidget {
       height: 60,
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       clipBehavior: Clip.antiAlias,
       child: useSecretMode == true
@@ -540,9 +547,9 @@ class CatalogTile extends ConsumerWidget {
       return _filePresentation(AppLocalizations.of(context)!).icon;
     }
     if (latestCollection != null && latestCollection.isCatalog) {
-      return Icons.auto_stories;
+      return Icons.auto_stories_outlined;
     }
-    return Icons.folder_rounded;
+    return Icons.folder_outlined;
   }
 
   Color _getPlaceholderIconColor(
@@ -658,7 +665,7 @@ class CatalogTile extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(3),
+        borderRadius: BorderRadius.circular(AppRadius.xs),
       ),
       child: AppText(
         '+$remaining',
@@ -684,7 +691,7 @@ class CatalogTile extends ConsumerWidget {
         children: [
           if (isExternal) ...[
             Icon(
-              Icons.link,
+              Icons.link_outlined,
               color: Theme.of(context).colorScheme.primary,
               size: 12,
             ),
@@ -693,9 +700,7 @@ class CatalogTile extends ConsumerWidget {
           AppText(
             dateStr,
             style: TextStyle(
-              color: Theme.of(
-                context,
-              ).colorScheme.onSurfaceVariant,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 10,
             ),
           ),

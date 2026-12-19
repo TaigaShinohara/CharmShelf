@@ -1,3 +1,5 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -93,13 +95,13 @@ class _BulkTagSelectorSheetState extends ConsumerState<BulkTagSelectorSheet> {
           selected: _sortMode == 'name',
         ),
         ActionSheetItem(
-          icon: Icons.numbers,
+          icon: Icons.numbers_outlined,
           label: l10n.commonSortByUsageCount,
           value: 'count',
           selected: _sortMode == 'count',
         ),
         ActionSheetItem(
-          icon: Icons.update,
+          icon: Icons.update_outlined,
           label: l10n.commonSortByUpdateDate,
           value: 'date',
           selected: _sortMode == 'date',
@@ -125,8 +127,7 @@ class _BulkTagSelectorSheetState extends ConsumerState<BulkTagSelectorSheet> {
     if (!confirmed || !context.mounted) return;
     setState(() => _isApplying = true);
     try {
-      final allTags =
-          ref.read(visibleTagListProvider).value ?? const <Tag>[];
+      final allTags = ref.read(visibleTagListProvider).value ?? const <Tag>[];
       final selectedTags = allTags
           .where((tag) => _selectedTagIds.contains(tag.id))
           .toList();
@@ -218,7 +219,7 @@ class _BulkTagSelectorSheetState extends ConsumerState<BulkTagSelectorSheet> {
                                         _searchController.text.isNotEmpty
                                         ? IconButton(
                                             icon: const Icon(
-                                              Icons.clear,
+                                              Icons.clear_outlined,
                                               size: 18,
                                             ),
                                             tooltip: l10n.commonClear,
@@ -234,7 +235,9 @@ class _BulkTagSelectorSheetState extends ConsumerState<BulkTagSelectorSheet> {
                                         .surfaceContainerHighest
                                         .withValues(alpha: 0.4),
                                     border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadius.md,
+                                      ),
                                       borderSide: BorderSide.none,
                                     ),
                                     contentPadding: const EdgeInsets.symmetric(
@@ -249,7 +252,9 @@ class _BulkTagSelectorSheetState extends ConsumerState<BulkTagSelectorSheet> {
                             IconButton.filledTonal(
                               style: IconButton.styleFrom(
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.md,
+                                  ),
                                 ),
                               ),
                               onPressed: () =>
@@ -264,7 +269,9 @@ class _BulkTagSelectorSheetState extends ConsumerState<BulkTagSelectorSheet> {
                             IconButton.filledTonal(
                               style: IconButton.styleFrom(
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.md,
+                                  ),
                                 ),
                               ),
                               onPressed: () {
@@ -385,14 +392,14 @@ class _BulkTagSelectorSheetState extends ConsumerState<BulkTagSelectorSheet> {
                                   color: theme.colorScheme.onPrimary,
                                 ),
                               )
-                            : const Icon(Icons.done_all),
+                            : const Icon(Icons.done_all_outlined),
                         label: Text(
                           '${l10n.commonApply} (${l10n.tagSelectedCount(_selectedTagIds.length)})',
                         ),
                         style: FilledButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
                           ),
                         ),
                       ),
@@ -436,7 +443,7 @@ class _BulkTagSelectorSheetState extends ConsumerState<BulkTagSelectorSheet> {
         key: const ValueKey('bulk-tag-selected-section'),
         decoration: BoxDecoration(
           color: theme.colorScheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(
             color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
           ),
@@ -549,7 +556,7 @@ class _BulkTagSelectorSheetState extends ConsumerState<BulkTagSelectorSheet> {
             }),
             AppTag(
               label: l10n.tagQuickAdd,
-              icon: Icons.add,
+              icon: Icons.add_outlined,
               variant: AppTagVariant.outline,
               size: AppTagSize.large,
               color: theme.colorScheme.primary,
@@ -660,10 +667,10 @@ class _BulkTagSelectorSheetState extends ConsumerState<BulkTagSelectorSheet> {
                         minimumSize: const Size(48, 48),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
                         ),
                       ),
-                      icon: const Icon(Icons.add, size: 16),
+                      icon: const Icon(Icons.add_outlined, size: 16),
                       label: Text(
                         l10n.tagQuickAdd,
                         style: theme.textTheme.labelSmall?.copyWith(

@@ -21,7 +21,7 @@ void main() {
                     context,
                     items: const [
                       ActionSheetItem(
-                        label: 'フォルダを追加',
+                        label: 'フォルダを取り込む',
                         value: 'folder',
                         iconWidget: SizedBox(
                           key: ValueKey('custom-icon'),
@@ -51,7 +51,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.check_outlined), findsOneWidget);
     expect(selected, isNull);
 
     await tester.pump(const Duration(seconds: 1));
@@ -96,12 +96,12 @@ void main() {
     await tester.pump();
 
     expect(selected, isNull);
-    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.check_outlined), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
 
     expect(selected, 'name');
-    expect(find.byIcon(Icons.check_rounded), findsNothing);
+    expect(find.byIcon(Icons.check_outlined), findsNothing);
   });
 }

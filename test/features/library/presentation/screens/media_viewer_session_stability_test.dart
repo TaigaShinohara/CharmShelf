@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:private_shelf/features/library/domain/models/media_filter.dart';
 import 'package:private_shelf/features/library/presentation/providers/catalog_viewer_items_provider.dart';
 import 'package:private_shelf/features/library/presentation/widgets/viewer/media_viewer_bottom_overlay.dart';
@@ -81,7 +82,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const ValueKey('viewer-page-32-full')), findsOneWidget);
       expect(find.byType(MediaViewerBottomOverlay), findsNothing);
-      expect(find.byIcon(Icons.close), findsOneWidget);
+      expect(find.byIcon(Icons.close_outlined), findsOneWidget);
       if (retryFirst) {
         pending.completeError(StateError('temporary'));
         await tester.pump();
@@ -156,12 +157,10 @@ void main() {
     final repository = _ResumeSessionRepository();
     final openedHistory = _OpenedHistoryRepository();
     var loadedHistoryCalls = 0;
-    when(
-      () => repository.getCollectionById(folderCatalog.id),
-    ).thenAnswer((_) async => Result.success(folderCatalog));
-    when(
-      () => repository.getById(resumed.id),
-    ).thenAnswer((_) async => Result.success(resumed));
+    when(() => repository.getCollectionById(folderCatalog.id))
+        .thenAnswer((_) async => Result.success(folderCatalog));
+    when(() => repository.getById(resumed.id))
+        .thenAnswer((_) async => Result.success(resumed));
     when(() => repository.getCollectionByPath(any())).thenAnswer((invocation) {
       final path = invocation.positionalArguments.single;
       return Future.value(
@@ -184,9 +183,8 @@ void main() {
         invocation.positionalArguments.single == folderPath ? folder : null,
       ),
     );
-    when(
-      () => repository.watchLibraryChanges(filter: any(named: 'filter')),
-    ).thenAnswer((_) => const Stream<void>.empty());
+    when(() => repository.watchLibraryChanges(filter: any(named: 'filter')))
+        .thenAnswer((_) => const Stream<void>.empty());
     when(
       () => repository.getPage(
         filter: any(named: 'filter'),
@@ -202,11 +200,10 @@ void main() {
         repairLinks: any(named: 'repairLinks'),
       ),
     ).thenAnswer((_) async => Result.success(true));
-    when(
-      () => openedHistory.record(any(), openedAt: any(named: 'openedAt')),
-    ).thenAnswer((_) async {
-      loadedHistoryCalls++;
-    });
+    when(() => openedHistory.record(any(), openedAt: any(named: 'openedAt')))
+        .thenAnswer((_) async {
+          loadedHistoryCalls++;
+        });
     final target = await resolveCatalogResumeTarget(repository, (
       collectionId: folderCatalog.id,
       collectionPath: folderPath,

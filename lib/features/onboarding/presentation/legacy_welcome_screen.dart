@@ -1,4 +1,7 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
+import 'package:private_shelf/shared/widgets/dialogs/dialog_actions.dart';
 import 'package:material_ui/material_ui.dart';
+
 import '../../../gen_l10n/app_localizations.dart';
 
 /// Choose a fresh start or open the existing transfer flow before storage access.
@@ -58,13 +61,19 @@ class _LegacyWelcomeScreenState extends State<LegacyWelcomeScreen> {
               scrollable: true,
               content: Text(l.freshStartConfirmBody),
               actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context, false),
-                  child: Text(l.commonCancel),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(context, true),
-                  child: Text(l.freshStartConfirmAction),
+                DialogActionRow(
+                  leading: DialogCloseButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    semanticLabel: l.commonCancel,
+                  ),
+                  trailing: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.error,
+                      foregroundColor: Theme.of(context).colorScheme.onError,
+                    ),
+                    onPressed: () => Navigator.pop(context, true),
+                    child: Text(l.freshStartConfirmAction),
+                  ),
                 ),
               ],
             ),
@@ -122,7 +131,7 @@ class _LegacyWelcomeScreenState extends State<LegacyWelcomeScreen> {
                   children: [
                     Icon(
                       Icons.auto_awesome_outlined,
-                      size: 56,
+                      size: AppIconSize.emptyState,
                       color: theme.colorScheme.primary,
                     ),
                     const SizedBox(height: 24),

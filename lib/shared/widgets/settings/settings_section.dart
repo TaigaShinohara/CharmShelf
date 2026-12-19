@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../widgets.dart';
@@ -64,7 +65,7 @@ class SettingsSection extends StatelessWidget {
         child: Material(
           color: colorScheme.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             side: BorderSide(
               color: colorScheme.outlineVariant.withValues(alpha: 0.35),
               width: 0.8,
@@ -108,7 +109,7 @@ class SettingsSection extends StatelessWidget {
                           color: colorScheme.primaryContainer.withValues(
                             alpha: 0.55,
                           ),
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
                         ),
                         alignment: Alignment.center,
                         child: Icon(icon, size: 16, color: colorScheme.primary),
@@ -136,7 +137,7 @@ class SettingsSection extends StatelessWidget {
                           color: colorScheme.secondaryContainer.withValues(
                             alpha: 0.8,
                           ),
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
                           border: Border.all(
                             color: colorScheme.outlineVariant.withValues(
                               alpha: 0.5,

@@ -80,7 +80,7 @@ class AppSelectionDialog<T> extends ConsumerWidget {
                       Icon(
                         isSelected
                             ? Icons.radio_button_checked
-                            : Icons.radio_button_off,
+                            : Icons.radio_button_off_outlined,
                         size: AppIconSize.md,
                         color: isSelected
                             ? colorScheme.primary

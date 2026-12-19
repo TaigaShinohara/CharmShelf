@@ -18,7 +18,7 @@ class CharmImportTile extends StatelessWidget {
       icon: LibraryActionIcons.importData,
       title: l10n.settingsTagPresetImport,
       subtitle: l10n.settingsCharmImportDescription,
-      trailing: const Icon(Icons.chevron_right, size: 18),
+      trailing: const Icon(Icons.chevron_right_outlined, size: 18),
       onTap: () => showTagImportSheet(context),
     );
   }
@@ -41,7 +41,7 @@ class CharmExportTile extends ConsumerWidget {
               dimension: 18,
               child: CircularProgressIndicator(strokeWidth: 2),
             )
-          : const Icon(Icons.chevron_right, size: 18),
+          : const Icon(Icons.chevron_right_outlined, size: 18),
       onTap: exporting
           ? null
           : () => ref.read(tagExportProvider.notifier).export(context),

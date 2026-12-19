@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:private_shelf/core/error/user_safe_error_message.dart';
@@ -63,9 +64,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
         isFavorite: null,
         mediaTypes: null,
         hasTags: null,
-        isHidden: (ref.read(secretModeProvider).value ?? false)
-            ? null
-            : false,
+        isHidden: (ref.read(secretModeProvider).value ?? false) ? null : false,
         tagIds: null,
         excludedTagIds: null,
       );
@@ -114,9 +113,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
   }
 
   void _applyAndClose() {
-    final notifier = ref.read(
-      mediaFilterNotifierProvider.notifier,
-    );
+    final notifier = ref.read(mediaFilterNotifierProvider.notifier);
     notifier.applyFilterConditions(_draftFilter);
     Navigator.of(context).pop();
   }
@@ -134,7 +131,9 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
         return Container(
           decoration: BoxDecoration(
             color: theme.colorScheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppRadius.xl),
+            ),
           ),
           child: Column(
             children: [
@@ -150,7 +149,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
                         color: theme.colorScheme.onSurfaceVariant.withValues(
                           alpha: 0.4,
                         ),
-                        borderRadius: BorderRadius.circular(2),
+                        borderRadius: BorderRadius.circular(AppRadius.xs),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -169,7 +168,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
                         ),
                         const Spacer(),
                         AppMenuActionFeedback(
-                          icon: Icons.refresh,
+                          icon: Icons.refresh_outlined,
                           iconSize: 18,
                           onPressed: _resetDraft,
                           builder: (context, icon, onPressed) =>
@@ -477,7 +476,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                             ),
                           ),
                           child: Text(l10n.commonCancel),
@@ -497,7 +496,9 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
                                     vertical: 14,
                                   ),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.md,
+                                    ),
                                   ),
                                 ),
                                 icon: icon,
@@ -577,9 +578,9 @@ class _TagFilterSectionState extends ConsumerState<_TagFilterSection> {
           color: theme.colorScheme.surfaceContainerHighest.withValues(
             alpha: 0.35,
           ),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           child: InkWell(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             onTap: () => setState(() => _expanded = !_expanded),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -603,7 +604,11 @@ class _TagFilterSectionState extends ConsumerState<_TagFilterSection> {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Icon(_expanded ? Icons.expand_less : Icons.expand_more),
+                  Icon(
+                    _expanded
+                        ? Icons.expand_less_outlined
+                        : Icons.expand_more_outlined,
+                  ),
                 ],
               ),
             ),
@@ -635,7 +640,7 @@ class _TagFilterSectionState extends ConsumerState<_TagFilterSection> {
             suffixIcon: _query.isNotEmpty
                 ? IconButton(
                     tooltip: l10n.commonClear,
-                    icon: const Icon(Icons.clear, size: 18),
+                    icon: const Icon(Icons.clear_outlined, size: 18),
                     onPressed: _searchController.clear,
                   )
                 : null,
@@ -645,7 +650,7 @@ class _TagFilterSectionState extends ConsumerState<_TagFilterSection> {
               horizontal: 12,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               borderSide: BorderSide(color: theme.colorScheme.outlineVariant),
             ),
           ),
@@ -747,7 +752,7 @@ class _TagFilterSectionState extends ConsumerState<_TagFilterSection> {
       elevation: 0,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         side: BorderSide(
           color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
         ),
@@ -757,7 +762,7 @@ class _TagFilterSectionState extends ConsumerState<_TagFilterSection> {
           ListTile(
             dense: true,
             visualDensity: VisualDensity.compact,
-            leading: Icon(Icons.circle, color: facetColor, size: 10),
+            leading: Icon(Icons.circle_outlined, color: facetColor, size: 10),
             title: Text(
               facetName,
               style: theme.textTheme.labelLarge?.copyWith(
@@ -776,7 +781,9 @@ class _TagFilterSectionState extends ConsumerState<_TagFilterSection> {
                 ),
                 const SizedBox(width: 4),
                 Icon(
-                  isExpanded ? Icons.expand_less : Icons.expand_more,
+                  isExpanded
+                      ? Icons.expand_less_outlined
+                      : Icons.expand_more_outlined,
                   size: 20,
                 ),
               ],

@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../gen_l10n/app_localizations.dart';
@@ -17,7 +18,7 @@ class OnboardingPreview extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
       child: Column(
@@ -58,7 +59,7 @@ class ExampleShelf extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 8),
             child: Material(
               color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Row(
@@ -67,12 +68,11 @@ class ExampleShelf extends StatelessWidget {
                       child: SizedBox.square(
                         dimension: 44,
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
                           child:
                               labels[index] ==
-                                  AppLocalizations.of(
-                                    context,
-                                  )!.onboardingExampleMemory
+                                  AppLocalizations.of(context)!
+                                      .onboardingExampleMemory
                               ? _BundledCover(
                                   asset: _sample(
                                     context,
@@ -83,9 +83,8 @@ class ExampleShelf extends StatelessWidget {
                               : _PaperLines(
                                   personal:
                                       labels[index] ==
-                                      AppLocalizations.of(
-                                        context,
-                                      )!.onboardingExamplePrivate,
+                                      AppLocalizations.of(context)!
+                                          .onboardingExamplePrivate,
                                 ),
                         ),
                       ),
@@ -132,7 +131,7 @@ class CopyPreview extends StatelessWidget {
         ),
         const Padding(
           padding: EdgeInsets.all(8),
-          child: ExcludeSemantics(child: Icon(Icons.south_rounded)),
+          child: ExcludeSemantics(child: Icon(Icons.south_outlined)),
         ),
         _CopyCard(label: l10n.onboardingExampleCopy, icon: Icons.copy_outlined),
       ],
@@ -157,9 +156,8 @@ class _CopyCard extends StatelessWidget {
 }
 
 SampleCatalog _sample(BuildContext context, SampleKind kind) =>
-    SampleCatalog.forLocale(
-      Localizations.localeOf(context).languageCode,
-    ).firstWhere((sample) => sample.kind == kind);
+    SampleCatalog.forLocale(Localizations.localeOf(context).languageCode)
+        .firstWhere((sample) => sample.kind == kind);
 
 /// A local-only group of individual files managed as one catalog.
 /// Loading an example never creates a library record or audio session.
@@ -191,7 +189,7 @@ class CatalogExamplePreview extends StatelessWidget {
     final assets = _sample(context, kind).assets;
     final icon = switch (kind) {
       SampleKind.photos => Icons.photo_outlined,
-      SampleKind.music => Icons.music_note_rounded,
+      SampleKind.music => Icons.music_note_outlined,
       SampleKind.art => Icons.palette_outlined,
       SampleKind.text => Icons.description_outlined,
     };
@@ -206,7 +204,7 @@ class CatalogExamplePreview extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: colors.surface,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 border: Border.all(color: colors.outlineVariant),
               ),
               child: Padding(
@@ -267,7 +265,7 @@ class _ExampleFile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: ColoredBox(
         color: colors.surfaceContainerLow,
         child: Column(
@@ -327,9 +325,8 @@ class _PaperLines extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 2),
               child: Container(
                 height: 2,
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSecondaryContainer.withValues(alpha: .45),
+                color: Theme.of(context).colorScheme.onSecondaryContainer
+                    .withValues(alpha: .45),
               ),
             ),
         ],
