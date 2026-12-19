@@ -304,10 +304,7 @@ class JourneySearchExample extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        JourneyInfoCard(
-          icon: Icons.search_outlined,
-          label: label,
-        ),
+        JourneyInfoCard(icon: Icons.search_outlined, label: label),
         const Padding(
           padding: EdgeInsets.all(10),
           child: ExcludeSemantics(child: Icon(Icons.south_outlined)),
