@@ -1,3 +1,5 @@
+import 'sheet_section_heading.dart';
+
 import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -153,20 +155,20 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Row(
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: AppSpacing.sm,
                       children: [
-                        Icon(
-                          LibraryActionIcons.filter,
-                          color: theme.colorScheme.primary,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          l10n.commonFilter,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            l10n.commonFilter,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
-                        const Spacer(),
                         AppMenuActionFeedback(
                           icon: Icons.refresh_outlined,
                           iconSize: 18,
@@ -195,7 +197,8 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
                   ),
                   children: [
                     // 1. ティア
-                    _SectionHeader(title: l10n.librarySelectTier),
+                    SheetSectionHeading(title: l10n.librarySelectTier),
+                    const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
                       runSpacing: 4,
@@ -235,7 +238,8 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
                     const SizedBox(height: 20),
 
                     // 2. お気に入り
-                    _SectionHeader(title: l10n.libraryFilterFavorite),
+                    SheetSectionHeading(title: l10n.libraryFilterFavorite),
+                    const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
                       runSpacing: 4,
@@ -281,7 +285,8 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
                     const SizedBox(height: 20),
 
                     // 3. 表示状態
-                    _SectionHeader(title: l10n.libraryFilterVisibility),
+                    SheetSectionHeading(title: l10n.libraryFilterVisibility),
+                    const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
                       runSpacing: 4,
@@ -311,7 +316,8 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
                     const SizedBox(height: 20),
 
                     // 4. 種類
-                    _SectionHeader(title: l10n.libraryFilterMediaType),
+                    SheetSectionHeading(title: l10n.libraryFilterMediaType),
+                    const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
                       runSpacing: 4,
@@ -385,7 +391,8 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
                     const SizedBox(height: 20),
 
                     // 4. タグ状態
-                    _SectionHeader(title: l10n.libraryFilterTagStatus),
+                    SheetSectionHeading(title: l10n.libraryFilterTagStatus),
+                    const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
                       runSpacing: 4,
@@ -836,32 +843,6 @@ class _TagFilterSectionState extends ConsumerState<_TagFilterSection> {
           widget.filter.copyWith(tagIds: current.isEmpty ? null : current),
         );
       },
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  final String title;
-  const _SectionHeader({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          Text(
-            title,
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: theme.colorScheme.primary,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

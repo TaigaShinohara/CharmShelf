@@ -1,3 +1,5 @@
+import 'sheet_section_heading.dart';
+
 import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/shared/widgets/feedback/app_snackbar.dart';
@@ -88,10 +90,7 @@ class _FacetFormSheetState extends ConsumerState<FacetFormSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Facet名入力
-            _SectionHeader(
-              title: l10n.tagFacetLabel,
-              icon: Icons.view_list_outlined,
-            ),
+            SheetSectionHeading(title: l10n.tagFacetLabel),
             const SizedBox(height: 8),
             TextField(
               enabled: !_isSaving,
@@ -113,10 +112,7 @@ class _FacetFormSheetState extends ConsumerState<FacetFormSheet> {
             const SizedBox(height: 28),
 
             // 色選択
-            _SectionHeader(
-              title: l10n.tagColorLabel,
-              icon: Icons.palette_outlined,
-            ),
+            SheetSectionHeading(title: l10n.tagColorLabel),
             const SizedBox(height: 12),
             _buildColorPalette(theme, l10n),
             const SizedBox(height: 32),
@@ -183,7 +179,9 @@ class _FacetFormSheetState extends ConsumerState<FacetFormSheet> {
                     _keepDraft();
                   }),
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 200),
               width: 48,
               height: 48,
               decoration: BoxDecoration(
@@ -195,15 +193,6 @@ class _FacetFormSheetState extends ConsumerState<FacetFormSheet> {
                         color: Colors.white.withValues(alpha: 0.2),
                         width: 1,
                       ),
-                boxShadow: isSelected
-                    ? [
-                        BoxShadow(
-                          color: color.withValues(alpha: 0.4),
-                          blurRadius: 12,
-                          spreadRadius: 2,
-                        ),
-                      ]
-                    : null,
               ),
               child: isSelected
                   ? Icon(
@@ -264,31 +253,5 @@ class _FacetFormSheetState extends ConsumerState<FacetFormSheet> {
         });
       }
     }
-  }
-}
-
-/// セクションヘッダーウィジェット
-class _SectionHeader extends StatelessWidget {
-  final String title;
-  final IconData icon;
-
-  const _SectionHeader({required this.title, required this.icon});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        Icon(icon, size: 18, color: theme.colorScheme.primary),
-        const SizedBox(width: 8),
-        Text(
-          title,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w600,
-            color: theme.colorScheme.primary,
-          ),
-        ),
-      ],
-    );
   }
 }

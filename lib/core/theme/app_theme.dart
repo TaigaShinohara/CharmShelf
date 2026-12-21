@@ -368,7 +368,7 @@ class AppTheme {
   ) {
     return AppBarTheme(
       elevation: 0,
-      scrolledUnderElevation: 1,
+      scrolledUnderElevation: 0,
       centerTitle: false,
       backgroundColor: colorScheme.surface,
       foregroundColor: colorScheme.primary,
@@ -383,7 +383,7 @@ class AppTheme {
       titleTextStyle: AppTypography.titleMedium.copyWith(
         fontWeight: FontWeight.w700,
         letterSpacing: -0.3,
-        color: colorScheme.primary,
+        color: colorScheme.onSurface,
       ),
       iconTheme: IconThemeData(color: colorScheme.primary),
       actionsIconTheme: IconThemeData(color: colorScheme.primary),

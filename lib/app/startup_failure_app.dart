@@ -1,3 +1,5 @@
+import 'package:private_shelf/shared/widgets/states/status_heading.dart';
+
 import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
@@ -54,13 +56,7 @@ class _StartupFailureAppState extends State<StartupFailureApp> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.shield_outlined, size: 64),
-                    const SizedBox(height: 24),
-                    Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
+                    StatusHeading(icon: Icons.shield_outlined, title: title),
                     const SizedBox(height: 16),
                     Text(description, textAlign: TextAlign.center),
                     if (_retryFailed) ...[

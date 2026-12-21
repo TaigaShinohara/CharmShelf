@@ -1,16 +1,10 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 
 import 'premium_app_bar.dart';
 
-/// アプリ全体で統一されたプレミアムなヘッダー
-///
-/// 特徴:
-/// - グラスモーフィズム (12px blur)
-/// - グラデーション背景
-/// - SliverAppBar ベースで伸縮・ピン留めに対応
+/// 画面の見出しと操作を共通の面に表示する。
 class PremiumSliverAppBar extends StatelessWidget {
   const PremiumSliverAppBar({
     super.key,
@@ -62,11 +56,8 @@ class PremiumSliverAppBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final onPrimary = colorScheme.onPrimary;
 
     // 定数
-    const glassBlurSigma = 12.0;
-    const glassSurfaceOpacity = 0.94;
     const titleStartInset = 20.0;
     const leadingWidth = 48.0;
 
@@ -91,8 +82,7 @@ class PremiumSliverAppBar extends StatelessWidget {
       floating: floating,
       snap: snap,
       stretch: stretch,
-      // スクロール時に背景が透けて見えるように透明に設定
-      backgroundColor: const Color(0x00000000),
+      backgroundColor: colorScheme.surface,
       elevation: 0,
       scrolledUnderElevation: 0,
       forceElevated: false,
@@ -123,17 +113,7 @@ class PremiumSliverAppBar extends StatelessWidget {
               );
 
           final t = ((maxHeight - minHeight) / scrollableRange).clamp(0.0, 1.0);
-          final curvedT = Curves.easeInCubic.transform(t);
-
-          final titleColor = inlineTitle
-              ? colorScheme.primary
-              : (Color.lerp(
-                      colorScheme.primary,
-                      colorScheme.onSurface,
-                      curvedT,
-                    ) ??
-                    colorScheme.onSurface);
-
+          final titleColor = colorScheme.onSurface;
           final titleText = this.titleText;
           final title = this.title;
 
@@ -156,142 +136,29 @@ class PremiumSliverAppBar extends StatelessWidget {
                   titleText,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style:
-                      (inlineTitle
-                              ? PremiumAppBar.titleStyle(theme)
-                              : theme.textTheme.titleLarge?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.35,
-                                ))
-                          ?.copyWith(
-                            color: titleColor,
-                            shadows: inlineTitle
-                                ? null
-                                : [
-                                    Shadow(
-                                      color: Colors.black.withValues(
-                                        alpha: 0.1,
-                                      ),
-                                      offset: const Offset(0, 1),
-                                      blurRadius: 4,
-                                    ),
-                                  ],
-                          ),
+                  style: inlineTitle
+                      ? PremiumAppBar.titleStyle(theme)
+                      : theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: titleColor,
+                        ),
                 )
               : (title ?? const SizedBox.shrink());
 
           return Stack(
             fit: StackFit.expand,
             children: [
-              if (!inlineTitle)
+              if (!inlineTitle && (gradient != null || background != null))
                 Opacity(
                   opacity: t,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Container(
-                        decoration: BoxDecoration(
-                          gradient:
-                              gradient ??
-                              LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  colorScheme.primary.withValues(alpha: 0.8),
-                                  colorScheme.primaryContainer.withValues(
-                                    alpha: 0.8,
-                                  ),
-                                ],
-                              ),
-                        ),
-                      ),
-                      if (background != null) ...[background!],
-                      Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              const Color(0x00000000),
-                              colorScheme.surface.withValues(alpha: 0.4),
-                            ],
-                            begin: const Alignment(0, 0.5),
-                            end: Alignment.bottomCenter,
-                          ),
-                        ),
-                      ),
-                    ],
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(gradient: gradient),
+                    child: background,
                   ),
                 ),
-              Positioned.fill(
-                child: ClipRect(
-                  child: Stack(
-                    children: [
-                      if (!inlineTitle)
-                        BackdropFilter(
-                          filter: ImageFilter.blur(
-                            sigmaX: glassBlurSigma * (1 - t),
-                            sigmaY: glassBlurSigma * (1 - t),
-                          ),
-                          child: const SizedBox.expand(),
-                        ),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: inlineTitle
-                              ? colorScheme.surface
-                              : colorScheme.surface.withValues(
-                                  alpha:
-                                      (0.1 +
-                                              (1 - t) *
-                                                  (glassSurfaceOpacity - 0.1))
-                                          .clamp(0.0, glassSurfaceOpacity),
-                                ),
-                          border: Border(
-                            bottom: BorderSide(
-                              color: inlineTitle
-                                  ? colorScheme.outlineVariant.withValues(
-                                      alpha: 0.3,
-                                    )
-                                  : (Color.lerp(
-                                          onPrimary.withValues(alpha: 0.12),
-                                          colorScheme.outlineVariant.withValues(
-                                            alpha: 0.3,
-                                          ),
-                                          1 - t,
-                                        ) ??
-                                        colorScheme.outlineVariant.withValues(
-                                          alpha: 0.3,
-                                        )),
-                              width: 0.5,
-                            ),
-                          ),
-                        ),
-                        child: (!inlineTitle && t < 0.8)
-                            ? Container(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      onPrimary.withValues(
-                                        alpha: (1 - t) * 0.08,
-                                      ),
-                                      const Color(0x00000000),
-                                      onPrimary.withValues(
-                                        alpha: (1 - t) * 0.02,
-                                      ),
-                                    ],
-                                    stops: const [0.0, 0.4, 0.9],
-                                  ),
-                                ),
-                              )
-                            : null,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
               if (!inlineTitle)
                 IconTheme(
-                  data: IconThemeData(color: titleColor),
+                  data: IconThemeData(color: colorScheme.primary),
                   child: FlexibleSpaceBar(
                     centerTitle: centerTitle,
                     expandedTitleScale: 1.0,
@@ -326,7 +193,7 @@ class PremiumSliverAppBar extends StatelessWidget {
                               ? CrossAxisAlignment.center
                               : CrossAxisAlignment.start,
                           children: [
-                            currentTitleWidget,
+                            Semantics(header: true, child: currentTitleWidget),
                             if (subtitleWidget case final sw?) ...[
                               const SizedBox(height: 2),
                               sw,
@@ -347,7 +214,7 @@ class PremiumSliverAppBar extends StatelessWidget {
                     SizedBox(
                       height: actualToolbarHeight,
                       child: IconTheme(
-                        data: IconThemeData(color: titleColor),
+                        data: IconThemeData(color: colorScheme.primary),
                         child: Row(
                           children: [
                             if (leading case final l?)
@@ -382,7 +249,10 @@ class PremiumSliverAppBar extends StatelessWidget {
                                     left: 2,
                                     right: 6,
                                   ),
-                                  child: currentTitleWidget,
+                                  child: Semantics(
+                                    header: true,
+                                    child: currentTitleWidget,
+                                  ),
                                 ),
                               )
                             else

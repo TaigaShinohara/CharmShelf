@@ -70,9 +70,14 @@ class _ImportPickerGuideDialogState
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          l10n.importPickerGuideOriginalsSafeTitle,
-          style: theme.textTheme.titleLarge,
+        Semantics(
+          header: true,
+          child: Text(
+            l10n.importPickerGuideOriginalsSafeTitle,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ),
         const SizedBox(height: 16),
         Row(
@@ -80,7 +85,12 @@ class _ImportPickerGuideDialogState
           children: [
             Icon(Icons.content_copy_outlined, color: theme.colorScheme.primary),
             const SizedBox(width: 12),
-            Expanded(child: Text(l10n.importPickerGuideOriginalsSafeBody)),
+            Expanded(
+              child: Text(
+                l10n.importPickerGuideOriginalsSafeBody,
+                style: theme.textTheme.bodyMedium,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 24),
@@ -90,7 +100,13 @@ class _ImportPickerGuideDialogState
             child: FilledButton(
               key: const ValueKey('picker-guide-proceed'),
               onPressed: _proceeding ? null : _proceed,
-              style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 12,
+                ),
+              ),
               child: Text(l10n.commonClose, textAlign: TextAlign.center),
             ),
           )
@@ -105,7 +121,13 @@ class _ImportPickerGuideDialogState
             trailing: FilledButton(
               key: const ValueKey('picker-guide-proceed'),
               onPressed: _proceeding ? null : _proceed,
-              style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 12,
+                ),
+              ),
               child: Text(
                 l10n.importPickerGuideProceed,
                 textAlign: TextAlign.center,

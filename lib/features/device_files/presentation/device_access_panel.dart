@@ -1,6 +1,8 @@
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../gen_l10n/app_localizations.dart';
 import '../data/device_storage.dart';
 
@@ -75,9 +77,18 @@ class _DeviceAccessPanelState extends ConsumerState<DeviceAccessPanel>
           Text(l.deviceAccessExplanation),
           const SizedBox(height: 16),
         ],
-        if (_error) Text(l.deviceReadError),
+        if (_error) ...[
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              l.deviceReadError,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
         if (_allowed)
-          Text(l.deviceAccessGranted)
+          Semantics(liveRegion: true, child: Text(l.deviceAccessGranted))
         else
           FilledButton(
             onPressed: _busy ? null : _request,

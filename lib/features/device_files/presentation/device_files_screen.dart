@@ -1,3 +1,4 @@
+import 'package:private_shelf/shared/widgets/states/empty_state_widget.dart';
 import 'package:private_shelf/shared/widgets/app_bar/premium_app_bar.dart';
 import 'package:private_shelf/core/feedback/snackbar_service.dart';
 import 'package:private_shelf/core/feedback/snackbar_config.dart';
@@ -655,7 +656,10 @@ class _DeviceFilesScreenState extends ConsumerState<DeviceFilesScreen>
                         ],
                       )
                     : items.isEmpty
-                    ? Center(child: Text(l.deviceNoResults))
+                    ? EmptyStateWidget(
+                        title: l.deviceNoResults,
+                        icon: Icons.search_off_outlined,
+                      )
                     : ListView.builder(
                         itemCount: items.length,
                         itemBuilder: (context, index) {

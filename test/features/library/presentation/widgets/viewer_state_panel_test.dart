@@ -5,6 +5,18 @@ import 'package:private_shelf/features/library/presentation/widgets/viewer_state
 import '../../../../helpers/test_helpers.dart';
 
 void main() {
+  testWidgets('見出しと同じエラー詳細を重複表示しない', (tester) async {
+    await tester.pumpWidget(
+      createProviderApp(
+        const ViewerStatePanel(
+          kind: ViewerFailureKind.decodeFailed,
+          message: 'ファイルを表示できません',
+        ),
+      ),
+    );
+    expect(find.text('ファイルを表示できません'), findsOneWidget);
+  });
+
   testWidgets('失敗状態に復帰操作と支援技術向け説明を表示する', (tester) async {
     var retried = false;
     var opened = false;

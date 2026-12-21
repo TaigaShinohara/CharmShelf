@@ -360,7 +360,7 @@ void main() {
     // AppBarに戻るボタンが表示されず、タイトルが「インポート完了」となっていること
     expect(find.byType(BackButton), findsNothing);
     expect(find.byIcon(Icons.arrow_back), findsNothing);
-    expect(find.text('取り込む項目を選ぶ'), findsNothing);
+    expect(find.text('項目を選ぶ'), findsNothing);
 
     expect(find.text('失敗した項目と理由'), findsOneWidget);
     expect(find.text('retry.jpg - 読み込みに失敗'), findsOneWidget);
@@ -426,8 +426,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('取り込む内容の確認'), findsOneWidget);
-    expect(find.text('以下をひとつのカタログとして取り込みます'), findsOneWidget);
+    expect(find.text('取り込みの確認'), findsOneWidget);
+    expect(find.text('選んだフォルダ'), findsOneWidget);
     expect(find.text('root'), findsOneWidget);
     expect(find.text('ファイル 1件'), findsOneWidget);
     expect(find.text('1項目'), findsNothing);
@@ -617,7 +617,7 @@ void main() {
     await tester.tap(find.text('選択内容を変更'));
     await tester.pumpAndSettle();
 
-    expect(find.text('取り込む項目を選ぶ'), findsOneWidget);
+    expect(find.text('項目を選ぶ'), findsOneWidget);
     expect(find.text('keep.jpg'), findsOneWidget);
     expect(find.text('retry.jpg'), findsOneWidget);
     expect(find.text('取り込む'), findsOneWidget);
@@ -655,7 +655,7 @@ void main() {
     await tester.pumpWidget(createProviderApp(const ImportSelectionScreen()));
     await tester.pumpAndSettle();
 
-    expect(find.text('取り込む内容の確認'), findsOneWidget);
+    expect(find.text('取り込みの確認'), findsOneWidget);
     expect(find.text('keep.jpg'), findsNothing);
 
     await tester.tap(find.text('選択内容を変更'));
@@ -787,7 +787,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('ファイル 1件'), findsOneWidget);
     expect(find.text('取り込む'), findsOneWidget);
-    expect(find.text('取り込む内容の確認'), findsOneWidget);
+    expect(find.text('取り込みの確認'), findsOneWidget);
   });
 
   testWidgets('詳細設定画面で全選択・全解除およびメディアフィルターが機能する', (tester) async {

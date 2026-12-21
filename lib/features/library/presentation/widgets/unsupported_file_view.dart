@@ -218,102 +218,46 @@ class _UnsupportedFileViewState extends ConsumerState<UnsupportedFileView> {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Container(
-              width: 96,
-              height: 96,
-              decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerHighest.withValues(
-                  alpha: 0.3,
-                ),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                iconData,
-                color: colorScheme.onSurface.withValues(alpha: 0.8),
-                size: 48,
+            Icon(
+              iconData,
+              color: colorScheme.onSurfaceVariant,
+              size: AppIconSize.emptyState,
+            ),
+            AppSpacing.gapVerticalLg,
+            Semantics(
+              header: true,
+              child: Text(
+                fileName,
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w600),
+                textAlign: TextAlign.center,
               ),
             ),
-            const SizedBox(height: 20),
-            Text(
-              fileName,
-              style: TextStyle(
-                color: colorScheme.onSurface,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (ext.isNotEmpty) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colorScheme.primaryContainer.withValues(
-                        alpha: 0.5,
-                      ),
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
-                    ),
-                    child: Text(
-                      ext,
-                      style: TextStyle(
-                        color: colorScheme.onPrimaryContainer,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
+            AppSpacing.gapVerticalSm,
+            DefaultTextStyle.merge(
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: colorScheme.onSurfaceVariant),
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                spacing: AppSpacing.md,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  if (ext.isNotEmpty) Text(ext),
+                  if (widget.item.size != null)
+                    Text(_formatBytes(widget.item.size!)),
+                  if (_archiveMetadata != null)
+                    Text(l10n.libraryItemCount(_archiveMetadata!.entryCount)),
                 ],
-                if (widget.item.size != null) ...[
-                  Text(
-                    _formatBytes(widget.item.size!),
-                    style: TextStyle(
-                      color: colorScheme.onSurface.withValues(alpha: 0.6),
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                if (_archiveMetadata != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colorScheme.secondaryContainer.withValues(
-                        alpha: 0.4,
-                      ),
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
-                    ),
-                    child: Text(
-                      '${_archiveMetadata!.entryCount} files',
-                      style: TextStyle(
-                        color: colorScheme.onSecondaryContainer,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-              ],
+              ),
             ),
-            const SizedBox(height: 16),
+            AppSpacing.gapVerticalLg,
             Text(
               l10n.viewerUnsupportedFileType,
-              style: TextStyle(
-                color: colorScheme.onSurface.withValues(alpha: 0.7),
-                fontSize: 14,
-              ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: colorScheme.onSurfaceVariant),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 32),
+            AppSpacing.gapVerticalXl,
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 280),
               child: Column(

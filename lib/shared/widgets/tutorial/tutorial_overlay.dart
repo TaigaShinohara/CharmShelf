@@ -218,13 +218,19 @@ class _TutorialCardState extends ConsumerState<_TutorialCard> {
       child: Material(
         key: ValueKey('tutorial-card-${step.tone.name}'),
         color: containerColor,
-        elevation: 8,
+        elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.radiusLg,
-          side: BorderSide(color: accentColor, width: 3),
+          side: label == null
+              ? BorderSide.none
+              : BorderSide(color: accentColor),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xl),
+        child: SingleChildScrollView(
+          key: ValueKey(_index),
+          primary: false,
+          padding: EdgeInsets.all(
+            widget.bottomAligned || label != null ? AppSpacing.xl : 0,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -269,12 +275,15 @@ class _TutorialCardState extends ConsumerState<_TutorialCard> {
                 ),
                 const SizedBox(height: 12),
               ],
-              AppText(
-                step.title,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  color: colorScheme.onSurface,
-                  fontWeight: FontWeight.w900,
-                  height: 1.3,
+              Semantics(
+                header: true,
+                child: AppText(
+                  step.title,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: colorScheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                    height: 1.3,
+                  ),
                 ),
               ),
               const SizedBox(height: 10),
@@ -286,28 +295,18 @@ class _TutorialCardState extends ConsumerState<_TutorialCard> {
                 ),
               ),
               const SizedBox(height: 20),
-              Row(
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.xs,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Container(
-                    constraints: const BoxConstraints(minHeight: 40),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: colorScheme.surface.withValues(alpha: 0.72),
-                      borderRadius: AppRadius.radiusFull,
-                      border: Border.all(
-                        color: accentColor.withValues(alpha: 0.5),
-                      ),
-                    ),
-                    child: AppText(
-                      '${_index + 1} / ${widget.steps.length}',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: colorScheme.onSurface,
-                        fontWeight: FontWeight.w800,
-                      ),
+                  AppText(
+                    '${_index + 1} / ${widget.steps.length}',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const Spacer(),
                   TextButton(
                     style: TextButton.styleFrom(
                       minimumSize: const Size(48, 48),

@@ -157,7 +157,6 @@ class _FolderPickerDialogState extends ConsumerState<FolderPickerDialog> {
                   l10n.libraryMoveTargetDescription,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
-                    fontSize: 11,
                   ),
                   softWrap: true,
                 ),
@@ -307,143 +306,113 @@ class _FolderPickerDialogState extends ConsumerState<FolderPickerDialog> {
         ? theme.colorScheme.onSurface.withValues(alpha: 0.35)
         : theme.colorScheme.primary;
 
-    final iconBgColor = isDisabled
-        ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4)
-        : theme.colorScheme.primaryContainer.withValues(alpha: 0.5);
-
-    final tileBgColor = isDisabled
-        ? theme.colorScheme.surfaceContainerLow.withValues(alpha: 0.3)
-        : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35);
-
-    final borderColor = isDisabled
-        ? theme.colorScheme.outlineVariant.withValues(alpha: 0.2)
-        : theme.colorScheme.outlineVariant.withValues(alpha: 0.5);
-
-    return Container(
-      decoration: BoxDecoration(
-        color: tileBgColor,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: borderColor, width: 1),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Icon(icon, color: iconColor, size: AppIconSize.lg),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            title,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: titleColor,
+                            ),
+                            softWrap: true,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '(${l10n.libraryItemCount(itemCount)})',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: isDisabled
+                                ? theme.colorScheme.onSurface.withValues(
+                                    alpha: 0.3,
+                                  )
+                                : theme.colorScheme.onSurfaceVariant.withValues(
+                                    alpha: 0.8,
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: subtitleColor,
+                        height: 1.2,
+                      ),
+                      softWrap: true,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (isCurrentParent)
                 Container(
-                  width: 36,
-                  height: 36,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
-                    color: iconBgColor,
+                    color: theme.colorScheme.secondaryContainer.withValues(
+                      alpha: 0.7,
+                    ),
                     borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
-                  child: Icon(icon, color: iconColor, size: 20),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              title,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: titleColor,
-                              ),
-                              softWrap: true,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            '(${l10n.libraryItemCount(itemCount)})',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: isDisabled
-                                  ? theme.colorScheme.onSurface.withValues(
-                                      alpha: 0.3,
-                                    )
-                                  : theme.colorScheme.onSurfaceVariant
-                                        .withValues(alpha: 0.8),
-                              fontSize: 11,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: subtitleColor,
-                          fontSize: 11,
-                          height: 1.2,
-                        ),
-                        softWrap: true,
-                      ),
-                    ],
+                  child: Text(
+                    l10n.libraryMoveCurrentLocationBadge,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSecondaryContainer,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                if (isCurrentParent)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.secondaryContainer.withValues(
-                        alpha: 0.7,
-                      ),
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
-                    ),
-                    child: Text(
-                      l10n.libraryMoveCurrentLocationBadge,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSecondaryContainer,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 10,
-                      ),
-                    ),
-                  )
-                else if (isMovingSelf)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
-                      border: Border.all(
-                        color: theme.colorScheme.outlineVariant.withValues(
-                          alpha: 0.5,
-                        ),
-                      ),
-                    ),
-                    child: Text(
-                      l10n.libraryMoveSourceBadge,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 10,
-                      ),
-                    ),
-                  )
-                else
-                  Icon(
-                    Icons.chevron_right_outlined,
-                    color: theme.colorScheme.primary.withValues(alpha: 0.8),
-                    size: 20,
+                )
+              else if (isMovingSelf)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
                   ),
-              ],
-            ),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    border: Border.all(
+                      color: theme.colorScheme.outlineVariant.withValues(
+                        alpha: 0.5,
+                      ),
+                    ),
+                  ),
+                  child: Text(
+                    l10n.libraryMoveSourceBadge,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                )
+              else
+                Icon(
+                  Icons.chevron_right_outlined,
+                  color: theme.colorScheme.primary.withValues(alpha: 0.8),
+                  size: 20,
+                ),
+            ],
           ),
         ),
       ),

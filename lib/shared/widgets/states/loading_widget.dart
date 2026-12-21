@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../../core/theme/app_tokens.dart';
 import '../../../gen_l10n/app_localizations.dart';
 import '../widgets.dart';
@@ -33,9 +34,8 @@ class LoadingWidget extends StatelessWidget {
         container: true,
         liveRegion: true,
         label: label,
-        value: message,
         child: ExcludeSemantics(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: AppSpacing.edgeInsetsXl,
             child: Column(
               mainAxisSize: MainAxisSize.min,

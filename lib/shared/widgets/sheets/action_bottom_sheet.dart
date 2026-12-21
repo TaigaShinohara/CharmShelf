@@ -64,10 +64,13 @@ class ActionBottomSheet<T> extends ConsumerWidget {
           if (title != null) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: AppText(
-                title!,
-                style: Theme.of(context).textTheme.titleMedium,
-                textAlign: TextAlign.center,
+              child: Semantics(
+                header: true,
+                child: AppText(
+                  title!,
+                  style: Theme.of(context).textTheme.titleMedium,
+                  textAlign: TextAlign.center,
+                ),
               ),
             ),
             const Divider(height: 1),

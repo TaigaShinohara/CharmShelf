@@ -202,7 +202,6 @@ class _TipCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -213,14 +212,8 @@ class _TipCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: colorScheme.primaryContainer.withValues(alpha: 0.65),
-                    borderRadius: AppRadius.radiusMd,
-                  ),
+                SizedBox(
+                  width: AppSpacing.xxl,
                   child: ExcludeSemantics(
                     child: Text(
                       _itemEmoji(item),

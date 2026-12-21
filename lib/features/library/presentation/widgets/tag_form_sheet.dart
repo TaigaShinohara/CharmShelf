@@ -1,3 +1,5 @@
+import 'sheet_section_heading.dart';
+
 import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/shared/widgets/feedback/app_snackbar.dart';
@@ -177,7 +179,7 @@ class _TagFormSheetState extends ConsumerState<TagFormSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // タグ名入力
-          _SectionHeader(title: l10n.tagNewDialogHint),
+          SheetSectionHeading(title: l10n.tagNewDialogHint),
           const SizedBox(height: 8),
           TextField(
             enabled: !_isSaving,
@@ -215,7 +217,7 @@ class _TagFormSheetState extends ConsumerState<TagFormSheet> {
           const SizedBox(height: 20),
 
           // Facet 選択
-          _SectionHeader(title: l10n.tagFacetLabel),
+          SheetSectionHeading(title: l10n.tagFacetLabel),
           const SizedBox(height: 8),
           if (facets.isEmpty)
             Padding(
@@ -413,24 +415,5 @@ class _TagFormSheetState extends ConsumerState<TagFormSheet> {
         });
       }
     }
-  }
-}
-
-/// セクションヘッダーウィジェット
-class _SectionHeader extends StatelessWidget {
-  final String title;
-
-  const _SectionHeader({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Text(
-      title,
-      style: theme.textTheme.labelLarge?.copyWith(
-        fontWeight: FontWeight.bold,
-        color: theme.colorScheme.onSurface,
-      ),
-    );
   }
 }

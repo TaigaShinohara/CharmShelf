@@ -50,15 +50,18 @@ class ViewerStatePanel extends StatelessWidget {
       ViewerFailureKind.unknown => Icons.error_outline,
     };
 
+    final detail = message?.trim();
+    final hasDetail =
+        detail != null && detail.isNotEmpty && detail != title.trim();
     return Semantics(
       liveRegion: true,
       container: true,
-      label: message == null ? title : '$title. $message',
+      label: hasDetail ? '$title. $detail' : title,
       child: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
+            constraints: const BoxConstraints(maxWidth: 480),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -76,16 +79,16 @@ class ViewerStatePanel extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                if (message != null && message!.trim().isNotEmpty) ...[
+                if (hasDetail) ...[
                   const SizedBox(height: 8),
                   Text(
-                    message!,
+                    detail,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyMedium
                         ?.copyWith(color: colorScheme.onSurfaceVariant),
                   ),
                 ],
-                const SizedBox(height: 20),
+                AppSpacing.gapVerticalLg,
                 Wrap(
                   alignment: WrapAlignment.center,
                   spacing: 8,

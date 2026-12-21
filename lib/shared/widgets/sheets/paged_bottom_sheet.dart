@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
+
 import '../widgets.dart';
 import 'sheet_handle.dart';
 
@@ -96,9 +97,12 @@ class _PagedBottomSheetState extends ConsumerState<PagedBottomSheet> {
               if (widget.title != null) ...[
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: AppText(
-                    widget.title!,
-                    style: Theme.of(context).textTheme.titleMedium,
+                  child: Semantics(
+                    header: true,
+                    child: AppText(
+                      widget.title!,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -134,9 +138,12 @@ class _PagedBottomSheetState extends ConsumerState<PagedBottomSheet> {
             if (widget.title != null) ...[
               Align(
                 alignment: Alignment.centerLeft,
-                child: Text(
-                  widget.title!,
-                  style: Theme.of(context).textTheme.titleMedium,
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    widget.title!,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                 ),
               ),
               const SizedBox(height: 8),

@@ -1,13 +1,6 @@
-import 'dart:ui';
-
 import 'package:material_ui/material_ui.dart';
 
-/// アプリ全体で統一されたプレミアムな AppBar（PreferredSizeWidget版）
-///
-/// 特徴:
-/// - グラスモーフィズム (12px blur)
-/// - グラデーション背景
-/// - Scaffold の `appBar:` に直接設定可能
+/// 画面の見出しと操作を共通の面に表示する。
 class PremiumAppBar extends StatelessWidget implements PreferredSizeWidget {
   const PremiumAppBar({
     super.key,
@@ -42,7 +35,7 @@ class PremiumAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// The one header title style shared by every screen (small title + back).
   static TextStyle? titleStyle(ThemeData theme) =>
       theme.textTheme.titleMedium?.copyWith(
-        color: theme.colorScheme.primary,
+        color: theme.colorScheme.onSurface,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.3,
       );
@@ -59,8 +52,6 @@ class PremiumAppBar extends StatelessWidget implements PreferredSizeWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    const glassBlurSigma = 12.0;
-    const glassSurfaceOpacity = 0.7;
     const leadingWidth = 48.0;
 
     final statusBarHeight = MediaQuery.viewPaddingOf(context).top > 0
@@ -107,76 +98,12 @@ class PremiumAppBar extends StatelessWidget implements PreferredSizeWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // 1. グラデーション背景と装飾
-          Positioned.fill(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Container(
-                  decoration: BoxDecoration(
-                    gradient:
-                        gradient ??
-                        LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            colorScheme.primary.withValues(alpha: 0.15),
-                            colorScheme.primaryContainer.withValues(
-                              alpha: 0.15,
-                            ),
-                          ],
-                        ),
-                  ),
-                ),
-                Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        const Color(0x00000000),
-                        colorScheme.surface.withValues(alpha: 0.2),
-                      ],
-                      begin: const Alignment(0, 0.5),
-                      end: Alignment.bottomCenter,
-                    ),
-                  ),
-                ),
-              ],
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: colorScheme.surface,
+              gradient: gradient,
             ),
           ),
-
-          // 2. グラスモーフィズム (すりガラスぼかし + 境界線)
-          Positioned.fill(
-            child: ClipRect(
-              child: Stack(
-                children: [
-                  BackdropFilter(
-                    filter: ImageFilter.blur(
-                      sigmaX: glassBlurSigma,
-                      sigmaY: glassBlurSigma,
-                    ),
-                    child: const SizedBox.expand(),
-                  ),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: colorScheme.surface.withValues(
-                        alpha: glassSurfaceOpacity,
-                      ),
-                      border: Border(
-                        bottom: BorderSide(
-                          color: colorScheme.outlineVariant.withValues(
-                            alpha: 0.3,
-                          ),
-                          width: 0.5,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // 3. ツールバー（Leading, Title, Actions）
           Positioned(
             top: statusBarHeight,
             left: 0,
@@ -217,7 +144,7 @@ class PremiumAppBar extends StatelessWidget implements PreferredSizeWidget {
                             ? CrossAxisAlignment.center
                             : CrossAxisAlignment.start,
                         children: [
-                          currentTitleWidget,
+                          Semantics(header: true, child: currentTitleWidget),
                           if (subtitleWidget case final sw?) ...[
                             const SizedBox(height: 1),
                             sw,

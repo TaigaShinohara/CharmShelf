@@ -556,8 +556,8 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                 l10n: l10n,
               ),
             ] else ...[
-              // 1. バックアップのしくみ図解＆概要（How it works）
-              _buildDiagram(
+              // 保存前に対象と取り扱い上の注意を示す。
+              _buildOverview(
                 colorScheme: colorScheme,
                 textTheme: textTheme,
                 l10n: l10n,
@@ -732,230 +732,38 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
     );
   }
 
-  /// 1. バックアップのしくみ図解（How it works）
-  Widget _buildDiagram({
+  Widget _buildOverview({
     required ColorScheme colorScheme,
     required TextTheme textTheme,
     required AppLocalizations l10n,
   }) {
-    return Card(
-      color: colorScheme.surfaceContainerLow,
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.4),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.libraryBackupDescription, style: textTheme.bodyLarge),
+        AppSpacing.gapVerticalMd,
+        Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.inventory_2_outlined,
-                  size: 18,
-                  color: colorScheme.primary,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  l10n.libraryBackupHowItWorks,
-                  style: textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
+            Icon(
+              Icons.shield_outlined,
+              size: AppIconSize.md,
+              color: colorScheme.onSurface,
             ),
-            const SizedBox(height: 4),
-            Text(
-              l10n.libraryBackupDescription,
-              style: textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurface,
-                fontWeight: FontWeight.w600,
-                fontSize: 12,
-              ),
-            ),
-            const SizedBox(height: 4),
-            // プライバシー・暗号化に関する注意（テストで探される not encrypted を含む）
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.shield_outlined,
-                  size: 14,
-                  color: colorScheme.primary,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    l10n.libraryBackupPrivacy,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      fontSize: 10.5,
-                      height: 1.3,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            // ミニダイアグラム
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerHighest.withValues(
-                  alpha: 0.35,
-                ),
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(
-                  color: colorScheme.outlineVariant.withValues(alpha: 0.25),
-                ),
-              ),
-              child: Row(
-                children: [
-                  // 左: ライブラリ
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      decoration: BoxDecoration(
-                        color: colorScheme.surface,
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                      ),
-                      child: Column(
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.photo_library_outlined,
-                                size: 14,
-                                color: colorScheme.primary,
-                              ),
-                              const SizedBox(width: 3),
-                              Icon(
-                                Icons.sell_outlined,
-                                size: 14,
-                                color: colorScheme.secondary,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            l10n.libraryBackupDiagramLibrary,
-                            style: textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 10,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  // 中央: 矢印
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: Column(
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              l10n.libraryBackupDiagramSave,
-                              style: TextStyle(
-                                fontSize: 8.5,
-                                fontWeight: FontWeight.bold,
-                                color: colorScheme.primary,
-                              ),
-                            ),
-                            const SizedBox(width: 2),
-                            Icon(
-                              Icons.arrow_forward_outlined,
-                              size: 10,
-                              color: colorScheme.primary,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.arrow_back_outlined,
-                              size: 10,
-                              color: colorScheme.secondary,
-                            ),
-                            const SizedBox(width: 2),
-                            Text(
-                              l10n.libraryBackupDiagramRestore,
-                              style: TextStyle(
-                                fontSize: 8.5,
-                                fontWeight: FontWeight.bold,
-                                color: colorScheme.secondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // 右: .tagshelf
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      decoration: BoxDecoration(
-                        color: colorScheme.surface,
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                      ),
-                      child: Column(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 5,
-                              vertical: 1,
-                            ),
-                            decoration: BoxDecoration(
-                              color: colorScheme.primary,
-                              borderRadius: BorderRadius.circular(AppRadius.xs),
-                            ),
-                            child: const Text(
-                              '.tagshelf',
-                              style: TextStyle(
-                                fontSize: 8.5,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                                fontFamily: 'monospace',
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            l10n.libraryBackupDiagramArchive,
-                            style: textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 10,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                l10n.libraryBackupPrivacy,
+                style: textTheme.bodyMedium,
               ),
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 
-  /// 3. バックアップに含まれるもの
+  /// バックアップに含まれるもの
   Widget _buildIncludedSection({
     required ColorScheme colorScheme,
     required TextTheme textTheme,
@@ -972,15 +780,10 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
           ),
         ),
         Card(
-          color: colorScheme.surfaceContainerLow,
+          color: colorScheme.surface,
           elevation: 0,
           margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            side: BorderSide(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.4),
-            ),
-          ),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusLg),
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(
@@ -1040,9 +843,8 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                       Expanded(
                         child: Text(
                           l10n.libraryBackupExcludedNotice,
-                          style: textTheme.bodySmall?.copyWith(
+                          style: textTheme.bodyMedium?.copyWith(
                             color: colorScheme.onSurfaceVariant,
-                            fontSize: 10.5,
                           ),
                         ),
                       ),
@@ -1064,28 +866,13 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
     required ColorScheme colorScheme,
     required TextTheme textTheme,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.25),
-        ),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color: colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-            ),
-            child: Icon(icon, size: 16, color: colorScheme.onPrimaryContainer),
-          ),
-          const SizedBox(width: 10),
+          Icon(icon, size: AppIconSize.lg, color: colorScheme.onSurfaceVariant),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1094,15 +881,13 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                   title,
                   style: textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.bold,
-                    fontSize: 12.5,
                   ),
                 ),
                 const SizedBox(height: 1),
                 Text(
                   subtitle,
-                  style: textTheme.bodySmall?.copyWith(
+                  style: textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
-                    fontSize: 10.5,
                   ),
                 ),
               ],
@@ -1113,7 +898,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
     );
   }
 
-  /// 4. 初心者向け安心設計＆知っておきたい注意点
+  /// 復元先と保存時の注意
   Widget _buildGuideSection({
     required ColorScheme colorScheme,
     required TextTheme textTheme,
@@ -1161,9 +946,8 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                     const SizedBox(height: 3),
                     Text(
                       l10n.libraryBackupSafetyDescription,
-                      style: textTheme.bodySmall?.copyWith(
+                      style: textTheme.bodyMedium?.copyWith(
                         color: colorScheme.onSurface,
-                        fontSize: 11,
                         height: 1.4,
                       ),
                     ),
@@ -1177,15 +961,10 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
 
         // 注意点カード
         Card(
-          color: colorScheme.surfaceContainerLow,
+          color: colorScheme.surface,
           elevation: 0,
           margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            side: BorderSide(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.4),
-            ),
-          ),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusLg),
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(
@@ -1199,10 +978,15 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                       color: colorScheme.primary,
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      l10n.libraryBackupNoticeTitle,
-                      style: textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          l10n.libraryBackupNoticeTitle,
+                          style: textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -1243,9 +1027,8 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
         Expanded(
           child: Text(
             text,
-            style: textTheme.bodySmall?.copyWith(
+            style: textTheme.bodyMedium?.copyWith(
               color: colorScheme.onSurfaceVariant,
-              fontSize: 11,
               height: 1.35,
             ),
           ),
@@ -1271,15 +1054,10 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Card(
-          color: colorScheme.surfaceContainerLow,
+          color: colorScheme.surface,
           elevation: 0,
           margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            side: BorderSide(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.4),
-            ),
-          ),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusLg),
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(
@@ -1313,9 +1091,8 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                           ),
                           Text(
                             l10n.libraryBackupRestorePreviewSubtitle,
-                            style: textTheme.bodySmall?.copyWith(
+                            style: textTheme.bodyMedium?.copyWith(
                               color: colorScheme.onSurfaceVariant,
-                              fontSize: 11,
                             ),
                           ),
                         ],
@@ -1325,103 +1102,38 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                 ),
                 const SizedBox(height: 12),
 
-                // 作成日時カード
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colorScheme.surfaceContainerHighest.withValues(
-                      alpha: 0.45,
-                    ),
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.calendar_today_outlined,
-                        size: 14,
-                        color: colorScheme.primary,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        l10n.libraryBackupMetricDate,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          fontSize: 11,
-                        ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        DateFormat.yMMMd(
-                          Localizations.localeOf(context).toLanguageTag(),
-                        ).add_Hm().format(prepared.createdAt.toLocal()),
-                        style: textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 10),
-
-                // 3つの統計メトリクスチップ
-                Row(
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
                   children: [
-                    Expanded(
-                      child: _buildMetricBadge(
-                        icon: Icons.insert_drive_file_outlined,
-                        label: l10n.libraryBackupMetricFiles,
-                        value: '${prepared.fileCount}',
-                        colorScheme: colorScheme,
-                        textTheme: textTheme,
+                    Text(
+                      l10n.libraryBackupMetricDate,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: _buildMetricBadge(
-                        icon: Icons.sell_outlined,
-                        label: l10n.libraryBackupMetricCharms,
-                        value: '${prepared.tagCount}',
-                        colorScheme: colorScheme,
-                        textTheme: textTheme,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: _buildMetricBadge(
-                        icon: Icons.data_usage_outlined,
-                        label: l10n.libraryBackupMetricSize,
-                        value: _size(prepared.totalBytes),
-                        colorScheme: colorScheme,
-                        textTheme: textTheme,
-                      ),
+                    Text(
+                      DateFormat.yMMMd(
+                        Localizations.localeOf(context).toLanguageTag(),
+                      ).add_Hm().format(prepared.createdAt.toLocal()),
+                      style: textTheme.bodyMedium,
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-
-                // テストで探される完全サマリーテキストも配置
-                Center(
-                  child: Text(
-                    l10n.libraryBackupSummary(
-                      prepared.fileCount,
-                      prepared.tagCount,
-                      _size(prepared.totalBytes),
-                    ),
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      fontSize: 11,
-                    ),
+                AppSpacing.gapVerticalSm,
+                Text(
+                  l10n.libraryBackupSummary(
+                    prepared.fileCount,
+                    prepared.tagCount,
+                    _size(prepared.totalBytes),
                   ),
+                  style: textTheme.titleMedium,
                 ),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        AppSpacing.gapVerticalMd,
 
         // 復元先のフォルダ案内カード
         Container(
@@ -1456,9 +1168,8 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                     const SizedBox(height: 2),
                     Text(
                       l10n.libraryBackupRestoreExplanation,
-                      style: textTheme.bodySmall?.copyWith(
+                      style: textTheme.bodyMedium?.copyWith(
                         color: colorScheme.onSurface,
-                        fontSize: 11,
                         height: 1.35,
                       ),
                     ),
@@ -1486,49 +1197,6 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildMetricBadge({
-    required IconData icon,
-    required String label,
-    required String value,
-    required ColorScheme colorScheme,
-    required TextTheme textTheme,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.25),
-        ),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, size: 15, color: colorScheme.primary),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          Text(
-            label,
-            style: textTheme.labelSmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-              fontSize: 9,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
     );
   }
 
@@ -1560,7 +1228,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                 Expanded(
                   child: Text(
                     _status ?? '',
-                    style: textTheme.bodySmall?.copyWith(
+                    style: textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -1579,9 +1247,8 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                   alignment: Alignment.centerRight,
                   child: Text(
                     '$_completed / $_total',
-                    style: textTheme.bodySmall?.copyWith(
+                    style: textTheme.bodyMedium?.copyWith(
                       color: colorScheme.onSurfaceVariant,
-                      fontSize: 10,
                     ),
                   ),
                 ),

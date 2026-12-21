@@ -180,35 +180,34 @@ class _TextFileViewState extends State<_TextFileView> {
           if (result.isTooLarge) {
             final formattedSize = _formatBytes(result.fileSize);
             return Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: SingleChildScrollView(
+                padding: AppSpacing.edgeInsetsXl,
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
                       Icons.warning_amber_outlined,
                       color: colorScheme.error,
                       size: AppIconSize.emptyState,
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      l10n.viewerFileTooLarge,
-                      style: TextStyle(
-                        color: colorScheme.onSurface,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+                    AppSpacing.gapVerticalLg,
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        l10n.viewerFileTooLarge,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w600),
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    AppSpacing.gapVerticalSm,
                     Text(
                       l10n.viewerFileTooLargeDesc(formattedSize),
-                      style: TextStyle(
-                        color: colorScheme.onSurface.withValues(alpha: 0.7),
-                        fontSize: 14,
-                      ),
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: colorScheme.onSurfaceVariant),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 24),
+                    AppSpacing.gapVerticalXl,
                     FilledButton.icon(
                       onPressed: () async {
                         await OpenFile.open(widget.file.path);
