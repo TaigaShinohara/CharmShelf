@@ -259,7 +259,10 @@ class SettingsPage extends ConsumerWidget {
                   SettingsTile(
                     icon: Icons.auto_stories_outlined,
                     title: l10n.settingsShelfStory,
-                    trailing: const Icon(Icons.chevron_right_outlined, size: 18),
+                    trailing: const Icon(
+                      Icons.chevron_right_outlined,
+                      size: 18,
+                    ),
                     onTap: () => TabNavigator.push(
                       context,
                       InfoPage(
