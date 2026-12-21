@@ -464,6 +464,52 @@ void main() {
     });
   });
 
+  for (final locale in const [Locale('ja'), Locale('en')]) {
+    testWidgets('$locale 320dp・文字200%でも注意と復元の取消に届く', (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pump(tester, locale: locale);
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(LibraryBackupPage)),
+      )!;
+      final scrollable = find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      Future<void> reveal(String text, double delta) async {
+        await tester.scrollUntilVisible(
+          find.text(text),
+          delta,
+          scrollable: scrollable,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(text).hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+
+      await reveal(l10n.libraryBackupNoticeTitle, 300);
+      await reveal(l10n.libraryBackupChoose, -300);
+      await tap(tester, l10n.libraryBackupChoose);
+      await reveal(l10n.libraryBackupCancelPreview, 300);
+      await tap(tester, l10n.libraryBackupCancelPreview);
+      expect(find.text(l10n.libraryBackupRestorePreview), findsNothing);
+      verifyNever(
+        () => service.restore(
+          any(),
+          cancellation: any(named: 'cancellation'),
+          folderName: any(named: 'folderName'),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets(
     'restore preview never imports until confirmed; cancellation returns safely',
     (tester) async {
