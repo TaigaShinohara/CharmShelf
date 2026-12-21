@@ -11,7 +11,7 @@ import 'package:private_shelf/core/feedback/feedback_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/presentation/styles/media_tier_styles.dart';
-import 'package:private_shelf/features/library/presentation/styles/tag_styles.dart';
+
 import 'package:path/path.dart' as p;
 import 'package:private_shelf/features/library/presentation/widgets/collection_action_sheet.dart';
 import 'package:private_shelf/features/library/presentation/widgets/file_action_sheet.dart';
@@ -613,7 +613,7 @@ class MediaItemCard extends ConsumerWidget {
   Widget _buildTags(BuildContext context, List<Tag> tags) {
     return CompactTagPreview(
       tags: tags,
-      maxVisibleTags: libraryTagPreviewLimit,
+      maxVisibleTags: 1,
       compactRemainingCount: true,
       onTagTap: isSelectionMode ? null : (tag) => browseCharms(context, tag),
     );

@@ -35,5 +35,8 @@
   "shelfRose": "ばら色",
   "shelfViolet": "すみれ色",
   "shelfDefaultColor": "自動",
-  "shelfNoMatches": "このチャームの作品はまだありません"
+  "shelfNoMatches": "このチャームの作品はまだありません",
+  "shelfAdd": "棚に追加",
+  "shelfAgain": "久しぶりに開く",
+  "shelfShowAgain": "久しぶりの作品を表示"
 }

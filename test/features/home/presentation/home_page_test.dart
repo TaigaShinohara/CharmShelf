@@ -1,7 +1,11 @@
+import 'package:private_shelf/features/library/presentation/screens/charm_shelf.dart';
+
 import 'dart:convert';
+
 import 'package:private_shelf/features/library/presentation/providers/collection_cover_thumbnail_provider.dart';
 import 'package:private_shelf/features/home/presentation/widgets/recent_collection_card.dart';
 import 'package:private_shelf/features/home/presentation/widgets/recent_history_widgets.dart';
+
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -26,7 +30,6 @@ import 'package:private_shelf/features/home/presentation/providers/favorite_coll
 import 'package:private_shelf/features/home/presentation/providers/home_library_items_provider.dart';
 import 'package:private_shelf/features/home/presentation/providers/personal_library_state_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/viewing_history_provider.dart';
-import 'package:private_shelf/features/samples/presentation/sample_preview_screen.dart';
 import 'package:private_shelf/core/providers/shared_preferences_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:private_shelf/features/home/presentation/providers/recently_viewed_collections_provider.dart';
@@ -39,6 +42,7 @@ import 'package:private_shelf/features/library/presentation/providers/import_flo
 import 'package:private_shelf/features/library/presentation/providers/media_filter_provider.dart';
 import 'package:private_shelf/features/library/presentation/screens/import_selection_screen.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
+
 import '../../../shared/finders.dart' as shared_find;
 
 class _HistoryRepository extends Mock implements ViewingHistoryRepository {}
@@ -96,6 +100,7 @@ ProviderContainer _homeActionContainer({
   ExternalStorageService? storageService,
 }) => ProviderContainer(
   overrides: [
+    shelfCatalogsProvider(null).overrideWith((ref) => Stream.value([])),
     systemFilePickerIsAndroidProvider.overrideWithValue(isAndroid),
     systemFilePickerProvider.overrideWithValue(picker),
     mediaFilterNotifierProvider.overrideWith(_HomeMediaFilter.new),
@@ -151,9 +156,8 @@ Future<void> _capture(WidgetTester tester, String name) async {
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       final directory = Directory('build/recent_home_review');
       await directory.create(recursive: true);
-      await File(
-        '${directory.path}/$name.png',
-      ).writeAsBytes(data!.buffer.asUint8List());
+      await File('${directory.path}/$name.png')
+          .writeAsBytes(data!.buffer.asUint8List());
     } finally {
       image.dispose();
     }
@@ -275,9 +279,8 @@ void main() {
       final originalPicker = FilePickerPlatform.instance;
       FilePickerPlatform.instance = filePicker;
       addTearDown(() => FilePickerPlatform.instance = originalPicker);
-      when(
-        () => filePicker.pickFiles(type: FileType.any),
-      ).thenAnswer((_) async => <PlatformFile>[]);
+      when(() => filePicker.pickFiles(type: FileType.any))
+          .thenAnswer((_) async => <PlatformFile>[]);
       final storage = _CancelledStorageService();
       when(() => storage.pickFolder()).thenAnswer((_) async => null);
       var importFlowReads = 0;
@@ -335,6 +338,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          shelfCatalogsProvider(null).overrideWith((ref) => Stream.value([])),
           hapticsEnabledProvider.overrideWith((ref) => false),
           personalLibraryStateProvider.overrideWith(
             (ref) =>
@@ -452,6 +456,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          shelfCatalogsProvider(null).overrideWith((ref) => Stream.value([])),
           hapticsEnabledProvider.overrideWith((ref) => false),
           personalLibraryStateProvider.overrideWith(
             (ref) =>
@@ -482,6 +487,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('さらに見る'),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
     final recentGrid = find.byType(RecentHistoryGrid).first;
     expect(recentGrid, findsOneWidget);
     final seeMore = find.text('さらに見る');
@@ -524,7 +534,7 @@ void main() {
   });
 
   for (final count in [0, 1, 2, 3, 4, 5]) {
-    testWidgets('最近のファイル$count件を件数に応じた幅で最大4件表示する', (tester) async {
+    testWidgets('最近のファイル$count件から直近の1件と履歴入口を表示する', (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -549,7 +559,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       final cards = find.byKey(const ValueKey('home-open-recent'));
-      final visibleCount = count > 4 ? 4 : count;
+      final visibleCount = count > 0 ? 1 : 0;
       expect(cards, findsNWidgets(visibleCount));
       for (var i = 0; i < visibleCount; i++) {
         final rect = tester.getRect(cards.at(i));
@@ -564,7 +574,7 @@ void main() {
       }
       await _capture(tester, 'recent-$count');
       expect(find.text('file-4'), findsNothing);
-      expect(find.text('さらに見る'), count > 4 ? findsOneWidget : findsNothing);
+      expect(find.text('さらに見る'), count > 1 ? findsOneWidget : findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
@@ -643,6 +653,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     final cards = find.byKey(const ValueKey('home-open-recent'));
+    await tester.tap(find.text('さらに見る'));
+    await tester.pumpAndSettle();
     expect(cards, findsNWidgets(3));
     for (var i = 0; i < 3; i++) {
       final rect = tester.getRect(cards.at(i));
@@ -656,7 +668,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('最近開いた通常ファイルと独立サンプルの入口がホームに表示される', (tester) async {
+  testWidgets('通常のホームは見本よりチャームの入口を優先する', (tester) async {
     final item = MediaItem()
       ..uid = 'ordinary-file'
       ..path = 'library/reading-notes.txt'
@@ -677,10 +689,8 @@ void main() {
     expect(shared_find.findAppText('最初の取り込み'), findsNothing);
     expect(find.text('お気に入りにすると、ここからすぐに開けます'), findsNothing);
     expect(find.text('さらに見る'), findsNothing);
-    await tester.ensureVisible(find.text('見本のカタログを見る'));
-    await tester.tap(find.text('見本のカタログを見る'));
-    await tester.pumpAndSettle();
-    expect(find.byType(SamplePreviewScreen), findsOneWidget);
+    expect(find.text('見本のカタログを見る'), findsNothing);
+    expect(find.text('チャームから選ぶ'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -711,6 +721,8 @@ void main() {
         repository: repository,
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('さらに見る'));
     await tester.pumpAndSettle();
     for (var i = 0; i < 3; i++) {
       await tester.ensureVisible(
@@ -766,8 +778,7 @@ void main() {
           item: MediaItem()
             ..uid = 'art'
             ..path = '月明かりの読書.png'
-            ..thumbnailPath =
-                'assets/images/samples/illustration_collection/moonlit_reader.png',
+            ..thumbnailPath = 'assets/images/samples/illustration_collection/moonlit_reader.png',
           catalog: collections.last,
         ),
       ];
@@ -798,17 +809,17 @@ void main() {
       );
       await tester.pumpAndSettle();
       final cards = find.byType(RecentHistoryCard);
-      expect(cards, findsNWidgets(4));
+      expect(cards, findsNWidgets(2));
       final file = tester.getRect(cards.first);
-      final shelf = tester.getRect(cards.at(2));
+      final shelf = tester.getRect(cards.at(1));
       expect(file.size, shelf.size);
       expect(file.left, shelf.left);
-      expect(find.text('旅の記録'), findsNWidgets(2));
+      expect(find.text('旅の記録'), findsOneWidget);
       expect(
         tester.getTopLeft(find.text('最近開いたファイル')).dy,
         lessThan(tester.getTopLeft(find.text('最近見たカタログ')).dy),
       );
-      expect(find.byType(RecentCollectionCard), findsNWidgets(2));
+      expect(find.byType(RecentCollectionCard), findsOneWidget);
       await _capture(tester, dark ? 'unified-dark' : 'unified-light');
       expect(tester.takeException(), isNull);
     });
@@ -856,6 +867,7 @@ Widget _homeApp({
   ViewingHistoryRepository? repository,
 }) => ProviderScope(
   overrides: [
+    shelfCatalogsProvider(null).overrideWith((ref) => Stream.value([])),
     for (final collection in recentCollections)
       collectionCoverThumbnailProvider(collection).overrideWith(
         (ref) async => FileCoverData(
@@ -884,6 +896,9 @@ Widget _homeApp({
         recentEntries ??
             [if (lastOpened != null) RecentlyOpenedFile(item: lastOpened)],
       ),
+    ),
+    recentFilesHistoryProvider.overrideWith(
+      (ref) => Stream.value(recentEntries ?? []),
     ),
     recentlyViewedCollectionsProvider.overrideWith(
       (ref) => Stream.value(recentCollections),
@@ -923,9 +938,8 @@ Widget _homeApp({
             ),
           ),
     builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(
-        context,
-      ).copyWith(textScaler: TextScaler.linear(textScale)),
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: TextScaler.linear(textScale)),
       child: RepaintBoundary(key: _previewKey, child: child!),
     ),
     locale: const Locale('ja'),

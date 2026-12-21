@@ -35,5 +35,8 @@
   "shelfRose": "Rose",
   "shelfViolet": "Violet",
   "shelfDefaultColor": "Auto",
-  "shelfNoMatches": "No works with this charm yet"
+  "shelfNoMatches": "No works with this charm yet",
+  "shelfAdd": "Add to shelf",
+  "shelfAgain": "Revisit a work",
+  "shelfShowAgain": "Show works to revisit"
 }
