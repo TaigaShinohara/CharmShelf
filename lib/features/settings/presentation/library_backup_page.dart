@@ -430,7 +430,6 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
         setState(() {
           _showLibrary = true;
           _status = [
-            if (result.addedItems > 0) l10n.shelfRestored(l10n.libraryTitle),
             l10n.libraryBackupRestoreCompleted(
               result.addedItems,
               result.skippedItems,
@@ -641,7 +640,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                   Navigator.of(context).popUntil((route) => route.isFirst);
                 },
                 icon: const Icon(Icons.shelves),
-                label: Text(l10n.libraryTitle),
+                label: Text(l10n.shelfRestored(l10n.libraryTitle)),
               ),
             if (_status != null && !_busy)
               Padding(

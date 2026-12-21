@@ -742,7 +742,18 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             if (isFolderImport && leafFiles.isNotEmpty) ...[
-                              _buildFilePreviewStrip(context, leafFiles),
+                              if (leafFiles.length == 1)
+                                Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: _buildSimplePreviewHeader(
+                                    context,
+                                    rootNode,
+                                    leafFiles,
+                                    false,
+                                  ),
+                                ),
+                              if (leafFiles.length > 1)
+                                _buildFilePreviewStrip(context, leafFiles),
                               const SizedBox(height: 12),
                             ],
                             if (isFolderImport)

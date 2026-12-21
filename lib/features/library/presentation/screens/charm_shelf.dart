@@ -276,7 +276,9 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
                                     onPressed: () => openShelfWork(
                                       context,
                                       ref,
-                                      items[Random().nextInt(items.length)],
+                                      items[Random.secure().nextInt(
+                                        items.length,
+                                      )],
                                     ),
                                   ),
                               ],
