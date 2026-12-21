@@ -3,6 +3,8 @@ import 'package:private_shelf/shared/icons/library_action_icons.dart';
 import 'dart:async';
 import 'dart:io';
 
+import '../screens/charm_shelf.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:private_shelf/core/feedback/feedback_providers.dart';
@@ -613,7 +615,7 @@ class MediaItemCard extends ConsumerWidget {
       tags: tags,
       maxVisibleTags: libraryTagPreviewLimit,
       compactRemainingCount: true,
-      onTagTap: null,
+      onTagTap: isSelectionMode ? null : (tag) => browseCharms(context, tag),
     );
   }
 

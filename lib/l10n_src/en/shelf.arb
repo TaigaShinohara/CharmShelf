@@ -21,5 +21,19 @@
         "type": "int"
       }
     }
-  }
+  },
+  "shelfExplore": "Browse by charm",
+  "shelfAcross": "All catalogs on your shelf",
+  "shelfMatchAll": "Works with all selected charms",
+  "shelfFirst": "Add a charm",
+  "shelfBed": "Before bed",
+  "shelfTreasure": "Treasures",
+  "shelfNostalgia": "Nostalgia",
+  "shelfEnergy": "A little lift",
+  "shelfSky": "Sky",
+  "shelfLeaf": "Leaf",
+  "shelfRose": "Rose",
+  "shelfViolet": "Violet",
+  "shelfDefaultColor": "Auto",
+  "shelfNoMatches": "No works with this charm yet"
 }

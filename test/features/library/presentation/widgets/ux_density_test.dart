@@ -321,7 +321,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('グリッド用タグ一覧は12件まで小サイズで表示する', (tester) async {
+  testWidgets('グリッド用タグ一覧は2件まで読みやすいサイズで表示する', (tester) async {
     final tags = List.generate(
       14,
       (i) => Tag()
@@ -347,7 +347,7 @@ void main() {
       expect(find.text(tag.name), findsOneWidget);
     }
     expect(find.text('タグ12'), findsNothing);
-    expect(find.text('+2'), findsOneWidget);
+    expect(find.text('+12'), findsOneWidget);
     expect(find.text('ほか2件'), findsNothing);
     final moreButton = tester.widget<TextButton>(
       find.byKey(const ValueKey('show-more-tags')),
@@ -358,24 +358,24 @@ void main() {
     );
     final moreChip = tester.widget<Container>(
       find
-          .ancestor(of: find.text('+2'), matching: find.byType(Container))
+          .ancestor(of: find.text('+12'), matching: find.byType(Container))
           .first,
     );
     final decoration = moreChip.decoration! as BoxDecoration;
     expect(
       decoration.color,
-      Theme.of(tester.element(find.text('+2')))
+      Theme.of(tester.element(find.text('+12')))
           .colorScheme
           .surfaceContainerHighest,
     );
     expect(decoration.borderRadius, BorderRadius.circular(AppRadius.xs));
-    final moreText = tester.widget<Text>(find.text('+2'));
-    expect(moreText.style?.fontSize, 8);
+    final moreText = tester.widget<Text>(find.text('+12'));
+    expect(moreText.style?.fontSize, 12);
     expect(moreText.style?.fontWeight, FontWeight.w600);
     expect(
       tester
           .widgetList<AppTag>(find.byType(AppTag))
-          .every((tag) => tag.size == AppTagSize.small && tag.onTap == null),
+          .every((tag) => tag.size == AppTagSize.large && tag.onTap == null),
       isTrue,
     );
     expect(tester.takeException(), isNull);

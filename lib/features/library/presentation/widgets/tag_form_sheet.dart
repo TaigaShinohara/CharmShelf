@@ -46,7 +46,14 @@ final _tagFormDraftsProvider = Provider(
 );
 
 class _TagFormDraft {
-  const _TagFormDraft(this.name, this.facetId, this.parentId, this.isHidden);
+  const _TagFormDraft(
+    this.name,
+    this.facetId,
+    this.parentId,
+    this.isHidden,
+    this.color,
+  );
+  final int? color;
 
   final String name;
   final int? facetId;
@@ -84,6 +91,7 @@ class _TagFormSheetState extends ConsumerState<TagFormSheet> {
   int? _selectedFacetId;
   int? _selectedParentId;
   bool _isHidden = false;
+  int? _color;
   bool _isSaving = false;
   bool _isConfirmingDelete = false;
   bool _hasSaved = false;
@@ -102,7 +110,8 @@ class _TagFormSheetState extends ConsumerState<TagFormSheet> {
     final name = _nameController.text;
     final initialName = widget.tag?.name ?? widget.initialName ?? '';
     final initialFacet = widget.tag?.facetId ?? widget.initialFacetId;
-    if (name == initialName &&
+    if (_color == widget.tag?.colorValue &&
+        name == initialName &&
         _selectedFacetId == initialFacet &&
         _selectedParentId == widget.tag?.parentId &&
         _isHidden == (widget.tag?.isHidden ?? false)) {
@@ -114,6 +123,7 @@ class _TagFormSheetState extends ConsumerState<TagFormSheet> {
       _selectedFacetId,
       _selectedParentId,
       _isHidden,
+      _color,
     );
   }
 
@@ -129,6 +139,7 @@ class _TagFormSheetState extends ConsumerState<TagFormSheet> {
         ? draft.facetId
         : widget.tag?.facetId ?? widget.initialFacetId;
     _selectedParentId = draft != null ? draft.parentId : widget.tag?.parentId;
+    _color = draft == null ? widget.tag?.colorValue : draft.color;
     _isHidden = draft?.isHidden ?? widget.tag?.isHidden ?? false;
     _nameController.addListener(_keepDraft);
   }
@@ -178,6 +189,23 @@ class _TagFormSheetState extends ConsumerState<TagFormSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _nameController,
+            builder: (context, value, _) => Center(
+              child: AppTag(
+                label: value.text.trim().isEmpty
+                    ? l10n.onboardingCharmUnwind
+                    : value.text.trim(),
+                color: _color == null
+                    ? facetColorMap[_selectedFacetId] ??
+                          theme.colorScheme.primary
+                    : Color(_color!),
+                maxLines: null,
+                size: AppTagSize.xLarge,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           // タグ名入力
           SheetSectionHeading(title: l10n.tagNewDialogHint),
           const SizedBox(height: 8),
@@ -216,6 +244,32 @@ class _TagFormSheetState extends ConsumerState<TagFormSheet> {
           ),
           const SizedBox(height: 20),
 
+          Wrap(
+            spacing: 6,
+            children: [
+              for (final entry in <int?, String>{
+                null: l10n.shelfDefaultColor,
+                0xff287ac5: l10n.shelfSky,
+                0xff27805e: l10n.shelfLeaf,
+                0xffb84165: l10n.shelfRose,
+                0xff8451b6: l10n.shelfViolet,
+              }.entries)
+                ChoiceChip(
+                  label: Text(entry.value),
+                  avatar: entry.key == null
+                      ? null
+                      : CircleAvatar(backgroundColor: Color(entry.key!)),
+                  selected: _color == entry.key,
+                  onSelected: _isSaving
+                      ? null
+                      : (_) {
+                          setState(() => _color = entry.key);
+                          _keepDraft();
+                        },
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
           // Facet 選択
           SheetSectionHeading(title: l10n.tagFacetLabel),
           const SizedBox(height: 8),
@@ -335,6 +389,7 @@ class _TagFormSheetState extends ConsumerState<TagFormSheet> {
               name: name,
               facetId: _selectedFacetId,
               parentId: _selectedParentId,
+              colorValue: _color,
               isHidden: _isHidden,
             );
       } else {
@@ -344,6 +399,7 @@ class _TagFormSheetState extends ConsumerState<TagFormSheet> {
               name,
               facetId: _selectedFacetId,
               parentId: _selectedParentId,
+              colorValue: _color,
               isHidden: _isHidden,
             );
         widget.onCreated?.call(created);

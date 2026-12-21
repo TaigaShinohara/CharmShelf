@@ -371,8 +371,9 @@ class TrashScreen extends ConsumerWidget {
         ].join('\n'),
       );
     } catch (_) {
-      if (context.mounted)
+      if (context.mounted) {
         snack.error(context: context, message: l10n.shelfCountFailed);
+      }
       return null;
     }
   }

@@ -6,6 +6,7 @@ import '../../../../gen_l10n/app_localizations.dart';
 import '../../../../shared/widgets/sheets/app_bottom_sheet.dart';
 import '../../../../shared/widgets/tag/app_tag.dart';
 import '../../domain/models/tag.dart';
+import '../providers/media_filter_provider.dart';
 import '../providers/secret_mode_provider.dart';
 import '../providers/tag_facet_view_model.dart';
 import '../styles/tag_styles.dart';
@@ -30,6 +31,15 @@ class CompactTagPreview extends ConsumerWidget {
     final secretMode = ref.watch(secretModeProvider).asData?.value ?? false;
     final visible = tags.where((tag) => secretMode || !tag.isHidden).toList();
     if (visible.isEmpty) return const SizedBox.shrink();
+    final filter = ref.watch(mediaFilterNotifierProvider);
+    final query = filter.searchQuery?.toLowerCase();
+    bool matched(Tag t) =>
+        filter.tagIds?.contains(t.id) == true ||
+        (query != null && t.name.toLowerCase().contains(query));
+    final ordered = [
+      ...visible.where(matched),
+      ...visible.where((t) => !matched(t)),
+    ];
     final facetById = ref.watch(tagFacetByIdProvider);
     final remaining = visible.length > maxVisibleTags
         ? visible.length - maxVisibleTags
@@ -42,11 +52,11 @@ class CompactTagPreview extends ConsumerWidget {
       runSpacing: 2,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        for (final tag in visible.take(maxVisibleTags))
+        for (final tag in ordered.take(maxVisibleTags))
           AppTag(
             label: tag.name,
             color: tag.getEffectiveColor(context, facetById[tag.facetId]),
-            size: AppTagSize.small,
+            size: AppTagSize.large,
             isDimmed: tag.isHidden,
             onTap: onTagTap == null ? null : () => onTagTap!(tag),
           ),
@@ -97,7 +107,7 @@ class CompactTagPreview extends ConsumerWidget {
             ),
             // チャーム本体はひもの下に下がるので、本体の高さにそろえる。
             child: Padding(
-              padding: EdgeInsets.only(top: AppTagSize.small.hangerHeight),
+              padding: EdgeInsets.only(top: AppTagSize.large.hangerHeight),
               child: compactRemainingCount
                   ? Container(
                       padding: const EdgeInsets.symmetric(
@@ -113,7 +123,7 @@ class CompactTagPreview extends ConsumerWidget {
                       child: Text(
                         '+$remaining',
                         style: TextStyle(
-                          fontSize: 8,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: Theme.of(context).colorScheme.onSurface,
                         ),

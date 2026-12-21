@@ -13,7 +13,6 @@ import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/models/media_format_utils.dart';
 import 'package:private_shelf/features/library/domain/models/collection.dart';
 import 'package:private_shelf/features/library/domain/models/tag.dart';
-import 'package:private_shelf/features/library/domain/models/tag_facet.dart';
 import 'package:private_shelf/features/library/presentation/providers/collection_provider.dart';
 import 'package:private_shelf/features/library/presentation/styles/media_tier_styles.dart';
 import 'package:private_shelf/features/library/presentation/widgets/collection_action_sheet.dart';
@@ -23,10 +22,9 @@ import 'package:private_shelf/core/feedback/feedback_providers.dart';
 import 'package:private_shelf/features/library/presentation/providers/secret_mode_provider.dart';
 import 'package:private_shelf/shared/widgets/sheets/app_bottom_sheet.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
-import 'package:private_shelf/features/library/presentation/providers/tag_facet_view_model.dart';
 import 'package:private_shelf/features/settings/presentation/providers/privacy_settings_provider.dart';
-import 'package:private_shelf/shared/widgets/tag/app_tag.dart';
 import 'package:private_shelf/features/library/presentation/styles/tag_styles.dart';
+import 'package:private_shelf/features/library/presentation/widgets/compact_tag_preview.dart';
 import 'package:private_shelf/core/logger/app_logger.dart';
 import 'package:private_shelf/core/logger/log_tag.dart';
 import 'package:private_shelf/shared/widgets/text/app_text.dart';
@@ -44,6 +42,7 @@ class CatalogTile extends ConsumerWidget {
   final MediaType? type;
   final Future<void> Function()? onTagsLoad;
   final List<dynamic>? tags;
+  final ValueChanged<Tag>? onBrowseTag;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final bool isSelected;
@@ -66,6 +65,7 @@ class CatalogTile extends ConsumerWidget {
     this.type,
     this.onTagsLoad,
     this.tags,
+    this.onBrowseTag,
     this.onTap,
     this.onLongPress,
     this.isSelected = false,
@@ -594,74 +594,18 @@ class CatalogTile extends ConsumerWidget {
     if (filteredTags.isEmpty) {
       return _buildDate(context, latestCollection);
     }
-    final visibleTags = filteredTags.take(libraryTagPreviewLimit).toList();
-    final remaining = filteredTags.length - visibleTags.length;
-    final facetById = ref.watch(tagFacetByIdProvider);
-
-    return _buildTagLayout(
-      context,
-      latestCollection,
-      visibleTags,
-      remaining,
-      facetById,
-    );
-  }
-
-  Widget _buildTagLayout(
-    BuildContext context,
-    MediaCollection? latestCollection,
-    List<Tag> visibleTags,
-    int remaining,
-    Map<int, TagFacet> facetById,
-  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AppTagWrap(
-          spacing: 2,
-          runSpacing: 2,
-          children: [
-            for (final tag in visibleTags)
-              _buildTagChip(context, tag, facetById),
-            if (remaining > 0) _buildRemainingChip(context, remaining),
-          ],
+        CompactTagPreview(
+          tags: filteredTags,
+          onTagTap: isSelectionMode ? null : onBrowseTag,
+          maxVisibleTags: libraryTagPreviewLimit,
+          compactRemainingCount: true,
         ),
         const SizedBox(height: 2),
         _buildDate(context, latestCollection),
       ],
-    );
-  }
-
-  Widget _buildTagChip(
-    BuildContext context,
-    Tag tag,
-    Map<int, TagFacet> facetById,
-  ) {
-    final facet = tag.facetId != null ? facetById[tag.facetId!] : null;
-    final color = tag.getEffectiveColor(context, facet);
-    return AppTag(
-      label: tag.name,
-      size: AppTagSize.small,
-      color: color,
-      isDimmed: tag.isHidden,
-    );
-  }
-
-  Widget _buildRemainingChip(BuildContext context, int remaining) {
-    // チャーム本体はひもの下に下がるので、本体の位置にそろえる。
-    return Padding(
-      padding: EdgeInsets.only(top: AppTagSize.small.hangerHeight),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(AppRadius.xs),
-        ),
-        child: AppText(
-          '+$remaining',
-          style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w600),
-        ),
-      ),
     );
   }
 

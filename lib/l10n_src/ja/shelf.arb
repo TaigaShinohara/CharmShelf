@@ -21,5 +21,19 @@
         "type": "int"
       }
     }
-  }
+  },
+  "shelfExplore": "チャームから選ぶ",
+  "shelfAcross": "棚全体のカタログ",
+  "shelfMatchAll": "選んだチャームをすべて含む作品",
+  "shelfFirst": "チャームを付ける",
+  "shelfBed": "寝る前に",
+  "shelfTreasure": "宝物",
+  "shelfNostalgia": "懐かしい",
+  "shelfEnergy": "元気がほしい日",
+  "shelfSky": "空色",
+  "shelfLeaf": "若葉",
+  "shelfRose": "ばら色",
+  "shelfViolet": "すみれ色",
+  "shelfDefaultColor": "自動",
+  "shelfNoMatches": "このチャームの作品はまだありません"
 }

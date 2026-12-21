@@ -788,13 +788,33 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
           child: Column(
             children: [
               Text(
-                l10n.tagNoTagsMessage,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+                l10n.onboardingTaggingTitle,
+                style: theme.textTheme.titleMedium,
               ),
               const SizedBox(height: 12),
               _buildCreateAction(l10n),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  for (final label in [
+                    l10n.onboardingCharmUnwind,
+                    l10n.shelfBed,
+                    l10n.shelfTreasure,
+                    l10n.shelfNostalgia,
+                    l10n.shelfEnergy,
+                  ])
+                    AppTag(
+                      label: label,
+                      size: AppTagSize.large,
+                      maxLines: null,
+                      onTap: _isCreating || _isSyncing
+                          ? null
+                          : () => _createAndAttach(label),
+                    ),
+                ],
+              ),
             ],
           ),
         ),

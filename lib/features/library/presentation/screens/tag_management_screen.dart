@@ -101,7 +101,7 @@ class _TagManagementScreenState extends ConsumerState<TagManagementScreen> {
       cancelLabel: l10n.commonCancel,
     );
 
-    if (!confirmed || !mounted) return;
+    if (!confirmed || !mounted || !context.mounted) return;
 
     final language = Localizations.localeOf(context).languageCode;
     setState(() => _isSettingUpPresets = true);

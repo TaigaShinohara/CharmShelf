@@ -626,6 +626,7 @@ class _TagFilterSectionState extends ConsumerState<_TagFilterSection> {
         ),
         if (_expanded) ...[
           const SizedBox(height: 12),
+          if (selectedCount > 1) Text(l10n.shelfMatchAll),
           _buildExpandedContent(context),
         ],
         const SizedBox(height: 8),
@@ -645,7 +646,7 @@ class _TagFilterSectionState extends ConsumerState<_TagFilterSection> {
         TextField(
           controller: _searchController,
           decoration: InputDecoration(
-            hintText: l10n.librarySearchHint,
+            hintText: l10n.tagSearchHint,
             prefixIcon: const Icon(Icons.search_outlined, size: 20),
             suffixIcon: _query.isNotEmpty
                 ? IconButton(
@@ -751,7 +752,7 @@ class _TagFilterSectionState extends ConsumerState<_TagFilterSection> {
     AppLocalizations l10n,
     ThemeData theme,
   ) {
-    final isExpanded = _expandedFacets.contains(facetId);
+    final isExpanded = _query.isNotEmpty || _expandedFacets.contains(facetId);
     final facetName = facet?.name ?? l10n.tagFacetNone;
     final facetColor = facet?.colorValue != null
         ? Color(facet!.colorValue!)
