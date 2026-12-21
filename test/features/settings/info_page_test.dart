@@ -54,7 +54,11 @@ void main() {
 
       expect(find.text('テストヘルプ'), findsOneWidget);
       expect(find.byType(MarkdownBody), findsOneWidget);
-      expect(find.byIcon(Icons.article_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.article_outlined), findsNothing);
+      expect(
+        tester.widget<MarkdownBody>(find.byType(MarkdownBody)).selectable,
+        isTrue,
+      );
       expect(find.textContaining('セクション見出し'), findsOneWidget);
       expect(find.textContaining('太字テキスト'), findsOneWidget);
       expect(find.textContaining('インラインコード'), findsOneWidget);
@@ -89,7 +93,10 @@ void main() {
       await tester.tap(linkFinder);
       await tester.pumpAndSettle();
 
-      expect(launchedUri, equals(Uri.parse('mailto:support+staff@example.com')));
+      expect(
+        launchedUri,
+        equals(Uri.parse('mailto:support+staff@example.com')),
+      );
       expect(launchedMode, equals(LaunchMode.externalApplication));
     });
 
