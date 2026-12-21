@@ -83,5 +83,16 @@
         "type": "String"
       }
     }
+  },
+  "shelfKeep": "配下の{release}件は解除し、{keep}件は今の設定を残します。個別に設定したものと、以前のバージョンで設定元が分からないものは、必要に応じて個別に解除できます。ごみ箱の項目も判定に含みます。",
+  "@shelfKeep": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      },
+      "keep": {
+        "type": "String"
+      }
+    }
   }
 }

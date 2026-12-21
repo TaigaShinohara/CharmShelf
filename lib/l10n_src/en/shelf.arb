@@ -83,5 +83,16 @@
         "type": "String"
       }
     }
+  },
+  "shelfKeep": "This will release {release} items below this folder. Another {keep} will keep their current setting, including individual choices and older records with unknown origin. You can change those separately. Counts include Trash.",
+  "@shelfKeep": {
+    "placeholders": {
+      "release": {
+        "type": "String"
+      },
+      "keep": {
+        "type": "String"
+      }
+    }
   }
 }

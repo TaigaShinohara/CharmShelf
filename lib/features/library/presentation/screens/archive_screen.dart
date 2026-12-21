@@ -1,3 +1,5 @@
+import '../helpers/catalog_visibility_confirmation.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:private_shelf/core/error/app_error.dart';
@@ -122,12 +124,12 @@ class ArchiveScreen extends ConsumerWidget {
   ) async {
     final l10n = AppLocalizations.of(context)!;
     final snackBar = ref.read(snackBarServiceProvider);
-    final confirmed = await showConfirmDialog(
+    final confirmed = await confirmCatalogRelease(
       context,
-      title: l10n.commonUnarchive,
-      message: l10n.libraryUnarchiveConfirmMessage(collection.title),
-      confirmLabel: l10n.commonUnarchive,
-      cancelLabel: l10n.commonCancel,
+      ref,
+      collection,
+      archive: true,
+      alwaysConfirm: true,
     );
     if (!confirmed || !context.mounted) return;
 

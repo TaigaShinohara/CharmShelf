@@ -1,5 +1,7 @@
 import 'package:private_shelf/core/theme/app_tokens.dart';
 
+import '../../../helpers/catalog_visibility_confirmation.dart';
+
 import 'dart:io';
 
 import 'package:private_shelf/core/providers/path_provider.dart';
@@ -469,6 +471,15 @@ class LibraryActionSheetController {
     }
 
     try {
+      if (!isHidden && collection != null) {
+        final proceed = await confirmCatalogRelease(
+          context,
+          ref,
+          collection,
+          archive: false,
+        );
+        if (!proceed || !context.mounted) return;
+      }
       final useCase = await ref.read(toggleHiddenUseCaseProvider.future);
       final result = await useCase.call(
         item: item,
@@ -596,6 +607,15 @@ class LibraryActionSheetController {
         : !(collection?.isArchived ?? false);
 
     try {
+      if (!isArchived && collection != null) {
+        final proceed = await confirmCatalogRelease(
+          context,
+          ref,
+          collection,
+          archive: true,
+        );
+        if (!proceed || !context.mounted) return;
+      }
       final useCase = await ref.read(archiveMediaItemUseCaseProvider.future);
       final result = await useCase.call(
         item: item,
