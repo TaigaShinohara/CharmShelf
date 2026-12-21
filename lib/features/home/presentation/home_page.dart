@@ -398,18 +398,18 @@ class _CollectionSectionState extends ConsumerState<_CollectionSection> {
         .asData
         ?.value
         .firstOrNull;
-    final skip =
-        last?.catalog?.path ??
-        last?.item.path ??
-        ref
-            .watch(recentlyViewedCollectionsProvider)
-            .asData
-            ?.value
-            .firstOrNull
-            ?.path;
+    final lastPath = last?.catalog?.path ?? last?.item.path;
+    final other = ref
+        .watch(recentlyViewedCollectionsProvider)
+        .asData
+        ?.value
+        .where((c) => c.path != lastPath)
+        .firstOrNull;
+    final skip = {?lastPath, ?other?.path};
     final showSeeMore =
         count != null &&
-        (count > _maxDisplayCount || collections!.any((c) => c.path == skip));
+        (count > _maxDisplayCount ||
+            collections!.any((c) => skip.contains(c.path)));
     final title = _title(l10n);
     final header = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 48),
@@ -462,10 +462,11 @@ class _CollectionSectionState extends ConsumerState<_CollectionSection> {
         collectionsAsync.when(
           data: (items) {
             final displayItems = items
-                .where((c) => c.path != skip)
+                .where((c) => !skip.contains(c.path))
                 .take(_maxDisplayCount)
                 .toList(growable: false);
 
+            if (displayItems.isEmpty) return const SizedBox.shrink();
             return Padding(
               padding: const EdgeInsets.only(top: AppSpacing.xs),
               child: Column(

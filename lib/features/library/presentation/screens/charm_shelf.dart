@@ -57,10 +57,19 @@ Future<void> openShelfWork(
 ) async {
   final repo = await ref.read(mediaRepositoryProvider.future);
   final current = (await repo.getById(item.id)).dataOrNull;
-  if (!context.mounted) return;
-  if (current == null ||
+  final live = (await repo.getCollectionByPath(item.path)).dataOrNull;
+  if (!context.mounted || ModalRoute.of(context)?.isCurrent == false) return;
+  if (live == null ||
+      live.path != item.path ||
+      live.id != item.collection.value?.id ||
+      !live.isCatalog ||
+      live.isExternal ||
+      live.isHidden ||
+      live.isArchived ||
+      live.isTrashed ||
+      current == null ||
       current.path != item.path ||
-      current.uid != item.uid ||
+      (item.uid != null && current.uid != item.uid) ||
       current.isHidden ||
       current.isArchived ||
       current.isTrashed ||
@@ -77,8 +86,8 @@ Future<void> openShelfWork(
     await openFolderCatalogViewer(
       context: context,
       ref: ref,
-      folder: item,
-      collection: item.collection.value!,
+      folder: current,
+      collection: live,
       visibleOnly: true,
       onEmpty: () => ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context)!.libraryNoItems)),
