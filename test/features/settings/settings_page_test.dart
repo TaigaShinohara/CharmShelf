@@ -6,6 +6,7 @@ import 'package:private_shelf/core/config/feature_flags.dart';
 import 'package:private_shelf/core/preferences/app_preferences.dart';
 import 'package:private_shelf/core/providers/shared_preferences_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/data_restore_provider.dart';
+import 'package:private_shelf/features/settings/presentation/info_page.dart';
 import 'package:private_shelf/features/settings/presentation/settings_page.dart';
 import 'package:private_shelf/features/settings/presentation/storage_settings_page.dart';
 import 'package:private_shelf/features/settings/presentation/tutorial_list_page.dart';
@@ -67,6 +68,62 @@ void main() {
     setUp(() {
       SharedPreferences.setMockInitialValues({});
     });
+
+    for (final locale in ['ja', 'en']) {
+      testWidgets('$locale: open and read the shelf story from About', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              sharedPreferencesProvider.overrideWith(
+                (ref) async => SharedPreferences.getInstance(),
+              ),
+              permissionRepositoryProvider.overrideWithValue(
+                _FakePermissionRepository(PermissionResult.denied),
+              ),
+            ],
+            child: MaterialApp(
+              locale: Locale(locale),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const SettingsPage(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final l10n = AppLocalizations.of(
+          tester.element(find.byType(SettingsPage)),
+        )!;
+        final item = shared_find.findAppText(l10n.settingsShelfStory);
+        await tester.scrollUntilVisible(item, 300);
+        await tester.ensureVisible(item);
+        await tester.pumpAndSettle();
+        await tester.tap(item);
+        await tester.pumpAndSettle();
+        final article = tester.widget<InfoPage>(find.byType(InfoPage));
+        expect(article.content, l10n.shelfStoryBody);
+        expect(article.content, contains('## 8.'));
+        final last = find
+            .textContaining(
+              locale == 'ja' ? 'コレクションをもっと好きに' : 'love your collection',
+              findRichText: true,
+            )
+            .last;
+        await tester.ensureVisible(last);
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(last).dy, lessThan(640));
+        final back = MaterialLocalizations.of(
+          tester.element(find.byType(InfoPage)),
+        ).backButtonTooltip;
+        await tester.tap(find.byTooltip(back));
+        await tester.pumpAndSettle();
+        expect(item, findsOneWidget);
+      });
+    }
 
     testWidgets('デフォルト設定で必要なセクションが表示される', (tester) async {
       final permissionRepository = _FakePermissionRepository(

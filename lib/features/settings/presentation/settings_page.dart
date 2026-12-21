@@ -257,6 +257,21 @@ class SettingsPage extends ConsumerWidget {
                 icon: Icons.apps_outlined,
                 children: [
                   SettingsTile(
+                    icon: Icons.auto_stories_outlined,
+                    title: l10n.settingsShelfStory,
+                    trailing: const Icon(
+                      Icons.chevron_right_outlined,
+                      size: 18,
+                    ),
+                    onTap: () => TabNavigator.push(
+                      context,
+                      InfoPage(
+                        title: l10n.settingsShelfStory,
+                        content: l10n.shelfStoryBody,
+                      ),
+                    ),
+                  ),
+                  SettingsTile(
                     icon: Icons.info_outline,
                     title: l10n.settingsVersion,
                     value: '$version ($build)',
