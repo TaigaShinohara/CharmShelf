@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/feedback/feedback_providers.dart';
 import '../../../gen_l10n/app_localizations.dart';
 import '../widgets.dart';
+import 'settings_leading_icon.dart';
 
 class SettingsSwitchTile extends ConsumerWidget {
   const SettingsSwitchTile({
@@ -35,11 +36,6 @@ class SettingsSwitchTile extends ConsumerWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context);
-
-    final effectiveIconColor = iconColor ?? colorScheme.primary;
-    final effectiveIconBg =
-        iconBackgroundColor ??
-        colorScheme.primaryContainer.withValues(alpha: 0.5);
 
     final titleWidget = onInfoTap == null
         ? AppText(
@@ -77,16 +73,14 @@ class SettingsSwitchTile extends ConsumerWidget {
 
     return SwitchListTile(
       enableFeedback: false,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-      secondary: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: effectiveIconBg,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-        ),
-        alignment: Alignment.center,
-        child: Icon(icon, size: 20, color: effectiveIconColor),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: 2,
+      ),
+      secondary: SettingsLeadingIcon(
+        icon,
+        color: iconColor,
+        background: iconBackgroundColor,
       ),
       title: titleWidget,
       subtitle: subtitle != null

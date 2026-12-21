@@ -504,14 +504,14 @@ void main() {
       ..originalPath = 'template://welcome/Example';
     await tester.pumpWidget(_homeApp(items: [sample], prefs: prefs));
     await tester.pumpAndSettle();
-    expect(shared_find.findAppText('ファイルを取り込んではじめましょう'), findsOneWidget);
+    expect(shared_find.findAppText('最初の取り込み'), findsOneWidget);
     expect(find.text('フォルダを取り込む'), findsOneWidget);
     expect(find.text('ファイルを取り込む'), findsOneWidget);
     await tester.ensureVisible(find.text('案内を閉じる'));
     await tester.tap(find.text('案内を閉じる'));
     await tester.pumpAndSettle();
     expect(prefs.getBool(personalImportGuideDismissedKey), isTrue);
-    expect(shared_find.findAppText('ファイルを取り込んではじめましょう'), findsNothing);
+    expect(shared_find.findAppText('最初の取り込み'), findsNothing);
     expect(find.text('見本のカタログを見る'), findsOneWidget);
     final folderButton = find.byKey(const ValueKey('home-add-folders'));
     final fileButton = find.byKey(const ValueKey('home-add-files'));
@@ -674,7 +674,7 @@ void main() {
     expect(find.byIcon(Icons.arrow_forward), findsNothing);
     expect(find.text('カタログなし'), findsNothing);
     expect(find.byKey(const ValueKey('home-open-recent')), findsOneWidget);
-    expect(shared_find.findAppText('ファイルを取り込んではじめましょう'), findsNothing);
+    expect(shared_find.findAppText('最初の取り込み'), findsNothing);
     expect(find.text('お気に入りにすると、ここからすぐに開けます'), findsNothing);
     expect(find.text('さらに見る'), findsNothing);
     await tester.ensureVisible(find.text('見本のカタログを見る'));
