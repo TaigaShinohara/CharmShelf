@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:private_shelf/core/feedback/feedback_providers.dart';
 import 'package:private_shelf/core/theme/app_theme.dart';
 import 'package:private_shelf/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:private_shelf/features/onboarding/presentation/widgets/onboarding_scenes.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 
 const _next = ValueKey('onboarding-next');
@@ -96,6 +97,35 @@ Finder get _motions => find.byWidgetPredicate((widget) {
 
 void main() {
   for (final locale in ['ja', 'en']) {
+    testWidgets('$locale: sample charms can be toggled and revisited', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        subject(
+          onComplete: () {},
+          locale: Locale(locale),
+          disableAnimations: false,
+        ),
+      );
+      await _tap(tester, _next);
+      final l10n = _l10n(tester);
+      const unwind = ValueKey(SampleCharm.unwind);
+      const travel = ValueKey(SampleCharm.travel);
+      await _expectTapTarget(tester, unwind);
+      expect(find.text(l10n.onboardingCharmUnwind), findsOneWidget);
+      await _tap(tester, unwind);
+      expect(find.text(l10n.onboardingCharmUnwind), findsNWidgets(2));
+      await _tap(tester, travel);
+      expect(find.text(l10n.onboardingCharmTravel), findsOneWidget);
+      await _tap(tester, _previous);
+      await _tap(tester, _next);
+      expect(find.text(l10n.onboardingCharmUnwind), findsNWidgets(2));
+      await _tap(tester, unwind);
+      expect(find.text(l10n.onboardingCharmUnwind), findsOneWidget);
+      await _tap(tester, _next);
+      _expectPage(tester, 2);
+    });
+
     testWidgets('$locale: every page is shown in order before starting', (
       tester,
     ) async {

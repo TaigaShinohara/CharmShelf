@@ -7,15 +7,24 @@ import '../../../samples/domain/sample_catalog.dart';
 
 /// 初回の案内の絵。3ページとも同じ旅行の写真を使い、フォルダがカタログになり、
 /// チャームがつき、元のファイルが残る流れを1本の話として見せる。
-/// 絵は読み取り専用で、ライブラリへの登録や再生は行わない。
+/// 選択は案内の中だけに留め、ライブラリへの登録や再生は行わない。
 List<String> _photos(BuildContext context) =>
     SampleCatalog.forLocale(Localizations.localeOf(context).languageCode)
         .firstWhere((sample) => sample.kind == SampleKind.photos)
         .assets;
 
-/// 案内の絵のチャームの色。2ページ目と3ページ目で同じチャームは同じ色にする。
-const _travelColor = Colors.blue;
-const _landscapeColor = Colors.green;
+enum SampleCharm {
+  travel(Colors.blue),
+  unwind(Colors.green);
+
+  const SampleCharm(this.color);
+  final Color color;
+
+  String label(AppLocalizations l10n) => switch (this) {
+    travel => l10n.onboardingCharmTravel,
+    unwind => l10n.onboardingCharmUnwind,
+  };
+}
 
 /// 1ページ目: フォルダを取り込むと、表紙つきのカタログになる。
 class OnboardingCatalogScene extends StatelessWidget {
@@ -39,45 +48,45 @@ class OnboardingCatalogScene extends StatelessWidget {
   }
 }
 
-/// 2ページ目: 同じカタログにチャームがつき、チャームを押すと絞り込まれる。
+/// 2ページ目: 旅の写真に、題材や気分の目印を付けてみる。
 class OnboardingCharmScene extends StatelessWidget {
-  const OnboardingCharmScene({super.key});
+  const OnboardingCharmScene({
+    super.key,
+    required this.selected,
+    required this.onToggle,
+  });
+
+  final Set<SampleCharm> selected;
+  final ValueChanged<SampleCharm> onToggle;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final travel = l10n.onboardingCharmTravel;
-    final landscape = l10n.onboardingCharmLandscape;
     return Column(
       key: const ValueKey('onboarding-scene-charms'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ExcludeSemantics(
-          child: AppTagWrap(
-            spacing: 10,
-            runSpacing: 8,
-            children: [
+        AppTagWrap(
+          spacing: 10,
+          runSpacing: 8,
+          children: [
+            for (final charm in SampleCharm.values)
               AppTag(
-                label: travel,
+                key: ValueKey(charm),
+                label: charm.label(l10n),
                 size: AppTagSize.xLarge,
-                color: _travelColor,
-                isSelected: true,
+                maxLines: null,
+                color: charm.color,
+                isSelected: selected.contains(charm),
+                onTap: () => onToggle(charm),
               ),
-              AppTag(
-                label: landscape,
-                size: AppTagSize.xLarge,
-                color: _landscapeColor,
-              ),
-              AppTag(
-                label: l10n.onboardingCatalogChoiceMusic,
-                size: AppTagSize.xLarge,
-                color: Colors.deepPurple,
-              ),
-            ],
-          ),
+          ],
         ),
         const SizedBox(height: 16),
-        _Catalog(photos: _photos(context), charms: [travel, landscape]),
+        _Catalog(
+          photos: _photos(context),
+          charms: SampleCharm.values.where(selected.contains).toList(),
+        ),
       ],
     );
   }
@@ -193,7 +202,7 @@ class _Catalog extends StatelessWidget {
   const _Catalog({required this.photos, required this.charms});
 
   final List<String> photos;
-  final List<String> charms;
+  final List<SampleCharm> charms;
 
   @override
   Widget build(BuildContext context) {
@@ -205,11 +214,12 @@ class _Catalog extends StatelessWidget {
       spacing: 6,
       runSpacing: 4,
       children: [
-        for (final (index, charm) in charms.indexed)
+        for (final charm in charms)
           AppTag(
-            label: charm,
+            label: charm.label(l10n),
+            maxLines: null,
             size: AppTagSize.medium,
-            color: index == 0 ? _travelColor : _landscapeColor,
+            color: charm.color,
           ),
       ],
     );

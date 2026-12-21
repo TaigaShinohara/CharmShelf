@@ -31,6 +31,7 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   int _page = 0;
+  final _selected = {SampleCharm.travel};
 
   @override
   Widget build(BuildContext context) {
@@ -63,7 +64,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           content: JourneyMotion(
             scene: 'charms',
             active: _page == 1,
-            child: const OnboardingCharmScene(),
+            child: OnboardingCharmScene(
+              selected: _selected,
+              onToggle: (charm) => setState(() {
+                if (!_selected.remove(charm)) _selected.add(charm);
+              }),
+            ),
           ),
         ),
         OnboardingPage(
