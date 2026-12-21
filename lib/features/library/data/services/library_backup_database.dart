@@ -71,6 +71,8 @@ class LibraryBackupDatabase {
         'lastViewedItemUid': itemUids[collection.lastViewedItemId],
         'isPinned': collection.isPinned,
         'isArchived': collection.isArchived,
+        'hiddenByCatalog': collection.hiddenByCatalog,
+        'archivedByCatalog': collection.archivedByCatalog,
         'isHidden': collection.isHidden,
         'isTrashed': collection.isTrashed,
         'trashRootPath': collection.trashRootPath,
@@ -139,6 +141,8 @@ class LibraryBackupDatabase {
               'isMissing': item.isMissing,
               'missingCheckedAt': item.missingCheckedAt?.toIso8601String(),
               'isArchived': item.isArchived,
+              'hiddenByCatalog': item.hiddenByCatalog,
+              'archivedByCatalog': item.archivedByCatalog,
               'isHidden': item.isHidden,
               'isFavorite': item.isFavorite,
               'isTrashed': item.isTrashed,
@@ -351,6 +355,8 @@ class LibraryBackupDatabase {
             'missingCheckedAt',
           )
           ..isArchived = record['isArchived'] as bool
+          ..hiddenByCatalog = record['hiddenByCatalog'] as String?
+          ..archivedByCatalog = record['archivedByCatalog'] as String?
           ..isHidden = record['isHidden'] as bool
           ..isFavorite = record['isFavorite'] as bool
           ..isTrashed = record['isTrashed'] as bool
@@ -417,6 +423,8 @@ class LibraryBackupDatabase {
                   ?.id
           ..isPinned = record['isPinned'] as bool
           ..isArchived = record['isArchived'] as bool
+          ..hiddenByCatalog = record['hiddenByCatalog'] as String?
+          ..archivedByCatalog = record['archivedByCatalog'] as String?
           ..isHidden = record['isHidden'] as bool
           ..isTrashed = record['isTrashed'] as bool
           ..trashRootPath = _remapOptional(record, 'trashRootPath', remapPath)

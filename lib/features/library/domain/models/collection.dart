@@ -68,6 +68,11 @@ class MediaCollection {
   @Index()
   bool isHidden = false;
 
+  /// Existing records default to independent choices. Only release a flag
+  /// that this particular ancestor applied.
+  String? hiddenByCatalog;
+  String? archivedByCatalog;
+
   /// 対応するファイルグラフがごみ箱にあるか。
   @Index()
   bool isTrashed = false;

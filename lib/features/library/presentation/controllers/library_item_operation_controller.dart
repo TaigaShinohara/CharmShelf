@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:path/path.dart' as p;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -39,9 +40,7 @@ class LibraryItemOperationController extends _$LibraryItemOperationController {
 
   /// 新規フォルダを作成する
   Future<void> createFolder(String name) async {
-    final parentPath = ref
-        .read(mediaFilterNotifierProvider)
-        .parentPath;
+    final parentPath = ref.read(mediaFilterNotifierProvider).parentPath;
 
     AppLogger.d(LogTag.storage, 'フォルダ作成開始: $name (parent: $parentPath)');
     final result = await ref
@@ -385,7 +384,7 @@ class LibraryItemOperationController extends _$LibraryItemOperationController {
   }
 
   /// フォルダのカバー画像を設定する
-  Future<void> setAsFolderCover(MediaItem item) async {
+  Future<CoverChange?> setAsFolderCover(MediaItem item) async {
     if (item.parentPath == null || item.parentPath!.isEmpty) {
       throw AppError.validation('Item must be in a folder');
     }
@@ -440,10 +439,13 @@ class LibraryItemOperationController extends _$LibraryItemOperationController {
         }
       }
 
+      String? previous;
+      final changedAt = DateTime.now();
       void applyCover(MediaCollection target) {
+        previous = target.coverImagePath;
         target
           ..coverImagePath = thumbPath
-          ..updatedAt = DateTime.now();
+          ..updatedAt = changedAt;
       }
 
       // サムネイルの生成には時間がかかる。既存の棚は書き戻さず、表紙だけを変える。
@@ -462,8 +464,40 @@ class LibraryItemOperationController extends _$LibraryItemOperationController {
           throw error;
         },
       );
+      final applied = thumbPath;
+      if (previous == applied) return null;
+      final path = item.parentPath!;
+      return CoverChange(applied, () async {
+        final direct = (await repository.getCollectionByPath(path)).dataOrNull;
+        if (direct == null ||
+            direct.path != path ||
+            (existing != null && direct.id != existing.id)) {
+          return false;
+        }
+        final result = await repository.updateCollection(direct.id, (current) {
+          if (current.path != path ||
+              current.coverImagePath != applied ||
+              current.isTrashed ||
+              current.updatedAt.microsecondsSinceEpoch !=
+                  changedAt.microsecondsSinceEpoch) {
+            throw StateError('Cover changed');
+          }
+          current
+            ..coverImagePath = previous
+            ..updatedAt = DateTime.now();
+        });
+        if (ref.mounted) ref.invalidate(collectionNotifierProvider(path));
+        return result.isSuccess;
+      });
     } else if (result is Failure<MediaCollection?, AppError>) {
       throw result.error;
     }
+    return null;
   }
+}
+
+class CoverChange {
+  const CoverChange(this.path, this.undo);
+  final String path;
+  final Future<bool> Function() undo;
 }

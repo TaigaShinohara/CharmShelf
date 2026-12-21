@@ -3,6 +3,10 @@ import 'package:private_shelf/shared/widgets/app_bar/premium_app_bar.dart';
 import 'package:private_shelf/shared/widgets/dialogs/dialog_actions.dart';
 
 import 'dart:async';
+
+import '../../../core/providers/shared_preferences_provider.dart';
+import '../../../core/providers/tab_navigation_provider.dart';
+
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -37,6 +41,9 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
   bool _canCancel = false;
   bool _invalid = false;
   String? _status;
+  static const savedAtKey = 'backup.lastSuccessfulExport';
+  DateTime? _savedAt;
+  bool _showLibrary = false;
   String? _error;
   int _completed = 0;
   int _total = 0;
@@ -106,6 +113,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
       _canCancel = true;
       _error = null;
       _invalid = false;
+      _showLibrary = false;
       _status = status;
       _completed = 0;
       _total = 0;
@@ -256,6 +264,16 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
           folder: Uri.directory(directory),
           fileName: name,
         );
+      }
+      if (mounted) {
+        final now = DateTime.now();
+        _savedAt = now;
+        try {
+          final prefs = await ref.read(sharedPreferencesProvider.future);
+          await prefs.setInt(savedAtKey, now.millisecondsSinceEpoch);
+        } catch (_) {
+          // Export succeeded independently of the local date preference.
+        }
       }
       if (mounted) {
         setState(() {
@@ -410,6 +428,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
       final discarded = await _discardSource();
       if (mounted) {
         setState(() {
+          _showLibrary = true;
           _status = [
             l10n.libraryBackupRestoreCompleted(
               result.addedItems,
@@ -537,6 +556,14 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
     final colorScheme = theme.colorScheme;
     final textTheme = theme.textTheme;
     final prepared = _prepared;
+    final millis = ref
+        .watch(sharedPreferencesProvider)
+        .asData
+        ?.value
+        .getInt(savedAtKey);
+    final saved =
+        _savedAt ??
+        (millis == null ? null : DateTime.fromMillisecondsSinceEpoch(millis));
     // Kept loaded so a restore conflict knows whether to name hidden items.
     ref.watch(secretModeProvider);
 
@@ -564,6 +591,17 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
               ),
               const SizedBox(height: 12),
 
+              if (saved != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    l10n.shelfLastBackup(
+                      DateFormat.yMMMd(
+                        Localizations.localeOf(context).toLanguageTag(),
+                      ).add_Hm().format(saved),
+                    ),
+                  ),
+                ),
               // 2. メインアクション（保存 & 復元ボタン）
               SizedBox(
                 width: double.infinity,
@@ -595,6 +633,15 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
             ],
 
             // 完了ステータス表示（アクションの直下に配置）
+            if (_showLibrary && !_busy)
+              TextButton.icon(
+                onPressed: () {
+                  ref.read(currentTabIndexProvider.notifier).goToLibrary();
+                  Navigator.of(context).popUntil((route) => route.isFirst);
+                },
+                icon: const Icon(Icons.shelves),
+                label: Text(l10n.shelfRestored(l10n.libraryTitle)),
+              ),
             if (_status != null && !_busy)
               Padding(
                 padding: const EdgeInsets.only(top: 12),

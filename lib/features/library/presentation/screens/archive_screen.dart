@@ -1,3 +1,5 @@
+import '../helpers/catalog_visibility_confirmation.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:private_shelf/core/error/app_error.dart';
@@ -53,6 +55,18 @@ class ArchiveScreen extends ConsumerWidget {
                 sliver: SliverList(
                   delegate: SliverChildBuilderDelegate((context, index) {
                     final collection = collections[index];
+                    if (collection.favoriteItem != null) {
+                      return ListTile(
+                        title: Text(collection.title),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.unarchive_outlined),
+                          tooltip: l10n.commonUnarchive,
+                          onPressed: () =>
+                              _handleUnarchive(context, ref, collection),
+                        ),
+                        onTap: () => _handleUnarchive(context, ref, collection),
+                      );
+                    }
                     return CatalogTile(
                       path: collection.path,
                       title: collection.title,
@@ -110,19 +124,20 @@ class ArchiveScreen extends ConsumerWidget {
   ) async {
     final l10n = AppLocalizations.of(context)!;
     final snackBar = ref.read(snackBarServiceProvider);
-    final confirmed = await showConfirmDialog(
+    final confirmed = await confirmCatalogRelease(
       context,
-      title: l10n.commonUnarchive,
-      message: l10n.libraryUnarchiveConfirmMessage(collection.title),
-      confirmLabel: l10n.commonUnarchive,
-      cancelLabel: l10n.commonCancel,
+      ref,
+      collection,
+      archive: true,
+      alwaysConfirm: true,
     );
     if (!confirmed || !context.mounted) return;
 
     try {
       final useCase = await ref.read(archiveMediaItemUseCaseProvider.future);
       final result = await useCase.call(
-        collection: collection,
+        collection: collection.favoriteItem == null ? collection : null,
+        item: collection.favoriteItem,
         isArchived: false,
       );
 

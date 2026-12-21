@@ -4,6 +4,9 @@ import '../../domain/models/import_preview_source.dart';
 
 import 'dart:async';
 
+import '../widgets/action_sheet/controllers/library_action_sheet_controller.dart';
+import '../providers/collection_provider.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -738,6 +741,21 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            if (isFolderImport && leafFiles.isNotEmpty) ...[
+                              if (leafFiles.length == 1)
+                                Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: _buildSimplePreviewHeader(
+                                    context,
+                                    rootNode,
+                                    leafFiles,
+                                    false,
+                                  ),
+                                ),
+                              if (leafFiles.length > 1)
+                                _buildFilePreviewStrip(context, leafFiles),
+                              const SizedBox(height: 12),
+                            ],
                             if (isFolderImport)
                               confirmationDetails
                             else
@@ -797,7 +815,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                               const SizedBox(height: 8),
                               Text(l10n.importSizeUnknown),
                             ],
-                            if (leafFiles.length > 1) ...[
+                            if (!isFolderImport && leafFiles.length > 1) ...[
                               const SizedBox(height: 20),
                               _buildFilePreviewStrip(context, leafFiles),
                             ],
@@ -1601,6 +1619,29 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                 : l10n.importOpenResults,
           ),
         ),
+        if (catalog != null && !canRetry)
+          TextButton.icon(
+            icon: const Icon(Icons.sell_outlined),
+            label: Text(l10n.shelfFirst),
+            onPressed: () async {
+              final target = await ref
+                  .read(collectionNotifierProvider(catalog.path).future)
+                  .catchError((Object _) => null);
+              if (!mounted) return;
+              if (target == null ||
+                  !target.isCatalog ||
+                  target.isHidden ||
+                  target.isArchived ||
+                  target.isTrashed) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(l10n.importResultsUnavailable)),
+                );
+                return;
+              }
+              await LibraryActionSheetController(ref)
+                  .showTagDialog(context, target);
+            },
+          ),
         const SizedBox(height: 12),
       ],
       if (canRetry) ...[

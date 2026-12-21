@@ -1,3 +1,5 @@
+import '../providers/secret_mode_provider.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -27,7 +29,13 @@ class TrashScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final trashState = ref.watch(trashViewModelProvider);
-    final itemsAsync = trashState.items;
+    final showHidden = ref.watch(secretModeProvider).asData?.value == true;
+    final roots = trashState.items.asData?.value ?? const <MediaItem>[];
+    final masked = !showHidden && roots.any((item) => item.isHidden);
+    final itemsAsync = trashState.items.whenData(
+      (items) =>
+          showHidden ? items : items.where((item) => !item.isHidden).toList(),
+    );
     final isBusy = trashState.isBusy || trashState.busyItemIds.isNotEmpty;
     final isSimpleDisplay = ref.watch(globalSimpleDisplayProvider);
 
@@ -38,7 +46,7 @@ class TrashScreen extends ConsumerWidget {
             titleText: l10n.libraryTrashTitle,
             inlineTitle: true,
             actions: [
-              if (itemsAsync.value?.isNotEmpty == true)
+              if (!masked && roots.isNotEmpty)
                 TextButton(
                   onPressed: isBusy ? null : () => _emptyTrash(context, ref),
                   child: Text(l10n.libraryTrashEmptyAction),
@@ -48,6 +56,13 @@ class TrashScreen extends ConsumerWidget {
           if (isBusy)
             const SliverToBoxAdapter(
               child: LinearProgressIndicator(minHeight: 3),
+            ),
+          if (masked)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(l10n.shelfHiddenTrash),
+              ),
             ),
           itemsAsync.when(
             loading: () => const SliverLoadingWidget(),
@@ -68,6 +83,7 @@ class TrashScreen extends ConsumerWidget {
               );
             },
             data: (items) {
+              if (masked && items.isEmpty) return const SliverToBoxAdapter();
               if (items.isEmpty) {
                 return SliverEmptyStateWidget(
                   icon: Icons.delete_outline,
@@ -200,18 +216,13 @@ class TrashScreen extends ConsumerWidget {
       );
       if (!confirmed || !context.mounted) return;
     } else if (action == _TrashAction.deletePermanently) {
-      final repository = await ref.read(mediaRepositoryProvider.future);
-      final itemsResult = await repository.getTrashedItems(item.path);
-      final collectionsResult = await repository.getTrashedCollections(
-        item.path,
-      );
-      if (!context.mounted) return;
-      final totalCount =
-          (itemsResult.dataOrNull?.length ?? 0) +
-          (collectionsResult.dataOrNull?.length ?? 0);
+      final summary = await _summary(context, ref, [item]);
+      if (!context.mounted || summary == null) return;
+      final totalCount = summary.count;
       final targetName = p.basename(item.path);
       final confirmMessage = [
         l10n.libraryTrashDeleteConfirmWithCount(totalCount),
+        summary.detail,
         '',
         targetName,
       ].join('\n');
@@ -324,16 +335,64 @@ class TrashScreen extends ConsumerWidget {
     }
   }
 
+  Future<({int count, String detail})?> _summary(
+    BuildContext context,
+    WidgetRef ref,
+    List<MediaItem> roots,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final snack = ref.read(snackBarServiceProvider);
+    try {
+      final repository = await ref.read(mediaRepositoryProvider.future);
+      var files = 0;
+      var folders = 0;
+      var hidden = false;
+      for (final root in roots) {
+        final result = await repository.getTrashedItems(root.path);
+        final items = result.dataOrNull;
+        if (items == null || !items.any((item) => item.id == root.id)) {
+          throw StateError('Trash selection changed');
+        }
+        for (final item in items) {
+          if (item.type == MediaType.folder) {
+            folders++;
+          } else {
+            files++;
+          }
+          hidden |= item.isHidden;
+        }
+      }
+      if (roots.isEmpty) throw StateError('No trash selected');
+      return (
+        count: files + folders,
+        detail: [
+          l10n.shelfDeleteTotals(folders, files),
+          if (hidden) l10n.shelfIncludesHidden,
+        ].join('\n'),
+      );
+    } catch (_) {
+      if (context.mounted) {
+        snack.error(context: context, message: l10n.shelfCountFailed);
+      }
+      return null;
+    }
+  }
+
   Future<void> _emptyTrash(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context)!;
     final snackBar = ref.read(snackBarServiceProvider);
     final trashState = ref.read(trashViewModelProvider);
-    final count = trashState.items.value?.length ?? 0;
+    final roots = trashState.items.asData?.value ?? const <MediaItem>[];
+    final summary = await _summary(context, ref, roots);
+    if (!context.mounted || summary == null) return;
 
     final confirmed = await showConfirmDialog(
       context,
       title: l10n.libraryTrashEmptyAction,
-      message: l10n.libraryTrashEmptyConfirmWithCountAll(count),
+      message: [
+        l10n.libraryTrashEmptyConfirmWithCountAll(summary.count),
+        summary.detail,
+      ].join('\n'),
       confirmLabel: l10n.libraryTrashEmptyAction,
       cancelLabel: l10n.commonCancel,
       isDestructive: true,
@@ -341,7 +400,7 @@ class TrashScreen extends ConsumerWidget {
     if (!confirmed || !context.mounted) return;
 
     final viewModel = ref.read(trashViewModelProvider.notifier);
-    final result = await viewModel.emptyTrash();
+    final result = await viewModel.emptyTrash(roots);
     if (!context.mounted) return;
 
     final error = result.errorOrNull;

@@ -57,7 +57,7 @@
       }
     }
   },
-  "tagSearchHint": "Search Charms",
+  "tagSearchHint": "Search Charms by name",
   "tagChangeFailed": "Failed to change charm: {error}",
   "@tagChangeFailed": {
     "placeholders": {

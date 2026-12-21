@@ -233,7 +233,7 @@ class InitializationFlowScreen extends ConsumerWidget {
                 ref.read(currentTabIndexProvider.notifier).goToLibrary();
                 ref
                     .read(pendingLibraryLaunchActionProvider.notifier)
-                    .requestImportFile();
+                    .requestAddMenu();
                 unawaited(() async {
                   await ref
                       .read(initializationFlowAsyncProvider.notifier)

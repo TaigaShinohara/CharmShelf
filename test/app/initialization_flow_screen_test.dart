@@ -116,7 +116,7 @@ void main() {
   });
 
   testWidgets(
-    'the first add action completes onboarding once and hands off file import',
+    'the first add action completes onboarding once and offers folder and file import',
     (tester) async {
       final flow = _OnboardingFlow();
       await tester.pumpWidget(
@@ -166,7 +166,7 @@ void main() {
       );
       expect(
         container.read(pendingLibraryLaunchActionProvider),
-        LibraryLaunchAction.importFile,
+        LibraryLaunchAction.showAddMenu,
       );
     },
   );

@@ -46,6 +46,7 @@ Future<void> openFolderCatalogViewer({
   required WidgetRef ref,
   required MediaItem folder,
   required MediaCollection collection,
+  bool visibleOnly = false,
   VoidCallback? onEmpty,
 }) async {
   final navigator = Navigator.of(context);
@@ -110,7 +111,7 @@ Future<void> openFolderCatalogViewer({
       sourceType: folder.sourceType,
       mediaTypes: const [MediaType.file],
       isArchived: false,
-      isHidden: currentFilter.isHidden,
+      isHidden: visibleOnly ? false : currentFilter.isHidden,
       sortOrder: currentFilter.sortOrder,
     );
     // Resolve the resume target through the same visibility filter; getById
@@ -152,6 +153,10 @@ Future<void> openFolderCatalogViewer({
       collection.lastViewedItemId,
     );
     if (initialItem == null) {
+      if (visibleOnly) {
+        onEmpty?.call();
+        return;
+      }
       ref
           .read(mediaFilterNotifierProvider.notifier)
           .updateParentPath(folder.path);

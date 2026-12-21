@@ -40,10 +40,29 @@ class ToggleHiddenUseCase {
       // 棚・中のすべての棚と項目（ごみ箱の子孫も含む）・同じパスのフォルダ項目を
       // 一度に変える。途中で失敗すると棚だけが非表示になり、中身が通常の一覧に
       // 見えたまま残るので、そろえて書けなければ何も変えない。
+      final source = collection.uid ?? 'local:${collection.id}';
       final updated = await _repository.updateCollectionTree(
         collection.id,
-        changeCollection: (current) => current.isHidden = isHidden,
-        changeItem: (current) => current.isHidden = isHidden,
+        changeCollection: (current) {
+          final root = current.path == collection.path;
+          if (root ||
+              (isHidden
+                  ? !current.isHidden
+                  : current.hiddenByCatalog == source)) {
+            current.isHidden = isHidden;
+            current.hiddenByCatalog = root || !isHidden ? null : source;
+          }
+        },
+        changeItem: (current) {
+          final root = current.path == collection.path;
+          if (root ||
+              (isHidden
+                  ? !current.isHidden
+                  : current.hiddenByCatalog == source)) {
+            current.isHidden = isHidden;
+            current.hiddenByCatalog = root || !isHidden ? null : source;
+          }
+        },
       );
       if (updated.isFailure) return Result.failure(updated.errorOrNull!);
       collection.isHidden = isHidden;
@@ -61,18 +80,26 @@ class ToggleHiddenUseCase {
           parentCollection.type == CollectionType.file) {
         // 単体ファイルのカタログだけが変わって項目が残る、といった食い違いを
         // 黙って残さない。書けなければ項目も変えずに失敗を返す。
-        final updated = await _repository.updateCollection(
+        final updated = await _repository.updateCollectionTree(
           parentCollection.id,
-          (current) => current.isHidden = isHidden,
+          changeCollection: (current) {
+            current.hiddenByCatalog = null;
+            current.isHidden = isHidden;
+          },
+          changeItem: (current) {
+            current.hiddenByCatalog = null;
+            current.isHidden = isHidden;
+          },
         );
-        if (updated.isFailure) return Result.failure(updated.errorOrNull!);
+        if (updated.isSuccess) item.isHidden = isHidden;
+        return updated;
       }
 
       // 画面が持つ項目は古いことがあるので、書き戻さずこの項目だけを変える。
-      final saved = await _repository.updateItem(
-        item.id,
-        (current) => current.isHidden = isHidden,
-      );
+      final saved = await _repository.updateItem(item.id, (current) {
+        current.hiddenByCatalog = null;
+        current.isHidden = isHidden;
+      });
       if (saved.isFailure) return Result.failure(saved.errorOrNull!);
       item.isHidden = isHidden;
       return Result.success(null);

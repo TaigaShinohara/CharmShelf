@@ -3,7 +3,7 @@ import 'package:private_shelf/features/library/domain/models/tag.dart';
 import 'package:private_shelf/features/library/domain/models/tag_facet.dart';
 
 /// ライブラリのカードとリストに直接表示するタグ数の上限。
-const libraryTagPreviewLimit = 12;
+const libraryTagPreviewLimit = 2;
 
 /// タグの表示色を一貫して取得するための拡張
 extension TagColorExtension on Tag {
@@ -25,8 +25,7 @@ extension TagColorExtension on Tag {
     }
 
     // 3. デフォルト色
-    return Theme.of(
-      context,
-    ).colorScheme.secondaryContainer.withValues(alpha: 0.7);
+    return Theme.of(context).colorScheme.secondaryContainer
+        .withValues(alpha: 0.7);
   }
 }

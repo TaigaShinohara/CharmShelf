@@ -1,8 +1,12 @@
+import 'package:private_shelf/features/library/presentation/controllers/library_item_operation_controller.dart';
 import 'package:private_shelf/features/security/domain/repositories/security_repository.dart';
 import 'package:private_shelf/features/security/presentation/providers/security_repository_provider.dart';
+
 import '../../../../shared/finders.dart' as shared_find;
+
 import 'package:private_shelf/core/providers/shared_preferences_provider.dart';
 import 'package:private_shelf/shared/widgets/dialogs/modern_dialog.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -47,8 +51,9 @@ class _RecordingLibraryViewModel extends LibraryViewModel {
   FutureOr<List<MediaItem>> build() => [];
 
   @override
-  Future<void> setAsFolderCover(MediaItem item) async {
+  Future<CoverChange?> setAsFolderCover(MediaItem item) async {
     setAsFolderCoverCallCount++;
+    return null;
   }
 
   @override
@@ -134,9 +139,8 @@ void main() {
   testWidgets('非表示にするとメニューを閉じる', (tester) async {
     final useCase = _MockToggleHiddenUseCase();
     final item = _actionItem();
-    when(
-      () => useCase.call(item: item, collection: null, isHidden: true),
-    ).thenAnswer((_) async => Result.success(null));
+    when(() => useCase.call(item: item, collection: null, isHidden: true))
+        .thenAnswer((_) async => Result.success(null));
 
     await tester.pumpWidget(
       _testApp(action: _Action.hide, item: item, toggleHiddenUseCase: useCase),
@@ -150,17 +154,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('action-menu')), findsNothing);
-    verify(
-      () => useCase.call(item: item, collection: null, isHidden: true),
-    ).called(1);
+    verify(() => useCase.call(item: item, collection: null, isHidden: true))
+        .called(1);
   });
 
   testWidgets('アーカイブするとメニューを閉じる', (tester) async {
     final useCase = _MockArchiveMediaItemUseCase();
     final item = _actionItem();
-    when(
-      () => useCase.call(item: item, collection: null, isArchived: true),
-    ).thenAnswer((_) async => Result.success(null));
+    when(() => useCase.call(item: item, collection: null, isArchived: true))
+        .thenAnswer((_) async => Result.success(null));
 
     await tester.pumpWidget(
       _testApp(
@@ -176,9 +178,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('action-menu')), findsNothing);
-    verify(
-      () => useCase.call(item: item, collection: null, isArchived: true),
-    ).called(1);
+    verify(() => useCase.call(item: item, collection: null, isArchived: true))
+        .called(1);
   });
 
   testWidgets('非表示解除とアーカイブ解除ではメニューを閉じない', (tester) async {
@@ -234,9 +235,8 @@ void main() {
     testWidgets('既読状態が遅れて届く場合もアーカイブ完了を正しく扱う: $outcome', (tester) async {
       final useCase = _MockArchiveMediaItemUseCase();
       final item = _actionItem();
-      when(
-        () => useCase.call(item: item, collection: null, isArchived: true),
-      ).thenAnswer((_) async => Result.success(null));
+      when(() => useCase.call(item: item, collection: null, isArchived: true))
+          .thenAnswer((_) async => Result.success(null));
       final prefs = await SharedPreferences.getInstance();
       if (outcome == '未読') {
         await prefs.setBool('tutorial.first_archive.completed', false);
@@ -254,9 +254,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('実行'));
       await tester.pumpAndSettle();
-      verify(
-        () => useCase.call(item: item, collection: null, isArchived: true),
-      ).called(1);
+      verify(() => useCase.call(item: item, collection: null, isArchived: true))
+          .called(1);
       expect(find.byKey(const ValueKey('action-menu')), findsOneWidget);
       expect(find.byType(ModernDialog), findsNothing);
       if (outcome == '画面破棄') await tester.pumpWidget(const SizedBox.shrink());
@@ -411,12 +410,7 @@ void main() {
       await tester.tap(find.text(l10n.settingsFileActionShow));
       await tester.pumpAndSettle();
 
-      expect(
-        container
-            .read(mediaFilterNotifierProvider)
-            .parentPath,
-        isNull,
-      );
+      expect(container.read(mediaFilterNotifierProvider).parentPath, isNull);
       expect(tester.takeException(), isNull);
     });
   });
@@ -460,12 +454,10 @@ Widget _testApp({
         sharedPreferencesProvider.overrideWith((ref) => preferences),
       if (viewModel != null)
         libraryViewModelProvider.overrideWith(() => viewModel),
-      parentCatalogProvider(
-        parentPath: targetItem.parentPath,
-      ).overrideWith((ref) async => null),
-      collectionNotifierProvider(
-        targetItem.path,
-      ).overrideWith(_EmptyCollection.new),
+      parentCatalogProvider(parentPath: targetItem.parentPath)
+          .overrideWith((ref) async => null),
+      collectionNotifierProvider(targetItem.path)
+          .overrideWith(_EmptyCollection.new),
       if (toggleHiddenUseCase != null)
         toggleHiddenUseCaseProvider.overrideWith(
           (ref) async => toggleHiddenUseCase,
@@ -524,10 +516,7 @@ Widget _testApp({
                               case _Action.move:
                                 controller.showMoveDialog(context, targetItem);
                               case _Action.duplicate:
-                                controller.handleDuplicate(
-                                  context,
-                                  targetItem,
-                                );
+                                controller.handleDuplicate(context, targetItem);
                             }
                           },
                           child: const Text('実行'),
@@ -554,9 +543,7 @@ Widget _decatalogifyTestApp(_RecordingExternalFolderRemover folders) {
     ..type = CollectionType.externalFolder;
 
   return ProviderScope(
-    overrides: [
-      externalFolderRemoverProvider.overrideWithValue(folders),
-    ],
+    overrides: [externalFolderRemoverProvider.overrideWithValue(folders)],
     child: MaterialApp(
       locale: const Locale('ja'),
       localizationsDelegates: const [

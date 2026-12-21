@@ -67,7 +67,7 @@ class FileActionSheet extends ConsumerWidget {
       if (canCover) ...[
         QuickBarAction(
           icon: Icons.folder_shared_outlined,
-          label: l10n.librarySetAsFolderCover,
+          label: l10n.shelfCoverTarget(p.basename(currentItem.parentPath!)),
           onTap: () {
             if (onSetAsFolderCover != null) {
               onSetAsFolderCover!();

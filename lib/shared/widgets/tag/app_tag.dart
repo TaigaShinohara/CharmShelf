@@ -438,6 +438,21 @@ class AppTag extends StatelessWidget {
       ),
     );
 
+    if (isInteractive &&
+        !MediaQuery.disableAnimationsOf(context) &&
+        !MediaQuery.accessibleNavigationOf(context)) {
+      content = TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: isSelectedMode ? 1 : 0),
+        duration: const Duration(milliseconds: 240),
+        child: content,
+        builder: (_, value, child) => Transform.rotate(
+          angle: 0.065 * math.sin(value * math.pi * 2),
+          alignment: Alignment.topCenter,
+          child: child,
+        ),
+      );
+    }
+
     if (isDimmed) {
       content = Opacity(opacity: opacity, child: content);
     }

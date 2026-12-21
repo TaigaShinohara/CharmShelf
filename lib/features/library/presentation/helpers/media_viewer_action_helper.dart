@@ -1,11 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
-import 'package:private_shelf/core/error/user_safe_error_message.dart';
 import 'package:private_shelf/features/library/domain/models/collection.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/presentation/providers/collection_provider.dart';
-import 'package:private_shelf/features/library/presentation/providers/media_viewer_view_model.dart';
+import 'package:private_shelf/features/library/presentation/widgets/action_sheet/controllers/library_action_sheet_controller.dart';
 import 'package:private_shelf/features/library/presentation/providers/player_notifier.dart';
 import 'package:private_shelf/features/library/presentation/widgets/collection_action_sheet.dart';
 import 'package:private_shelf/features/library/presentation/widgets/dialogs/media_thumbnail_preview_dialog.dart';
@@ -89,26 +88,7 @@ class MediaViewerActionHelper {
     WidgetRef ref,
     MediaItem item,
   ) async {
-    final l10n = AppLocalizations.of(context)!;
-    final snackBar = ref.read(snackBarServiceProvider);
-    try {
-      await ref
-          .read(mediaViewerViewModelProvider.notifier)
-          .setAsFolderCover(item);
-      if (context.mounted) {
-        snackBar.success(
-          context: context,
-          message: l10n.viewerSetAsFolderCoverSuccess,
-        );
-      }
-    } catch (e) {
-      if (context.mounted) {
-        snackBar.error(
-          context: context,
-          message: userSafeErrorMessage(e, l10n),
-        );
-      }
-    }
+    await LibraryActionSheetController(ref).setAsFolderCover(context, item);
   }
 
   /// 動画サムネイル設定ダイアログの表示

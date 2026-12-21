@@ -22,84 +22,94 @@ const MediaItemSchema = CollectionSchema(
       name: r'addedAt',
       type: IsarType.dateTime,
     ),
-    r'isArchived': PropertySchema(
+    r'archivedByCatalog': PropertySchema(
       id: 1,
+      name: r'archivedByCatalog',
+      type: IsarType.string,
+    ),
+    r'hiddenByCatalog': PropertySchema(
+      id: 2,
+      name: r'hiddenByCatalog',
+      type: IsarType.string,
+    ),
+    r'isArchived': PropertySchema(
+      id: 3,
       name: r'isArchived',
       type: IsarType.bool,
     ),
     r'isFavorite': PropertySchema(
-      id: 2,
+      id: 4,
       name: r'isFavorite',
       type: IsarType.bool,
     ),
-    r'isHidden': PropertySchema(id: 3, name: r'isHidden', type: IsarType.bool),
+    r'isHidden': PropertySchema(id: 5, name: r'isHidden', type: IsarType.bool),
     r'isMissing': PropertySchema(
-      id: 4,
+      id: 6,
       name: r'isMissing',
       type: IsarType.bool,
     ),
     r'isTrashRoot': PropertySchema(
-      id: 5,
+      id: 7,
       name: r'isTrashRoot',
       type: IsarType.bool,
     ),
     r'isTrashed': PropertySchema(
-      id: 6,
+      id: 8,
       name: r'isTrashed',
       type: IsarType.bool,
     ),
     r'missingCheckedAt': PropertySchema(
-      id: 7,
+      id: 9,
       name: r'missingCheckedAt',
       type: IsarType.dateTime,
     ),
     r'originalPath': PropertySchema(
-      id: 8,
+      id: 10,
       name: r'originalPath',
       type: IsarType.string,
     ),
     r'parentPath': PropertySchema(
-      id: 9,
+      id: 11,
       name: r'parentPath',
       type: IsarType.string,
     ),
-    r'path': PropertySchema(id: 10, name: r'path', type: IsarType.string),
-    r'size': PropertySchema(id: 11, name: r'size', type: IsarType.long),
+    r'path': PropertySchema(id: 12, name: r'path', type: IsarType.string),
+    r'size': PropertySchema(id: 13, name: r'size', type: IsarType.long),
     r'sourceType': PropertySchema(
-      id: 12,
+      id: 14,
       name: r'sourceType',
       type: IsarType.byte,
       enumMap: _MediaItemsourceTypeEnumValueMap,
     ),
     r'thumbnailPath': PropertySchema(
-      id: 13,
+      id: 15,
       name: r'thumbnailPath',
       type: IsarType.string,
     ),
     r'trashPath': PropertySchema(
-      id: 14,
+      id: 16,
       name: r'trashPath',
       type: IsarType.string,
     ),
     r'trashRootPath': PropertySchema(
-      id: 15,
+      id: 17,
       name: r'trashRootPath',
       type: IsarType.string,
     ),
     r'trashedAt': PropertySchema(
-      id: 16,
+      id: 18,
       name: r'trashedAt',
       type: IsarType.dateTime,
     ),
     r'type': PropertySchema(
-      id: 17,
+      id: 19,
       name: r'type',
       type: IsarType.byte,
       enumMap: _MediaItemtypeEnumValueMap,
     ),
-    r'uid': PropertySchema(id: 18, name: r'uid', type: IsarType.string),
+    r'uid': PropertySchema(id: 20, name: r'uid', type: IsarType.string),
     r'updatedAt': PropertySchema(
-      id: 19,
+      id: 21,
       name: r'updatedAt',
       type: IsarType.dateTime,
     ),
@@ -278,6 +288,18 @@ int _mediaItemEstimateSize(
   Map<Type, List<int>> allOffsets,
 ) {
   var bytesCount = offsets.last;
+  {
+    final value = object.archivedByCatalog;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.hiddenByCatalog;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   bytesCount += 3 + object.originalPath.length * 3;
   {
     final value = object.parentPath;
@@ -320,25 +342,27 @@ void _mediaItemSerialize(
   Map<Type, List<int>> allOffsets,
 ) {
   writer.writeDateTime(offsets[0], object.addedAt);
-  writer.writeBool(offsets[1], object.isArchived);
-  writer.writeBool(offsets[2], object.isFavorite);
-  writer.writeBool(offsets[3], object.isHidden);
-  writer.writeBool(offsets[4], object.isMissing);
-  writer.writeBool(offsets[5], object.isTrashRoot);
-  writer.writeBool(offsets[6], object.isTrashed);
-  writer.writeDateTime(offsets[7], object.missingCheckedAt);
-  writer.writeString(offsets[8], object.originalPath);
-  writer.writeString(offsets[9], object.parentPath);
-  writer.writeString(offsets[10], object.path);
-  writer.writeLong(offsets[11], object.size);
-  writer.writeByte(offsets[12], object.sourceType.index);
-  writer.writeString(offsets[13], object.thumbnailPath);
-  writer.writeString(offsets[14], object.trashPath);
-  writer.writeString(offsets[15], object.trashRootPath);
-  writer.writeDateTime(offsets[16], object.trashedAt);
-  writer.writeByte(offsets[17], object.type.index);
-  writer.writeString(offsets[18], object.uid);
-  writer.writeDateTime(offsets[19], object.updatedAt);
+  writer.writeString(offsets[1], object.archivedByCatalog);
+  writer.writeString(offsets[2], object.hiddenByCatalog);
+  writer.writeBool(offsets[3], object.isArchived);
+  writer.writeBool(offsets[4], object.isFavorite);
+  writer.writeBool(offsets[5], object.isHidden);
+  writer.writeBool(offsets[6], object.isMissing);
+  writer.writeBool(offsets[7], object.isTrashRoot);
+  writer.writeBool(offsets[8], object.isTrashed);
+  writer.writeDateTime(offsets[9], object.missingCheckedAt);
+  writer.writeString(offsets[10], object.originalPath);
+  writer.writeString(offsets[11], object.parentPath);
+  writer.writeString(offsets[12], object.path);
+  writer.writeLong(offsets[13], object.size);
+  writer.writeByte(offsets[14], object.sourceType.index);
+  writer.writeString(offsets[15], object.thumbnailPath);
+  writer.writeString(offsets[16], object.trashPath);
+  writer.writeString(offsets[17], object.trashRootPath);
+  writer.writeDateTime(offsets[18], object.trashedAt);
+  writer.writeByte(offsets[19], object.type.index);
+  writer.writeString(offsets[20], object.uid);
+  writer.writeDateTime(offsets[21], object.updatedAt);
 }
 
 MediaItem _mediaItemDeserialize(
@@ -349,30 +373,32 @@ MediaItem _mediaItemDeserialize(
 ) {
   final object = MediaItem();
   object.addedAt = reader.readDateTime(offsets[0]);
+  object.archivedByCatalog = reader.readStringOrNull(offsets[1]);
+  object.hiddenByCatalog = reader.readStringOrNull(offsets[2]);
   object.id = id;
-  object.isArchived = reader.readBool(offsets[1]);
-  object.isFavorite = reader.readBool(offsets[2]);
-  object.isHidden = reader.readBool(offsets[3]);
-  object.isMissing = reader.readBool(offsets[4]);
-  object.isTrashRoot = reader.readBool(offsets[5]);
-  object.isTrashed = reader.readBool(offsets[6]);
-  object.missingCheckedAt = reader.readDateTimeOrNull(offsets[7]);
-  object.originalPath = reader.readString(offsets[8]);
-  object.parentPath = reader.readStringOrNull(offsets[9]);
-  object.path = reader.readString(offsets[10]);
-  object.size = reader.readLongOrNull(offsets[11]);
+  object.isArchived = reader.readBool(offsets[3]);
+  object.isFavorite = reader.readBool(offsets[4]);
+  object.isHidden = reader.readBool(offsets[5]);
+  object.isMissing = reader.readBool(offsets[6]);
+  object.isTrashRoot = reader.readBool(offsets[7]);
+  object.isTrashed = reader.readBool(offsets[8]);
+  object.missingCheckedAt = reader.readDateTimeOrNull(offsets[9]);
+  object.originalPath = reader.readString(offsets[10]);
+  object.parentPath = reader.readStringOrNull(offsets[11]);
+  object.path = reader.readString(offsets[12]);
+  object.size = reader.readLongOrNull(offsets[13]);
   object.sourceType =
-      _MediaItemsourceTypeValueEnumMap[reader.readByteOrNull(offsets[12])] ??
+      _MediaItemsourceTypeValueEnumMap[reader.readByteOrNull(offsets[14])] ??
       MediaSourceType.localCopy;
-  object.thumbnailPath = reader.readStringOrNull(offsets[13]);
-  object.trashPath = reader.readStringOrNull(offsets[14]);
-  object.trashRootPath = reader.readStringOrNull(offsets[15]);
-  object.trashedAt = reader.readDateTimeOrNull(offsets[16]);
+  object.thumbnailPath = reader.readStringOrNull(offsets[15]);
+  object.trashPath = reader.readStringOrNull(offsets[16]);
+  object.trashRootPath = reader.readStringOrNull(offsets[17]);
+  object.trashedAt = reader.readDateTimeOrNull(offsets[18]);
   object.type =
-      _MediaItemtypeValueEnumMap[reader.readByteOrNull(offsets[17])] ??
+      _MediaItemtypeValueEnumMap[reader.readByteOrNull(offsets[19])] ??
       MediaType.file;
-  object.uid = reader.readStringOrNull(offsets[18]);
-  object.updatedAt = reader.readDateTime(offsets[19]);
+  object.uid = reader.readStringOrNull(offsets[20]);
+  object.updatedAt = reader.readDateTime(offsets[21]);
   return object;
 }
 
@@ -386,9 +412,9 @@ P _mediaItemDeserializeProp<P>(
     case 0:
       return (reader.readDateTime(offset)) as P;
     case 1:
-      return (reader.readBool(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 2:
-      return (reader.readBool(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 3:
       return (reader.readBool(offset)) as P;
     case 4:
@@ -398,34 +424,38 @@ P _mediaItemDeserializeProp<P>(
     case 6:
       return (reader.readBool(offset)) as P;
     case 7:
-      return (reader.readDateTimeOrNull(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 8:
-      return (reader.readString(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 9:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readDateTimeOrNull(offset)) as P;
     case 10:
       return (reader.readString(offset)) as P;
     case 11:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 12:
+      return (reader.readString(offset)) as P;
+    case 13:
+      return (reader.readLongOrNull(offset)) as P;
+    case 14:
       return (_MediaItemsourceTypeValueEnumMap[reader.readByteOrNull(offset)] ??
               MediaSourceType.localCopy)
           as P;
-    case 13:
-      return (reader.readStringOrNull(offset)) as P;
-    case 14:
-      return (reader.readStringOrNull(offset)) as P;
     case 15:
       return (reader.readStringOrNull(offset)) as P;
     case 16:
-      return (reader.readDateTimeOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 17:
+      return (reader.readStringOrNull(offset)) as P;
+    case 18:
+      return (reader.readDateTimeOrNull(offset)) as P;
+    case 19:
       return (_MediaItemtypeValueEnumMap[reader.readByteOrNull(offset)] ??
               MediaType.file)
           as P;
-    case 18:
+    case 20:
       return (reader.readStringOrNull(offset)) as P;
-    case 19:
+    case 21:
       return (reader.readDateTime(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -1526,6 +1556,324 @@ extension MediaItemQueryFilter
           upper: upper,
           includeUpper: includeUpper,
         ),
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition>
+  archivedByCatalogIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'archivedByCatalog'),
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition>
+  archivedByCatalogIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'archivedByCatalog'),
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition>
+  archivedByCatalogEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'archivedByCatalog',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition>
+  archivedByCatalogGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'archivedByCatalog',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition>
+  archivedByCatalogLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'archivedByCatalog',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition>
+  archivedByCatalogBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'archivedByCatalog',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition>
+  archivedByCatalogStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'archivedByCatalog',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition>
+  archivedByCatalogEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'archivedByCatalog',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition>
+  archivedByCatalogContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'archivedByCatalog',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition>
+  archivedByCatalogMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'archivedByCatalog',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition>
+  archivedByCatalogIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'archivedByCatalog', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition>
+  archivedByCatalogIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'archivedByCatalog', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition>
+  hiddenByCatalogIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'hiddenByCatalog'),
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition>
+  hiddenByCatalogIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'hiddenByCatalog'),
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition>
+  hiddenByCatalogEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'hiddenByCatalog',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition>
+  hiddenByCatalogGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'hiddenByCatalog',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition>
+  hiddenByCatalogLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'hiddenByCatalog',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition>
+  hiddenByCatalogBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'hiddenByCatalog',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition>
+  hiddenByCatalogStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'hiddenByCatalog',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition>
+  hiddenByCatalogEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'hiddenByCatalog',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition>
+  hiddenByCatalogContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'hiddenByCatalog',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition>
+  hiddenByCatalogMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'hiddenByCatalog',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition>
+  hiddenByCatalogIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'hiddenByCatalog', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition>
+  hiddenByCatalogIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'hiddenByCatalog', value: ''),
       );
     });
   }
@@ -3177,6 +3525,31 @@ extension MediaItemQuerySortBy on QueryBuilder<MediaItem, MediaItem, QSortBy> {
     });
   }
 
+  QueryBuilder<MediaItem, MediaItem, QAfterSortBy> sortByArchivedByCatalog() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'archivedByCatalog', Sort.asc);
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterSortBy>
+  sortByArchivedByCatalogDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'archivedByCatalog', Sort.desc);
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterSortBy> sortByHiddenByCatalog() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'hiddenByCatalog', Sort.asc);
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterSortBy> sortByHiddenByCatalogDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'hiddenByCatalog', Sort.desc);
+    });
+  }
+
   QueryBuilder<MediaItem, MediaItem, QAfterSortBy> sortByIsArchived() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isArchived', Sort.asc);
@@ -3418,6 +3791,31 @@ extension MediaItemQuerySortThenBy
   QueryBuilder<MediaItem, MediaItem, QAfterSortBy> thenByAddedAtDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'addedAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterSortBy> thenByArchivedByCatalog() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'archivedByCatalog', Sort.asc);
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterSortBy>
+  thenByArchivedByCatalogDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'archivedByCatalog', Sort.desc);
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterSortBy> thenByHiddenByCatalog() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'hiddenByCatalog', Sort.asc);
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QAfterSortBy> thenByHiddenByCatalogDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'hiddenByCatalog', Sort.desc);
     });
   }
 
@@ -3671,6 +4069,28 @@ extension MediaItemQueryWhereDistinct
     });
   }
 
+  QueryBuilder<MediaItem, MediaItem, QDistinct> distinctByArchivedByCatalog({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'archivedByCatalog',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
+  QueryBuilder<MediaItem, MediaItem, QDistinct> distinctByHiddenByCatalog({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'hiddenByCatalog',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
   QueryBuilder<MediaItem, MediaItem, QDistinct> distinctByIsArchived() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'isArchived');
@@ -3817,6 +4237,19 @@ extension MediaItemQueryProperty
   QueryBuilder<MediaItem, DateTime, QQueryOperations> addedAtProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'addedAt');
+    });
+  }
+
+  QueryBuilder<MediaItem, String?, QQueryOperations>
+  archivedByCatalogProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'archivedByCatalog');
+    });
+  }
+
+  QueryBuilder<MediaItem, String?, QQueryOperations> hiddenByCatalogProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'hiddenByCatalog');
     });
   }
 

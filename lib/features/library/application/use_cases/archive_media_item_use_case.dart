@@ -29,10 +29,29 @@ class ArchiveMediaItemUseCase {
       // 棚・中のすべての棚と項目（ごみ箱の子孫も含む）・同じパスのフォルダ項目を
       // 一度に変える。途中で失敗すると棚だけがアーカイブされ、中身が通常の
       // 一覧に残るので、そろえて書けなければ何も変えない。
+      final source = collection.uid ?? 'local:${collection.id}';
       final updated = await _repository.updateCollectionTree(
         collection.id,
-        changeCollection: (current) => current.isArchived = isArchived,
-        changeItem: (current) => current.isArchived = isArchived,
+        changeCollection: (current) {
+          final root = current.path == collection.path;
+          if (root ||
+              (isArchived
+                  ? !current.isArchived
+                  : current.archivedByCatalog == source)) {
+            current.isArchived = isArchived;
+            current.archivedByCatalog = root || !isArchived ? null : source;
+          }
+        },
+        changeItem: (current) {
+          final root = current.path == collection.path;
+          if (root ||
+              (isArchived
+                  ? !current.isArchived
+                  : current.archivedByCatalog == source)) {
+            current.isArchived = isArchived;
+            current.archivedByCatalog = root || !isArchived ? null : source;
+          }
+        },
       );
       if (updated.isFailure) return Result.failure(updated.errorOrNull!);
       collection.isArchived = isArchived;
@@ -45,18 +64,26 @@ class ArchiveMediaItemUseCase {
           parentCollection.type == CollectionType.file) {
         // 単体ファイルのカタログだけが変わって項目が残る、といった食い違いを
         // 黙って残さない。書けなければ項目も変えずに失敗を返す。
-        final updated = await _repository.updateCollection(
+        final updated = await _repository.updateCollectionTree(
           parentCollection.id,
-          (current) => current.isArchived = isArchived,
+          changeCollection: (current) {
+            current.archivedByCatalog = null;
+            current.isArchived = isArchived;
+          },
+          changeItem: (current) {
+            current.archivedByCatalog = null;
+            current.isArchived = isArchived;
+          },
         );
-        if (updated.isFailure) return Result.failure(updated.errorOrNull!);
+        if (updated.isSuccess) item.isArchived = isArchived;
+        return updated;
       }
 
       // 画面が持つ項目は古いことがあるので、書き戻さずこの項目だけを変える。
-      final saved = await _repository.updateItem(
-        item.id,
-        (current) => current.isArchived = isArchived,
-      );
+      final saved = await _repository.updateItem(item.id, (current) {
+        current.archivedByCatalog = null;
+        current.isArchived = isArchived;
+      });
       if (saved.isFailure) return Result.failure(saved.errorOrNull!);
       item.isArchived = isArchived;
       return Result.success(null);

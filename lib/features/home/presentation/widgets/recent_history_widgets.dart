@@ -15,6 +15,7 @@ class RecentHistorySection<T> extends ConsumerWidget {
     required this.itemBuilder,
     this.listProvider,
     this.fullPage = false,
+    this.preview,
   });
   final String title;
   final Widget icon;
@@ -22,12 +23,16 @@ class RecentHistorySection<T> extends ConsumerWidget {
   final ProviderBase<AsyncValue<List<T>>>? listProvider;
   final Widget Function(BuildContext, T) itemBuilder;
   final bool fullPage;
+  final List<T> Function(List<T>)? preview;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(provider);
     final l10n = AppLocalizations.of(context)!;
     final items = state.value;
+    final shown = items == null
+        ? <T>[]
+        : preview?.call(items) ?? items.take(4).toList();
     if (!fullPage &&
         !state.isLoading &&
         !state.hasError &&
@@ -38,14 +43,16 @@ class RecentHistorySection<T> extends ConsumerWidget {
     final body = state.when(
       skipLoadingOnRefresh: true,
       skipLoadingOnReload: false,
-      data: (items) => items.isEmpty
+      data: (items) => !fullPage && shown.isEmpty
+          ? const SizedBox.shrink()
+          : items.isEmpty
           ? Padding(
               padding: const EdgeInsets.all(16),
               child: Text(l10n.homeRecentHistoryEmpty),
             )
           : RecentHistoryGrid(
               children: [
-                for (final item in items.take(fullPage ? 20 : 4))
+                for (final item in fullPage ? items.take(20) : shown)
                   itemBuilder(context, item),
               ],
             ),
@@ -118,7 +125,7 @@ class RecentHistorySection<T> extends ConsumerWidget {
                   ),
                   if ((!state.isLoading || state.isRefreshing) &&
                       !state.hasError &&
-                      (items?.length ?? 0) > 4)
+                      (items?.length ?? 0) > shown.length)
                     TextButton(
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
@@ -188,12 +195,14 @@ class RecentHistoryCard extends StatelessWidget {
     required this.onTap,
     required this.onActions,
     this.metadata = '',
+    this.onRestart,
     this.tapKey,
     this.badges = const [],
   });
   final String title;
   final String subtitle;
   final String metadata;
+  final VoidCallback? onRestart;
   final Widget preview;
   final VoidCallback? onTap;
   final VoidCallback? onActions;
@@ -258,6 +267,16 @@ class RecentHistoryCard extends StatelessWidget {
               ),
             ),
           ),
+          if (onRestart != null)
+            Positioned(
+              top: 0,
+              left: 0,
+              child: IconButton.filledTonal(
+                tooltip: AppLocalizations.of(context)!.shelfRestart,
+                onPressed: onRestart,
+                icon: const Icon(Icons.replay),
+              ),
+            ),
           Positioned(
             bottom: 0,
             right: 0,

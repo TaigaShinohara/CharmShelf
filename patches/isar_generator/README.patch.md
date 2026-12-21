@@ -36,3 +36,13 @@ The database regression uses a new temporary directory containing synthetic
 records, closes and reopens it, and checks scalar/list/enum/index/link persistence.
 Never point this test at a personal library. Deliberate future model changes
 require a separate storage-compatibility review before updating the baseline.
+
+## Shelf metadata (bab0d3a)
+
+The active application baseline includes nullable inheritance markers on
+MediaCollection and MediaItem and nullable position fields on ViewingHistory.
+The original digests for these three files remain in `pre_shelf_baselines`.
+The generator templates are unchanged. The review compared all prior property
+names and types, collection IDs, indexes and links. A synthetic database written
+with the 717dd95 models was reopened with the new adapters. Existing values,
+hidden flags, links and indexes survived, and the added fields read as null.

@@ -63,6 +63,11 @@ class MediaItem {
   @Index()
   bool isHidden = false;
 
+  /// Existing records default to independent choices. Only release a flag
+  /// that this particular ancestor applied.
+  String? hiddenByCatalog;
+  String? archivedByCatalog;
+
   /// お気に入りに登録されているかどうか
   @Index()
   bool isFavorite = false;

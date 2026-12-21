@@ -49,4 +49,4 @@ final class ArchivedCollectionsProvider
 }
 
 String _$archivedCollectionsHash() =>
-    r'86379bb5dac28a620b9cc7c8bd63d40168f2fe6e';
+    r'0def70c4a40f52b9c819d59305a2a69c1c49a043';

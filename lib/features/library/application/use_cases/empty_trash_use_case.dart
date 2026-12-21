@@ -1,4 +1,6 @@
 // Application layer: coordinates domain contracts with repository providers.
+import '../../domain/models/media_item.dart';
+
 import 'package:path/path.dart' as p;
 import 'package:private_shelf/core/error/app_error.dart';
 import 'package:private_shelf/core/error/result.dart';
@@ -25,9 +27,9 @@ class EmptyTrashUseCase {
 
   /// Deletes roots sequentially so a failure leaves the failed and remaining
   /// entries recoverable. Already deleted entries are reported to the caller.
-  Future<Result<int, AppError>> invoke() async {
+  Future<Result<int, AppError>> invoke({List<MediaItem>? confirmed}) async {
     try {
-      return await _invoke();
+      return await _invoke(confirmed);
     } catch (e, st) {
       return Result.failure(
         AppError.file(
@@ -40,13 +42,30 @@ class EmptyTrashUseCase {
     }
   }
 
-  Future<Result<int, AppError>> _invoke() async {
+  Future<Result<int, AppError>> _invoke(List<MediaItem>? confirmed) async {
     final repository = await _repositoryFuture;
     final rootsResult = await repository.getTrashedRoots();
     if (rootsResult.isFailure) {
       return Result.failure(rootsResult.errorOrNull!);
     }
     final roots = rootsResult.dataOrNull ?? const [];
+    if (confirmed != null) {
+      final expected = {
+        for (final item in confirmed)
+          (item.id, item.uid, item.path, item.trashPath),
+      };
+      if (roots.length != expected.length ||
+          roots.any(
+            (item) => !expected.contains((
+              item.id,
+              item.uid,
+              item.path,
+              item.trashPath,
+            )),
+          )) {
+        return Result.failure(AppError.file('Trash selection changed'));
+      }
+    }
     var deleted = 0;
     for (final root in roots) {
       final result = await _delete.invoke(root);

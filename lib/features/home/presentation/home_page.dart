@@ -3,6 +3,8 @@ import '../../library/presentation/widgets/library_import_button.dart';
 
 import 'dart:async';
 
+import 'widgets/home_discovery.dart';
+
 import 'providers/personal_library_state_provider.dart';
 import 'widgets/last_opened_file_card.dart';
 import 'widgets/recent_history_widgets.dart';
@@ -137,6 +139,17 @@ class _HomePageState extends ConsumerState<HomePage> {
     final libraryItemsAsync = ref.watch(homeLibraryItemsProvider);
     final personalState = ref.watch(personalLibraryStateProvider);
     _listenHomeSectionErrors(context);
+    final latest = ref
+        .watch(recentlyOpenedFilesProvider)
+        .asData
+        ?.value
+        .firstOrNull;
+    final currentPath = latest?.catalog?.path ?? latest?.item.path;
+    final recent =
+        ref.watch(recentlyViewedCollectionsProvider).asData?.value ?? [];
+    final mature =
+        libraryItemsAsync.asData?.value.isNotEmpty == true &&
+        personalState.value?.showFirstImportGuide != true;
 
     final page = Scaffold(
       body: ErrorBoundary(
@@ -170,6 +183,19 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ),
                 centerTitle: false,
                 actions: [
+                  if (mature)
+                    IconButton(
+                      icon: const Icon(Icons.add),
+                      tooltip: l10n.shelfAdd,
+                      onPressed: () {
+                        ref
+                            .read(pendingLibraryLaunchActionProvider.notifier)
+                            .requestAddMenu();
+                        ref
+                            .read(currentTabIndexProvider.notifier)
+                            .goToLibrary();
+                      },
+                    ),
                   IconButton(
                     icon: const Icon(Icons.settings_outlined),
                     tooltip: l10n.settingsTitle,
@@ -182,6 +208,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               SliverToBoxAdapter(
                 child: RecentHistorySection<RecentlyOpenedFile>(
                   title: l10n.homeLastOpenedTitle,
+                  preview: (items) => items.take(1).toList(),
                   icon: const Icon(Icons.history_outlined),
                   provider: recentlyOpenedFilesProvider,
                   listProvider: recentFilesHistoryProvider,
@@ -191,9 +218,41 @@ class _HomePageState extends ConsumerState<HomePage> {
                   ),
                 ),
               ),
+              if (latest?.catalog != null &&
+                  latest!.catalog!.path != latest.item.path)
+                SliverToBoxAdapter(
+                  child: TextButton.icon(
+                    onPressed: () =>
+                        _handleCollectionTap(context, ref, latest.catalog!),
+                    icon: const CatalogizeIcon(),
+                    label: Text(l10n.importOpenCatalog),
+                  ),
+                ),
+              if (mature)
+                SliverToBoxAdapter(
+                  child: HomeDiscovery(
+                    excluded: {
+                      ?currentPath,
+                      for (final c in recent) c.path,
+                      for (final e
+                          in ref
+                                  .watch(recentlyOpenedFilesProvider)
+                                  .asData
+                                  ?.value ??
+                              <RecentlyOpenedFile>[])
+                        e.catalog?.path ?? e.item.path,
+                    },
+                    onActions: (c) =>
+                        _showCollectionActions(context, ref, collection: c),
+                  ),
+                ),
               SliverToBoxAdapter(
                 child: RecentHistorySection<MediaCollection>(
                   title: l10n.homeRecentlyViewedTitle,
+                  preview: (items) => items
+                      .where((c) => c.path != currentPath)
+                      .take(1)
+                      .toList(),
                   icon: const CatalogizeIcon(),
                   provider: recentlyViewedCollectionsProvider,
                   listProvider: recentCollectionsHistoryProvider,
@@ -233,18 +292,6 @@ class _HomePageState extends ConsumerState<HomePage> {
                         ),
                       sampleEntry,
                     ],
-                    if (!showStarter)
-                      SliverToBoxAdapter(
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 480),
-                            child: Padding(
-                              padding: const EdgeInsets.all(AppSpacing.xl),
-                              child: _importActions(),
-                            ),
-                          ),
-                        ),
-                      ),
                     if (items.isNotEmpty) ...[
                       SliverToBoxAdapter(
                         child: _CollectionSection(
@@ -256,7 +303,15 @@ class _HomePageState extends ConsumerState<HomePage> {
                       ),
                       const SliverPadding(padding: AppSpacing.verticalXl),
                     ],
-                    if (!showStarter) sampleEntry,
+                    if (!showStarter) ...[
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: _importActions(),
+                        ),
+                      ),
+                      if (personalState.value?.hasImported != true) sampleEntry,
+                    ],
                   ];
                 },
                 loading: () => [
@@ -338,7 +393,23 @@ class _CollectionSectionState extends ConsumerState<_CollectionSection> {
     }
 
     final count = collections?.length;
-    final showSeeMore = count != null && count > _maxDisplayCount;
+    final last = ref
+        .watch(recentlyOpenedFilesProvider)
+        .asData
+        ?.value
+        .firstOrNull;
+    final lastPath = last?.catalog?.path ?? last?.item.path;
+    final other = ref
+        .watch(recentlyViewedCollectionsProvider)
+        .asData
+        ?.value
+        .where((c) => c.path != lastPath)
+        .firstOrNull;
+    final skip = {?lastPath, ?other?.path};
+    final showSeeMore =
+        count != null &&
+        (count > _maxDisplayCount ||
+            collections!.any((c) => skip.contains(c.path)));
     final title = _title(l10n);
     final header = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 48),
@@ -391,9 +462,11 @@ class _CollectionSectionState extends ConsumerState<_CollectionSection> {
         collectionsAsync.when(
           data: (items) {
             final displayItems = items
+                .where((c) => !skip.contains(c.path))
                 .take(_maxDisplayCount)
                 .toList(growable: false);
 
+            if (displayItems.isEmpty) return const SizedBox.shrink();
             return Padding(
               padding: const EdgeInsets.only(top: AppSpacing.xs),
               child: Column(

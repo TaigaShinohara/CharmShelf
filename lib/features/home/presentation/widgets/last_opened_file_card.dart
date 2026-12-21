@@ -3,6 +3,8 @@ import 'package:private_shelf/core/feedback/snackbar_config.dart';
 
 import 'dart:io';
 
+import '../../../library/data/repositories/viewing_history_repository.dart';
+
 import 'recent_history_widgets.dart';
 import '../../../library/presentation/widgets/file_action_sheet.dart';
 import '../../../../shared/widgets/sheets/app_bottom_sheet.dart';
@@ -37,7 +39,7 @@ class LastOpenedFileCard extends ConsumerStatefulWidget {
 class _LastOpenedFileCardState extends ConsumerState<LastOpenedFileCard> {
   bool _opening = false;
 
-  Future<void> _open() async {
+  Future<void> _open({bool restart = false}) async {
     if (_opening) return;
     final requestedUid = widget.item.uid;
     setState(() => _opening = true);
@@ -61,8 +63,23 @@ class _LastOpenedFileCardState extends ConsumerState<LastOpenedFileCard> {
         _unavailable();
         return;
       }
+      if (restart) {
+        final progress = await repository.progress(
+          item,
+          File(p.join(ref.read(appDocumentsPathSyncProvider), item.path)),
+        );
+        await progress?.save();
+        if (!mounted ||
+            hidden != (ref.read(secretModeProvider).value ?? false)) {
+          return;
+        }
+      }
       final player = ref.read(playerNotifierProvider);
       if (player.currentItem?.uid == item.uid && player.currentItem != null) {
+        if (restart) {
+          await ref.read(playerNotifierProvider.notifier).seekToStart();
+          if (!mounted) return;
+        }
         ref.read(playerNotifierProvider.notifier).expand();
       } else {
         await MediaViewerRoute(
@@ -140,14 +157,37 @@ class _LastOpenedFileCardState extends ConsumerState<LastOpenedFileCard> {
         : catalog.title;
     final duplicateName =
         catalogName == title || catalogName == filename || catalogName == name;
-    return RecentHistoryCard(
+    Widget card(String label, {VoidCallback? reset}) => RecentHistoryCard(
       title: title,
       subtitle: isFileCatalog || duplicateName ? '' : catalogName,
-      metadata: extension,
+      metadata: label,
+      onRestart: reset,
       preview: _RecentFilePreview(item: widget.item),
       tapKey: const ValueKey('home-open-recent'),
       onTap: _opening ? null : _open,
       onActions: _opening ? null : _showActions,
+    );
+    if (!widget.entry.hasProgress) return card(extension);
+    final l = AppLocalizations.of(context)!;
+    return FutureBuilder<ReadingProgress?>(
+      future: loadReadingProgress(
+        ref.watch(viewingHistoryRepositoryProvider.future),
+        widget.item,
+        File(p.join(ref.watch(appDocumentsPathSyncProvider), widget.item.path)),
+      ),
+      builder: (context, snapshot) {
+        final page = snapshot.data?.page;
+        final seconds = snapshot.data?.seconds;
+        if (page == null && seconds == null) return card(extension);
+        return card(
+          page != null
+              ? l.shelfPage(page)
+              : l.shelfTime(
+                  '${seconds! ~/ 60}:${(seconds % 60).toString().padLeft(2, "0")}',
+                ),
+          reset: () => _open(restart: true),
+        );
+      },
     );
   }
 }

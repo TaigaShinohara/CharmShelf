@@ -1,6 +1,8 @@
 import '../../domain/models/legacy_import_labels.dart';
 import '../../domain/models/tag_facet.dart';
+
 import 'dart:async';
+
 import 'package:private_shelf/features/library/domain/models/media_items_snapshot.dart';
 import 'package:collection/collection.dart';
 import 'package:isar/isar.dart';
@@ -42,10 +44,7 @@ class IsarMediaRepository implements MediaRepository {
     if (existing != null && existing.isTrashed) {
       // カタログの path は一意索引なので、ここに書くとごみ箱のカタログが消える。
       // ごみ箱のカタログを流用もしない。タグとカタログ名は付けずに残す。
-      AppLogger.w(
-        LogTag.storage,
-        'ごみ箱のカタログと同じ場所のため、旧ラベルのタグとカタログ名を付けませんでした',
-      );
+      AppLogger.w(LogTag.storage, 'ごみ箱のカタログと同じ場所のため、旧ラベルのタグとカタログ名を付けませんでした');
       return;
     }
     final col =
@@ -426,9 +425,7 @@ class IsarMediaRepository implements MediaRepository {
               current.sourceType == MediaSourceType.localCopy) {
             await _applyLegacyLabels(current, labels);
           }
-          await CollectionItemLinkService(
-            _isar,
-          ).linkItemInTransaction(current);
+          await CollectionItemLinkService(_isar).linkItemInTransaction(current);
         });
       },
       'RecordOriginalPath',
@@ -557,7 +554,11 @@ class IsarMediaRepository implements MediaRepository {
     // Keep their correct ordering; only ordinary pages use the fast delta path.
     final pageWindowFilter = filter.copyWith(limit: offset + limit);
     if (_usesCatalogSearch(pageWindowFilter)) {
-      return _getCatalogItems(pageWindowFilter, offset: offset, pageLimit: limit);
+      return _getCatalogItems(
+        pageWindowFilter,
+        offset: offset,
+        pageLimit: limit,
+      );
     }
     final query = _buildMediaQuery(pageWindowFilter);
     return _applySortAndExecute(
@@ -960,7 +961,11 @@ class IsarMediaRepository implements MediaRepository {
               .or()
               .pathContains(word, caseSensitive: false)
               .or()
-              .tags((tag) => tag.nameContains(word, caseSensitive: false));
+              .tags(
+                (tag) => tag
+                    .isHiddenEqualTo(false)
+                    .nameContains(word, caseSensitive: false),
+              );
         });
       }
     }
@@ -1158,7 +1163,9 @@ class IsarMediaRepository implements MediaRepository {
                       .notesContains(word, caseSensitive: false)
                       .or()
                       .tags(
-                        (tag) => tag.nameContains(word, caseSensitive: false),
+                        (tag) => tag
+                            .isHiddenEqualTo(false)
+                            .nameContains(word, caseSensitive: false),
                       ),
                 );
           });
@@ -1262,9 +1269,9 @@ class IsarMediaRepository implements MediaRepository {
       }
 
       // 古い関連付けを含むピン留めだけを追加取得し、全件ロードを避ける。
-      final pinnedItems = await _buildMediaQuery(
-        filter,
-      ).collection((q) => q.isPinnedEqualTo(true)).findAll();
+      final pinnedItems = await _buildMediaQuery(filter)
+          .collection((q) => q.isPinnedEqualTo(true))
+          .findAll();
       final pinnedPaths = await _isar.mediaCollections
           .where()
           .isPinnedEqualTo(true)
@@ -1428,16 +1435,16 @@ class IsarMediaRepository implements MediaRepository {
     if (paths.length > 8) return true;
 
     // アイテムとコレクションの関連がパスと一致しない古いデータも対象にする。
-    if (await _buildMediaQuery(
-          filter,
-        ).collection((q) => q.isPinnedEqualTo(true)).findFirst() !=
+    if (await _buildMediaQuery(filter)
+            .collection((q) => q.isPinnedEqualTo(true))
+            .findFirst() !=
         null) {
       return true;
     }
     if (paths.isEmpty) return false;
-    if (await _buildMediaQuery(
-          filter,
-        ).anyOf(paths, (q, String path) => q.pathEqualTo(path)).findFirst() !=
+    if (await _buildMediaQuery(filter)
+            .anyOf(paths, (q, String path) => q.pathEqualTo(path))
+            .findFirst() !=
         null) {
       return true;
     }
@@ -1693,9 +1700,7 @@ class IsarMediaRepository implements MediaRepository {
 
     final visibleItems = pageLimit != null
         ? items.skip(offset).take(pageLimit).toList()
-        : (filter?.limit != null
-              ? items.take(filter!.limit!).toList()
-              : items);
+        : (filter?.limit != null ? items.take(filter!.limit!).toList() : items);
 
     // コレクションのタグを一括並列ロード（未ロードのもののみ）
     final collectionsWithTags = visibleItems
@@ -2502,9 +2507,8 @@ class IsarMediaRepository implements MediaRepository {
         await _ensureCatalogPathsAreFreeInTxn({collection.id: collection.path});
         await _isar.mediaCollections.put(collection);
         await collection.tags.save();
-        await CollectionItemLinkService(
-          _isar,
-        ).linkCollectionInTransaction(collection);
+        await CollectionItemLinkService(_isar)
+            .linkCollectionInTransaction(collection);
         await collection.items.save();
         await _upsertStorageRefForCollectionInTxn(collection);
       });
@@ -2542,7 +2546,31 @@ class IsarMediaRepository implements MediaRepository {
       () => _isar.writeTxn(() async {
         final current = await _currentCollectionInTxn(id);
         final previousPath = current.path;
+        final previousCover = current.coverImagePath;
         change(current);
+        final cover = current.coverImagePath;
+        if (cover != null && cover != previousCover && !current.isHidden) {
+          final unsafe = await _isar.mediaItems
+              .filter()
+              .group(
+                (q) => q.pathEqualTo(cover).or().thumbnailPathEqualTo(cover),
+              )
+              .and()
+              .group(
+                (q) => q
+                    .isHiddenEqualTo(true)
+                    .or()
+                    .isTrashedEqualTo(true)
+                    .or()
+                    .isArchivedEqualTo(true),
+              )
+              .findFirst();
+          if (unsafe != null) {
+            throw AppError.hiddenCoverOnShownFolder(
+              context: 'updateCollection',
+            );
+          }
+        }
         if (current.path != previousPath &&
             (current.type == CollectionType.externalFolder ||
                 Uri.tryParse(current.path)?.hasScheme == true ||
@@ -2556,9 +2584,8 @@ class IsarMediaRepository implements MediaRepository {
           await _ensureCatalogPathsAreFreeInTxn({id: current.path});
         }
         await _isar.mediaCollections.put(current);
-        await CollectionItemLinkService(
-          _isar,
-        ).linkCollectionInTransaction(current);
+        await CollectionItemLinkService(_isar)
+            .linkCollectionInTransaction(current);
         await current.items.save();
         await _upsertStorageRefForCollectionInTxn(current);
         return current;
@@ -2612,6 +2639,21 @@ class IsarMediaRepository implements MediaRepository {
             throw StateError('A collection tree update cannot change paths');
           }
           await _putItemInTxn(item);
+        }
+        // Recheck covers when revealing a shelf whose children stayed private.
+        final privateImages = <String>{
+          for (final item in items.where(
+            (item) => item.isHidden && p.isWithin(rootPath, item.path),
+          )) ...[
+            item.path,
+            if (item.thumbnailPath != null) item.thumbnailPath!,
+          ],
+        };
+        for (final shelf in collections) {
+          if (!shelf.isHidden && privateImages.contains(shelf.coverImagePath)) {
+            shelf.coverImagePath = null;
+            await _isar.mediaCollections.put(shelf);
+          }
         }
       }),
       'UpdateCollectionTree',
@@ -2717,9 +2759,8 @@ class IsarMediaRepository implements MediaRepository {
           // 棚全体の修復は項目数に比例するので、呼び出し側が省ける。閲覧中の
           // 項目がつながっていないときは、指定にかかわらず修復する。
           if (repairLinks || !isLinked) {
-            await CollectionItemLinkService(
-              _isar,
-            ).linkCollectionInTransaction(collection);
+            await CollectionItemLinkService(_isar)
+                .linkCollectionInTransaction(collection);
           }
           if (needsStorageReference) {
             await _upsertStorageRefForCollectionInTxn(collection);
@@ -2747,9 +2788,8 @@ class IsarMediaRepository implements MediaRepository {
           addIds: {if (!attached) tag.id},
           removeIds: {if (attached) tag.id},
         );
-        await CollectionItemLinkService(
-          _isar,
-        ).linkCollectionInTransaction(current);
+        await CollectionItemLinkService(_isar)
+            .linkCollectionInTransaction(current);
       });
       await collection.tags.load(overrideChanges: true);
     }, 'ToggleTagOnCollection');
@@ -2763,9 +2803,8 @@ class IsarMediaRepository implements MediaRepository {
     return _safeRun(() async {
       await _isar.writeTxn(() async {
         final current = await _currentCollectionInTxn(collection.id);
-        await CollectionItemLinkService(
-          _isar,
-        ).linkCollectionInTransaction(current);
+        await CollectionItemLinkService(_isar)
+            .linkCollectionInTransaction(current);
         final currentIds = current.tags.map((t) => t.id).toSet();
         final targetIds = targetTags.map((t) => t.id).toSet();
         await _applyTagChangesInTxn(
@@ -2799,9 +2838,8 @@ class IsarMediaRepository implements MediaRepository {
             addIds: add ? changedIds : const {},
             removeIds: add ? const {} : changedIds,
           );
-          await CollectionItemLinkService(
-            _isar,
-          ).linkCollectionInTransaction(current);
+          await CollectionItemLinkService(_isar)
+              .linkCollectionInTransaction(current);
         }
       });
       for (final collection in collections) {
@@ -2970,7 +3008,11 @@ class IsarMediaRepository implements MediaRepository {
                 .or()
                 .pathContains(word, caseSensitive: false)
                 .or()
-                .tags((tag) => tag.nameContains(word, caseSensitive: false)),
+                .tags(
+                  (tag) => tag
+                      .isHiddenEqualTo(false)
+                      .nameContains(word, caseSensitive: false),
+                ),
           );
         }
       }
@@ -3141,7 +3183,10 @@ class IsarMediaRepository implements MediaRepository {
         hidden = hidden || collection.isHidden;
         archived = archived || collection.isArchived;
       }
-      final folders = await _isar.mediaItems.where().pathEqualTo(path).findAll();
+      final folders = await _isar.mediaItems
+          .where()
+          .pathEqualTo(path)
+          .findAll();
       for (final folder in folders) {
         if (folder.isTrashed || folder.type != MediaType.folder) continue;
         hidden = hidden || folder.isHidden;

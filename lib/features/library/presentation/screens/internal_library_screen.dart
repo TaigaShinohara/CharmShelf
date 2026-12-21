@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:private_shelf/features/library/presentation/widgets/retained_library_list.dart';
 import 'package:private_shelf/shared/widgets/feedback/deferred_progress_bar.dart';
+
+import 'charm_shelf.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/core/feedback/feedback_providers.dart';
 import 'package:private_shelf/core/feedback/snackbar_service.dart';
@@ -579,6 +582,11 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
 
     return [
       IconButton(
+        icon: const Icon(Icons.sell_outlined),
+        tooltip: l10n.shelfExplore,
+        onPressed: () => browseCharms(context),
+      ),
+      IconButton(
         icon: const Icon(Icons.search_outlined),
         tooltip: l10n.librarySearchAction,
         onPressed: _startSearch,
@@ -654,7 +662,9 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
             text: isSecretMode
                 ? l10n.librarySecretModeOff
                 : l10n.librarySecretModeOn,
-            description: l10n.librarySecretModeSubtitle,
+            description: isSecretMode
+                ? l10n.shelfHideAgain
+                : l10n.librarySecretModeSubtitle,
             trailing: AppMenuToggleIndicator(
               isOn: isSecretMode,
               onLabel: l10n.commonOn,

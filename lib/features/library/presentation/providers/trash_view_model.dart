@@ -103,12 +103,12 @@ class TrashViewModel extends _$TrashViewModel {
     }
   }
 
-  Future<Result<int, AppError>> emptyTrash() async {
+  Future<Result<int, AppError>> emptyTrash(List<MediaItem> roots) async {
     state = state.copyWith(isBusy: true);
 
     try {
       final useCase = ref.read(emptyTrashUseCaseProvider);
-      final result = await useCase.invoke();
+      final result = await useCase.invoke(confirmed: roots);
 
       ref.invalidate(trashedMediaRootsProvider);
       return result;

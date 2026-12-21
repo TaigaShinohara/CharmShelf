@@ -41,7 +41,7 @@ final class TrashViewModelProvider
   }
 }
 
-String _$trashViewModelHash() => r'ec6e4921e16bfc459188de6027c47fb98493ea1b';
+String _$trashViewModelHash() => r'b7306ac8132e7b3a5a839c51d40ba09959968eef';
 
 abstract class _$TrashViewModel extends $Notifier<TrashState> {
   TrashState build();

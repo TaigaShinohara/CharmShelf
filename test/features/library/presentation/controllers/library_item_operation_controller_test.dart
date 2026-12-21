@@ -21,6 +21,49 @@ void main() {
     registerFallbackValue(_noChange);
   });
 
+  test('undo applies once and never overwrites a later cover', () async {
+    final repository = _MockMediaRepository();
+    final container = ProviderContainer(
+      overrides: [
+        mediaRepositoryProvider.overrideWith((ref) async => repository),
+      ],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(
+      libraryItemOperationControllerProvider.notifier,
+    );
+    final shelf = MediaCollection()
+      ..id = 1
+      ..path = 'library/trip'
+      ..coverImagePath = 'old.jpg';
+    final photo = MediaItem()
+      ..parentPath = shelf.path
+      ..path = 'library/trip/a.jpg'
+      ..thumbnailPath = 'new.jpg';
+    when(() => repository.getCollectionByPath(shelf.path))
+        .thenAnswer((_) async => Result.success(shelf));
+    when(() => repository.updateCollection(1, any())).thenAnswer((
+      invocation,
+    ) async {
+      final update =
+          invocation.positionalArguments.last as void Function(MediaCollection);
+      try {
+        update(shelf);
+      } catch (_) {
+        return Result.failure(AppError.validation('stale'));
+      }
+      return Result.success(shelf);
+    });
+    final change = await controller.setAsFolderCover(photo);
+    expect(shelf.coverImagePath, 'new.jpg');
+    expect(await change!.undo(), isTrue);
+    expect(shelf.coverImagePath, 'old.jpg');
+    final next = await controller.setAsFolderCover(photo);
+    shelf.coverImagePath = 'later.jpg';
+    expect(await next!.undo(), isFalse);
+    expect(shelf.coverImagePath, 'later.jpg');
+  });
+
   test('表紙設定で別パスの上位カタログを更新しない', () async {
     final repository = _MockMediaRepository();
     final ancestor = MediaCollection()
@@ -34,18 +77,16 @@ void main() {
       ..type = MediaType.file
       ..sourceType = MediaSourceType.localCopy;
 
-    when(
-      () => repository.getCollectionByPath(item.parentPath!),
-    ).thenAnswer((_) async => Result.success(ancestor));
+    when(() => repository.getCollectionByPath(item.parentPath!))
+        .thenAnswer((_) async => Result.success(ancestor));
     final savedCollections = <MediaCollection>[];
-    when(() => repository.saveCollection(captureAny())).thenAnswer((
-      invocation,
-    ) async {
-      savedCollections.add(
-        invocation.positionalArguments.first as MediaCollection,
-      );
-      return Result.success(null);
-    });
+    when(() => repository.saveCollection(captureAny()))
+        .thenAnswer((invocation) async {
+          savedCollections.add(
+            invocation.positionalArguments.first as MediaCollection,
+          );
+          return Result.success(null);
+        });
     final container = ProviderContainer(
       overrides: [
         mediaRepositoryProvider.overrideWith((ref) async => repository),
@@ -78,14 +119,13 @@ void main() {
     setUp(() {
       repository = _MockMediaRepository();
       savedCollections = [];
-      when(() => repository.saveCollection(any())).thenAnswer((
-        invocation,
-      ) async {
-        savedCollections.add(
-          invocation.positionalArguments.first as MediaCollection,
-        );
-        return Result.success(null);
-      });
+      when(() => repository.saveCollection(any()))
+          .thenAnswer((invocation) async {
+            savedCollections.add(
+              invocation.positionalArguments.first as MediaCollection,
+            );
+            return Result.success(null);
+          });
       container = ProviderContainer(
         overrides: [
           mediaRepositoryProvider.overrideWith((ref) async => repository),
@@ -110,9 +150,8 @@ void main() {
       final folder = MediaCollection()
         ..path = 'library/folder'
         ..coverImagePath = 'thumbnails/shown.jpg';
-      when(
-        () => repository.getCollectionByPath('library/folder'),
-      ).thenAnswer((_) async => Result.success(folder));
+      when(() => repository.getCollectionByPath('library/folder'))
+          .thenAnswer((_) async => Result.success(folder));
 
       await expectLater(setCover(hiddenImage()), refusedAsHiddenCover);
       expect(savedCollections, isEmpty);
@@ -120,9 +159,8 @@ void main() {
     });
 
     test('カタログのないフォルダでも、フォルダが非表示でなければ止める', () async {
-      when(
-        () => repository.getCollectionByPath('library/folder'),
-      ).thenAnswer((_) async => Result.success(null));
+      when(() => repository.getCollectionByPath('library/folder'))
+          .thenAnswer((_) async => Result.success(null));
       when(() => repository.getByPath('library/folder')).thenAnswer(
         (_) async => Result.success(
           MediaItem()
@@ -139,17 +177,14 @@ void main() {
       final folder = MediaCollection()
         ..path = 'library/folder'
         ..isHidden = true;
-      when(
-        () => repository.getCollectionByPath('library/folder'),
-      ).thenAnswer((_) async => Result.success(folder));
-      when(() => repository.updateCollection(folder.id, any())).thenAnswer((
-        invocation,
-      ) async {
-        (invocation.positionalArguments[1] as void Function(MediaCollection))(
-          folder,
-        );
-        return Result.success(folder);
-      });
+      when(() => repository.getCollectionByPath('library/folder'))
+          .thenAnswer((_) async => Result.success(folder));
+      when(() => repository.updateCollection(folder.id, any()))
+          .thenAnswer((invocation) async {
+            (invocation.positionalArguments[1]
+                as void Function(MediaCollection))(folder);
+            return Result.success(folder);
+          });
 
       await setCover(hiddenImage());
 

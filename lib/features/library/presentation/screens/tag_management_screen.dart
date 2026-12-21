@@ -101,13 +101,16 @@ class _TagManagementScreenState extends ConsumerState<TagManagementScreen> {
       cancelLabel: l10n.commonCancel,
     );
 
-    if (!confirmed || !mounted) return;
+    if (!confirmed || !mounted || !context.mounted) return;
 
+    final language = Localizations.localeOf(context).languageCode;
     setState(() => _isSettingUpPresets = true);
 
     try {
       final presetService = await ref.read(tagPresetServiceProvider.future);
-      final count = await presetService.createStandardPresets();
+      final count = await presetService.createStandardPresets(
+        localeCode: language,
+      );
       ref.invalidate(tagListViewModelProvider);
       ref.invalidate(tagFacetListViewModelProvider);
 

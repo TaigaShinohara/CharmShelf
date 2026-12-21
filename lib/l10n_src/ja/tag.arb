@@ -57,7 +57,7 @@
       }
     }
   },
-  "tagSearchHint": "チャームを検索",
+  "tagSearchHint": "チャーム名で検索",
   "tagChangeFailed": "チャームの変更に失敗しました: {error}",
   "@tagChangeFailed": {
     "placeholders": {

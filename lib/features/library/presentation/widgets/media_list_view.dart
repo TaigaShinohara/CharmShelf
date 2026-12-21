@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:private_shelf/features/library/domain/models/media_filter.dart';
+
+import '../screens/charm_shelf.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -184,6 +187,7 @@ class _SelectableMediaListTile extends ConsumerWidget {
 
     if (representsCollection) {
       return CatalogTile(
+        onBrowseTag: (tag) => browseCharms(context, tag),
         path: item.path,
         title: p.basename(item.path),
         alias: null,
