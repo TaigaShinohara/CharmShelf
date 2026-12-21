@@ -296,6 +296,38 @@ void main() {
 
   for (final locale in [const Locale('ja'), const Locale('en')]) {
     for (final dark in [false, true]) {
+      testWidgets('${locale.languageCode} dark=$dark 320dp/200%でも初回の両操作に届く', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(320, 568);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await _pumpManager(
+          tester,
+          _SavedTags([]),
+          _facets(),
+          locale: locale,
+          dark: dark,
+          scale: 2,
+        );
+        final l10n = AppLocalizations.of(
+          tester.element(find.byType(TagManagementScreen)),
+        )!;
+        expect(find.text(l10n.tagEmptyGuideTitle), findsOneWidget);
+        expect(find.text(l10n.tagEmptyGuideSubtitle), findsOneWidget);
+        for (final icon in [Icons.bolt_outlined, Icons.add_outlined]) {
+          final button = find.ancestor(
+            of: find.byIcon(icon),
+            matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+          );
+          await _reveal(tester, button);
+          expect(button.hitTestable(), findsOneWidget);
+          expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+        }
+        expect(tester.takeException(), isNull);
+      });
+
       testWidgets(
         '${locale.languageCode} dark=$dark 320dp/200%の長い分類でも回復操作に届く',
         (tester) async {

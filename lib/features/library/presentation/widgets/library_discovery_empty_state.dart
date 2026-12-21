@@ -133,7 +133,6 @@ class LibraryDiscoveryEmptyState extends StatelessWidget {
       icon: Icons.search_off_outlined,
       title: l10n.librarySearchNoResults,
       subtitle: guidance,
-      iconColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.5),
       action: Wrap(
         spacing: 8,
         runSpacing: 8,

@@ -281,7 +281,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('条件に合う項目がありません'), findsOneWidget);
-    expect(find.text('検索語を残して、範囲や条件を変えられます。'), findsOneWidget);
+    expect(find.text('検索語はそのまま、条件を変えられます。'), findsOneWidget);
     expect(action('search-entire-library').hitTestable(), findsOneWidget);
     expect(action('clear-search').hitTestable(), findsOneWidget);
     if (_previewFont.isEmpty) return;

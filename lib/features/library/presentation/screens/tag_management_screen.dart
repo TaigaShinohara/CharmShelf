@@ -553,7 +553,7 @@ class _TagManagementScreenState extends ConsumerState<TagManagementScreen> {
         ];
       },
       body: allTags.isEmpty && query.isEmpty
-          ? _buildEmptyState(context, l10n, theme)
+          ? _buildEmptyState(context, l10n)
           : filteredTags.isEmpty
           ? _buildSearchEmptyState(
               l10n,
@@ -644,96 +644,55 @@ class _TagManagementScreenState extends ConsumerState<TagManagementScreen> {
   }
 
   /// 初回・タグ0件時のウェルカム空状態
-  Widget _buildEmptyState(
-    BuildContext context,
-    AppLocalizations l10n,
-    ThemeData theme,
-  ) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.xxl,
-          vertical: AppSpacing.xl,
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primaryContainer.withValues(
-                  alpha: 0.7,
-                ),
-                shape: BoxShape.circle,
+  Widget _buildEmptyState(BuildContext context, AppLocalizations l10n) {
+    return EmptyStateWidget(
+      icon: Icons.sell_outlined,
+      title: l10n.tagEmptyGuideTitle,
+      subtitle: l10n.tagEmptyGuideSubtitle,
+      action: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // おすすめタグ一括セットアップボタン
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xl,
+                vertical: AppSpacing.md,
               ),
-              child: Icon(
-                Icons.auto_awesome_outlined,
-                size: AppIconSize.xxl,
-                color: theme.colorScheme.primary,
+              shape: const RoundedRectangleBorder(
+                borderRadius: AppRadius.radiusMd,
               ),
             ),
-            AppSpacing.gapVerticalLg,
-            AppText(
-              l10n.tagEmptyGuideTitle,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            AppSpacing.gapVerticalSm,
-            AppText(
-              l10n.tagEmptyGuideSubtitle,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                height: 1.4,
-              ),
-            ),
-            AppSpacing.gapVerticalXl,
+            onPressed: _isSettingUpPresets
+                ? null
+                : () => _handleSetupPresets(context),
+            icon: _isSettingUpPresets
+                ? const SizedBox(
+                    width: AppIconSize.sm,
+                    height: AppIconSize.sm,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.bolt_outlined),
+            label: AppText(l10n.tagSetupPresetsAction),
+          ),
+          AppSpacing.gapVerticalMd,
 
-            // おすすめタグ一括セットアップボタン
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xl,
-                  vertical: AppSpacing.md,
-                ),
-                shape: const RoundedRectangleBorder(
-                  borderRadius: AppRadius.radiusMd,
-                ),
+          // 手動作成ボタン
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.xl,
+                vertical: AppSpacing.md,
               ),
-              onPressed: _isSettingUpPresets
-                  ? null
-                  : () => _handleSetupPresets(context),
-              icon: _isSettingUpPresets
-                  ? const SizedBox(
-                      width: AppIconSize.sm,
-                      height: AppIconSize.sm,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.bolt_outlined),
-              label: AppText(l10n.tagSetupPresetsAction),
-            ),
-            AppSpacing.gapVerticalMd,
-
-            // 手動作成ボタン
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xl,
-                  vertical: AppSpacing.md,
-                ),
-                shape: const RoundedRectangleBorder(
-                  borderRadius: AppRadius.radiusMd,
-                ),
+              shape: const RoundedRectangleBorder(
+                borderRadius: AppRadius.radiusMd,
               ),
-              onPressed: () => showTagFormSheet(context),
-              icon: const Icon(Icons.add_outlined),
-              label: Text(l10n.tagCreate),
             ),
-          ],
-        ),
+            onPressed: () => showTagFormSheet(context),
+            icon: const Icon(Icons.add_outlined),
+            label: Text(l10n.tagCreate),
+          ),
+        ],
       ),
     );
   }

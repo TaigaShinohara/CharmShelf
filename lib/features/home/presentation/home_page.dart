@@ -749,14 +749,19 @@ class _HomeStarterGuide extends StatelessWidget {
               AppText(
                 isFirstImport ? l10n.homeGuideTitle : l10n.homeAddMoreFiles,
                 key: const ValueKey('home-starter-title'),
-                style: Theme.of(context).textTheme.titleLarge,
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w600),
                 textAlign: TextAlign.center,
-                maxLines: 3,
-                minFontSize: 16,
                 wrapWords: false,
               ),
               AppSpacing.gapVerticalSm,
-              AppText(l10n.homeFirstImportMessage, textAlign: TextAlign.center),
+              AppText(
+                l10n.homeFirstImportMessage,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
+              ),
               AppSpacing.gapVerticalLg,
               importActions,
             ],
