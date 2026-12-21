@@ -1,3 +1,5 @@
+import '../action_sheet/controllers/library_action_sheet_controller.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
@@ -76,6 +78,20 @@ class MediaViewerItemActionButtons extends ConsumerWidget {
               ref,
               item,
             ),
+          ),
+        if (latestCollection == null && !item.requiresSourceAccess)
+          IconButton(
+            tooltip: currentItemDetail.isFavorite
+                ? l10n.shelfFileUnfav
+                : l10n.shelfFileFav,
+            icon: Icon(
+              currentItemDetail.isFavorite
+                  ? Icons.favorite
+                  : Icons.favorite_border,
+            ),
+            onPressed: () =>
+                LibraryActionSheetController(ref)
+                    .toggleItemFavorite(context, currentItemDetail),
           ),
         if (latestCollection != null)
           IconButton(

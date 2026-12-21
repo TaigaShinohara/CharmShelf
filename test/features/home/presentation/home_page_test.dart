@@ -738,7 +738,9 @@ void main() {
         ),
       ).called(1);
     }
-    final context = tester.element(find.byType(HomePage));
+    final context = tester.element(
+      find.byKey(const ValueKey('home-open-recent')).first,
+    );
     expect(
       shared_find.findAppText(
         AppLocalizations.of(context)!.homeRecentUnavailable,

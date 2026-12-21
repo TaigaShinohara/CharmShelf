@@ -2546,7 +2546,31 @@ class IsarMediaRepository implements MediaRepository {
       () => _isar.writeTxn(() async {
         final current = await _currentCollectionInTxn(id);
         final previousPath = current.path;
+        final previousCover = current.coverImagePath;
         change(current);
+        final cover = current.coverImagePath;
+        if (cover != null && cover != previousCover && !current.isHidden) {
+          final unsafe = await _isar.mediaItems
+              .filter()
+              .group(
+                (q) => q.pathEqualTo(cover).or().thumbnailPathEqualTo(cover),
+              )
+              .and()
+              .group(
+                (q) => q
+                    .isHiddenEqualTo(true)
+                    .or()
+                    .isTrashedEqualTo(true)
+                    .or()
+                    .isArchivedEqualTo(true),
+              )
+              .findFirst();
+          if (unsafe != null) {
+            throw AppError.hiddenCoverOnShownFolder(
+              context: 'updateCollection',
+            );
+          }
+        }
         if (current.path != previousPath &&
             (current.type == CollectionType.externalFolder ||
                 Uri.tryParse(current.path)?.hasScheme == true ||

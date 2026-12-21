@@ -1,3 +1,7 @@
+import '../../screens/charm_shelf.dart';
+import '../../providers/collection_provider.dart';
+import '../action_sheet/controllers/library_action_sheet_controller.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,6 +28,30 @@ class MediaViewerTopOverlay extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
 
+    final direct = item.collection.value;
+    final parent = direct?.isCatalog == true
+        ? direct
+        : item.parentPath == null
+        ? null
+        : ref
+              .watch(parentCatalogProvider(parentPath: item.parentPath))
+              .asData
+              ?.value;
+    final loaded = parent == null
+        ? null
+        : ref.watch(collectionNotifierProvider(parent.path)).asData?.value;
+    final work =
+        loaded != null &&
+            loaded.isCatalog &&
+            !loaded.isHidden &&
+            !loaded.isArchived &&
+            !loaded.isTrashed &&
+            parent != null &&
+            !parent.isHidden &&
+            !parent.isArchived &&
+            !parent.isTrashed
+        ? loaded
+        : null;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Column(
@@ -36,7 +64,15 @@ class MediaViewerTopOverlay extends ConsumerWidget {
           ),
           SelectableText(p.basename(item.path)),
           const SizedBox(height: 12),
-          if (item.collection.value?.tags.isNotEmpty ?? false)
+          if (work != null)
+            TextButton.icon(
+              onPressed: () =>
+                  LibraryActionSheetController(ref)
+                      .showTagDialog(context, work),
+              icon: const Icon(Icons.sell_outlined),
+              label: Text(l10n.shelfCharmTarget(work.alias ?? work.title)),
+            ),
+          if (work != null && work.tags.isLoaded && work.tags.isNotEmpty)
             Consumer(
               builder: (context, ref, child) {
                 final asyncFacets = ref.watch(tagFacetListViewModelProvider);
@@ -50,8 +86,7 @@ class MediaViewerTopOverlay extends ConsumerWidget {
                         runSpacing: 4,
                         children: (() {
                           final secretModeAsync = ref.watch(secretModeProvider);
-                          final allTags =
-                              item.collection.value?.tags.toList() ?? [];
+                          final allTags = work.tags.toList();
 
                           final isSecretMode =
                               secretModeAsync.asData?.value ?? false;
@@ -66,6 +101,7 @@ class MediaViewerTopOverlay extends ConsumerWidget {
                             final color = t.getEffectiveColor(context, facet);
                             return AppTag(
                               label: t.name,
+                              onTap: () => browseCharms(context, t),
                               size: AppTagSize.large,
                               maxLines: null,
                               color: color,
@@ -88,9 +124,8 @@ class MediaViewerTopOverlay extends ConsumerWidget {
               Text(
                 '${l10n.settingsFileSize}: ${item.size == null ? l10n.viewerUnknownFileSize : _formatBytes(item.size!)}',
                 style: TextStyle(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.7),
+                  color: Theme.of(context).colorScheme.onSurface
+                      .withValues(alpha: 0.7),
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                 ),
@@ -99,9 +134,8 @@ class MediaViewerTopOverlay extends ConsumerWidget {
               Text(
                 '${l10n.settingsFileAddedAt}: ${DateTimeUtils.formatDate(context, item.addedAt)}',
                 style: TextStyle(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.7),
+                  color: Theme.of(context).colorScheme.onSurface
+                      .withValues(alpha: 0.7),
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                 ),

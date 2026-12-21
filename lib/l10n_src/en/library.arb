@@ -314,7 +314,7 @@
   "libraryQuickImportTitle": "Quick Import",
   "libraryAdvancedImportSettings": "Advanced options (Tree selection, exclusions, catalogs)",
   "libraryCatalogTooltip": "Catalog: Files treated as one unit. A folder or a single file can be a catalog.",
-  "libraryTierSubtitle": "Priority (S / A / B / C)",
+  "libraryTierSubtitle": "Your personal rating (S / A / B / C)",
   "libraryMenuArchiveSubtitle": "Put it away. You can bring it back.",
   "libraryMenuHiddenSubtitle": "Removes it from the list. A lock is separate.",
   "libraryMenuTrashSubtitle": "Temporary storage for deleted items",

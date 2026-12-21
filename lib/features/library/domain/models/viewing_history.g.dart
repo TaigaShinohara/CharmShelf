@@ -23,6 +23,21 @@ const ViewingHistorySchema = CollectionSchema(
       name: r'openedAt',
       type: IsarType.dateTime,
     ),
+    r'progressIdentity': PropertySchema(
+      id: 2,
+      name: r'progressIdentity',
+      type: IsarType.string,
+    ),
+    r'resumePage': PropertySchema(
+      id: 3,
+      name: r'resumePage',
+      type: IsarType.long,
+    ),
+    r'resumeSeconds': PropertySchema(
+      id: 4,
+      name: r'resumeSeconds',
+      type: IsarType.long,
+    ),
   },
 
   estimateSize: _viewingHistoryEstimateSize,
@@ -74,6 +89,12 @@ int _viewingHistoryEstimateSize(
 ) {
   var bytesCount = offsets.last;
   bytesCount += 3 + object.itemUid.length * 3;
+  {
+    final value = object.progressIdentity;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   return bytesCount;
 }
 
@@ -85,6 +106,9 @@ void _viewingHistorySerialize(
 ) {
   writer.writeString(offsets[0], object.itemUid);
   writer.writeDateTime(offsets[1], object.openedAt);
+  writer.writeString(offsets[2], object.progressIdentity);
+  writer.writeLong(offsets[3], object.resumePage);
+  writer.writeLong(offsets[4], object.resumeSeconds);
 }
 
 ViewingHistory _viewingHistoryDeserialize(
@@ -97,6 +121,9 @@ ViewingHistory _viewingHistoryDeserialize(
   object.id = id;
   object.itemUid = reader.readString(offsets[0]);
   object.openedAt = reader.readDateTime(offsets[1]);
+  object.progressIdentity = reader.readStringOrNull(offsets[2]);
+  object.resumePage = reader.readLongOrNull(offsets[3]);
+  object.resumeSeconds = reader.readLongOrNull(offsets[4]);
   return object;
 }
 
@@ -111,6 +138,12 @@ P _viewingHistoryDeserializeProp<P>(
       return (reader.readString(offset)) as P;
     case 1:
       return (reader.readDateTime(offset)) as P;
+    case 2:
+      return (reader.readStringOrNull(offset)) as P;
+    case 3:
+      return (reader.readLongOrNull(offset)) as P;
+    case 4:
+      return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
   }
@@ -685,6 +718,311 @@ extension ViewingHistoryQueryFilter
       );
     });
   }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterFilterCondition>
+  progressIdentityIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'progressIdentity'),
+      );
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterFilterCondition>
+  progressIdentityIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'progressIdentity'),
+      );
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterFilterCondition>
+  progressIdentityEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'progressIdentity',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterFilterCondition>
+  progressIdentityGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'progressIdentity',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterFilterCondition>
+  progressIdentityLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'progressIdentity',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterFilterCondition>
+  progressIdentityBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'progressIdentity',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterFilterCondition>
+  progressIdentityStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'progressIdentity',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterFilterCondition>
+  progressIdentityEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'progressIdentity',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterFilterCondition>
+  progressIdentityContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'progressIdentity',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterFilterCondition>
+  progressIdentityMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'progressIdentity',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterFilterCondition>
+  progressIdentityIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'progressIdentity', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterFilterCondition>
+  progressIdentityIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'progressIdentity', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterFilterCondition>
+  resumePageIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'resumePage'),
+      );
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterFilterCondition>
+  resumePageIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'resumePage'),
+      );
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterFilterCondition>
+  resumePageEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'resumePage', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterFilterCondition>
+  resumePageGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'resumePage',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterFilterCondition>
+  resumePageLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'resumePage',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterFilterCondition>
+  resumePageBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'resumePage',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterFilterCondition>
+  resumeSecondsIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'resumeSeconds'),
+      );
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterFilterCondition>
+  resumeSecondsIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'resumeSeconds'),
+      );
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterFilterCondition>
+  resumeSecondsEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'resumeSeconds', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterFilterCondition>
+  resumeSecondsGreaterThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'resumeSeconds',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterFilterCondition>
+  resumeSecondsLessThan(int? value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'resumeSeconds',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterFilterCondition>
+  resumeSecondsBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'resumeSeconds',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
 }
 
 extension ViewingHistoryQueryObject
@@ -718,6 +1056,48 @@ extension ViewingHistoryQuerySortBy
   sortByOpenedAtDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'openedAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterSortBy>
+  sortByProgressIdentity() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'progressIdentity', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterSortBy>
+  sortByProgressIdentityDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'progressIdentity', Sort.desc);
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterSortBy>
+  sortByResumePage() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'resumePage', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterSortBy>
+  sortByResumePageDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'resumePage', Sort.desc);
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterSortBy>
+  sortByResumeSeconds() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'resumeSeconds', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterSortBy>
+  sortByResumeSecondsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'resumeSeconds', Sort.desc);
     });
   }
 }
@@ -761,6 +1141,48 @@ extension ViewingHistoryQuerySortThenBy
       return query.addSortBy(r'openedAt', Sort.desc);
     });
   }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterSortBy>
+  thenByProgressIdentity() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'progressIdentity', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterSortBy>
+  thenByProgressIdentityDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'progressIdentity', Sort.desc);
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterSortBy>
+  thenByResumePage() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'resumePage', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterSortBy>
+  thenByResumePageDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'resumePage', Sort.desc);
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterSortBy>
+  thenByResumeSeconds() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'resumeSeconds', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QAfterSortBy>
+  thenByResumeSecondsDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'resumeSeconds', Sort.desc);
+    });
+  }
 }
 
 extension ViewingHistoryQueryWhereDistinct
@@ -776,6 +1198,30 @@ extension ViewingHistoryQueryWhereDistinct
   QueryBuilder<ViewingHistory, ViewingHistory, QDistinct> distinctByOpenedAt() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'openedAt');
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QDistinct>
+  distinctByProgressIdentity({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'progressIdentity',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QDistinct>
+  distinctByResumePage() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'resumePage');
+    });
+  }
+
+  QueryBuilder<ViewingHistory, ViewingHistory, QDistinct>
+  distinctByResumeSeconds() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'resumeSeconds');
     });
   }
 }
@@ -797,6 +1243,25 @@ extension ViewingHistoryQueryProperty
   QueryBuilder<ViewingHistory, DateTime, QQueryOperations> openedAtProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'openedAt');
+    });
+  }
+
+  QueryBuilder<ViewingHistory, String?, QQueryOperations>
+  progressIdentityProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'progressIdentity');
+    });
+  }
+
+  QueryBuilder<ViewingHistory, int?, QQueryOperations> resumePageProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'resumePage');
+    });
+  }
+
+  QueryBuilder<ViewingHistory, int?, QQueryOperations> resumeSecondsProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'resumeSeconds');
     });
   }
 }

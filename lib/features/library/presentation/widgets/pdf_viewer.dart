@@ -6,6 +6,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'viewer/content_ready.dart';
+import '../../data/repositories/viewing_history_repository.dart';
+import '../providers/viewing_history_provider.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -168,7 +170,9 @@ class _PdfViewerState extends ConsumerState<PdfViewer> {
   @override
   void didUpdateWidget(covariant PdfViewer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.item.path != widget.item.path) {
+    if (oldWidget.item.path != widget.item.path ||
+        oldWidget.item.uid != widget.item.uid) {
+      _bookmark = null;
       _clearLinkFeedback();
       _cancelPasswordPrompt();
       _loadFailed = false;
@@ -346,7 +350,28 @@ class _PdfViewerState extends ConsumerState<PdfViewer> {
     return _buildFileViewer(context, file);
   }
 
+  Future<ReadingProgress?>? _bookmark;
   Widget _buildFileViewer(BuildContext context, File file) {
+    final item = widget.item;
+    if (item.requiresSourceAccess || item.id <= 0 || item.uid == null) {
+      return _reader(context, file, null);
+    }
+    return FutureBuilder<ReadingProgress?>(
+      future: _bookmark ??= loadReadingProgress(
+        ref.read(viewingHistoryRepositoryProvider.future),
+        item,
+        file,
+      ),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        return _reader(context, file, snapshot.data);
+      },
+    );
+  }
+
+  Widget _reader(BuildContext context, File file, ReadingProgress? bookmark) {
     final theme = Theme.of(context);
     final itemPath = widget.item.path;
     final generation = _loadGeneration;
@@ -363,6 +388,27 @@ class _PdfViewerState extends ConsumerState<PdfViewer> {
       key: ValueKey((file.path, generation)),
       controller: _pdfViewerController,
       params: pdfrx.PdfViewerParams(
+        calculateInitialPageNumber: (doc, controller) {
+          final page = bookmark?.page ?? 1;
+          return page > 1 && page < doc.pages.length ? page : 1;
+        },
+        onPageChanged: (page) {
+          if (!mounted ||
+              bookmark == null ||
+              page == null ||
+              !_pdfViewerController.isReady ||
+              _loadGeneration != generation ||
+              widget.item.path != itemPath) {
+            return;
+          }
+          unawaited(
+            bookmark.save(
+              page: page > 1 && page < _pdfViewerController.pageCount
+                  ? page
+                  : null,
+            ),
+          );
+        },
         backgroundColor: theme.colorScheme.surface,
         textSelectionParams: pdfrx.PdfTextSelectionParams(
           buildSelectionHandle: (_, anchor, _) => PdfSelectionHandle(

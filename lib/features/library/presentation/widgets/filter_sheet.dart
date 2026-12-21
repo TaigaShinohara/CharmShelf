@@ -719,6 +719,9 @@ class _TagFilterSectionState extends ConsumerState<_TagFilterSection> {
     for (final tag in tags) {
       tagsByFacet.putIfAbsent(tag.facetId, () => <Tag>[]).add(tag);
     }
+    for (final group in tagsByFacet.values) {
+      group.sort((a, b) => b.usageCount.compareTo(a.usageCount));
+    }
     final facetIds = <int?>[
       ...(facets.map((facet) => facet.id).toList()..sort(
         (a, b) => (facetById[a]?.sortOrder ?? 0).compareTo(

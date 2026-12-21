@@ -2,6 +2,9 @@ import 'package:private_shelf/core/theme/app_tokens.dart';
 
 import 'dart:io';
 
+import 'package:private_shelf/core/providers/path_provider.dart';
+import 'package:private_shelf/features/settings/presentation/providers/privacy_settings_provider.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/shared/widgets/feedback/app_snackbar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,7 +39,6 @@ import 'package:private_shelf/features/library/presentation/screens/move_destina
 import 'package:private_shelf/features/library/presentation/widgets/tag_selector_widget.dart';
 import 'package:private_shelf/features/security/presentation/providers/security_repository_provider.dart';
 import 'package:private_shelf/features/settings/presentation/privacy_settings_page.dart';
-import 'package:private_shelf/features/settings/presentation/providers/privacy_settings_provider.dart';
 import 'package:private_shelf/features/home/presentation/providers/archived_collections_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 import 'package:private_shelf/shared/widgets/sheets/app_bottom_sheet.dart';
@@ -143,7 +145,9 @@ class LibraryActionSheetController {
   Future<void> setAsFolderCover(BuildContext context, MediaItem item) async {
     final l10n = AppLocalizations.of(context)!;
     try {
-      await ref.read(libraryViewModelProvider.notifier).setAsFolderCover(item);
+      final change = await ref
+          .read(libraryViewModelProvider.notifier)
+          .setAsFolderCover(item);
       if (context.mounted) {
         final parentCatalogAsync = ref.read(
           parentCatalogProvider(parentPath: item.parentPath),
@@ -154,8 +158,56 @@ class LibraryActionSheetController {
             ? l10n.librarySetAsCatalogCoverSuccess
             : l10n.viewerSetAsFolderCoverSuccess;
 
-        AppSnackBarMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+        final messenger = AppSnackBarMessenger.of(context);
+        final preview =
+            change != null &&
+            !item.isHidden &&
+            !item.requiresSourceAccess &&
+            ref
+                    .read(privacySettingsNotifierProvider)
+                    .asData
+                    ?.value
+                    .useSecretThumbnailMode ==
+                false;
+        messenger.showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: preview
+                ? Row(
+                    children: [
+                      Image.file(
+                        File(
+                          p.join(
+                            ref.read(appDocumentsPathSyncProvider),
+                            change.path,
+                          ),
+                        ),
+                        width: 40,
+                        height: 48,
+                        cacheWidth: 128,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) =>
+                            const Icon(Icons.photo_outlined),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(message)),
+                    ],
+                  )
+                : Text(message),
+            action: change == null
+                ? null
+                : SnackBarAction(
+                    label: l10n.commonUndo,
+                    onPressed: () async {
+                      try {
+                        if (await change.undo()) return;
+                      } catch (_) {}
+                      messenger.showSnackBar(
+                        SnackBar(content: Text(l10n.shelfUndoFailed)),
+                      );
+                    },
+                  ),
+          ),
         );
       }
     } catch (e) {
@@ -1074,18 +1126,19 @@ class LibraryActionSheetController {
       title: l10n.settingsCollectionTier,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: MediaTier.values
-            .map(
-              (tier) => ListTile(
-                leading: Icon(
-                  LibraryActionIcons.rank,
-                  color: tier.color(context),
-                ),
-                title: Text(tier.localizedLabel(context)),
-                onTap: () => Navigator.pop(context, tier),
+        children: [
+          Text(l10n.libraryTierSubtitle),
+          ...MediaTier.values.map(
+            (tier) => ListTile(
+              leading: Icon(
+                LibraryActionIcons.rank,
+                color: tier.color(context),
               ),
-            )
-            .toList(),
+              title: Text(tier.localizedLabel(context)),
+              onTap: () => Navigator.pop(context, tier),
+            ),
+          ),
+        ],
       ),
     );
 

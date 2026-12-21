@@ -31,6 +31,8 @@ import 'package:private_shelf/features/library/presentation/providers/collection
 import 'package:private_shelf/features/settings/presentation/providers/privacy_settings_provider.dart';
 
 import '../../domain/models/media_item.dart';
+import '../../data/repositories/viewing_history_repository.dart';
+import 'viewing_history_provider.dart';
 
 part 'player_notifier.g.dart';
 
@@ -126,6 +128,71 @@ class _VideoResumeRecovery {
 
 @riverpod
 class PlayerNotifier extends _$PlayerNotifier {
+  ReadingProgress? _progress;
+  Timer? _progressTimer;
+  void _saveProgress(PlayerState playback, {bool finish = false}) {
+    final handle = _progress;
+    if (finish) {
+      _progressTimer?.cancel();
+      _progressTimer = null;
+      _progress = null;
+    }
+    if (handle == null) return;
+    final video = playback.videoPlayerController?.value;
+    final audio = playback.audioPlayer;
+    final length = video?.duration ?? audio?.duration;
+    final position = video?.position ?? audio?.position;
+    if (length == null || position == null) return;
+    unawaited(
+      handle.save(
+        seconds: ReadingProgress.resumableSeconds(
+          position.inSeconds,
+          length.inSeconds,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _resume(
+    MediaItem item,
+    File file,
+    int session,
+    Duration? length,
+    Future<void> Function(Duration) seek,
+  ) async {
+    if (item.requiresSourceAccess ||
+        item.id <= 0 ||
+        length == null ||
+        length.inSeconds < 600 ||
+        session != _playSessionId) {
+      return;
+    }
+    final progress = await loadReadingProgress(
+      ref.read(viewingHistoryRepositoryProvider.future),
+      item,
+      file,
+    );
+    if (session != _playSessionId || progress == null) return;
+    final start = ReadingProgress.resumableSeconds(
+      progress.seconds ?? 0,
+      length.inSeconds,
+    );
+    if (start != null) {
+      try {
+        await seek(Duration(seconds: start));
+      } catch (_) {
+        return;
+      }
+    }
+    if (session != _playSessionId) return;
+    _progress = progress;
+    _progressTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (session == _playSessionId && state.isPlaying) {
+        _saveProgress(state);
+      }
+    });
+  }
+
   int _playSessionId = 0;
   int _transportIntentId = 0;
   int _videoPositionIntentId = 0;
@@ -174,6 +241,7 @@ class PlayerNotifier extends _$PlayerNotifier {
     ref.listen<AppLifecycleStatus>(appLifecycleProvider, (prev, next) {
       if (next == AppLifecycleStatus.background ||
           next == AppLifecycleStatus.inactive) {
+        _saveProgress(state);
         final current = state.currentItem;
         if (current != null && current.isVideo && state.isPlaying) {
           AppLogger.i(LogTag.lifecycle, '動画再生中にアプリがバックグラウンドに移行したため一時停止します');
@@ -184,6 +252,7 @@ class PlayerNotifier extends _$PlayerNotifier {
 
     ref.onDispose(() {
       // Ref/state access is invalid during Riverpod 3 disposal.
+      _saveProgress(lastState, finish: true);
       _playSessionId++;
       _invalidateVideoTransport();
       final vpc = lastState.videoPlayerController;
@@ -306,6 +375,7 @@ class PlayerNotifier extends _$PlayerNotifier {
     final currentMuted = state.isMuted;
     _isAutoAdvancingAudio = false;
     _isAutoAdvancingVideo = false;
+    _saveProgress(state, finish: true);
     _playSessionId += 1;
     final sessionId = _playSessionId;
     oldVpc?.removeListener(_videoPlayerListener);
@@ -426,6 +496,19 @@ class PlayerNotifier extends _$PlayerNotifier {
           return;
         }
 
+        if (!item.requiresSourceAccess) {
+          await _resume(
+            item,
+            file ?? File(p.join((await docsDirFuture).path, item.path)),
+            sessionId,
+            audioPlayer.duration,
+            audioPlayer.seek,
+          );
+          if (sessionId != _playSessionId) {
+            await _disposePlayback(null, null, audioPlayer);
+            return;
+          }
+        }
         await audioPlayer.setVolume(state.isMuted ? 0 : state.volume);
         if (sessionId != _playSessionId) {
           await _disposePlayback(null, null, audioPlayer);
@@ -500,6 +583,15 @@ class PlayerNotifier extends _$PlayerNotifier {
 
         vpcToDispose = vpc;
         await _initializeVideoController(vpc);
+        if (!item.requiresSourceAccess) {
+          await _resume(
+            item,
+            file ?? File(p.join((await docsDirFuture).path, item.path)),
+            sessionId,
+            vpc.value.duration,
+            vpc.seekTo,
+          );
+        }
         if (sessionId != _playSessionId) {
           await _disposePlayback(vpc, null, null);
           return;
@@ -1007,6 +1099,7 @@ class PlayerNotifier extends _$PlayerNotifier {
     _soundPlaybackOwner = null;
     _isAutoAdvancingAudio = false;
     _isAutoAdvancingVideo = false;
+    _saveProgress(state, finish: true);
     _playSessionId += 1;
     final vpc = state.videoPlayerController;
     final cc = state.chewieController;

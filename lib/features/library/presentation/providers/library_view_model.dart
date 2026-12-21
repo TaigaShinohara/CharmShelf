@@ -369,8 +369,8 @@ class LibraryViewModel extends _$LibraryViewModel {
         .restoreDeletedItem(itemId);
   }
 
-  Future<void> setAsFolderCover(MediaItem item) async {
-    await ref
+  Future<CoverChange?> setAsFolderCover(MediaItem item) async {
+    return ref
         .read(libraryItemOperationControllerProvider.notifier)
         .setAsFolderCover(item);
   }

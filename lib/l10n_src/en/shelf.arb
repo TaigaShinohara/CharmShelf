@@ -38,5 +38,50 @@
   "shelfNoMatches": "No works with this charm yet",
   "shelfAdd": "Add to shelf",
   "shelfAgain": "Revisit a work",
-  "shelfShowAgain": "Show works to revisit"
+  "shelfShowAgain": "Show works to revisit",
+  "shelfPage": "From page {page}",
+  "shelfTime": "From {time}",
+  "shelfRestart": "Start from the beginning",
+  "shelfChoose": "Open a random match",
+  "shelfCharmTarget": "Add a charm to “{name}”",
+  "shelfFileFav": "Favorite this file",
+  "shelfFileUnfav": "Unfavorite this file",
+  "shelfUndoFailed": "The cover changed and could not be restored",
+  "@shelfPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "@shelfTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@shelfCharmTarget": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfRestored": "Added to {name}.",
+  "shelfLastBackup": "Last saved on {date}",
+  "@shelfRestored": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@shelfLastBackup": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

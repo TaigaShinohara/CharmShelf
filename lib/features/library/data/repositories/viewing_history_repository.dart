@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:isar/isar.dart';
 import 'package:path/path.dart' as p;
@@ -14,6 +15,61 @@ class ViewingHistoryRepository {
 
   final Isar _isar;
   static const maximumEntries = 50;
+
+  Future<ReadingProgress?> progress(MediaItem item, File file) async {
+    if (item.requiresSourceAccess ||
+        item.id <= 0 ||
+        item.isTrashed ||
+        item.isArchived ||
+        item.isMissing) {
+      return null;
+    }
+    final stat = await file.stat();
+    if (stat.type != FileSystemEntityType.file) return null;
+    final stored = await _isar.mediaItems.get(item.id);
+    if (stored == null ||
+        stored.path != item.path ||
+        stored.uid == null ||
+        (item.uid != null && stored.uid != item.uid)) {
+      return null;
+    }
+    final uid = stored.uid!;
+    final identity =
+        '${item.id}/${stored.addedAt.microsecondsSinceEpoch}/${stat.size}/${stat.modified.microsecondsSinceEpoch}';
+    final entry = await _isar.viewingHistorys
+        .filter()
+        .itemUidEqualTo(uid)
+        .findFirst();
+    final valid = entry?.progressIdentity == identity;
+    return ReadingProgress(
+      valid ? entry?.resumePage : null,
+      valid ? entry?.resumeSeconds : null,
+      (page, seconds) async {
+        await _isar.writeTxn(() async {
+          final live = await _isar.mediaItems.get(item.id);
+          if (live == null ||
+              live.uid != uid ||
+              live.isTrashed ||
+              live.isArchived ||
+              live.path != item.path) {
+            return;
+          }
+          final current = await _isar.viewingHistorys
+              .filter()
+              .itemUidEqualTo(uid)
+              .findFirst();
+          if (current == null || (entry != null && current.id != entry.id)) {
+            return;
+          }
+          current
+            ..progressIdentity = identity
+            ..resumePage = page
+            ..resumeSeconds = seconds;
+          await _isar.viewingHistorys.put(current);
+        });
+      },
+    );
+  }
 
   Future<void> record(MediaItem item, {DateTime? openedAt}) async {
     if (item.isImportPreview || item.sourceType != MediaSourceType.localCopy) {
@@ -176,7 +232,16 @@ class ViewingHistoryRepository {
         sourceType: sourceType,
         includeHidden: includeHidden,
       );
-      if (item != null) items.add(item);
+      if (item != null) {
+        items.add(
+          RecentlyOpenedFile(
+            item: item.item,
+            catalog: item.catalog,
+            hasProgress:
+                entry.resumePage != null || entry.resumeSeconds != null,
+          ),
+        );
+      }
       if (items.length >= limit) break;
     }
     return items;
@@ -247,5 +312,25 @@ class ViewingHistoryRepository {
       },
     );
     return controller.stream;
+  }
+}
+
+class ReadingProgress {
+  ReadingProgress(this.page, this.seconds, this._write);
+  final int? page;
+  final int? seconds;
+  final Future<void> Function(int?, int?) _write;
+
+  static int? resumableSeconds(int position, int length) =>
+      length >= 600 && position >= 5 && position < length - 10
+      ? position
+      : null;
+
+  Future<void> save({int? page, int? seconds}) async {
+    try {
+      await _write(page, seconds);
+    } catch (_) {
+      // Losing a bookmark must not prevent playback or closing the reader.
+    }
   }
 }

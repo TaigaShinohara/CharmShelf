@@ -12,4 +12,9 @@ class ViewingHistory {
 
   @Index()
   DateTime openedAt = DateTime(2000);
+
+  // Device-only. The backup format deliberately omits playback state.
+  String? progressIdentity;
+  int? resumePage;
+  int? resumeSeconds;
 }

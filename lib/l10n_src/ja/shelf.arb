@@ -38,5 +38,50 @@
   "shelfNoMatches": "このチャームの作品はまだありません",
   "shelfAdd": "棚に追加",
   "shelfAgain": "久しぶりに開く",
-  "shelfShowAgain": "久しぶりの作品を表示"
+  "shelfShowAgain": "久しぶりの作品を表示",
+  "shelfPage": "{page}ページから",
+  "shelfTime": "{time}から",
+  "shelfRestart": "最初から開く",
+  "shelfChoose": "この中からひとつ開く",
+  "shelfCharmTarget": "「{name}」にチャームを付ける",
+  "shelfFileFav": "このファイルをお気に入りに",
+  "shelfFileUnfav": "このファイルのお気に入りを解除",
+  "shelfUndoFailed": "表紙が変わったため元に戻せませんでした",
+  "@shelfPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "@shelfTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@shelfCharmTarget": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfRestored": "追加先は「{name}」です。",
+  "shelfLastBackup": "前回の保存　{date}",
+  "@shelfRestored": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@shelfLastBackup": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

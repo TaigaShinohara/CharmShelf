@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:private_shelf/core/router/app_router.dart';
@@ -109,6 +111,7 @@ class CharmShelfPage extends ConsumerStatefulWidget {
 class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
   int? get selected => widget.initialId;
   String query = '';
+  final additional = <int>{};
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
@@ -202,30 +205,104 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
                         child: Text(l.commonRetry),
                       ),
                     ),
-                    data: (items) => items.isEmpty
-                        ? Center(child: Text(l.shelfNoMatches))
-                        : ListView.builder(
-                            itemCount: items.length,
-                            itemBuilder: (context, index) {
-                              final item = items[index];
-                              final c = item.collection.value!;
-                              return CatalogTile(
-                                path: c.path,
-                                title: c.title,
-                                alias: c.alias,
-                                item: item,
-                                coverImagePath: c.coverImagePath,
-                                isFavorite: c.isFavorite,
-                                tier: c.mediaTier,
-                                onTap: () => openShelfWork(context, ref, item),
-                                onBrowseTag: (tag) {
-                                  if (tag.id != active.id) {
-                                    browseCharms(context, tag);
-                                  }
-                                },
-                              );
+                    data: (available) {
+                      final eligible = {
+                        for (final work in available)
+                          if (work.collection.value!.tags.isLoaded)
+                            for (final tag in work.collection.value!.tags)
+                              if (!tag.isHidden) tag.id,
+                      };
+                      final choices = all
+                          .where(
+                            (t) =>
+                                t.id != active.id &&
+                                eligible.contains(t.id) &&
+                                !t.isHidden,
+                          )
+                          .toList();
+                      final filters = additional.intersection(
+                        choices.map((t) => t.id).toSet(),
+                      );
+                      final items = available.where((item) {
+                        final tags = item.collection.value!.tags;
+                        return filters.isEmpty ||
+                            (tags.isLoaded &&
+                                tags
+                                    .map((t) => t.id)
+                                    .toSet()
+                                    .containsAll(filters));
+                      }).toList();
+                      return ListView.builder(
+                        itemCount: items.length + 1,
+                        itemBuilder: (context, row) {
+                          if (row == 0) {
+                            return Column(
+                              children: [
+                                if (choices.isNotEmpty) ...[
+                                  Text(l.shelfMatchAll),
+                                  SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    child: Row(
+                                      children: [
+                                        for (final t in choices)
+                                          Padding(
+                                            padding: const EdgeInsets.all(4),
+                                            child: FilterChip(
+                                              label: Text(t.name),
+                                              selected: filters.contains(t.id),
+                                              onSelected: (value) =>
+                                                  setState(() {
+                                                    if (value) {
+                                                      additional.add(t.id);
+                                                    } else {
+                                                      additional.remove(t.id);
+                                                    }
+                                                  }),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                                if (items.isEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.all(24),
+                                    child: Text(l.shelfNoMatches),
+                                  )
+                                else
+                                  TextButton.icon(
+                                    icon: const Icon(Icons.shuffle),
+                                    label: Text(l.shelfChoose),
+                                    onPressed: () => openShelfWork(
+                                      context,
+                                      ref,
+                                      items[Random().nextInt(items.length)],
+                                    ),
+                                  ),
+                              ],
+                            );
+                          }
+                          final index = row - 1;
+                          final item = items[index];
+                          final c = item.collection.value!;
+                          return CatalogTile(
+                            path: c.path,
+                            title: c.title,
+                            alias: c.alias,
+                            item: item,
+                            coverImagePath: c.coverImagePath,
+                            isFavorite: c.isFavorite,
+                            tier: c.mediaTier,
+                            onTap: () => openShelfWork(context, ref, item),
+                            onBrowseTag: (tag) {
+                              if (tag.id != active.id) {
+                                browseCharms(context, tag);
+                              }
                             },
-                          ),
+                          );
+                        },
+                      );
+                    },
                   ),
                 ),
               ],

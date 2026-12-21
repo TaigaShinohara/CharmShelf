@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/providers/isar_provider.dart';
@@ -36,3 +38,15 @@ final recentFilesHistoryProvider =
         limit: 20,
       );
     });
+
+Future<ReadingProgress?> loadReadingProgress(
+  Future<ViewingHistoryRepository> repository,
+  MediaItem item,
+  File file,
+) async {
+  try {
+    return await (await repository).progress(item, file);
+  } catch (_) {
+    return null;
+  }
+}

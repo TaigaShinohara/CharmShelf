@@ -314,7 +314,7 @@
   "libraryQuickImportTitle": "すぐに取り込む",
   "libraryAdvancedImportSettings": "詳細オプション（ツリー選択・除外・カタログ）",
   "libraryCatalogTooltip": "カタログ: ひとつのまとまりとして扱うファイルです。フォルダも単体ファイルもカタログにできます",
-  "libraryTierSubtitle": "重要度（S / A / B / C）",
+  "libraryTierSubtitle": "自分だけの評価（S / A / B / C）",
   "libraryMenuArchiveSubtitle": "いつでも戻せる場所へしまう",
   "libraryMenuHiddenSubtitle": "一覧から外します。鍵は別に設定します",
   "libraryMenuTrashSubtitle": "削除済みの一時保管",

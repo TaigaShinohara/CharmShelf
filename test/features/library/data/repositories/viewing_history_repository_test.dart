@@ -78,6 +78,31 @@ void main() {
   });
 
   test(
+    'progress is local to the current file and removed with history',
+    () async {
+      final item = file('resume', path: 'test.pdf');
+      await save(item);
+      final pdf = await File('${directory.path}/test.pdf')
+          .writeAsString('first');
+      await repository.record(item);
+      final bookmark = (await repository.progress(item, pdf))!;
+      await bookmark.save(page: 42);
+      await repository.record(item);
+      expect((await repository.progress(item, pdf))!.page, 42);
+      await pdf.writeAsString('different file');
+      expect((await repository.progress(item, pdf))!.page, isNull);
+      await isar.writeTxn(() async {
+        await isar.viewingHistorys.clear();
+      });
+      await bookmark.save(page: 12);
+      expect(await isar.viewingHistorys.count(), 0);
+      expect(ReadingProgress.resumableSeconds(52, 180), isNull);
+      expect(ReadingProgress.resumableSeconds(52, 800), 52);
+      expect(ReadingProgress.resumableSeconds(799, 800), isNull);
+    },
+  );
+
+  test(
     'recent returns up to three eligible files in unique viewing order',
     () async {
       Future<List<String?>> uids({bool hidden = false}) async =>
@@ -110,74 +135,71 @@ void main() {
     },
   );
 
-  test(
-    'recent resolves linked catalogs, nearest ancestors and external logical parents',
-    () async {
-      final linked = file('linked');
-      final nested = file('nested', path: 'library/outer/inner/nested.txt');
-      final external = file(
-        'external',
-        path: 'content://provider/document/child',
-        parentPath: 'content://provider/tree/root',
-      )..sourceType = MediaSourceType.externalReference;
-      final catalogs = [
-        MediaCollection()
-          ..path = 'library/elsewhere'
-          ..title = 'Linked'
-          ..alias = 'Alias'
-          ..isCatalog = true,
-        MediaCollection()
-          ..path = 'library/outer'
-          ..title = 'Outer'
-          ..isCatalog = true,
-        MediaCollection()
-          ..path = 'library/outer/inner'
-          ..title = 'Inner'
-          ..isCatalog = true,
-        MediaCollection()
-          ..path = external.parentPath!
-          ..title = 'External'
-          ..isCatalog = true
-          ..type = CollectionType.externalFolder,
-      ];
-      for (var i = 0; i < catalogs.length; i++) {
-        catalogs[i].uid = 'catalog-$i';
-      }
-      await isar.writeTxn(() async {
-        await isar.mediaItems.putAll([linked, nested, external]);
-        await isar.mediaCollections.putAll(catalogs);
-        catalogs.first.items.add(linked);
-        await catalogs.first.items.save();
-      });
-      final viewedItems = [linked, nested, external];
-      for (var i = 0; i < viewedItems.length; i++) {
-        await recordFixtureHistory(
-          viewedItems[i],
-          openedAt: baseTime.add(Duration(seconds: i)),
-        );
-      }
-      final local = await repository.recent(
+  test('recent resolves linked catalogs, nearest ancestors and external logical parents', () async {
+    final linked = file('linked');
+    final nested = file('nested', path: 'library/outer/inner/nested.txt');
+    final external = file(
+      'external',
+      path: 'content://provider/document/child',
+      parentPath: 'content://provider/tree/root',
+    )..sourceType = MediaSourceType.externalReference;
+    final catalogs = [
+      MediaCollection()
+        ..path = 'library/elsewhere'
+        ..title = 'Linked'
+        ..alias = 'Alias'
+        ..isCatalog = true,
+      MediaCollection()
+        ..path = 'library/outer'
+        ..title = 'Outer'
+        ..isCatalog = true,
+      MediaCollection()
+        ..path = 'library/outer/inner'
+        ..title = 'Inner'
+        ..isCatalog = true,
+      MediaCollection()
+        ..path = external.parentPath!
+        ..title = 'External'
+        ..isCatalog = true
+        ..type = CollectionType.externalFolder,
+    ];
+    for (var i = 0; i < catalogs.length; i++) {
+      catalogs[i].uid = 'catalog-$i';
+    }
+    await isar.writeTxn(() async {
+      await isar.mediaItems.putAll([linked, nested, external]);
+      await isar.mediaCollections.putAll(catalogs);
+      catalogs.first.items.add(linked);
+      await catalogs.first.items.save();
+    });
+    final viewedItems = [linked, nested, external];
+    for (var i = 0; i < viewedItems.length; i++) {
+      await recordFixtureHistory(
+        viewedItems[i],
+        openedAt: baseTime.add(Duration(seconds: i)),
+      );
+    }
+    final local = await repository.recent(
+      sourceType: MediaSourceType.localCopy,
+      includeHidden: false,
+    );
+    expect(local.first.catalog?.title, 'Inner');
+    expect(local.last.catalog?.alias, 'Alias');
+    final remote = await repository.recent(
+      sourceType: MediaSourceType.externalReference,
+      includeHidden: false,
+    );
+    expect(remote.single.catalog?.title, 'External');
+    catalogs[2].isCatalog = false;
+    await isar.writeTxn(() async => isar.mediaCollections.put(catalogs[2]));
+    expect(
+      (await repository.recent(
         sourceType: MediaSourceType.localCopy,
         includeHidden: false,
-      );
-      expect(local.first.catalog?.title, 'Inner');
-      expect(local.last.catalog?.alias, 'Alias');
-      final remote = await repository.recent(
-        sourceType: MediaSourceType.externalReference,
-        includeHidden: false,
-      );
-      expect(remote.single.catalog?.title, 'External');
-      catalogs[2].isCatalog = false;
-      await isar.writeTxn(() async => isar.mediaCollections.put(catalogs[2]));
-      expect(
-        (await repository.recent(
-          sourceType: MediaSourceType.localCopy,
-          includeHidden: false,
-        )).first.catalog?.title,
-        'Outer',
-      );
-    },
-  );
+      )).first.catalog?.title,
+      'Outer',
+    );
+  });
 
   test('watchRecent refreshes catalog names and catalog removal', () async {
     final item = file('child', path: 'library/catalog/child.txt');
@@ -504,37 +526,31 @@ void main() {
     },
   );
 
-  test(
-    'delayed record cannot attach to a different UID reusing the same id and path',
-    () async {
-      final old = file('old');
-      await save(old);
-      await isar.writeTxn(() async => isar.clear());
-      final replacement = file('new', path: old.path)..id = old.id;
-      await save(replacement);
-      await recordFixtureHistory(old, openedAt: baseTime);
-      expect(await isar.viewingHistorys.count(), 0);
-      expect(await latest(), isNull);
-      await recordFixtureHistory(
-        replacement,
-        openedAt: baseTime.add(const Duration(seconds: 1)),
-      );
-      expect((await latest())?.uid, 'new');
-    },
-  );
+  test('delayed record cannot attach to a different UID reusing the same id and path', () async {
+    final old = file('old');
+    await save(old);
+    await isar.writeTxn(() async => isar.clear());
+    final replacement = file('new', path: old.path)..id = old.id;
+    await save(replacement);
+    await recordFixtureHistory(old, openedAt: baseTime);
+    expect(await isar.viewingHistorys.count(), 0);
+    expect(await latest(), isNull);
+    await recordFixtureHistory(
+      replacement,
+      openedAt: baseTime.add(const Duration(seconds: 1)),
+    );
+    expect((await latest())?.uid, 'new');
+  });
 
-  test(
-    'a delayed older record never moves an existing history timestamp backwards',
-    () async {
-      final item = file('delayed');
-      await save(item);
-      final newer = baseTime.add(const Duration(minutes: 1));
-      await recordFixtureHistory(item, openedAt: newer);
-      await recordFixtureHistory(item, openedAt: baseTime);
-      final entry = (await isar.viewingHistorys.where().findAll()).single;
-      expect(entry.openedAt.toUtc(), newer);
-    },
-  );
+  test('a delayed older record never moves an existing history timestamp backwards', () async {
+    final item = file('delayed');
+    await save(item);
+    final newer = baseTime.add(const Duration(minutes: 1));
+    await recordFixtureHistory(item, openedAt: newer);
+    await recordFixtureHistory(item, openedAt: baseTime);
+    final entry = (await isar.viewingHistorys.where().findAll()).single;
+    expect(entry.openedAt.toUtc(), newer);
+  });
 
   test(
     'moving a file preserves its history UID and resolves its new path',
