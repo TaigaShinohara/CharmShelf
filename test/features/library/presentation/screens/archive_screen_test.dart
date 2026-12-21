@@ -1,3 +1,6 @@
+import 'package:private_shelf/features/library/data/repositories/media_repository_provider.dart';
+import 'package:private_shelf/features/library/domain/repositories/media_repository.dart';
+import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -6,7 +9,10 @@ import 'package:private_shelf/features/home/presentation/providers/archived_coll
 import 'package:private_shelf/features/library/domain/models/collection.dart';
 import 'package:private_shelf/features/library/application/use_cases/archive_media_item_use_case.dart';
 import 'package:private_shelf/features/library/presentation/screens/archive_screen.dart';
+
 import '../../../../helpers/test_helpers.dart';
+
+class _MediaRepository extends Mock implements MediaRepository {}
 
 class _MockArchiveMediaItemUseCase extends Mock
     implements ArchiveMediaItemUseCase {}
@@ -32,10 +38,14 @@ void main() {
   });
 
   testWidgets('アーカイブ画面にアーカイブされたコレクションが表示され解除できる', (tester) async {
+    final repository = _MediaRepository();
+    when(() => repository.getDescendants(collection.path, includeTrashed: true))
+        .thenAnswer((_) async => Result.success(<MediaItem>[]));
     await tester.pumpWidget(
       createProviderApp(
         const ArchiveScreen(),
         overrides: [
+          mediaRepositoryProvider.overrideWith((ref) async => repository),
           archivedCollectionsProvider.overrideWith((ref) async => [collection]),
           archiveMediaItemUseCaseProvider.overrideWith(
             (ref) async => mockArchiveUseCase,
