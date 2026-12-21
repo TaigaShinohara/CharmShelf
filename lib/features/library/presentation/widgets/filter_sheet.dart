@@ -636,7 +636,7 @@ class _TagFilterSectionState extends ConsumerState<_TagFilterSection> {
   Widget _buildExpandedContent(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final tagsAsync = ref.watch(tagListViewModelProvider);
+    final tagsAsync = ref.watch(visibleTagListProvider);
     final facetsAsync = ref.watch(tagFacetListViewModelProvider);
 
     return Column(

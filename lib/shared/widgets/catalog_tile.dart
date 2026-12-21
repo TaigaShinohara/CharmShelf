@@ -585,20 +585,7 @@ class CatalogTile extends ConsumerWidget {
       });
     }
 
-    if (secretModeAsync.isLoading) {
-      if (tagsList.isEmpty) return _buildDate(context, latestCollection);
-      final visibleTags = tagsList.take(libraryTagPreviewLimit).toList();
-      final remaining = tagsList.length - visibleTags.length;
-      final facetById = ref.watch(tagFacetByIdProvider);
-      return _buildTagLayout(
-        context,
-        latestCollection,
-        visibleTags,
-        remaining,
-        facetById,
-      );
-    }
-
+    if (secretModeAsync.isLoading) return _buildDate(context, latestCollection);
     final isSecretMode = secretModeAsync.value ?? false;
     final filteredTags = isSecretMode
         ? tagsList

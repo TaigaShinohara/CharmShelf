@@ -53,6 +53,18 @@ class ArchiveScreen extends ConsumerWidget {
                 sliver: SliverList(
                   delegate: SliverChildBuilderDelegate((context, index) {
                     final collection = collections[index];
+                    if (collection.favoriteItem != null) {
+                      return ListTile(
+                        title: Text(collection.title),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.unarchive_outlined),
+                          tooltip: l10n.commonUnarchive,
+                          onPressed: () =>
+                              _handleUnarchive(context, ref, collection),
+                        ),
+                        onTap: () => _handleUnarchive(context, ref, collection),
+                      );
+                    }
                     return CatalogTile(
                       path: collection.path,
                       title: collection.title,
@@ -122,7 +134,8 @@ class ArchiveScreen extends ConsumerWidget {
     try {
       final useCase = await ref.read(archiveMediaItemUseCaseProvider.future);
       final result = await useCase.call(
-        collection: collection,
+        collection: collection.favoriteItem == null ? collection : null,
+        item: collection.favoriteItem,
         isArchived: false,
       );
 

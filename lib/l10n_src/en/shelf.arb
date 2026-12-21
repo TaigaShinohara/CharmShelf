@@ -1,0 +1,25 @@
+{
+  "shelfHideAgain": "Hide private items again. Viewing history is retained.",
+  "shelfCoverTarget": "Use as cover for “{name}”",
+  "shelfHiddenTrash": "Hidden items are available in secret mode.",
+  "shelfDeleteTotals": "Includes {folders, plural, =1{1 folder} other{{folders} folders}}, {files, plural, =1{1 file} other{{files} files}} and their organization.",
+  "shelfCountFailed": "Could not verify the items. Refresh and try again.",
+  "shelfIncludesHidden": "Includes hidden items.",
+  "@shelfCoverTarget": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@shelfDeleteTotals": {
+    "placeholders": {
+      "folders": {
+        "type": "int"
+      },
+      "files": {
+        "type": "int"
+      }
+    }
+  }
+}

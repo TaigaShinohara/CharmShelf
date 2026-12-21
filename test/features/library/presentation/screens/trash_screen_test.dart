@@ -51,6 +51,23 @@ void main() {
         .thenAnswer((_) async => Result.success(null));
   });
 
+  testWidgets('通常表示では非表示の削除項目を伏せ、一括削除にも含めない', (tester) async {
+    root.isHidden = true;
+    await tester.pumpWidget(
+      createProviderApp(
+        const TrashScreen(),
+        overrides: [
+          trashedMediaRootsProvider.overrideWith((ref) async => [root]),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('a.jpg'), findsNothing);
+    expect(find.byType(MediaListTile), findsNothing);
+    expect(find.text('ごみ箱を空にする'), findsNothing);
+    expect(find.textContaining('非表示の項目があります'), findsOneWidget);
+  });
+
   testWidgets('空のゴミ箱からライブラリに戻れる', (tester) async {
     await tester.pumpWidget(
       createProviderApp(

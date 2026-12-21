@@ -194,9 +194,6 @@ class PlayerSeekBarContent extends StatelessWidget {
   }
 }
 
-/// 再生パネル全体の高さに合わせ、下端タップで操作が隠れないようにする余白。
-const double kPlayerBottomTapGuard = 248;
-
 /// 縦型音量スライダーを題名行の近くに置くための、下端からのオフセット。
 const double kPlayerVolumeOverlayBottomOffset = 220;
 

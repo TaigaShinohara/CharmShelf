@@ -90,6 +90,24 @@ void main() {
     await directory.delete(recursive: true);
   });
 
+  test(
+    'parent changes preserve individually hidden descendants and their covers',
+    () async {
+      final useCase = ToggleHiddenUseCase(repository);
+      final child = await item('library/A/1.jpg');
+      await useCase.call(item: child, isHidden: true);
+      for (final hidden in [true, false]) {
+        final result = await useCase.call(
+          collection: await collection('library/A'),
+          isHidden: hidden,
+        );
+        expect(result.isSuccess, isTrue);
+      }
+      expect((await item('library/A/1.jpg')).isHidden, isTrue);
+      expect((await item('library/A/B/2.jpg')).isHidden, isFalse);
+    },
+  );
+
   test('棚を非表示にすると、中の棚・項目・ごみ箱の子孫・フォルダ項目がそろって変わる', () async {
     final result = await ToggleHiddenUseCase(repository)
         .call(collection: await collection('library/A'), isHidden: true);

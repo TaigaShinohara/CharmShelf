@@ -43,7 +43,6 @@ import 'package:private_shelf/features/library/presentation/widgets/viewer/media
 import 'package:private_shelf/features/library/presentation/widgets/viewer/media_viewer_bottom_overlay.dart';
 import 'package:private_shelf/features/library/presentation/widgets/viewer/media_viewer_item_action_buttons.dart';
 import 'package:private_shelf/features/library/presentation/widgets/viewer/media_viewer_player_overlay.dart';
-import 'package:private_shelf/features/library/presentation/widgets/player_common_widgets.dart';
 import 'package:private_shelf/features/library/presentation/utils/image_cache_helper.dart';
 import 'package:private_shelf/features/library/domain/models/viewer_source_context.dart';
 import 'package:private_shelf/features/home/presentation/providers/recent_media_provider.dart';
@@ -259,16 +258,13 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
   void _processScreenTap(Offset position, {required bool isImage}) {
     final showControls = ref.read(mediaViewerViewModelProvider).showControls;
 
-    if (showControls) {
+    if (showControls &&
+        !(_currentItem?.isVideo ?? false) &&
+        !(_currentItem?.isAudio ?? false)) {
       final screenHeight = MediaQuery.sizeOf(context).height;
       final topThreshold =
           MediaQuery.paddingOf(context).top + kToolbarHeight + 60;
-      final bottomReserve = isImage
-          ? 120
-          : (_currentItem != null &&
-                (_currentItem!.isVideo || _currentItem!.isAudio))
-          ? kPlayerBottomTapGuard
-          : 120;
+      const bottomReserve = 120;
       final bottomThreshold =
           screenHeight - (MediaQuery.paddingOf(context).bottom + bottomReserve);
       if (position.dy < topThreshold || position.dy > bottomThreshold) {
@@ -643,19 +639,19 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
       },
       child: Focus(
         autofocus: true,
-        child: Listener(
-          behavior: HitTestBehavior.translucent,
-          onPointerDown: _handlePointerDown,
-          onPointerMove: _handlePointerMove,
-          onPointerUp: (e) => _handlePointerUp(
-            e,
-            isImage: activeItem.isImage,
-            handlesOwnTaps: activeItem.isPdf,
-          ),
-          onPointerCancel: _handlePointerCancel,
-          child: Stack(
-            children: [
-              Dismissible(
+        child: Stack(
+          children: [
+            Listener(
+              behavior: HitTestBehavior.translucent,
+              onPointerDown: _handlePointerDown,
+              onPointerMove: _handlePointerMove,
+              onPointerUp: (e) => _handlePointerUp(
+                e,
+                isImage: activeItem.isImage,
+                handlesOwnTaps: activeItem.isPdf,
+              ),
+              onPointerCancel: _handlePointerCancel,
+              child: Dismissible(
                 key: const Key('media_viewer_dismissible'),
                 // ビューアーは縦方向の下スワイプだけで閉じる。PageView の
                 // 横スワイプを Dismissible に渡さないことで、ページ送り中の
@@ -821,137 +817,134 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
                   ),
                 ),
               ),
-              // コントロール・オーバーレイ群
-              // Import previews have no library toolbar. Keep an explicit exit
-              // when PDF drags cannot dismiss, including on devices without Back.
-              if (widget.previewOnly && activeItem.isPdf)
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  child: SafeArea(
-                    minimum: const EdgeInsets.all(8),
-                    child: IconButton.filledTonal(
-                      key: const Key('media_viewer_pdf_preview_close'),
-                      tooltip: l10n.commonClose,
-                      onPressed: _handleClosePressed,
-                      icon: const Icon(Icons.close_outlined),
-                    ),
+            ),
+            // コントロール・オーバーレイ群
+            // Import previews have no library toolbar. Keep an explicit exit
+            // when PDF drags cannot dismiss, including on devices without Back.
+            if (widget.previewOnly && activeItem.isPdf)
+              Positioned(
+                top: 0,
+                left: 0,
+                child: SafeArea(
+                  minimum: const EdgeInsets.all(8),
+                  child: IconButton.filledTonal(
+                    key: const Key('media_viewer_pdf_preview_close'),
+                    tooltip: l10n.commonClose,
+                    onPressed: _handleClosePressed,
+                    icon: const Icon(Icons.close_outlined),
                   ),
                 ),
-              if (showControls && !widget.previewOnly)
-                Positioned.fill(
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).appColors.overlay
-                                .withValues(alpha: 0.85),
-                          ),
-                          child: SafeArea(
-                            bottom: false,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                AppBar(
-                                  backgroundColor: Colors.transparent,
-                                  elevation: 0,
-                                  surfaceTintColor: Colors.transparent,
-                                  iconTheme: IconThemeData(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface,
+              ),
+            if (showControls && !widget.previewOnly)
+              Positioned.fill(
+                child: Stack(
+                  children: [
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).appColors.overlay
+                              .withValues(alpha: 0.85),
+                        ),
+                        child: SafeArea(
+                          bottom: false,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              AppBar(
+                                backgroundColor: Colors.transparent,
+                                elevation: 0,
+                                surfaceTintColor: Colors.transparent,
+                                iconTheme: IconThemeData(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
+                                ),
+                                actionsIconTheme: IconThemeData(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
+                                ),
+                                leading: IconButton(
+                                  tooltip: l10n.commonClose,
+                                  icon: Icon(
+                                    widget.embeddedInOverlay
+                                        ? Icons.keyboard_arrow_down_outlined
+                                        : Icons.close_outlined,
                                   ),
-                                  actionsIconTheme: IconThemeData(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface,
-                                  ),
-                                  leading: IconButton(
-                                    tooltip: l10n.commonClose,
-                                    icon: Icon(
-                                      widget.embeddedInOverlay
-                                          ? Icons.keyboard_arrow_down_outlined
-                                          : Icons.close_outlined,
+                                  onPressed: _handleClosePressed,
+                                ),
+                                title: isPlayer
+                                    ? null
+                                    : Text(
+                                        title,
+                                        style: TextStyle(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                actions: [
+                                  if (sourceError)
+                                    IconButton(
+                                      key: const ValueKey(
+                                        'catalog-pages-retry',
+                                      ),
+                                      tooltip: l10n.commonRetry,
+                                      icon: const Icon(Icons.refresh_outlined),
+                                      onPressed: onRetrySource,
                                     ),
-                                    onPressed: _handleClosePressed,
-                                  ),
-                                  title: isPlayer
-                                      ? null
-                                      : Text(
-                                          title,
-                                          style: TextStyle(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onSurface,
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                  actions: [
-                                    if (sourceError)
-                                      IconButton(
-                                        key: const ValueKey(
-                                          'catalog-pages-retry',
-                                        ),
-                                        tooltip: l10n.commonRetry,
-                                        icon: const Icon(
-                                          Icons.refresh_outlined,
-                                        ),
-                                        onPressed: onRetrySource,
-                                      ),
-                                    if (!isPlayer)
-                                      MediaViewerItemActionButtons(
-                                        item: currentItemDetail,
-                                        sourceContext: widget.sourceContext,
-                                        onBackToCatalogContents:
-                                            _handleBackToCatalogContents,
-                                      ),
-                                  ],
-                                ),
-                                DeferredProgressBar(
-                                  key: const ValueKey('catalog-pages-progress'),
-                                  active: sourcePending && !sourceError,
-                                ),
-                              ],
-                            ),
+                                  if (!isPlayer)
+                                    MediaViewerItemActionButtons(
+                                      item: currentItemDetail,
+                                      sourceContext: widget.sourceContext,
+                                      onBackToCatalogContents:
+                                          _handleBackToCatalogContents,
+                                    ),
+                                ],
+                              ),
+                              DeferredProgressBar(
+                                key: const ValueKey('catalog-pages-progress'),
+                                active: sourcePending && !sourceError,
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                      if (isPlayer)
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 0,
-                          child: MediaViewerPlayerOverlay(
-                            item: currentItemDetail,
-                            title: title,
-                            sourceContext: widget.sourceContext,
-                            onBackToCatalogContents:
-                                _handleBackToCatalogContents,
-                          ),
-                        )
-                      else if (!sourcePending)
-                        MediaViewerBottomOverlay(
-                          totalPages: totalPages,
-                          currentIndex: _currentIndex,
-                          totalFiles: effectiveItems.length,
-                          currentFileIndex: currentFileIndex,
-                          splitSide: currentSplitSide,
-                          pageDirection: pageDirection,
-                          onPageChanged: (newIndex) =>
-                              _moveToPage(viewerPages, newIndex),
-                          onPageDirectionChanged: _toggleViewerPageDirection,
+                    ),
+                    if (isPlayer)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: MediaViewerPlayerOverlay(
+                          item: currentItemDetail,
+                          title: title,
+                          sourceContext: widget.sourceContext,
+                          onBackToCatalogContents: _handleBackToCatalogContents,
                         ),
-                    ],
-                  ),
+                      )
+                    else if (!sourcePending)
+                      MediaViewerBottomOverlay(
+                        totalPages: totalPages,
+                        currentIndex: _currentIndex,
+                        totalFiles: effectiveItems.length,
+                        currentFileIndex: currentFileIndex,
+                        splitSide: currentSplitSide,
+                        pageDirection: pageDirection,
+                        onPageChanged: (newIndex) =>
+                            _moveToPage(viewerPages, newIndex),
+                        onPageDirectionChanged: _toggleViewerPageDirection,
+                      ),
+                  ],
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );

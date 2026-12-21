@@ -1,0 +1,25 @@
+{
+  "shelfHideAgain": "非表示の項目を隠します。閲覧履歴は残ります。",
+  "shelfCoverTarget": "「{name}」の表紙にする",
+  "shelfHiddenTrash": "非表示の項目があります。シークレットモードで確認できます。",
+  "shelfDeleteTotals": "フォルダ{folders}個、ファイル{files}個と整理情報を含みます。",
+  "shelfCountFailed": "削除対象を確認できませんでした。再読み込みして、もう一度お試しください。",
+  "shelfIncludesHidden": "非表示の項目も含まれます。",
+  "@shelfCoverTarget": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@shelfDeleteTotals": {
+    "placeholders": {
+      "folders": {
+        "type": "int"
+      },
+      "files": {
+        "type": "int"
+      }
+    }
+  }
+}

@@ -733,9 +733,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('カタログの表紙に設定'), findsOneWidget);
+    expect(find.text('「album」の表紙にする'), findsOneWidget);
     expect(
-      tester.getTopLeft(find.text('カタログの表紙に設定')).dx,
+      tester.getTopLeft(find.text('「album」の表紙にする')).dx,
       lessThan(tester.getTopLeft(find.text('共有')).dx),
     );
     expect(
