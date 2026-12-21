@@ -2107,52 +2107,40 @@ class _TreeNodeTile extends StatelessWidget {
     ThemeData theme,
     AppLocalizations l10n,
   ) {
-    return Row(
+    final detail = node.isDirectory
+        ? l10n.libraryItemCount(node.children.length)
+        : node.size == null
+        ? l10n.importSizeUnknown
+        : FileSizeUtils.formatBytes(node.size!);
+    return Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.xs,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        if (!node.isDirectory) ...[
-          Text(
-            node.size == null
-                ? l10n.importSizeUnknown
-                : FileSizeUtils.formatBytes(node.size!),
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
-              fontSize: 11,
-            ),
+        Text(
+          detail,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
           ),
-          const SizedBox(width: 8),
-        ],
-        if (node.isDirectory) ...[
-          Text(
-            l10n.libraryItemCount(node.children.length),
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
-              fontSize: 11,
-            ),
-          ),
-          const SizedBox(width: 8),
-        ],
+        ),
         if (node.isCatalog)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primaryContainer.withValues(alpha: 0.6),
-              borderRadius: BorderRadius.circular(AppRadius.xs),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CatalogizeIcon(size: 10, color: theme.colorScheme.primary),
-                const SizedBox(width: 3),
-                Text(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CatalogizeIcon(
+                size: AppIconSize.sm,
+                color: theme.colorScheme.primary,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Flexible(
+                child: Text(
                   l10n.importCollectionRegisteredLabel,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 9.5,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.onSurface,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
       ],
     );

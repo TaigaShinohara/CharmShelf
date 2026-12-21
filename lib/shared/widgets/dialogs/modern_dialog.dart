@@ -1,9 +1,11 @@
 import 'dart:ui';
+
 import 'package:material_ui/material_ui.dart';
+
 import '../../../core/theme/app_tokens.dart';
 import '../text/app_text.dart';
 
-/// モダンでプレミアムな質感を持つ汎用ダイアログ
+/// 内容と操作を一つの面にまとめたダイアログ。
 class ModernDialog extends StatelessWidget {
   const ModernDialog({
     super.key,
@@ -12,7 +14,7 @@ class ModernDialog extends StatelessWidget {
     this.actions,
     this.maxWidth = 600,
     this.contentPadding = const EdgeInsets.fromLTRB(24, 20, 24, 8),
-    this.showBlur = true,
+    this.showBlur = false,
   });
 
   final String? title;
@@ -37,11 +39,13 @@ class ModernDialog extends StatelessWidget {
             if (title != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-                child: AppText(
-                  title!,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.5,
+                child: Semantics(
+                  header: true,
+                  child: AppText(
+                    title!,
+                    style:
+                        theme.dialogTheme.titleTextStyle ??
+                        theme.textTheme.titleLarge,
                   ),
                 ),
               ),
@@ -54,14 +58,12 @@ class ModernDialog extends StatelessWidget {
             if (actions != null && actions!.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: actions!.map((action) {
-                    return Padding(
-                      padding: const EdgeInsets.only(left: 8.0),
-                      child: action,
-                    );
-                  }).toList(),
+                child: OverflowBar(
+                  alignment: MainAxisAlignment.end,
+                  spacing: AppSpacing.sm,
+                  overflowSpacing: AppSpacing.sm,
+                  overflowAlignment: OverflowBarAlignment.end,
+                  children: actions!,
                 ),
               ),
           ],
@@ -76,50 +78,20 @@ class ModernDialog extends StatelessWidget {
         horizontal: AppSpacing.lg,
         vertical: AppSpacing.xl,
       ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // 背景ぼかしと半透明のコンテナ
-          if (showBlur)
-            ClipRRect(
-              borderRadius: AppRadius.radiusXl,
-              child: BackdropFilter(
+      child: ClipRRect(
+        borderRadius: AppRadius.radiusXl,
+        child: showBlur
+            ? BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surface.withValues(alpha: 0.85),
-                    borderRadius: AppRadius.radiusXl,
-                    border: Border.all(
-                      color: theme.colorScheme.outlineVariant.withValues(
-                        alpha: 0.5,
-                      ),
-                      width: 1,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: theme.shadowColor.withValues(alpha: 0.1),
-                        blurRadius: 24,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
+                child: ColoredBox(
+                  color: theme.colorScheme.surface.withValues(alpha: 0.9),
                   child: dialogContent,
                 ),
-              ),
-            )
-          else
-            Container(
-              decoration: BoxDecoration(
+              )
+            : ColoredBox(
                 color: theme.colorScheme.surface,
-                borderRadius: AppRadius.radiusXl,
-                border: Border.all(
-                  color: theme.colorScheme.outlineVariant,
-                  width: 1,
-                ),
+                child: dialogContent,
               ),
-              child: dialogContent,
-            ),
-        ],
       ),
     );
   }
@@ -134,14 +106,16 @@ Future<T?> showModernDialog<T>(
   double maxWidth = 600,
   bool barrierDismissible = true,
   bool useRootNavigator = false,
-  bool showBlur = true,
+  bool showBlur = false,
 }) {
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: barrierDismissible,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: Colors.black.withValues(alpha: 0.5),
-    transitionDuration: const Duration(milliseconds: 200),
+    transitionDuration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 200),
     useRootNavigator: useRootNavigator,
     pageBuilder: (context, animation, secondaryAnimation) {
       return ModernDialog(

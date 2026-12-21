@@ -21,36 +21,42 @@ class ErrorStateWidget extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: AppSpacing.edgeInsetsXl,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.error_outline,
-              size: AppIconSize.xxl,
-              color: theme.colorScheme.error,
-            ),
-            AppSpacing.gapVerticalMd,
-            AppText(
-              userSafeErrorMessage(error, l10n),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurface,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.error_outline,
+                size: AppIconSize.xxl,
+                color: theme.colorScheme.error,
               ),
-            ),
-            if (onRetry != null) ...[
-              AppSpacing.gapVerticalLg,
-              FilledButton.icon(
-                onPressed: () {
-                  ref.read(feedbackServiceProvider).lightImpact();
-                  onRetry?.call();
-                },
-                icon: const Icon(Icons.refresh_outlined, size: AppIconSize.sm),
-                label: AppText(l10n.commonRetry),
+              AppSpacing.gapVerticalMd,
+              AppText(
+                userSafeErrorMessage(error, l10n),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurface,
+                ),
               ),
+              if (onRetry != null) ...[
+                AppSpacing.gapVerticalLg,
+                FilledButton.icon(
+                  onPressed: () {
+                    ref.read(feedbackServiceProvider).lightImpact();
+                    onRetry?.call();
+                  },
+                  icon: const Icon(
+                    Icons.refresh_outlined,
+                    size: AppIconSize.sm,
+                  ),
+                  label: AppText(l10n.commonRetry),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

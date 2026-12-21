@@ -23,12 +23,17 @@ class DialogActionRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Flexible(
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: leading,
+          // Reserve just the tap target for a close icon. Long action labels
+          // can use the rest of the row at large text scales.
+          if (leading is DialogCloseButton)
+            SizedBox.square(dimension: 48, child: leading)
+          else
+            Flexible(
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: leading,
+              ),
             ),
-          ),
           const SizedBox(width: 8),
           Expanded(
             flex: 2,

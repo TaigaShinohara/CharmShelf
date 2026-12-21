@@ -428,9 +428,14 @@ class _StartupOperationsBlockedState extends State<StartupOperationsBlocked> {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            Text(
-              l10n.startupOperationsBlockedTitle,
-              style: theme.textTheme.headlineSmall,
+            Semantics(
+              header: true,
+              child: Text(
+                l10n.startupOperationsBlockedTitle,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
             const SizedBox(height: 16),
             Text(l10n.startupOperationsBlockedMessage(_operations.length)),

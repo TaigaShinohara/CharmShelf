@@ -1,4 +1,4 @@
-import 'package:private_shelf/core/theme/app_tokens.dart';
+import 'package:private_shelf/shared/widgets/states/status_heading.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/features/security/presentation/providers/passcode_provider.dart';
 import 'package:private_shelf/features/security/presentation/screens/passcode_screen.dart';
@@ -50,21 +50,14 @@ class _AppLockRecoveryScreenState extends State<AppLockRecoveryScreen> {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.lock_reset_outlined,
-                      size: AppIconSize.emptyState,
-                      color: theme.colorScheme.primary,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      l10n.privacyLockRecoveryTitle,
-                      style: theme.textTheme.titleLarge,
-                      textAlign: TextAlign.center,
+                    StatusHeading(
+                      icon: Icons.lock_reset_outlined,
+                      title: l10n.privacyLockRecoveryTitle,
                     ),
                     const SizedBox(height: 12),
                     Text(

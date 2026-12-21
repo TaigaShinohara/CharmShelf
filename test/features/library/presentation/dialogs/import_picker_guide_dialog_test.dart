@@ -61,12 +61,9 @@ void main() {
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
 
-      expect(find.text('ファイルを取り込んで、チャームをつける'), findsOneWidget);
-      expect(
-        find.textContaining('カタログにすると、チャームをつけて自分らしく、見つけやすく整理できます'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('元のファイルは削除・移動されず'), findsOneWidget);
+      expect(find.text('取り込みと整理'), findsOneWidget);
+      expect(find.textContaining('カタログにすると、チャームを目印に探せます'), findsOneWidget);
+      expect(find.textContaining('元のファイルは削除・移動せず、コピーします'), findsOneWidget);
       expect(find.byIcon(Icons.content_copy_outlined), findsOneWidget);
       expect(find.textContaining('ファイル選択画面'), findsNothing);
       expect(find.textContaining('通知'), findsNothing);
@@ -93,12 +90,9 @@ void main() {
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
 
-      expect(find.text('ファイルを取り込んで、チャームをつける'), findsOneWidget);
-      expect(
-        find.textContaining('カタログにすると、チャームをつけて自分らしく、見つけやすく整理できます'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('元のファイルは削除・移動されず'), findsOneWidget);
+      expect(find.text('取り込みと整理'), findsOneWidget);
+      expect(find.textContaining('カタログにすると、チャームを目印に探せます'), findsOneWidget);
+      expect(find.textContaining('元のファイルは削除・移動せず、コピーします'), findsOneWidget);
       expect(find.textContaining('通知'), findsNothing);
       expect(find.bySemanticsLabel('キャンセル'), findsOneWidget);
       expect(find.text('ファイルを選ぶ'), findsOneWidget);

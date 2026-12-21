@@ -99,41 +99,14 @@ class InfoPage extends StatelessWidget {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 720),
                   child: Material(
-                    color: colorScheme.surfaceContainerLow,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.xl),
-                      side: BorderSide(
-                        color: colorScheme.outlineVariant.withValues(
-                          alpha: 0.4,
-                        ),
-                      ),
-                    ),
+                    color: colorScheme.surface,
+                    borderRadius: AppRadius.radiusLg,
                     clipBehavior: Clip.antiAlias,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: Container(
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
-                                color: colorScheme.primaryContainer,
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.md,
-                                ),
-                              ),
-                              child: Icon(
-                                Icons.article_outlined,
-                                color: colorScheme.onPrimaryContainer,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Divider(color: colorScheme.outlineVariant),
-                          const SizedBox(height: 4),
                           MarkdownBody(
                             data: content,
                             selectable: true,

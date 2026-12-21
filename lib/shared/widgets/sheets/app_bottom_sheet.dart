@@ -52,11 +52,14 @@ class AppBottomSheet extends StatelessWidget {
                 children: [
                   if (title != null)
                     Expanded(
-                      child: AppText(
-                        title!,
-                        style: Theme.of(context).textTheme.titleMedium,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      child: Semantics(
+                        header: true,
+                        child: AppText(
+                          title!,
+                          style: Theme.of(context).textTheme.titleMedium,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
                   if (title == null) const Spacer(),

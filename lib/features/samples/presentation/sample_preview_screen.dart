@@ -58,7 +58,9 @@ class _SamplePreviewScreenState extends ConsumerState<SamplePreviewScreen> {
           children: [
             Text(
               l10n.samplePreviewDescription,
-              style: theme.textTheme.bodyLarge,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
             AppSpacing.gapVerticalLg,
             LayoutBuilder(
@@ -98,7 +100,15 @@ class _SamplePreviewScreenState extends ConsumerState<SamplePreviewScreen> {
               },
             ),
             AppSpacing.gapVerticalLg,
-            Text(title, style: theme.textTheme.headlineSmall),
+            Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
             AppSpacing.gapVerticalSm,
             if (_kind == SampleKind.music) ...[
               Text(

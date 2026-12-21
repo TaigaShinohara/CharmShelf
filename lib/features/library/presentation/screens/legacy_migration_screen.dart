@@ -1,3 +1,4 @@
+import 'package:private_shelf/shared/widgets/states/status_heading.dart';
 import 'package:private_shelf/core/theme/app_tokens.dart';
 import 'package:private_shelf/shared/widgets/dialogs/dialog_actions.dart';
 
@@ -282,19 +283,15 @@ class _LegacyMigrationScreenState extends ConsumerState<LegacyMigrationScreen> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
+                constraints: const BoxConstraints(maxWidth: 480),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(
-                      complete
+                    StatusHeading(
+                      icon: complete
                           ? Icons.check_circle_outline
                           : Icons.restore_outlined,
-                      size: AppIconSize.emptyState,
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      complete
+                      title: complete
                           ? completionTitle
                           : choice
                           ? l10n.legacyFoundTitle
@@ -303,7 +300,6 @@ class _LegacyMigrationScreenState extends ConsumerState<LegacyMigrationScreen> {
                           : record?.requiresRecovery == true
                           ? l10n.legacyRecoveryTitle
                           : l10n.legacyTitle,
-                      style: Theme.of(context).textTheme.headlineSmall,
                     ),
                     if (!choice) ...[
                       const SizedBox(height: 16),

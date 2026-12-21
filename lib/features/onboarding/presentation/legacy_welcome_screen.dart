@@ -1,4 +1,4 @@
-import 'package:private_shelf/core/theme/app_tokens.dart';
+import 'package:private_shelf/shared/widgets/states/status_heading.dart';
 import 'package:private_shelf/shared/widgets/dialogs/dialog_actions.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -125,26 +125,25 @@ class _LegacyWelcomeScreenState extends State<LegacyWelcomeScreen> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
+                constraints: const BoxConstraints(maxWidth: 480),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(
-                      Icons.auto_awesome_outlined,
-                      size: AppIconSize.emptyState,
-                      color: theme.colorScheme.primary,
-                    ),
-                    const SizedBox(height: 24),
-                    Text(
-                      resetting
+                    StatusHeading(
+                      icon: Icons.folder_open_outlined,
+                      title: resetting
                           ? l.freshStartProgress
                           : _returning
                           ? l.legacyReturningEntry
                           : l.legacyWelcomeTitle,
-                      style: theme.textTheme.headlineSmall,
                     ),
                     const SizedBox(height: 12),
-                    if (!resetting && !_returning) Text(l.legacyWelcomeBody),
+                    if (!resetting && !_returning)
+                      Text(
+                        l.legacyWelcomeBody,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium,
+                      ),
                     const SizedBox(height: 32),
                     if (resetting) ...[
                       if (_failed) Text(l.freshStartFailure),

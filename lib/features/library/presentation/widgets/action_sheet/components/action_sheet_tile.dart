@@ -41,14 +41,16 @@ class ActionSheetSection extends StatelessWidget {
           if (title != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: Text(
-                title!,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: isDanger
-                      ? theme.colorScheme.error
-                      : theme.colorScheme.primary,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.2,
+              child: Semantics(
+                header: true,
+                child: Text(
+                  title!,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: isDanger
+                        ? theme.colorScheme.error
+                        : theme.colorScheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
@@ -87,7 +89,7 @@ class ActionSheetTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final effectiveIconColor = iconColor ?? theme.colorScheme.primary;
+    final effectiveIconColor = iconColor ?? theme.colorScheme.onSurfaceVariant;
     final effectiveTextColor = textColor ?? theme.colorScheme.onSurface;
 
     return AppMenuActionFeedback(
@@ -107,13 +109,8 @@ class ActionSheetTile extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: effectiveIconColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
+              SizedBox.square(
+                dimension: 36,
                 child: IconTheme.merge(
                   data: IconThemeData(color: effectiveIconColor, size: 20),
                   child: Center(child: iconWidget ?? animatedIcon),
@@ -202,19 +199,7 @@ class ActionSheetSwitchTile extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         child: Row(
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: value
-                    ? color.withValues(alpha: 0.12)
-                    : theme.colorScheme.surfaceContainerHigh.withValues(
-                        alpha: 0.6,
-                      ),
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-              child: Center(child: animatedIcon),
-            ),
+            SizedBox.square(dimension: 36, child: Center(child: animatedIcon)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -281,7 +266,7 @@ class ActionSheetPropertyCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final effectiveIconColor = iconColor ?? theme.colorScheme.primary;
+    final effectiveIconColor = iconColor ?? theme.colorScheme.onSurfaceVariant;
 
     return AppMenuActionFeedback(
       icon: icon,

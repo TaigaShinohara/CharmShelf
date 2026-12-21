@@ -70,7 +70,11 @@ class HelpPage extends StatelessWidget {
             return Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Card(
-                color: colors.surfaceContainerLow,
+                color: colors.surface,
+                elevation: 0,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: AppRadius.radiusLg,
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(18),
                   child: Column(
@@ -78,26 +82,22 @@ class HelpPage extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: colors.primaryContainer,
-                              borderRadius: BorderRadius.circular(AppRadius.lg),
+                          IconTheme.merge(
+                            data: IconThemeData(
+                              color: colors.onSurfaceVariant,
+                              size: AppIconSize.lg,
                             ),
-                            child: IconTheme.merge(
-                              data: IconThemeData(
-                                color: colors.onPrimaryContainer,
-                              ),
-                              child: _icons[index - 1],
-                            ),
+                            child: _icons[index - 1],
                           ),
                           const SizedBox(width: 12),
                           Expanded(
-                            child: Text(
-                              section.title,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                                section.title,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                           ),
