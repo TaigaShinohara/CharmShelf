@@ -150,7 +150,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('実行'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('このまま隠す'));
+    await tester.tap(find.text('一覧からだけ隠す'));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('action-menu')), findsNothing);

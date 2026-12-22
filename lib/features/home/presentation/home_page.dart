@@ -193,7 +193,8 @@ class _HomePageState extends ConsumerState<HomePage> {
         ? revisitWorks(
             ref.watch(shelfCatalogsProvider(null)).asData?.value ?? [],
             excluded,
-            DateTime.now(),
+            ref.watch(revisitClockProvider),
+            deferred: ref.watch(deferredWorksProvider),
             history:
                 ref.watch(recentFilesHistoryProvider).asData?.value ?? const [],
           )

@@ -619,14 +619,25 @@ class LibraryActionSheetController {
         title: Text(l10n.libraryHideNeedsLockTitle),
         content: Text(l10n.libraryHideNeedsLockMessage),
         actions: [
-          DialogActionRow(
-            leading: TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop('hide'),
-              child: Text(l10n.libraryHideNeedsLockContinue),
-            ),
-            trailing: FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop('lock'),
-              child: Text(l10n.libraryHideNeedsLockSet),
+          SizedBox(
+            width: double.infinity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FilledButton(
+                  onPressed: () => Navigator.pop(dialogContext, 'lock'),
+                  child: Text(l10n.libraryHideNeedsLockSet),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, 'hide'),
+                  child: Text(l10n.libraryHideNeedsLockContinue),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text(l10n.commonCancel),
+                ),
+              ],
             ),
           ),
         ],

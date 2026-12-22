@@ -36,7 +36,9 @@ void main() {
   test('oldest first, unique, visible and outside recent history', () {
     final now = DateTime(2026, 12, 1);
     MediaItem work(String path, int days) {
-      final item = MediaItem()..path = path;
+      final item = MediaItem()
+        ..path = path
+        ..uid = path;
       item.collection.value = MediaCollection()
         ..path = path
         ..isCatalog = true
@@ -52,9 +54,28 @@ void main() {
       work('new', 3),
       work('hidden', 60)..isHidden = true,
     ];
-    expect(revisitWorks(items, {'recent'}, now).map((e) => e.path), [
-      'older',
-      'old',
-    ]);
+    final first = revisitWorks(items, {'recent'}, now);
+    final next = revisitWorks(items, {'recent'}, DateTime(2026, 12, 2));
+    expect(first, hasLength(1));
+    expect(
+      [...first, ...next].map((item) => item.path),
+      unorderedEquals(['older', 'old']),
+    );
+    expect(
+      revisitWorks(
+        items,
+        {'recent'},
+        now,
+        deferred: {revisitKey(first.single)},
+      ),
+      isNot(contains(first.single)),
+    );
+  });
+  test('deferred picks expire and malformed settings are ignored', () {
+    final today = DateTime(2026, 12, 1);
+    final end = DateTime(2026, 12, 8);
+    final rows = ['${end.millisecondsSinceEpoch}:item', 'broken', 'x:bad'];
+    expect(activeDeferrals(rows, today).keys, ['item']);
+    expect(activeDeferrals(rows, end), isEmpty);
   });
 }

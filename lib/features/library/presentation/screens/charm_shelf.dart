@@ -381,10 +381,11 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
                                           LibraryActionSheetController(ref)
                                               .showTagDialog(context, work)
                                               .whenComplete(() {
-                                                if (mounted)
+                                                if (mounted) {
                                                   setState(
                                                     () => choosing = false,
                                                   );
+                                                }
                                               });
                                         } else {
                                           openShelfWork(context, ref, item);

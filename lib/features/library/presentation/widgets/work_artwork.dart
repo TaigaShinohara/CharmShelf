@@ -13,15 +13,17 @@ import '../providers/collection_provider.dart';
 
 String workTitle(MediaItem item, [MediaCollection? work]) {
   final alias = work?.alias?.trim();
-  if (work?.path == item.path && alias != null && alias.isNotEmpty)
+  if (work?.path == item.path && alias != null && alias.isNotEmpty) {
     return alias;
+  }
   final filename = p.basename(item.path);
   final title = work?.title.trim();
   if (work?.path == item.path &&
       title != null &&
       title.isNotEmpty &&
-      title != filename)
+      title != filename) {
     return title;
+  }
   return p.basenameWithoutExtension(filename).replaceAll('_', ' ');
 }
 
@@ -54,8 +56,9 @@ class WorkArtwork extends ConsumerWidget {
         item.isHidden ||
         item.isTrashed ||
         item.isArchived ||
-        item.requiresSourceAccess)
+        item.requiresSourceAccess) {
       return fallback;
+    }
     final own = item.collection.value;
     final work =
         catalog ??
@@ -68,8 +71,12 @@ class WorkArtwork extends ConsumerWidget {
                   .asData
                   ?.value);
     if (work != null &&
-        (work.isHidden || work.isArchived || work.isTrashed || work.isExternal))
+        (work.isHidden ||
+            work.isArchived ||
+            work.isTrashed ||
+            work.isExternal)) {
       return fallback;
+    }
     final manual = work?.coverImagePath?.isNotEmpty == true;
     // Never substitute a random frame for the chosen video cover on Home.
     if (onShelf && item.isVideo && !manual) return fallback;
@@ -89,8 +96,9 @@ class WorkArtwork extends ConsumerWidget {
           '.webp',
           '.heic',
           '.gif',
-        }.contains(p.extension(path).toLowerCase()))
+        }.contains(p.extension(path).toLowerCase())) {
       return jacket;
+    }
     final docs = ref.watch(appDocumentsPathSyncProvider);
     return Image.file(
       File(p.join(docs, path)),

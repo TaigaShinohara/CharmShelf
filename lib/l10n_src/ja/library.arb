@@ -155,7 +155,7 @@
       }
     }
   },
-  "libraryUnarchiveConfirmMessage": "「{name}」のアーカイブを解除しますか？",
+  "libraryUnarchiveConfirmMessage": "「{name}」を棚に戻しますか？",
   "@libraryUnarchiveConfirmMessage": {
     "placeholders": {
       "name": {
@@ -897,8 +897,8 @@
   "importPendingRetry": "保存されなかった項目を再試行",
   "libraryHideNeedsLockTitle": "鍵がまだありません",
   "libraryHideNeedsLockMessage": "非表示は一覧から外すだけです。アプリを開ける人には見えます。先に鍵を付けますか。",
-  "libraryHideNeedsLockContinue": "このまま隠す",
-  "libraryHideNeedsLockSet": "先に鍵を付ける",
+  "libraryHideNeedsLockContinue": "一覧からだけ隠す",
+  "libraryHideNeedsLockSet": "ロックを設定",
   "legacyFoundTitle": "以前のデータが見つかりました",
   "legacyRecommended": "おすすめ",
   "legacyFolderTitle": "内部ストレージ → Documents",

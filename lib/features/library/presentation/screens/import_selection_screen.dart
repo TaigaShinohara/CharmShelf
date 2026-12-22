@@ -90,12 +90,14 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
         final paths = <String>[];
         for (final target in targets) {
           final current = await resolveImportedItem(repo, target);
-          if (current == null || current.path != target.path)
+          if (current == null || current.path != target.path) {
             throw StateError('Import changed');
+          }
           final work = (await repo.getCollectionByPath(current.path))
               .dataOrNull;
-          if (work == null || !work.isCatalog || work.isExternal)
+          if (work == null || !work.isCatalog || work.isExternal) {
             throw StateError('Catalog unavailable');
+          }
           paths.add(current.path);
         }
         if (!mounted) return;

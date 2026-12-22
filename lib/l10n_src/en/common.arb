@@ -223,9 +223,9 @@
   "commonCancelling": "Cancelling...",
   "commonCopyPath": "Copy Path",
   "commonArchive": "Archive",
-  "commonUnarchive": "Unarchive",
+  "commonReturn to shelf": "Return to shelf",
   "commonArchiveSuccess": "Archived successfully",
-  "commonUnarchiveSuccess": "Unarchived successfully",
+  "commonUnarchiveSuccess": "Returned to the shelf",
   "commonFailedItemsOthers": "...and {count, plural, =1{1 other} other{{count} others}}",
   "@commonFailedItemsOthers": {
     "placeholders": {

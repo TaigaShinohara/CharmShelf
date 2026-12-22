@@ -225,7 +225,7 @@
   "settingsFileActionShowFailed": "変更に失敗しました",
   "settingsFileActionHideFailed": "変更に失敗しました",
   "settingsFileActionArchive": "アーカイブ",
-  "settingsFileActionUnarchive": "アーカイブ解除",
+  "settingsFileActionUnarchive": "棚に戻す",
   "settingsFileActionArchiveSuccess": "アーカイブしました",
   "settingsFileActionUnarchiveSuccess": "解除しました",
   "settingsFileActionArchiveFailed": "失敗しました",

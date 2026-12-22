@@ -62,12 +62,12 @@ void main() {
     await tester.tap(find.byIcon(Icons.unarchive_outlined));
     await tester.pumpAndSettle();
 
-    expect(find.text('「Test Album」のアーカイブを解除しますか？'), findsOneWidget);
+    expect(find.text('「Test Album」を棚に戻しますか？'), findsOneWidget);
     verifyNever(
       () => mockArchiveUseCase.call(collection: collection, isArchived: false),
     );
 
-    await tester.tap(find.text('アーカイブ解除').last);
+    await tester.tap(find.text('棚に戻す').last);
     await tester.pump(const Duration(milliseconds: 500));
 
     verify(

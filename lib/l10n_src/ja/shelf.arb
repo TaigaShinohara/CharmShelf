@@ -1,4 +1,7 @@
 {
+  "shelfSkipWeek": "1週間見送る",
+  "shelfOrigin": "元の棚を見る",
+  "shelfLastSeen": "最後に開いた日",
   "shelfAdded": "あなたの棚に加わりました",
   "shelfAddWork": "この棚に作品を加える",
   "shelfBulk": "まとめてチャームを付ける",
