@@ -1,4 +1,6 @@
 import '../../library/domain/models/media_item.dart';
+import '../../library/data/repositories/media_repository_provider.dart';
+import '../../library/presentation/helpers/catalog_navigation_helper.dart';
 import '../../library/presentation/screens/charm_shelf.dart';
 import '../../library/presentation/helpers/library_action_handler.dart';
 import '../../library/presentation/widgets/library_import_button.dart';
@@ -726,6 +728,40 @@ Future<void> _handleCollectionTap(
   if (!context.mounted) return;
 
   try {
+    if (!collection.isExternal) {
+      final repo = await ref.read(mediaRepositoryProvider.future);
+      final target = (await repo.getByPath(collection.path)).dataOrNull;
+      if (!context.mounted) return;
+      if (target != null &&
+          target.type == MediaType.file &&
+          target.uid != null) {
+        final history = await ref.read(viewingHistoryRepositoryProvider.future);
+        final live = await history.resolve(
+          target.uid!,
+          sourceType: MediaSourceType.localCopy,
+          includeHidden: false,
+        );
+        if (!context.mounted) return;
+        if (live == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                AppLocalizations.of(context)!.homeRecentUnavailable,
+              ),
+            ),
+          );
+          return;
+        }
+        await openShelfFile(context, ref, live);
+        return;
+      }
+      if (target != null &&
+          collection.isCatalog &&
+          collection.type == CollectionType.folder) {
+        await openShelfWork(context, ref, target, expected: collection);
+        return;
+      }
+    }
     if (collection.type == CollectionType.file) {
       final parentDir = p.dirname(collection.path);
       ref

@@ -191,14 +191,14 @@ class RecentHistoryCard extends StatelessWidget {
     required this.onTap,
     required this.onActions,
     this.metadata = '',
-    this.onRestart,
+
     this.tapKey,
     this.badges = const [],
   });
   final String title;
   final String subtitle;
   final String metadata;
-  final VoidCallback? onRestart;
+
   final Widget preview;
   final VoidCallback? onTap;
   final VoidCallback? onActions;
@@ -288,16 +288,6 @@ class RecentHistoryCard extends StatelessWidget {
               ),
             ),
           ),
-          if (onRestart != null)
-            Positioned(
-              top: 0,
-              left: 0,
-              child: IconButton.filledTonal(
-                tooltip: AppLocalizations.of(context)!.shelfRestart,
-                onPressed: onRestart,
-                icon: const Icon(Icons.replay),
-              ),
-            ),
           Positioned(
             bottom: 0,
             right: 0,

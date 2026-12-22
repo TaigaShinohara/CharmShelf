@@ -1,4 +1,5 @@
 {
+  "shelfRestorePosition": "Restore previous position",
   "shelfNextFile": "Next ({name})",
   "@shelfNextFile": {
     "placeholders": {

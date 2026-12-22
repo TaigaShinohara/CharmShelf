@@ -1187,14 +1187,15 @@ class PlayerNotifier extends _$PlayerNotifier {
   }
 
   /// 最初に戻る
-  Future<void> seekToStart() async {
+  Future<void> seekToStart() => seekToPosition(Duration.zero);
+  Future<void> seekToPosition(Duration position) async {
     final vpc = state.videoPlayerController;
     final ap = state.audioPlayer;
     if (vpc != null) {
-      await seekVideoTo(Duration.zero, expectedController: vpc);
+      await seekVideoTo(position, expectedController: vpc);
     }
     if (ap != null) {
-      await ap.seek(Duration.zero);
+      await ap.seek(position);
     }
   }
 

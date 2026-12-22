@@ -1,8 +1,9 @@
+import '../../domain/models/collection.dart';
+
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:private_shelf/core/router/app_router.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 import 'package:private_shelf/features/home/presentation/widgets/recent_collection_card.dart';
 import 'package:private_shelf/shared/widgets/sheets/app_bottom_sheet.dart';
@@ -16,7 +17,6 @@ import '../../data/repositories/media_repository_provider.dart';
 import '../../domain/models/media_filter.dart';
 import '../../domain/models/media_item.dart';
 import '../../domain/models/tag.dart';
-import '../../domain/models/viewer_source_context.dart';
 import '../helpers/catalog_navigation_helper.dart';
 import '../providers/tag_view_model.dart';
 import '../styles/tag_styles.dart';
@@ -58,15 +58,16 @@ bool canBrowseCatalog(MediaItem item) {
 Future<void> openShelfWork(
   BuildContext context,
   WidgetRef ref,
-  MediaItem item,
-) async {
+  MediaItem item, {
+  MediaCollection? expected,
+}) async {
   final repo = await ref.read(mediaRepositoryProvider.future);
   final current = (await repo.getById(item.id)).dataOrNull;
   final live = (await repo.getCollectionByPath(item.path)).dataOrNull;
   if (!context.mounted || ModalRoute.of(context)?.isCurrent == false) return;
   if (live == null ||
       live.path != item.path ||
-      live.id != item.collection.value?.id ||
+      live.id != (expected ?? item.collection.value)?.id ||
       !live.isCatalog ||
       live.isExternal ||
       live.isHidden ||
@@ -79,7 +80,7 @@ Future<void> openShelfWork(
       current.isArchived ||
       current.isTrashed ||
       current.isMissing ||
-      !canBrowseCatalog(item)) {
+      (expected == null && !canBrowseCatalog(item))) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(AppLocalizations.of(context)!.homeRecentUnavailable),
@@ -99,13 +100,7 @@ Future<void> openShelfWork(
       ),
     );
   } else {
-    await MediaViewerRoute(
-      id: item.id,
-      $extra: ViewerRouteArgs(
-        initialItem: item,
-        sourceContext: ViewerSourceContext.customList([item]),
-      ),
-    ).push<void>(context);
+    await openShelfFile(context, ref, current);
   }
 }
 

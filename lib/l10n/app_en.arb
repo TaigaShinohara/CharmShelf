@@ -2683,6 +2683,7 @@
   "libraryBackupMetricCharms": "Charms",
   "libraryBackupMetricSize": "Size",
   "libraryBackupMetricDate": "Created",
+  "shelfRestorePosition": "Restore previous position",
   "shelfNextFile": "Next ({name})",
   "@shelfNextFile": {
     "placeholders": {

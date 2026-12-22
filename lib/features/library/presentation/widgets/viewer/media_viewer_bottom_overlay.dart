@@ -63,6 +63,8 @@ class _MediaViewerBottomOverlayState extends State<MediaViewerBottomOverlay> {
             currentFileIndex < 0 ? 1 : currentFileIndex + 1,
             totalFiles,
           )
+        : totalPages == totalFiles
+        ? l10n.viewerFilePosition(displayedPageIndex + 1, totalFiles)
         : l10n.viewerPagePosition(displayedPageIndex + 1, totalPages);
     final bottomPadding = MediaQuery.paddingOf(context).bottom + 16;
     final sliderWidth = (MediaQuery.sizeOf(context).width - 144).clamp(
@@ -167,10 +169,15 @@ class _MediaViewerBottomOverlayState extends State<MediaViewerBottomOverlay> {
                     ),
                     divisions: totalPages - 1,
                     semanticFormatterCallback: (value) {
-                      return l10n.viewerPagePosition(
-                        value.round() + 1,
-                        totalPages,
-                      );
+                      return totalPages == totalFiles
+                          ? l10n.viewerFilePosition(
+                              value.round() + 1,
+                              totalFiles,
+                            )
+                          : l10n.viewerPagePosition(
+                              value.round() + 1,
+                              totalPages,
+                            );
                     },
                     onChangeStart: (value) {
                       setState(() {

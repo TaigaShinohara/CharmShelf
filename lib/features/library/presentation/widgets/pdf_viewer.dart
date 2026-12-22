@@ -62,6 +62,8 @@ class PdfViewer extends ConsumerStatefulWidget {
 
 class _PdfViewerState extends ConsumerState<PdfViewer> {
   final _pdfViewerController = pdfrx.PdfViewerController();
+  final _page = ValueNotifier<(int, int)?>(null);
+  Timer? _pageTimer;
   int _loadGeneration = 0;
   bool _loadFailed = false;
   String? _errorMessage;
@@ -162,6 +164,8 @@ class _PdfViewerState extends ConsumerState<PdfViewer> {
 
   @override
   void dispose() {
+    _pageTimer?.cancel();
+    _page.dispose();
     _clearLinkFeedback();
     _cancelPasswordPrompt();
     super.dispose();
@@ -225,7 +229,29 @@ class _PdfViewerState extends ConsumerState<PdfViewer> {
     final content = GestureDetector(
       behavior: HitTestBehavior.translucent,
       onTap: widget.onTap,
-      child: _buildContent(context),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          _buildContent(context),
+          Positioned(
+            top: 12,
+            right: 12,
+            child: IgnorePointer(
+              child: ValueListenableBuilder(
+                valueListenable: _page,
+                builder: (context, value, _) => value == null
+                    ? const SizedBox.shrink()
+                    : Chip(
+                        label: Text(
+                          AppLocalizations.of(context)!
+                              .viewerPagePosition(value.$1, value.$2),
+                        ),
+                      ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
     if (widget.onUnscaledHorizontalDragStart == null ||
         widget.onUnscaledHorizontalDragUpdate == null ||
@@ -394,13 +420,18 @@ class _PdfViewerState extends ConsumerState<PdfViewer> {
         },
         onPageChanged: (page) {
           if (!mounted ||
-              bookmark == null ||
               page == null ||
               !_pdfViewerController.isReady ||
               _loadGeneration != generation ||
               widget.item.path != itemPath) {
             return;
           }
+          _page.value = (page, _pdfViewerController.pageCount);
+          _pageTimer?.cancel();
+          _pageTimer = Timer(const Duration(seconds: 2), () {
+            _page.value = null;
+          });
+          if (bookmark == null) return;
           unawaited(
             bookmark.save(
               page: page > 1 && page < _pdfViewerController.pageCount

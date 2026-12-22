@@ -201,3 +201,43 @@ Future<void> openFolderCatalogViewer({
     }
   }
 }
+
+/// Preserve the selected file, even when the catalog's most recent file differs.
+Future<void> openShelfFile(
+  BuildContext context,
+  WidgetRef ref,
+  MediaItem item,
+) async {
+  final parent = item.parentPath;
+  var source = ViewerSourceContext.folder(parentPath: parent);
+  if (parent != null &&
+      parent.isNotEmpty &&
+      parent != 'library' &&
+      !item.requiresSourceAccess) {
+    final repo = await ref.read(mediaRepositoryProvider.future);
+    final result = await repo.getCollectionByPath(parent);
+    if (!context.mounted) return;
+    if (result.isFailure) throw result.errorOrNull!;
+    final c = result.dataOrNull;
+    if (c != null && (c.isHidden || c.isArchived || c.isTrashed)) return;
+    if (c != null && c.isCatalog && !c.isExternal) {
+      source = ViewerSourceContext.catalog(
+        items: [item],
+        parentPath: parent,
+        catalogFilter: MediaFilter(
+          parentPath: parent,
+          sourceType: item.sourceType,
+          mediaTypes: const [MediaType.file],
+          isArchived: false,
+          isHidden: false,
+          sortOrder: ref.read(mediaFilterNotifierProvider).sortOrder,
+        ),
+      );
+    }
+  }
+  if (!context.mounted || ModalRoute.of(context)?.isCurrent == false) return;
+  await MediaViewerRoute(
+    id: item.id,
+    $extra: ViewerRouteArgs(initialItem: item, sourceContext: source),
+  ).push<void>(context);
+}
