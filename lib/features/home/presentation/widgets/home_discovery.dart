@@ -78,6 +78,15 @@ List<MediaItem> revisitWorks(
   ];
 }
 
+class ShelfFocus extends Notifier<String?> {
+  @override
+  String? build() => null;
+  void show(String? path) => state = path;
+}
+
+final shelfFocusProvider = NotifierProvider<ShelfFocus, String?>(
+  ShelfFocus.new,
+);
 final revisitVisibleProvider = FutureProvider.autoDispose<bool>((ref) async {
   final prefs = await ref.watch(sharedPreferencesProvider.future);
   return prefs.getBool(HomeDiscovery.preference) ?? true;

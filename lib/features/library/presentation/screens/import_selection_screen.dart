@@ -6,6 +6,13 @@ import 'dart:async';
 
 import '../widgets/action_sheet/controllers/library_action_sheet_controller.dart';
 import '../providers/collection_provider.dart';
+import '../widgets/tag_selector_widget.dart';
+import '../widgets/bulk_tag_selector_sheet.dart';
+import '../../application/use_cases/bulk_update_tags_use_case.dart';
+import '../../data/repositories/media_repository_provider.dart';
+import '../../domain/models/media_item.dart';
+import '../../../home/presentation/widgets/home_discovery.dart';
+import 'charm_shelf.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -66,6 +73,46 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
   bool _showAdvancedSettings = false;
   bool _showGrouping = false;
   bool _openingResult = false;
+  final _saving = ValueNotifier(false);
+  void _showImported(String path) {
+    ref.invalidate(shelfCatalogsProvider(null));
+    ref.read(shelfFocusProvider.notifier).show(path);
+    ref.read(currentTabIndexProvider.notifier).goToHome();
+    _closeScreen();
+  }
+
+  Future<void> _bulk(List<ImportCommittedItem> targets) async {
+    await showBulkTagSelectorSheet(
+      context: context,
+      selectedCount: targets.length,
+      onApply: (tags) async {
+        final repo = await ref.read(mediaRepositoryProvider.future);
+        final paths = <String>[];
+        for (final target in targets) {
+          final current = await resolveImportedItem(repo, target);
+          if (current == null || current.path != target.path)
+            throw StateError('Import changed');
+          final work = (await repo.getCollectionByPath(current.path))
+              .dataOrNull;
+          if (work == null || !work.isCatalog || work.isExternal)
+            throw StateError('Catalog unavailable');
+          paths.add(current.path);
+        }
+        if (!mounted) return;
+        final result = await ref
+            .read(bulkUpdateTagsUseCaseProvider)
+            .invoke(items: [], tags: tags, add: true, collectionPaths: paths);
+        if (result.isFailure) throw result.errorOrNull!;
+        if (mounted) {
+          for (final path in paths) {
+            ref.invalidate(collectionNotifierProvider(path));
+          }
+          ref.invalidate(shelfCatalogsProvider);
+        }
+      },
+    );
+  }
+
   bool _openingSingleFile = false;
   bool _singleFileAutoOpenAttempted = false;
   bool _showLongRunningWarning = false;
@@ -87,6 +134,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
 
   @override
   void dispose() {
+    _saving.dispose();
     _longRunningWarningTimer?.cancel();
     super.dispose();
   }
@@ -120,6 +168,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
         state.status != ImportFlowStatus.completed ||
         report == null ||
         report.committedFiles.length != 1 ||
+        report.committedFiles.single.isCatalog ||
         report.failedItems != 0 ||
         report.failedEntries.isNotEmpty ||
         report.pendingSourcePaths.isNotEmpty ||
@@ -1234,7 +1283,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
           _closeAdvancedSettings();
         } else if (state.status == ImportFlowStatus.completed ||
             state.status == ImportFlowStatus.error) {
-          _closeScreen();
+          if (!_saving.value) _closeScreen();
         }
       },
       child: Scaffold(
@@ -1406,6 +1455,79 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
         final isIncomplete =
             hasPartialFailure || (report?.isCancelled ?? false);
         final failureEntries = report?.failedEntries ?? const [];
+        if (report != null &&
+            !isIncomplete &&
+            !report.isRolledBack &&
+            !report.retryBlocked &&
+            failureEntries.isEmpty &&
+            _deriveSkippedItems(report) == 0 &&
+            report.hasCommittedFiles) {
+          final targets = importedCatalogs(report);
+          if (targets.length == 1 &&
+              report.committedFiles.every(
+                (file) =>
+                    file.path == targets.single.path ||
+                    p.isWithin(targets.single.path, file.path),
+              )) {
+            final target = targets.single;
+            final work = ref
+                .watch(collectionNotifierProvider(target.path))
+                .asData
+                ?.value;
+            if (work != null &&
+                work.isCatalog &&
+                !work.isHidden &&
+                !work.isArchived &&
+                !work.isTrashed &&
+                !work.isExternal) {
+              final item = MediaItem()..collection.value = work;
+              return SafeArea(
+                child: TagSelectorWidget(
+                  key: ValueKey(target.path),
+                  item: item,
+                  guided: true,
+                  saveInProgress: _saving,
+                  onOpenWork: () => target.isFolder
+                      ? openImportedCatalog(
+                          context,
+                          ref,
+                          target,
+                          onEmpty: _closeScreen,
+                        )
+                      : openImportedFile(context, ref, target),
+                  onViewShelf: () => _showImported(target.path),
+                  onLater: _closeScreen,
+                ),
+              );
+            }
+          } else if (targets.length > 1) {
+            return ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Text(
+                  l10n.shelfAdded,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                FilledButton.icon(
+                  icon: const Icon(Icons.sell_outlined),
+                  label: Text(l10n.shelfBulk),
+                  onPressed: () => _bulk(targets),
+                ),
+                ..._resultActions(report),
+                TextButton(
+                  onPressed: _returnToLibrary,
+                  child: Text(l10n.importReturnToLibrary),
+                ),
+                for (final target in targets)
+                  ListTile(
+                    leading: const Icon(Icons.collections_bookmark_outlined),
+                    title: Text(p.basenameWithoutExtension(target.path)),
+                    onTap: () => _showImported(target.path),
+                  ),
+              ],
+            );
+          }
+        }
         return Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
@@ -1642,8 +1764,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
               final viewShelf = await LibraryActionSheetController(ref)
                   .showTagDialog(context, target, guided: true);
               if (mounted && viewShelf) {
-                ref.read(currentTabIndexProvider.notifier).goToHome();
-                _closeScreen();
+                _showImported(catalog.path);
               }
             },
           ),
@@ -2343,4 +2464,12 @@ class _FileThumbnailImage extends ConsumerWidget {
       cleanExt,
     );
   }
+}
+
+List<ImportCommittedItem> importedCatalogs(ImportExecutionReport report) {
+  final byPath = <String, ImportCommittedItem>{
+    for (final item in [...report.destinations, ...report.committedItems])
+      if (item.isCatalog) item.path: item,
+  };
+  return byPath.values.toList();
 }

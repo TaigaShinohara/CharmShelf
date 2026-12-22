@@ -2,6 +2,8 @@ import '../../domain/models/collection.dart';
 
 import 'dart:math';
 
+import 'archive_screen.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
@@ -120,6 +122,7 @@ class CharmShelfPage extends ConsumerStatefulWidget {
 class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
   int? get selected => widget.initialId;
   String query = '';
+  bool choosing = false;
   final additional = <int>{};
   @override
   Widget build(BuildContext context) {
@@ -245,7 +248,8 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
                       }).toList();
                       final scale =
                           MediaQuery.textScalerOf(context).scale(16) / 16;
-                      final picking = items.isEmpty && filters.isEmpty;
+                      final picking =
+                          choosing && items.isEmpty && filters.isEmpty;
                       final display = picking
                           ? (ref
                                     .watch(shelfCatalogsProvider(null))
@@ -258,6 +262,12 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
                           SliverToBoxAdapter(
                             child: Column(
                               children: [
+                                if (picking)
+                                  TextButton(
+                                    onPressed: () =>
+                                        setState(() => choosing = false),
+                                    child: Text(l.commonCancel),
+                                  ),
                                 if (available.length > 1 &&
                                     choices.isNotEmpty) ...[
                                   Text(l.shelfMatchAll),
@@ -285,7 +295,33 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
                                     ),
                                   ),
                                 ],
-                                if (items.isEmpty)
+                                if (items.isEmpty &&
+                                    !picking &&
+                                    filters.isEmpty)
+                                  Column(
+                                    children: [
+                                      const SizedBox(height: 24),
+                                      Text(l.shelfNoMatches),
+                                      const SizedBox(height: 12),
+                                      FilledButton.icon(
+                                        icon: const Icon(Icons.add),
+                                        onPressed: () =>
+                                            setState(() => choosing = true),
+                                        label: Text(l.shelfAddWork),
+                                      ),
+                                      TextButton(
+                                        onPressed: () => Navigator.push(
+                                          context,
+                                          MaterialPageRoute<void>(
+                                            builder: (_) =>
+                                                const ArchiveScreen(),
+                                          ),
+                                        ),
+                                        child: Text(l.archiveTitle),
+                                      ),
+                                    ],
+                                  )
+                                else if (items.isEmpty)
                                   Padding(
                                     padding: const EdgeInsets.all(16),
                                     child: Text(
@@ -343,7 +379,13 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
                                       onTap: () {
                                         if (picking) {
                                           LibraryActionSheetController(ref)
-                                              .showTagDialog(context, work);
+                                              .showTagDialog(context, work)
+                                              .whenComplete(() {
+                                                if (mounted)
+                                                  setState(
+                                                    () => choosing = false,
+                                                  );
+                                              });
                                         } else {
                                           openShelfWork(context, ref, item);
                                         }

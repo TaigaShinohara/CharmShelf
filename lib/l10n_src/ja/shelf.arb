@@ -1,4 +1,8 @@
 {
+  "shelfAdded": "あなたの棚に加わりました",
+  "shelfAddWork": "この棚に作品を加える",
+  "shelfBulk": "まとめてチャームを付ける",
+  "shelfLeave": "棚に戻る",
   "shelfRestorePosition": "前の位置に戻す",
   "shelfNextFile": "次へ（{name}）",
   "@shelfNextFile": {

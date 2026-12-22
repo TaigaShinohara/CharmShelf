@@ -2683,6 +2683,10 @@
   "libraryBackupMetricCharms": "Charms",
   "libraryBackupMetricSize": "Size",
   "libraryBackupMetricDate": "Created",
+  "shelfAdded": "Added to your shelf",
+  "shelfAddWork": "Add a work to this shelf",
+  "shelfBulk": "Add charms together",
+  "shelfLeave": "Back to shelf",
   "shelfRestorePosition": "Restore previous position",
   "shelfNextFile": "Next ({name})",
   "@shelfNextFile": {
