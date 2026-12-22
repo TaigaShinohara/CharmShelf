@@ -484,7 +484,14 @@ class CatalogTile extends ConsumerWidget {
                   )
                 : latestCollection?.isCatalog == true &&
                       !latestCollection!.isExternal
-                ? ShelfCover(collection: latestCollection)
+                ? ShelfCover(
+                    collection: latestCollection,
+                    placeholder: Icon(
+                      fallbackIconData,
+                      color: fallbackIconColor,
+                      size: 32,
+                    ),
+                  )
                 : Icon(fallbackIconData, color: fallbackIconColor, size: 32)),
     );
   }

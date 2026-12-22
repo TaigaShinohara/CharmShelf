@@ -57,7 +57,8 @@ class _Badge extends StatelessWidget {
 }
 
 class ShelfCover extends ConsumerWidget {
-  const ShelfCover({super.key, required this.collection});
+  const ShelfCover({super.key, required this.collection, this.placeholder});
+  final Widget? placeholder;
   final MediaCollection collection;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -67,10 +68,14 @@ class ShelfCover extends ConsumerWidget {
             .value
             ?.useSecretThumbnailMode ??
         true;
-    final fallback = ColoredBox(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: const Center(child: Icon(Icons.shelves, size: AppIconSize.xxl)),
-    );
+    final fallback =
+        placeholder ??
+        ColoredBox(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          child: const Center(
+            child: Icon(Icons.shelves, size: AppIconSize.xxl),
+          ),
+        );
     Widget preview = fallback;
     if (!hidden) {
       final cover = ref
