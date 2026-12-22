@@ -76,7 +76,7 @@ class ShelfCover extends ConsumerWidget {
             child: Icon(Icons.shelves, size: AppIconSize.xxl),
           ),
         );
-    Widget preview = fallback;
+    var preview = fallback;
     if (!hidden) {
       final cover = ref
           .watch(collectionCoverThumbnailProvider(collection))
