@@ -238,6 +238,12 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(find.text('端末のファイル'), findsNothing);
+          if (!homeState.showsGuide) {
+            expect(find.text('フォルダを取り込む'), findsNothing);
+            await tester.tap(find.byTooltip('棚に追加'));
+            await tester.pumpAndSettle();
+          }
+
           expect(find.text('フォルダを取り込む'), findsOneWidget);
           expect(find.text('ファイルを取り込む'), findsOneWidget);
           expect(
@@ -411,6 +417,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      if (hasImported) {
+        expect(find.text('フォルダを取り込む'), findsNothing);
+        await tester.tap(find.byTooltip('棚に追加'));
+        await tester.pumpAndSettle();
+      }
       expect(find.text('フォルダを取り込む'), findsOneWidget);
       expect(find.text('ファイルを取り込む'), findsOneWidget);
       await tester.ensureVisible(find.byKey(const ValueKey('home-add-files')));
@@ -523,6 +534,9 @@ void main() {
     expect(prefs.getBool(personalImportGuideDismissedKey), isTrue);
     expect(shared_find.findAppText('最初の取り込み'), findsNothing);
     expect(find.text('見本のカタログを見る'), findsOneWidget);
+    expect(find.text('フォルダを取り込む'), findsNothing);
+    await tester.tap(find.byTooltip('棚に追加'));
+    await tester.pumpAndSettle();
     final folderButton = find.byKey(const ValueKey('home-add-folders'));
     final fileButton = find.byKey(const ValueKey('home-add-files'));
     expect(folderButton, findsOneWidget);

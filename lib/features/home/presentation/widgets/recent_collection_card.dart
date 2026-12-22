@@ -24,12 +24,49 @@ class RecentCollectionCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final alias = collection.alias?.trim() ?? '';
+    return RecentHistoryCard(
+      title: alias.isEmpty ? collection.title : alias,
+      subtitle: alias.isEmpty || alias == collection.title
+          ? ''
+          : collection.title,
+      preview: ShelfCover(collection: collection),
+      onTap: onTap,
+      onActions: onActions,
+      badges: [
+        if (collection.isHidden)
+          const _Badge(icon: Icons.visibility_off_outlined),
+        if (collection.isFavorite) const _Badge(icon: Icons.favorite_outlined),
+      ],
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge({required this.icon});
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.all(2),
+    padding: const EdgeInsets.all(4),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surface,
+      shape: BoxShape.circle,
+    ),
+    child: Icon(icon, size: 16),
+  );
+}
+
+class ShelfCover extends ConsumerWidget {
+  const ShelfCover({super.key, required this.collection});
+  final MediaCollection collection;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final hidden =
         ref
             .watch(privacySettingsNotifierProvider)
             .value
             ?.useSecretThumbnailMode ??
-        false;
+        true;
     final fallback = ColoredBox(
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: const Center(child: Icon(Icons.shelves, size: AppIconSize.xxl)),
@@ -58,34 +95,7 @@ class RecentCollectionCard extends ConsumerWidget {
         );
       }
     }
-    return RecentHistoryCard(
-      title: alias.isEmpty ? collection.title : alias,
-      subtitle: alias.isEmpty || alias == collection.title
-          ? ''
-          : collection.title,
-      preview: preview,
-      onTap: onTap,
-      onActions: onActions,
-      badges: [
-        if (collection.isHidden)
-          const _Badge(icon: Icons.visibility_off_outlined),
-        if (collection.isFavorite) const _Badge(icon: Icons.favorite_outlined),
-      ],
-    );
-  }
-}
 
-class _Badge extends StatelessWidget {
-  const _Badge({required this.icon});
-  final IconData icon;
-  @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.all(2),
-    padding: const EdgeInsets.all(4),
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surface,
-      shape: BoxShape.circle,
-    ),
-    child: Icon(icon, size: 16),
-  );
+    return preview;
+  }
 }

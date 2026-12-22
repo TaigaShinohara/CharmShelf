@@ -526,7 +526,7 @@ class LibraryActionSheetController {
                       item.parentPath?.isNotEmpty == true &&
                       (item.isImage || item.isVideo)
                   ? SnackBarAction(
-                      label: l10n.viewerSetAsFolderCover,
+                      label: l10n.shelfRestoreCover,
                       onPressed: () {
                         if (context.mounted) setAsFolderCover(context, item);
                       },

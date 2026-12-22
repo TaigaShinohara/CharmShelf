@@ -67,6 +67,16 @@ class HomeDiscovery extends ConsumerWidget {
       if (tags.length >= 5) break;
     }
     final first = works.length == 1 ? works.single : null;
+    final featured = works
+        .where(
+          (w) =>
+              !excluded.contains(w.path) &&
+              !w.collection.value!.isFavorite &&
+              !again.contains(w) &&
+              w != first,
+        )
+        .take(4)
+        .toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -101,7 +111,7 @@ class HomeDiscovery extends ConsumerWidget {
                   ),
                   onPressed: () => browseCharms(context),
                   icon: const Icon(Icons.sell_outlined),
-                  label: Text(l.shelfExplore),
+                  label: Text(tags.isEmpty ? l.shelfExplore : l.shelfMood),
                 ),
               ),
               if ((again.isNotEmpty || !enabled) && prefs != null)
@@ -132,6 +142,20 @@ class HomeDiscovery extends ConsumerWidget {
                     size: AppTagSize.large,
                     color: t.getEffectiveColor(context, null),
                     onTap: () => browseCharms(context, t),
+                  ),
+              ],
+            ),
+          ),
+        if (featured.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: RecentHistoryGrid(
+              children: [
+                for (final item in featured)
+                  RecentCollectionCard(
+                    collection: item.collection.value!,
+                    onTap: () => openShelfWork(context, ref, item),
+                    onActions: () => onActions(item.collection.value!),
                   ),
               ],
             ),

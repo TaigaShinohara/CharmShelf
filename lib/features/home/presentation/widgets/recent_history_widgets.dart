@@ -37,7 +37,7 @@ class RecentHistorySection<T> extends ConsumerWidget {
         !state.isLoading &&
         !state.hasError &&
         items != null &&
-        items.isEmpty) {
+        shown.isEmpty) {
       return const SizedBox.shrink();
     }
     final body = state.when(
@@ -168,11 +168,7 @@ class RecentHistoryGrid extends StatelessWidget {
                 .floor()
                 .clamp(1, children.length.clamp(1, 4));
         final width = (constraints.maxWidth - 8 * (columns - 1)) / columns;
-        // Wide cards use a compact row; narrow cards keep the image above the
-        // details. Both reserve more text space for accessibility settings.
-        final height = width >= 300
-            ? (96 * scale + 32).clamp(128.0, double.infinity)
-            : width * .75 + 32 + 96 * scale;
+        final height = (width * .75).clamp(0.0, 208.0) + 26 + 94 * scale;
         return Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -245,19 +241,16 @@ class RecentHistoryCard extends StatelessWidget {
                             ),
                         ],
                       );
-                      if (constraints.maxWidth >= 300) {
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            SizedBox(width: 112, child: image),
-                            Expanded(child: details),
-                          ],
-                        );
-                      }
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          AspectRatio(aspectRatio: 4 / 3, child: image),
+                          SizedBox(
+                            height: (constraints.maxWidth * .75).clamp(
+                              0.0,
+                              208.0,
+                            ),
+                            child: image,
+                          ),
                           Expanded(child: details),
                         ],
                       );
@@ -303,7 +296,7 @@ class RecentHistoryCard extends StatelessWidget {
           style: theme.textTheme.labelLarge,
         ),
       ),
-      const Spacer(),
+      const SizedBox(height: 2),
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 4, 48, 12),
         child: Column(

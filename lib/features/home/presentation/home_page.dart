@@ -187,13 +187,41 @@ class _HomePageState extends ConsumerState<HomePage> {
                     IconButton(
                       icon: const Icon(Icons.add),
                       tooltip: l10n.shelfAdd,
-                      onPressed: () {
-                        ref
-                            .read(pendingLibraryLaunchActionProvider.notifier)
-                            .requestAddMenu();
-                        ref
-                            .read(currentTabIndexProvider.notifier)
-                            .goToLibrary();
+                      onPressed: () async {
+                        final action = await showModalBottomSheet<String>(
+                          context: context,
+                          builder: (sheet) => SafeArea(
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.all(20),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _HomeImportActions(
+                                    onImportFolder: () =>
+                                        Navigator.pop(sheet, 'import_folder'),
+                                    onImportFile: () =>
+                                        Navigator.pop(sheet, 'import_file'),
+                                  ),
+                                  TextButton.icon(
+                                    onPressed: () =>
+                                        Navigator.pop(sheet, 'folder'),
+                                    icon: const Icon(
+                                      Icons.create_new_folder_outlined,
+                                    ),
+                                    label: Text(l10n.libraryCreateNewFolder),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                        if (context.mounted && action != null) {
+                          await _actionHandler.handleAddAction(
+                            action,
+                            context,
+                            ref,
+                          );
+                        }
                       },
                     ),
                   IconButton(
@@ -207,7 +235,9 @@ class _HomePageState extends ConsumerState<HomePage> {
               const SliverPadding(padding: AppSpacing.verticalXs),
               SliverToBoxAdapter(
                 child: RecentHistorySection<RecentlyOpenedFile>(
-                  title: l10n.homeLastOpenedTitle,
+                  title: latest?.hasProgress == true
+                      ? l10n.shelfContinue
+                      : l10n.homeLastOpenedTitle,
                   preview: (items) => items.take(1).toList(),
                   icon: const Icon(Icons.history_outlined),
                   provider: recentlyOpenedFilesProvider,
@@ -218,16 +248,6 @@ class _HomePageState extends ConsumerState<HomePage> {
                   ),
                 ),
               ),
-              if (latest?.catalog != null &&
-                  latest!.catalog!.path != latest.item.path)
-                SliverToBoxAdapter(
-                  child: TextButton.icon(
-                    onPressed: () =>
-                        _handleCollectionTap(context, ref, latest.catalog!),
-                    icon: const CatalogizeIcon(),
-                    label: Text(l10n.importOpenCatalog),
-                  ),
-                ),
               if (mature)
                 SliverToBoxAdapter(
                   child: HomeDiscovery(
@@ -250,8 +270,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                 child: RecentHistorySection<MediaCollection>(
                   title: l10n.homeRecentlyViewedTitle,
                   preview: (items) => items
-                      .where((c) => c.path != currentPath)
-                      .take(1)
+                      .where((c) => c.path != currentPath && !c.isFavorite)
+                      .take(2)
                       .toList(),
                   icon: const CatalogizeIcon(),
                   provider: recentlyViewedCollectionsProvider,
@@ -303,15 +323,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                       ),
                       const SliverPadding(padding: AppSpacing.verticalXl),
                     ],
-                    if (!showStarter) ...[
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: _importActions(),
-                        ),
-                      ),
-                      if (personalState.value?.hasImported != true) sampleEntry,
-                    ],
+                    if (!showStarter &&
+                        personalState.value?.hasImported != true)
+                      sampleEntry,
                   ];
                 },
                 loading: () => [
