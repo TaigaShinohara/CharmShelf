@@ -1,3 +1,5 @@
+import 'package:private_shelf/features/settings/domain/models/privacy_settings.dart';
+import 'package:private_shelf/features/settings/presentation/providers/privacy_settings_provider.dart';
 import 'package:private_shelf/features/library/presentation/screens/charm_shelf.dart';
 
 import 'dart:convert';
@@ -44,6 +46,14 @@ import 'package:private_shelf/features/library/presentation/screens/import_selec
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 
 import '../../../shared/finders.dart' as shared_find;
+
+class _PreviewPrivacy extends PrivacySettingsNotifier {
+  _PreviewPrivacy(this.secret);
+  final bool secret;
+  @override
+  Future<PrivacySettings> build() async =>
+      PrivacySettings(useSecretThumbnailMode: secret);
+}
 
 class _HistoryRepository extends Mock implements ViewingHistoryRepository {}
 
@@ -866,6 +876,19 @@ void main() {
     expect(find.byKey(const ValueKey('home-recent-preview')), findsOneWidget);
     expect(find.byType(Image), findsOneWidget);
     expect(find.byIcon(Icons.image_outlined), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(
+      _homeApp(
+        items: [item],
+        hasImported: true,
+        lastOpened: item,
+        documentsPath: dir.path,
+        secretPreview: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(Image), findsNothing);
+    expect(find.byIcon(Icons.image_outlined), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
@@ -879,6 +902,7 @@ Widget _homeApp({
   bool dark = false,
   SharedPreferences? prefs,
   String? documentsPath,
+  bool secretPreview = false,
   double textScale = 1,
   ViewingHistoryRepository? repository,
 }) => ProviderScope(
@@ -895,6 +919,10 @@ Widget _homeApp({
     if (repository != null)
       viewingHistoryRepositoryProvider.overrideWith((ref) async => repository),
     hapticsEnabledProvider.overrideWith((ref) => false),
+    if (documentsPath != null)
+      privacySettingsNotifierProvider.overrideWith(
+        () => _PreviewPrivacy(secretPreview),
+      ),
     if (documentsPath != null)
       appDocumentsPathSyncProvider.overrideWithValue(documentsPath),
     homeLibraryItemsProvider.overrideWith((ref) => Stream.value(items)),

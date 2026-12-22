@@ -58,12 +58,14 @@ class MediaViewerTopOverlay extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            l10n.settingsFileName,
-            style: Theme.of(context).textTheme.labelMedium,
-          ),
-          SelectableText(p.basename(item.path)),
-          const SizedBox(height: 12),
+          if (work != null && work.notes?.trim().isNotEmpty == true)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: SelectableText(
+                work.notes!.trim(),
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+            ),
           if (work != null)
             TextButton.icon(
               onPressed: () =>
@@ -117,6 +119,12 @@ class MediaViewerTopOverlay extends ConsumerWidget {
                 );
               },
             ),
+          Text(
+            l10n.settingsFileName,
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+          SelectableText(p.basename(item.path)),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 12,
             runSpacing: 4,

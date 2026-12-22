@@ -6,6 +6,7 @@ import 'dart:io';
 import '../../../library/data/repositories/viewing_history_repository.dart';
 
 import 'recent_history_widgets.dart';
+import '../../../library/presentation/widgets/work_artwork.dart';
 import 'recent_collection_card.dart';
 import '../../../library/presentation/widgets/file_action_sheet.dart';
 import '../../../../shared/widgets/sheets/app_bottom_sheet.dart';
@@ -15,17 +16,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../../core/providers/path_provider.dart';
-import '../../../../core/router/app_router.dart';
+import '../../../library/presentation/helpers/catalog_navigation_helper.dart';
 import '../../../../core/theme/app_tokens.dart';
 import '../../../../gen_l10n/app_localizations.dart';
 import '../../../library/domain/models/media_item.dart';
 import '../../../library/domain/models/recently_opened_file.dart';
-import '../../../library/domain/models/viewer_source_context.dart';
+
 import '../../../library/presentation/providers/external_thumbnail_provider.dart';
 import '../../../library/presentation/providers/player_notifier.dart';
 import '../../../library/presentation/providers/secret_mode_provider.dart';
 import '../../../library/presentation/providers/viewing_history_provider.dart';
 import '../../../settings/presentation/providers/privacy_settings_provider.dart';
+
+// One undo slot per app session, scoped to the exact file.
+final _previousPosition = Provider((ref) => <String, ReadingProgress>{});
+
+enum _PositionChange { restart, restore }
 
 class LastOpenedFileCard extends ConsumerStatefulWidget {
   const LastOpenedFileCard({super.key, required this.entry});
@@ -40,7 +46,7 @@ class LastOpenedFileCard extends ConsumerStatefulWidget {
 class _LastOpenedFileCardState extends ConsumerState<LastOpenedFileCard> {
   bool _opening = false;
 
-  Future<void> _open({bool restart = false}) async {
+  Future<void> _open({_PositionChange? change}) async {
     if (_opening) return;
     final requestedUid = widget.item.uid;
     setState(() => _opening = true);
@@ -64,12 +70,36 @@ class _LastOpenedFileCardState extends ConsumerState<LastOpenedFileCard> {
         _unavailable();
         return;
       }
-      if (restart) {
+      final undo = ref.read(_previousPosition);
+      final previous = undo[item.uid];
+      if (change != null) {
         final progress = await repository.progress(
           item,
           File(p.join(ref.read(appDocumentsPathSyncProvider), item.path)),
         );
-        await progress?.save();
+        if (!mounted ||
+            progress == null ||
+            hidden != (ref.read(secretModeProvider).value ?? false)) {
+          return;
+        }
+        if (change == _PositionChange.restart) {
+          if (progress.page == null && progress.seconds == null) return;
+          await progress.writePosition();
+          undo
+            ..clear()
+            ..[item.uid!] = progress;
+        } else {
+          if (previous == null || previous.identity != progress.identity) {
+            undo.remove(item.uid);
+            _unavailable();
+            return;
+          }
+          await progress.writePosition(
+            page: previous.page,
+            seconds: previous.seconds,
+          );
+          undo.remove(item.uid);
+        }
         if (!mounted ||
             hidden != (ref.read(secretModeProvider).value ?? false)) {
           return;
@@ -77,21 +107,21 @@ class _LastOpenedFileCardState extends ConsumerState<LastOpenedFileCard> {
       }
       final player = ref.read(playerNotifierProvider);
       if (player.currentItem?.uid == item.uid && player.currentItem != null) {
-        if (restart) {
-          await ref.read(playerNotifierProvider.notifier).seekToStart();
+        if (change != null) {
+          await ref
+              .read(playerNotifierProvider.notifier)
+              .seekToPosition(
+                Duration(
+                  seconds: change == _PositionChange.restart
+                      ? 0
+                      : previous?.seconds ?? 0,
+                ),
+              );
           if (!mounted) return;
         }
         ref.read(playerNotifierProvider.notifier).expand();
       } else {
-        await MediaViewerRoute(
-          id: item.id,
-          $extra: ViewerRouteArgs(
-            initialItem: item,
-            sourceContext: ViewerSourceContext.folder(
-              parentPath: item.parentPath,
-            ),
-          ),
-        ).push<void>(context);
+        await openShelfFile(context, ref, item);
       }
     } catch (_) {
       if (mounted) _unavailable();
@@ -120,11 +150,25 @@ class _LastOpenedFileCardState extends ConsumerState<LastOpenedFileCard> {
         _unavailable();
         return;
       }
-      await showAppBottomSheet(
+      final change = await showAppBottomSheet<_PositionChange>(
         context,
         showCloseButton: true,
-        child: FileActionSheet(item: item),
+        child: Builder(
+          builder: (sheet) => FileActionSheet(
+            item: item,
+            onRestart: widget.entry.hasProgress
+                ? () => Navigator.pop(sheet, _PositionChange.restart)
+                : null,
+            onRestorePosition: ref.read(_previousPosition).containsKey(item.uid)
+                ? () => Navigator.pop(sheet, _PositionChange.restore)
+                : null,
+          ),
+        ),
       );
+      if (change != null && mounted) {
+        _opening = false;
+        await _open(change: change);
+      }
     } catch (_) {
       if (mounted) _unavailable();
     } finally {
@@ -158,16 +202,25 @@ class _LastOpenedFileCardState extends ConsumerState<LastOpenedFileCard> {
         : catalog.title;
     final duplicateName =
         catalogName == title || catalogName == filename || catalogName == name;
-    Widget card(String label, {VoidCallback? reset}) => RecentHistoryCard(
+    Widget card(String label) => RecentHistoryCard(
       title: title,
       subtitle: isFileCatalog || duplicateName ? '' : catalogName,
       metadata: label,
-      onRestart: reset,
-      preview:
-          catalog != null &&
-              (widget.item.isAudio || widget.item.isPdf) &&
-              !catalog.isExternal &&
-              !catalog.isHidden
+
+      preview: widget.item.isVideo || widget.item.isAudio
+          ? SizedBox.expand(
+              key: const ValueKey('home-recent-preview'),
+              child: WorkArtwork(
+                item: widget.item,
+                catalog: catalog,
+                onShelf: true,
+                iconSize: 48,
+              ),
+            )
+          : catalog != null &&
+                widget.item.isPdf &&
+                !catalog.isExternal &&
+                !catalog.isHidden
           ? ShelfCover(collection: catalog)
           : _RecentFilePreview(item: widget.item),
       tapKey: const ValueKey('home-open-recent'),
@@ -192,7 +245,6 @@ class _LastOpenedFileCardState extends ConsumerState<LastOpenedFileCard> {
               : l.shelfTime(
                   '${seconds! ~/ 60}:${(seconds % 60).toString().padLeft(2, "0")}',
                 ),
-          reset: () => _open(restart: true),
         );
       },
     );
@@ -222,7 +274,7 @@ class _RecentFilePreview extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final hidePicture = ref.watch(
       privacySettingsNotifierProvider.select(
-        (settings) => settings.value?.useSecretThumbnailMode ?? false,
+        (settings) => settings.value?.useSecretThumbnailMode ?? true,
       ),
     );
     final picture = hidePicture ? null : _picture(context, ref);

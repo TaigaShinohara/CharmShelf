@@ -1,4 +1,9 @@
 import 'dart:async';
+
+import 'package:private_shelf/features/library/domain/models/tag_facet.dart';
+import 'package:private_shelf/features/library/presentation/providers/tag_facet_view_model.dart';
+import 'package:private_shelf/features/library/presentation/providers/tag_view_model.dart';
+
 import 'package:private_shelf/features/library/presentation/providers/catalog_viewer_items_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,6 +27,11 @@ import 'package:private_shelf/features/library/presentation/providers/media_filt
 import 'package:private_shelf/features/library/presentation/screens/import_results_screen.dart';
 import 'package:private_shelf/features/library/presentation/screens/import_selection_screen.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
+
+class _EmptyFacets extends TagFacetListViewModel {
+  @override
+  Stream<List<TagFacet>> build() => Stream.value([]);
+}
 
 class _Repository extends Mock implements MediaRepository {}
 
@@ -81,9 +91,8 @@ class _Fixture {
         call.positionalArguments.single == folder.path ? collection : null,
       ),
     );
-    when(
-      () => repository.getAll(filter: any(named: 'filter')),
-    ).thenAnswer((_) async => Result.success([...files, existing]));
+    when(() => repository.getAll(filter: any(named: 'filter')))
+        .thenAnswer((_) async => Result.success([...files, existing]));
     report = ImportExecutionReport(
       totalItems: importedCount,
       processedItems: importedCount,
@@ -197,6 +206,8 @@ Future<void> _pump(
     ProviderScope(
       overrides: [
         hapticsEnabledProvider.overrideWith((ref) => false),
+        tagFacetListViewModelProvider.overrideWith(_EmptyFacets.new),
+        visibleTagListProvider.overrideWith((_) => const AsyncData([])),
         mediaRepositoryProvider.overrideWith((ref) async => fixture.repository),
         importFlowNotifierProvider.overrideWith(
           () => _CompletedFlow(fixture.report, status),

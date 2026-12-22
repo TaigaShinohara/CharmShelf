@@ -223,9 +223,9 @@
   "commonCancelling": "キャンセル中…",
   "commonCopyPath": "パスをコピー",
   "commonArchive": "アーカイブ",
-  "commonUnarchive": "アーカイブ解除",
+  "commonUnarchive": "棚に戻す",
   "commonArchiveSuccess": "アーカイブしました",
-  "commonUnarchiveSuccess": "アーカイブを解除しました",
+  "commonUnarchiveSuccess": "棚に戻しました",
   "commonFailedItemsOthers": "…ほか {count} 件",
   "@commonFailedItemsOthers": {
     "placeholders": {

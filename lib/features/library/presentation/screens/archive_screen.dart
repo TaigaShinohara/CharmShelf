@@ -1,3 +1,4 @@
+import '../../../home/presentation/widgets/home_discovery.dart';
 import '../helpers/catalog_visibility_confirmation.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -59,8 +60,7 @@ class ArchiveScreen extends ConsumerWidget {
                 sliver: SliverList(
                   delegate: SliverChildBuilderDelegate((context, index) {
                     final collection = collections[index];
-                    if (collection.favoriteItem != null ||
-                        collection.path == focusPath) {
+                    if (collection.favoriteItem != null) {
                       return ListTile(
                         title: Text(collection.title),
                         trailing: IconButton(
@@ -72,29 +72,39 @@ class ArchiveScreen extends ConsumerWidget {
                         onTap: () => _handleUnarchive(context, ref, collection),
                       );
                     }
-                    return CatalogTile(
-                      path: collection.path,
-                      title: collection.title,
-                      alias: collection.alias,
-                      isFavorite: collection.isFavorite,
-                      tier: collection.mediaTier,
-                      isSimpleDisplay: ref.watch(globalSimpleDisplayProvider),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.unarchive_outlined),
-                        tooltip: l10n.commonUnarchive,
-                        onPressed: () =>
-                            _handleUnarchive(context, ref, collection),
+                    final focused = collection.path == focusPath;
+                    return ColoredBox(
+                      color: focused
+                          ? Theme.of(context).colorScheme.secondaryContainer
+                          : Colors.transparent,
+                      child: CatalogTile(
+                        path: collection.path,
+                        title: collection.title,
+                        alias: collection.alias,
+                        isFavorite: collection.isFavorite,
+                        tier: collection.mediaTier,
+                        isSimpleDisplay: ref.watch(globalSimpleDisplayProvider),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.unarchive_outlined),
+                          tooltip: l10n.commonUnarchive,
+                          onPressed: () =>
+                              _handleUnarchive(context, ref, collection),
+                        ),
+                        onTap: () {
+                          if (focused) {
+                            _handleUnarchive(context, ref, collection);
+                            return;
+                          }
+                          showAppBottomSheet<void>(
+                            context,
+                            child: CollectionActionSheet(
+                              collectionPath: collection.path,
+                              initialTitle: collection.title,
+                              showSelectAction: false,
+                            ),
+                          );
+                        },
                       ),
-                      onTap: () {
-                        showAppBottomSheet<void>(
-                          context,
-                          child: CollectionActionSheet(
-                            collectionPath: collection.path,
-                            initialTitle: collection.title,
-                            showSelectAction: false,
-                          ),
-                        );
-                      },
                     );
                   }, childCount: collections.length),
                 ),
@@ -154,6 +164,21 @@ class ArchiveScreen extends ConsumerWidget {
         snackBar.success(
           context: context,
           message: l10n.commonUnarchiveSuccess,
+          action: SnackBarAction(
+            label: l10n.shelfOrigin,
+            onPressed: () {
+              if (!context.mounted) {
+                return;
+              }
+              if (collection.isCatalog && !collection.isExternal) {
+                ref.read(shelfFocusProvider.notifier).show(collection.path);
+                ref.read(currentTabIndexProvider.notifier).goToHome();
+              } else {
+                ref.read(currentTabIndexProvider.notifier).goToLibrary();
+              }
+              Navigator.of(context).maybePop();
+            },
+          ),
         );
       } else {
         final error = result.errorOrNull;

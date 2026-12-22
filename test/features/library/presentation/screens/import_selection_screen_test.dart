@@ -1,10 +1,14 @@
 import '../../../../helpers/visual_review_capture.dart';
+
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
+
 import 'dart:convert';
 import 'dart:async';
+
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:private_shelf/features/library/application/use_cases/advanced_import_use_case.dart';
 import 'package:private_shelf/features/library/presentation/providers/internal_import_service_provider.dart';
+
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +21,7 @@ import 'package:private_shelf/features/library/domain/models/import_catalog_mode
 import 'package:private_shelf/features/library/domain/models/import_execution_report.dart';
 import 'package:private_shelf/features/library/presentation/providers/import_flow_provider.dart';
 import 'package:private_shelf/features/library/presentation/screens/import_selection_screen.dart';
+
 import '../../../../helpers/test_helpers.dart';
 
 Widget _reviewApp(
@@ -31,9 +36,8 @@ Widget _reviewApp(
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(
-        context,
-      ).copyWith(textScaler: TextScaler.linear(textScale)),
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: TextScaler.linear(textScale)),
       child: RepaintBoundary(key: reviewBoundaryKey, child: child!),
     ),
     home: child,
@@ -288,6 +292,38 @@ class _TestAppLifecycleBackgroundNotifier extends AppLifecycleNotifier {
 }
 
 void main() {
+  test(
+    'bulk charms target unique catalog works, never ordinary child files',
+    () {
+      const folder = ImportCommittedItem(
+        id: 1,
+        path: 'library/A',
+        sourcePath: '',
+        isFolder: true,
+        isCatalog: true,
+      );
+      const file = ImportCommittedItem(
+        id: 2,
+        path: 'library/A/1.png',
+        sourcePath: '1.png',
+      );
+      const work = ImportCommittedItem(
+        id: 3,
+        path: 'library/song.mp3',
+        sourcePath: 'song.mp3',
+        isCatalog: true,
+      );
+      const report = ImportExecutionReport(
+        totalItems: 2,
+        processedItems: 2,
+        failedItems: 0,
+        failureThresholdCount: 1,
+        committedItems: [folder, file, work],
+        destinations: [folder],
+      );
+      expect(importedCatalogs(report), [folder, work]);
+    },
+  );
   setUpAll(loadReviewFonts);
   testWidgets('短時間のインポートでは中断警告を表示しない', (tester) async {
     await tester.pumpWidget(
@@ -709,9 +745,9 @@ void main() {
     await tester.pump();
     expect(duplicateFinished, isTrue);
     final prefs = await SharedPreferences.getInstance();
-    final marker =
-        jsonDecode(prefs.getString('import_flow_draft_session_v1')!)
-            as Map<String, dynamic>;
+    final marker = jsonDecode(
+      prefs.getString('import_flow_draft_session_v1')!,
+    ) as Map<String, dynamic>;
     expect(marker['status'], 'importing');
     expect(
       container.read(importFlowNotifierProvider).status,

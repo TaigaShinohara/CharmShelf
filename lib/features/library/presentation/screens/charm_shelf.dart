@@ -1,8 +1,11 @@
+import '../../domain/models/collection.dart';
+
 import 'dart:math';
+
+import 'archive_screen.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:private_shelf/core/router/app_router.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 import 'package:private_shelf/features/home/presentation/widgets/recent_collection_card.dart';
 import 'package:private_shelf/shared/widgets/sheets/app_bottom_sheet.dart';
@@ -16,7 +19,6 @@ import '../../data/repositories/media_repository_provider.dart';
 import '../../domain/models/media_filter.dart';
 import '../../domain/models/media_item.dart';
 import '../../domain/models/tag.dart';
-import '../../domain/models/viewer_source_context.dart';
 import '../helpers/catalog_navigation_helper.dart';
 import '../providers/tag_view_model.dart';
 import '../styles/tag_styles.dart';
@@ -58,15 +60,16 @@ bool canBrowseCatalog(MediaItem item) {
 Future<void> openShelfWork(
   BuildContext context,
   WidgetRef ref,
-  MediaItem item,
-) async {
+  MediaItem item, {
+  MediaCollection? expected,
+}) async {
   final repo = await ref.read(mediaRepositoryProvider.future);
   final current = (await repo.getById(item.id)).dataOrNull;
   final live = (await repo.getCollectionByPath(item.path)).dataOrNull;
   if (!context.mounted || ModalRoute.of(context)?.isCurrent == false) return;
   if (live == null ||
       live.path != item.path ||
-      live.id != item.collection.value?.id ||
+      live.id != (expected ?? item.collection.value)?.id ||
       !live.isCatalog ||
       live.isExternal ||
       live.isHidden ||
@@ -79,7 +82,7 @@ Future<void> openShelfWork(
       current.isArchived ||
       current.isTrashed ||
       current.isMissing ||
-      !canBrowseCatalog(item)) {
+      (expected == null && !canBrowseCatalog(item))) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(AppLocalizations.of(context)!.homeRecentUnavailable),
@@ -99,13 +102,7 @@ Future<void> openShelfWork(
       ),
     );
   } else {
-    await MediaViewerRoute(
-      id: item.id,
-      $extra: ViewerRouteArgs(
-        initialItem: item,
-        sourceContext: ViewerSourceContext.customList([item]),
-      ),
-    ).push<void>(context);
+    await openShelfFile(context, ref, current);
   }
 }
 
@@ -125,6 +122,7 @@ class CharmShelfPage extends ConsumerStatefulWidget {
 class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
   int? get selected => widget.initialId;
   String query = '';
+  bool choosing = false;
   final additional = <int>{};
   @override
   Widget build(BuildContext context) {
@@ -250,7 +248,8 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
                       }).toList();
                       final scale =
                           MediaQuery.textScalerOf(context).scale(16) / 16;
-                      final picking = items.isEmpty && filters.isEmpty;
+                      final picking =
+                          choosing && items.isEmpty && filters.isEmpty;
                       final display = picking
                           ? (ref
                                     .watch(shelfCatalogsProvider(null))
@@ -263,6 +262,12 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
                           SliverToBoxAdapter(
                             child: Column(
                               children: [
+                                if (picking)
+                                  TextButton(
+                                    onPressed: () =>
+                                        setState(() => choosing = false),
+                                    child: Text(l.commonCancel),
+                                  ),
                                 if (available.length > 1 &&
                                     choices.isNotEmpty) ...[
                                   Text(l.shelfMatchAll),
@@ -290,7 +295,33 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
                                     ),
                                   ),
                                 ],
-                                if (items.isEmpty)
+                                if (items.isEmpty &&
+                                    !picking &&
+                                    filters.isEmpty)
+                                  Column(
+                                    children: [
+                                      const SizedBox(height: 24),
+                                      Text(l.shelfNoMatches),
+                                      const SizedBox(height: 12),
+                                      FilledButton.icon(
+                                        icon: const Icon(Icons.add),
+                                        onPressed: () =>
+                                            setState(() => choosing = true),
+                                        label: Text(l.shelfAddWork),
+                                      ),
+                                      TextButton(
+                                        onPressed: () => Navigator.push(
+                                          context,
+                                          MaterialPageRoute<void>(
+                                            builder: (_) =>
+                                                const ArchiveScreen(),
+                                          ),
+                                        ),
+                                        child: Text(l.archiveTitle),
+                                      ),
+                                    ],
+                                  )
+                                else if (items.isEmpty)
                                   Padding(
                                     padding: const EdgeInsets.all(16),
                                     child: Text(
@@ -348,7 +379,14 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
                                       onTap: () {
                                         if (picking) {
                                           LibraryActionSheetController(ref)
-                                              .showTagDialog(context, work);
+                                              .showTagDialog(context, work)
+                                              .whenComplete(() {
+                                                if (mounted) {
+                                                  setState(
+                                                    () => choosing = false,
+                                                  );
+                                                }
+                                              });
                                         } else {
                                           openShelfWork(context, ref, item);
                                         }

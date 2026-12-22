@@ -68,6 +68,7 @@ class ViewingHistoryRepository {
           await _isar.viewingHistorys.put(current);
         });
       },
+      identity: identity,
     );
   }
 
@@ -316,7 +317,8 @@ class ViewingHistoryRepository {
 }
 
 class ReadingProgress {
-  ReadingProgress(this.page, this.seconds, this._write);
+  ReadingProgress(this.page, this.seconds, this._write, {this.identity});
+  final String? identity;
   final int? page;
   final int? seconds;
   final Future<void> Function(int?, int?) _write;
@@ -326,6 +328,8 @@ class ReadingProgress {
       ? position
       : null;
 
+  Future<void> writePosition({int? page, int? seconds}) =>
+      _write(page, seconds);
   Future<void> save({int? page, int? seconds}) async {
     try {
       await _write(page, seconds);

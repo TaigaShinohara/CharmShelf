@@ -363,7 +363,7 @@ void main() {
         tester.element(find.byType(MediaViewerBottomOverlay)),
       )!;
       expect(
-        find.text(l10n.viewerPagePosition(sliderValue, 10)),
+        find.text(l10n.viewerFilePosition(sliderValue, 10)),
         findsOneWidget,
       );
 

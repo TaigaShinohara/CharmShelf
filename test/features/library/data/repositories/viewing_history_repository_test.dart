@@ -88,6 +88,13 @@ void main() {
       final bookmark = (await repository.progress(item, pdf))!;
       await bookmark.save(page: 42);
       await repository.record(item);
+      final saved = (await repository.progress(item, pdf))!;
+      expect(saved.page, 42);
+      await saved.writePosition();
+      final restarted = (await repository.progress(item, pdf))!;
+      expect(restarted.page, isNull);
+      expect(restarted.identity, saved.identity);
+      await restarted.writePosition(page: saved.page);
       expect((await repository.progress(item, pdf))!.page, 42);
       await pdf.writeAsString('different file');
       expect((await repository.progress(item, pdf))!.page, isNull);

@@ -32,6 +32,9 @@ import 'package:skeletonizer/skeletonizer.dart';
 class TagSelectorWidget extends ConsumerStatefulWidget {
   final MediaItem item;
   final bool guided;
+  final VoidCallback? onViewShelf;
+  final VoidCallback? onOpenWork;
+  final VoidCallback? onLater;
   final VoidCallback? onTagChanged;
   final ValueNotifier<bool>? saveInProgress;
 
@@ -39,6 +42,9 @@ class TagSelectorWidget extends ConsumerStatefulWidget {
     super.key,
     required this.item,
     this.guided = false,
+    this.onViewShelf,
+    this.onOpenWork,
+    this.onLater,
     this.onTagChanged,
     this.saveInProgress,
   });
@@ -621,7 +627,7 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
           },
           error: (e, stack) {
             AppLogger.e(LogTag.ui, 'Error loading tags', e, stack);
-            return const SizedBox();
+            return _tagFailure(l10n);
           },
           loading: () =>
               Skeletonizer(enabled: true, child: _buildSkeleton(context, l10n)),
@@ -629,7 +635,7 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
       },
       error: (e, stack) {
         AppLogger.e(LogTag.ui, 'Error loading facets', e, stack);
-        return const SizedBox();
+        return _tagFailure(l10n);
       },
       loading: () =>
           Skeletonizer(enabled: true, child: _buildSkeleton(context, l10n)),
@@ -640,6 +646,22 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
     );
   }
 
+  Widget _tagFailure(AppLocalizations l) => Center(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TextButton(
+          onPressed: () {
+            ref.invalidate(visibleTagListProvider);
+            ref.invalidate(tagFacetListViewModelProvider);
+          },
+          child: Text(l.commonRetry),
+        ),
+        if (widget.onLater != null)
+          TextButton(onPressed: widget.onLater, child: Text(l.shelfLater)),
+      ],
+    ),
+  );
   Widget _guidedSelection(AppLocalizations l, List<Tag> tags) {
     final work = widget.item.collection.value!;
     final busy = !_initialized || _isCreating || _isSyncing;
@@ -714,13 +736,22 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
         if (_pendingCreatedTag case final retry?)
           _buildCreateAction(l, name: retry.name),
         const SizedBox(height: 16),
-        FilledButton(
-          onPressed: busy ? null : () => Navigator.pop(context, true),
+        if (widget.onOpenWork != null)
+          FilledButton(
+            onPressed: busy ? null : widget.onOpenWork,
+            child: Text(l.importOpenCatalog),
+          ),
+        OutlinedButton(
+          onPressed: busy
+              ? null
+              : widget.onViewShelf ?? () => Navigator.pop(context, true),
           child: Text(l.shelfView),
         ),
         if (_selectedTagIds.isEmpty)
           TextButton(
-            onPressed: busy ? null : () => Navigator.pop(context, false),
+            onPressed: busy
+                ? null
+                : widget.onLater ?? () => Navigator.pop(context, false),
             child: Text(l.shelfLater),
           ),
       ],

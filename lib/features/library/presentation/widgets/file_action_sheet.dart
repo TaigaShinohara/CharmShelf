@@ -18,12 +18,16 @@ class FileActionSheet extends ConsumerWidget {
   final MediaItem item;
   final Future<void> Function()? onSetAsFolderCover;
   final bool showSelectAction;
+  final VoidCallback? onRestart;
+  final VoidCallback? onRestorePosition;
 
   const FileActionSheet({
     super.key,
     required this.item,
     this.onSetAsFolderCover,
     this.showSelectAction = true,
+    this.onRestart,
+    this.onRestorePosition,
   });
 
   @override
@@ -109,6 +113,18 @@ class FileActionSheet extends ConsumerWidget {
         ),
 
         // 2. クイックアクションバー
+        if (onRestorePosition != null)
+          ListTile(
+            leading: const Icon(Icons.undo),
+            title: Text(l10n.shelfRestorePosition),
+            onTap: onRestorePosition,
+          ),
+        if (onRestart != null)
+          ListTile(
+            leading: const Icon(Icons.replay),
+            title: Text(l10n.shelfRestart),
+            onTap: onRestart,
+          ),
         if (quickActions.isNotEmpty) ActionSheetQuickBar(actions: quickActions),
 
         // 3. ファイル操作・管理セクション

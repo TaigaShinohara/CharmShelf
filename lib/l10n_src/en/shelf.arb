@@ -1,4 +1,12 @@
 {
+  "shelfSkipWeek": "Skip for a week",
+  "shelfOrigin": "View restored shelf",
+  "shelfLastSeen": "Last opened",
+  "shelfAdded": "Added to your shelf",
+  "shelfAddWork": "Add a work to this shelf",
+  "shelfBulk": "Add charms together",
+  "shelfLeave": "Back to shelf",
+  "shelfRestorePosition": "Restore previous position",
   "shelfNextFile": "Next ({name})",
   "@shelfNextFile": {
     "placeholders": {

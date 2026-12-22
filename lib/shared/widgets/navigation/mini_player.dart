@@ -1,17 +1,11 @@
+import 'package:private_shelf/features/library/presentation/widgets/work_artwork.dart';
 import 'package:private_shelf/core/theme/app_tokens.dart';
-
-import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
-import 'package:private_shelf/core/providers/path_provider.dart';
 import 'package:video_player/video_player.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/presentation/providers/player_notifier.dart';
-import 'package:private_shelf/features/settings/presentation/providers/privacy_settings_provider.dart';
-import 'package:private_shelf/core/logger/app_logger.dart';
-import 'package:private_shelf/core/logger/log_tag.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 
 import 'package:private_shelf/shared/widgets/navigation/bottom_navigation_style.dart';
@@ -43,8 +37,7 @@ class MiniPlayer extends ConsumerWidget {
     final navStyle = ref.watch(bottomNavigationStyleNotifierProvider);
 
     // 再生中の対象を識別できるよう、親カタログ名ではなくファイル名を表示する。
-    final rawTitle = p.basenameWithoutExtension(currentItem.path);
-    final displayTitle = rawTitle.replaceAll('_', ' ');
+    final displayTitle = workTitle(currentItem, currentItem.collection.value);
 
     final isLiquidGlass = navStyle == BottomNavigationStyle.liquidGlass;
     final outerPadding = isLiquidGlass
@@ -321,89 +314,9 @@ class _MiniThumbnail extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // シークレットサムネモードの確認
-    final useSecretMode = ref.watch(
-      privacySettingsNotifierProvider.select(
-        (s) => s.value?.useSecretThumbnailMode ?? false,
-      ),
-    );
-
-    return Container(
-      width: 42,
-      height: 42,
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: _buildThumbnailContent(context, ref, useSecretMode),
-    );
-  }
-
-  Widget _buildThumbnailContent(
-    BuildContext context,
-    WidgetRef ref,
-    bool? useSecretMode,
-  ) {
-    if (useSecretMode == true) {
-      return Icon(
-        item.isVideo ? Icons.videocam_outlined : Icons.music_note_outlined,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-        size: 22,
-      );
-    }
-
-    final thumbPath = item.thumbnailPath ?? (item.isImage ? item.path : null);
-    if (thumbPath != null) {
-      final docsPath = ref.watch(appDocumentsPathSyncProvider);
-      final file = File(p.join(docsPath, thumbPath));
-      final ext = p.extension(file.path).toLowerCase();
-      final isImageExt = {
-        '.jpg',
-        '.jpeg',
-        '.png',
-        '.gif',
-        '.bmp',
-        '.webp',
-        '.heic',
-        '.heif',
-        '.tif',
-        '.tiff',
-      }.contains(ext);
-      if (!isImageExt) {
-        AppLogger.w(
-          LogTag.ui,
-          '[ImageDecodeTrace] mini_player skip non-image thumbnail itemId=${item.id} thumbPath=$thumbPath file=${file.path} ext=$ext',
-        );
-        return Icon(
-          item.isVideo ? Icons.videocam_outlined : Icons.music_note_outlined,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-          size: 22,
-        );
-      }
-      return Image.file(
-        file,
-        fit: BoxFit.cover,
-        cacheWidth: 256,
-        errorBuilder: (context, error, stackTrace) {
-          AppLogger.w(
-            LogTag.ui,
-            '[ImageDecodeTrace] mini_player Image.file decode failed itemId=${item.id} thumbPath=$thumbPath file=${file.path} cacheWidth=256 ext=$ext',
-            error,
-            stackTrace,
-          );
-          return Icon(
-            item.isVideo ? Icons.videocam_outlined : Icons.music_note_outlined,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-            size: 22,
-          );
-        },
-      );
-    }
-    return Icon(
-      item.isVideo ? Icons.videocam_outlined : Icons.music_note_outlined,
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-      size: 22,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+      child: SizedBox.square(dimension: 42, child: WorkArtwork(item: item)),
     );
   }
 }

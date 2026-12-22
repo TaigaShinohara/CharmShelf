@@ -1,3 +1,5 @@
+import '../widgets/work_artwork.dart';
+
 import 'package:private_shelf/core/performance/interaction_trace.dart';
 
 import 'dart:io';
@@ -622,7 +624,7 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
         ? viewerPages[_currentIndex].splitSide
         : null;
 
-    final title = latestCollection?.title ?? p.basename(activeItem.path);
+    final title = workTitle(activeItem, latestCollection);
     final isPlayer = activeItem.isVideo || activeItem.isAudio;
 
     final bodyContent = CallbackShortcuts(

@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import '../../../settings/presentation/providers/privacy_settings_provider.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -19,6 +23,7 @@ List<MediaItem> revisitWorks(
   Set<String> excluded,
   DateTime now, {
   List<RecentlyOpenedFile> history = const [],
+  Set<String> deferred = const {},
 }) {
   final seen = {...excluded};
   final unfinished = <String>{};
@@ -41,7 +46,9 @@ List<MediaItem> revisitWorks(
   }
   final candidates = <(int, DateTime, MediaItem)>[];
   for (final item in works) {
-    if (!canBrowseCatalog(item)) continue;
+    if (!canBrowseCatalog(item) || deferred.contains(revisitKey(item))) {
+      continue;
+    }
     final c = item.collection.value!;
     final viewed = c.lastViewedAt;
     if (viewed == null ||
@@ -65,19 +72,73 @@ List<MediaItem> revisitWorks(
     final byDate = a.$2.compareTo(b.$2);
     return byDate != 0 ? byDate : a.$3.path.compareTo(b.$3.path);
   });
-  if (candidates.length <= 2) return candidates.map((e) => e.$3).toList();
+
   // Keep selections stable within a local calendar day, including DST changes.
   final day = DateTime.utc(
     now.year,
     now.month,
     now.day,
   ).difference(DateTime.utc(2026)).inDays;
+  if (candidates.isEmpty) {
+    return [];
+  }
+  // One work every third day, alternate pairs, and avoid overlap with three.
+  if (candidates.length == 1) {
+    return day % 3 == 0 ? [candidates.single.$3] : [];
+  }
+  if (candidates.length <= 3) {
+    return [candidates[day % candidates.length].$3];
+  }
   final start = day * 2 % candidates.length;
   return [
     for (var i = 0; i < 2; i++) candidates[(start + i) % candidates.length].$3,
   ];
 }
 
+String revisitKey(MediaItem item) =>
+    item.uid ?? 'id-${item.id}-${item.addedAt.microsecondsSinceEpoch}';
+const _skipKey = 'home.revisit.until';
+final revisitClockProvider = Provider.autoDispose<DateTime>((ref) {
+  final now = DateTime.now();
+  final timer = Timer(
+    DateTime(now.year, now.month, now.day + 1).difference(now),
+    ref.invalidateSelf,
+  );
+  ref.onDispose(timer.cancel);
+  return now;
+});
+final deferredWorksProvider = Provider.autoDispose<Set<String>>((ref) {
+  final prefs = ref.watch(sharedPreferencesProvider).asData?.value;
+  final now = ref.watch(revisitClockProvider);
+  return activeDeferrals(
+    prefs?.getStringList(_skipKey) ?? [],
+    now,
+  ).keys.toSet();
+});
+Map<String, int> activeDeferrals(List<String> values, DateTime now) {
+  final result = <String, int>{};
+  for (final raw in values) {
+    final split = raw.indexOf(':');
+    if (split < 1) {
+      continue;
+    }
+    final until = int.tryParse(raw.substring(0, split));
+    if (until != null && until > now.millisecondsSinceEpoch) {
+      result[raw.substring(split + 1)] = until;
+    }
+  }
+  return result;
+}
+
+class ShelfFocus extends Notifier<String?> {
+  @override
+  String? build() => null;
+  void show(String? path) => state = path;
+}
+
+final shelfFocusProvider = NotifierProvider<ShelfFocus, String?>(
+  ShelfFocus.new,
+);
 final revisitVisibleProvider = FutureProvider.autoDispose<bool>((ref) async {
   final prefs = await ref.watch(sharedPreferencesProvider.future);
   return prefs.getBool(HomeDiscovery.preference) ?? true;
@@ -99,6 +160,7 @@ class HomeDiscovery extends ConsumerWidget {
     final l = AppLocalizations.of(context)!;
     final works = ref.watch(shelfCatalogsProvider(null)).asData?.value ?? [];
     final prefs = ref.watch(sharedPreferencesProvider).asData?.value;
+    final deferred = ref.watch(deferredWorksProvider);
     final enabled = ref.watch(revisitVisibleProvider).asData?.value ?? false;
     final tags = <int, Tag>{};
     for (final item in works) {
@@ -110,13 +172,17 @@ class HomeDiscovery extends ConsumerWidget {
       }
       if (tags.length >= 5) break;
     }
-    final first = works.length == 1 && (!enabled || again.isEmpty)
+    final first =
+        works.length == 1 &&
+            !deferred.contains(revisitKey(works.single)) &&
+            (!enabled || again.isEmpty)
         ? works.single
         : null;
     final featured = works
         .where(
           (w) =>
               !excluded.contains(w.path) &&
+              !deferred.contains(revisitKey(w)) &&
               !w.collection.value!.isFavorite &&
               (!enabled || !again.contains(w)) &&
               w != first,
@@ -213,18 +279,94 @@ class HomeDiscovery extends ConsumerWidget {
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
-          RecentHistoryGrid(
-            children: [
-              for (final item in again)
-                RecentCollectionCard(
-                  collection: item.collection.value!,
-                  onTap: () => openShelfWork(context, ref, item),
-                  onActions: () => onActions(item.collection.value!),
-                ),
-            ],
-          ),
+          for (final item in again)
+            _RevisitRow(
+              item: item,
+              onSkip: () async {
+                if (prefs == null) {
+                  return;
+                }
+                final now = DateTime.now();
+                final values = activeDeferrals(
+                  prefs.getStringList(_skipKey) ?? [],
+                  now,
+                );
+                values[revisitKey(item)] = DateTime(
+                  now.year,
+                  now.month,
+                  now.day + 7,
+                ).millisecondsSinceEpoch;
+                try {
+                  final saved = await prefs.setStringList(_skipKey, [
+                    for (final e in values.entries) '${e.value}:${e.key}',
+                  ]);
+                  if (!saved) {
+                    throw StateError('Preference not saved');
+                  }
+                  if (context.mounted) {
+                    ref.invalidate(deferredWorksProvider);
+                  }
+                } catch (_) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(l.commonErrorOccurred)),
+                    );
+                  }
+                }
+              },
+            ),
         ],
       ],
+    );
+  }
+}
+
+class _RevisitRow extends ConsumerWidget {
+  const _RevisitRow({required this.item, required this.onSkip});
+  final MediaItem item;
+  final VoidCallback onSkip;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context)!;
+    final c = item.collection.value!;
+    final private =
+        ref
+            .watch(privacySettingsNotifierProvider)
+            .value
+            ?.useSecretThumbnailMode ??
+        true;
+    final date = MaterialLocalizations.of(context)
+        .formatMediumDate(c.lastViewedAt!.toLocal());
+    final tags = c.tags.isLoaded
+        ? c.tags
+              .where((t) => !t.isHidden)
+              .take(2)
+              .map((t) => t.name)
+              .join(' · ')
+        : '';
+    return ListTile(
+      leading: SizedBox.square(dimension: 56, child: ShelfCover(collection: c)),
+      title: Text(
+        c.alias?.trim().isNotEmpty == true ? c.alias! : c.title,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('${l.shelfLastSeen}  $date'),
+          if (!private && tags.isNotEmpty)
+            Text(tags, maxLines: 1, overflow: TextOverflow.ellipsis),
+          if (!private && c.notes?.trim().isNotEmpty == true)
+            Text(c.notes!.trim(), maxLines: 2, overflow: TextOverflow.ellipsis),
+        ],
+      ),
+      onTap: () => openShelfWork(context, ref, item),
+      trailing: IconButton(
+        tooltip: l.shelfSkipWeek,
+        onPressed: onSkip,
+        icon: const Icon(Icons.snooze_outlined),
+      ),
     );
   }
 }

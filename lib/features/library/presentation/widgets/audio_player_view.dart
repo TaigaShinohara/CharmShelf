@@ -1,3 +1,6 @@
+import 'work_artwork.dart';
+import 'viewer/media_viewer_top_overlay.dart';
+
 import 'package:private_shelf/core/theme/app_tokens.dart';
 
 import 'dart:async';
@@ -8,16 +11,13 @@ import 'viewer/content_ready.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 import 'package:private_shelf/core/feedback/feedback_providers.dart';
 import 'package:private_shelf/core/theme/app_theme.dart';
-import 'package:private_shelf/core/utils/date_time_utils.dart';
 import 'package:private_shelf/shared/widgets/sheets/app_bottom_sheet.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/presentation/helpers/external_file_action_helper.dart';
 import 'package:private_shelf/features/library/presentation/providers/player_notifier.dart';
-import 'package:private_shelf/features/library/presentation/widgets/player_common_widgets.dart';
 import 'package:private_shelf/features/library/presentation/widgets/viewer_state_panel.dart';
 
 /// YouTube Music風の音声プレイヤーUI
@@ -220,10 +220,18 @@ class _AudioPlayerViewState extends ConsumerState<AudioPlayerView> {
             child: Stack(
               children: [
                 Center(
-                  child: Icon(
-                    Icons.music_note_outlined,
-                    size: 160,
-                    color: colorScheme.onSurface.withValues(alpha: 0.2),
+                  child: FractionallySizedBox(
+                    widthFactor: .82,
+                    heightFactor: .76,
+                    child: Center(
+                      child: AspectRatio(
+                        aspectRatio: 1,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: WorkArtwork(item: widget.item, iconSize: 88),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
                 // ジェスチャーレイヤー
@@ -316,44 +324,8 @@ class _AudioPlayerViewState extends ConsumerState<AudioPlayerView> {
     showAppBottomSheet<void>(
       context,
       title: l10n.settingsFileFileInfo,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(height: 16),
-          PlayerInfoRow(
-            label: l10n.settingsFileName,
-            value: p.basename(item.path),
-          ),
-          PlayerInfoRow(label: l10n.settingsFilePath, value: item.path),
-          if (item.size != null)
-            PlayerInfoRow(
-              label: l10n.settingsFileSize,
-              value: _formatBytes(item.size!),
-            ),
-          PlayerInfoRow(
-            label: l10n.settingsFileAddedAt,
-            value: DateTimeUtils.formatDateTime(context, item.addedAt),
-          ),
-          PlayerInfoRow(
-            label: l10n.settingsFileUpdatedAt,
-            value: DateTimeUtils.formatDateTime(context, item.updatedAt),
-          ),
-          const SizedBox(height: 16),
-        ],
-      ),
+      child: MediaViewerTopOverlay(item: item),
     );
-  }
-
-  String _formatBytes(int bytes) {
-    if (bytes <= 0) return '0 B';
-    const suffixes = ['B', 'KB', 'MB', 'GB', 'TB'];
-    var i = 0;
-    var size = bytes.toDouble();
-    while (size >= 1024 && i < suffixes.length - 1) {
-      size /= 1024;
-      i++;
-    }
-    return '${size.toStringAsFixed(2)} ${suffixes[i]}';
   }
 
   Widget _buildError(String _) {

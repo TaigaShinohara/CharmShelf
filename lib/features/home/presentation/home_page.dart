@@ -1,4 +1,6 @@
 import '../../library/domain/models/media_item.dart';
+import '../../library/data/repositories/media_repository_provider.dart';
+import '../../library/presentation/helpers/catalog_navigation_helper.dart';
 import '../../library/presentation/screens/charm_shelf.dart';
 import '../../library/presentation/helpers/library_action_handler.dart';
 import '../../library/presentation/widgets/library_import_button.dart';
@@ -57,6 +59,14 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
+  final _scroll = ScrollController();
+  String? _scrolledTo;
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   final _actionHandler = const LibraryActionHandler();
 
   Widget _importActions() => _HomeImportActions(
@@ -141,6 +151,23 @@ class _HomePageState extends ConsumerState<HomePage> {
     final libraryItemsAsync = ref.watch(homeLibraryItemsProvider);
     final personalState = ref.watch(personalLibraryStateProvider);
     _listenHomeSectionErrors(context);
+    final focus = ref.watch(shelfFocusProvider);
+    final added = focus == null
+        ? null
+        : ref
+              .watch(shelfCatalogsProvider(null))
+              .asData
+              ?.value
+              .where((w) => w.path == focus)
+              .firstOrNull;
+    if (focus == null) _scrolledTo = null;
+    if (added != null && _scrolledTo != focus) {
+      _scrolledTo = focus;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || ref.read(shelfFocusProvider) != focus) return;
+        if (_scroll.hasClients && _scroll.offset > 0) _scroll.jumpTo(0);
+      });
+    }
     final latest = ref
         .watch(recentlyOpenedFilesProvider)
         .asData
@@ -155,6 +182,7 @@ class _HomePageState extends ConsumerState<HomePage> {
 
     final excluded = {
       ?currentPath,
+      ?focus,
       for (final c
           in recent
               .where((c) => c.path != currentPath && !c.isFavorite)
@@ -166,7 +194,8 @@ class _HomePageState extends ConsumerState<HomePage> {
         ? revisitWorks(
             ref.watch(shelfCatalogsProvider(null)).asData?.value ?? [],
             excluded,
-            DateTime.now(),
+            ref.watch(revisitClockProvider),
+            deferred: ref.watch(deferredWorksProvider),
             history:
                 ref.watch(recentFilesHistoryProvider).asData?.value ?? const [],
           )
@@ -176,6 +205,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         child: RefreshIndicator(
           onRefresh: _onRefresh,
           child: CustomScrollView(
+            controller: _scroll,
             slivers: [
               PremiumSliverAppBar(
                 inlineTitle: true,
@@ -254,6 +284,63 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ],
               ),
               const SliverPadding(padding: AppSpacing.verticalXs),
+              if (added != null)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: TweenAnimationBuilder<double>(
+                      key: ValueKey(focus),
+                      duration: const Duration(seconds: 4),
+                      tween: Tween(begin: 1.0, end: 0.0),
+                      builder: (context, value, child) => ColoredBox(
+                        color: Theme.of(context).colorScheme.primaryContainer
+                            .withValues(alpha: value * .4),
+                        child: child,
+                      ),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(child: Text(l10n.shelfAdded)),
+                              IconButton(
+                                tooltip: l10n.commonClose,
+                                onPressed: () => ref
+                                    .read(shelfFocusProvider.notifier)
+                                    .show(null),
+                                icon: const Icon(Icons.close),
+                              ),
+                            ],
+                          ),
+                          if (added.collection.value!.tags.isLoaded)
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                for (final tag in added.collection.value!.tags)
+                                  if (!tag.isHidden) Text(tag.name),
+                              ],
+                            ),
+                          SizedBox(
+                            height: 280,
+                            child: RecentCollectionCard(
+                              collection: added.collection.value!,
+                              onTap: () {
+                                ref
+                                    .read(shelfFocusProvider.notifier)
+                                    .show(null);
+                                openShelfWork(context, ref, added);
+                              },
+                              onActions: () => _showCollectionActions(
+                                context,
+                                ref,
+                                collection: added.collection.value!,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               SliverToBoxAdapter(
                 child: RecentHistorySection<RecentlyOpenedFile>(
                   title: latest?.hasProgress == true
@@ -726,6 +813,44 @@ Future<void> _handleCollectionTap(
   if (!context.mounted) return;
 
   try {
+    if (!collection.isExternal) {
+      final repo = await ref.read(mediaRepositoryProvider.future);
+      final lookup = await repo.getByPath(collection.path);
+      if (lookup.isFailure) {
+        throw lookup.errorOrNull!;
+      }
+      final target = lookup.dataOrNull;
+      if (!context.mounted) return;
+      if (target != null &&
+          target.type == MediaType.file &&
+          target.uid != null) {
+        final history = await ref.read(viewingHistoryRepositoryProvider.future);
+        final live = await history.resolve(
+          target.uid!,
+          sourceType: MediaSourceType.localCopy,
+          includeHidden: false,
+        );
+        if (!context.mounted) return;
+        if (live == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                AppLocalizations.of(context)!.homeRecentUnavailable,
+              ),
+            ),
+          );
+          return;
+        }
+        await openShelfFile(context, ref, live);
+        return;
+      }
+      if (target != null &&
+          collection.isCatalog &&
+          collection.type == CollectionType.folder) {
+        await openShelfWork(context, ref, target, expected: collection);
+        return;
+      }
+    }
     if (collection.type == CollectionType.file) {
       final parentDir = p.dirname(collection.path);
       ref

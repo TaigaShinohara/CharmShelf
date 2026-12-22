@@ -155,7 +155,7 @@
       }
     }
   },
-  "libraryUnarchiveConfirmMessage": "Unarchive \"{name}\"?",
+  "libraryUnarchiveConfirmMessage": "Return \"{name}\" to the shelf?",
   "@libraryUnarchiveConfirmMessage": {
     "placeholders": {
       "name": {
@@ -896,9 +896,9 @@
   "importRetryUnavailable": "Retry is paused because the saved state could not be verified. Check the imported items in your library.",
   "importPendingRetry": "Retry unsaved items",
   "libraryHideNeedsLockTitle": "There is no lock yet",
-  "libraryHideNeedsLockMessage": "Hiding only removes an item from the list. Anyone who can open the app can still see it. Add a lock first?",
-  "libraryHideNeedsLockContinue": "Hide anyway",
-  "libraryHideNeedsLockSet": "Add a lock first",
+  "libraryHideNeedsLockMessage": "Hiding only removes an item from the list. Anyone who can open the app can still see it. Set up a lock first?",
+  "libraryHideNeedsLockContinue": "Hide from lists only",
+  "libraryHideNeedsLockSet": "Set up lock",
   "legacyFoundTitle": "Previous data found",
   "legacyRecommended": "Recommended",
   "legacyFolderTitle": "Internal storage → Documents",
