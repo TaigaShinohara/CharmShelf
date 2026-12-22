@@ -1,10 +1,37 @@
 import '../../finders.dart' as shared_find;
+
 import 'package:private_shelf/core/feedback/snackbar_config.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:private_shelf/shared/widgets/feedback/app_snackbar.dart';
 
 void main() {
+  testWidgets('changing work clears only the cover notice', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (_, child) => AppSnackBarOverlayHost(child: child!),
+        home: const SizedBox(),
+      ),
+    );
+    AppSnackBarMessenger.showGlobal(
+      const SnackBar(
+        key: AppSnackBarMessenger.coverNotice,
+        content: Text('cover'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('cover'), findsOneWidget);
+    AppSnackBarMessenger.dismissCoverNotice();
+    await tester.pump();
+    expect(find.text('cover'), findsNothing);
+    AppSnackBarMessenger.showGlobal(const SnackBar(content: Text('error')));
+    AppSnackBarMessenger.dismissCoverNotice();
+    await tester.pumpAndSettle();
+    expect(find.text('error'), findsOneWidget);
+    AppSnackBarMessenger.clearGlobal();
+    await tester.pump();
+  });
+
   testWidgets('同じOverlay Hostのchild更新を表示へ反映する', (tester) async {
     final content = ValueNotifier<String>('更新前の内容');
     addTearDown(content.dispose);

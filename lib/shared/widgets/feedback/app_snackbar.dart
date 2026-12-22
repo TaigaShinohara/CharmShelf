@@ -86,6 +86,13 @@ class AppSnackBarMessenger {
     return overlay == null ? null : AppSnackBarMessenger._(context);
   }
 
+  static const coverNotice = ValueKey('cover-notice');
+  static void dismissCoverNotice() {
+    if (_FrontSnackBarOverlay.currentKey == coverNotice) {
+      _FrontSnackBarOverlay.remove();
+    }
+  }
+
   static void showGlobal(SnackBar snackBar) {
     _FrontSnackBarOverlay.show(snackBar: snackBar);
   }
@@ -121,6 +128,7 @@ class AppSnackBarMessenger {
 
 class _FrontSnackBarOverlay {
   static OverlayEntry? _currentEntry;
+  static Key? currentKey;
 
   static void show({BuildContext? context, required SnackBar snackBar}) {
     remove();
@@ -140,6 +148,7 @@ class _FrontSnackBarOverlay {
         },
       ),
     );
+    currentKey = snackBar.key;
     _currentEntry = entry;
     overlay.insert(entry);
   }
@@ -147,6 +156,7 @@ class _FrontSnackBarOverlay {
   static void hide() {
     final entry = _currentEntry;
     _currentEntry = null;
+    currentKey = null;
     entry?.remove();
     entry?.dispose();
   }
@@ -178,12 +188,22 @@ class _FrontSnackBarWidgetState extends State<_FrontSnackBarWidget>
   void initState() {
     super.initState();
     _controller.forward();
-    if (!widget.snackBar.persist) {
-      _dismissTimer = Timer(widget.snackBar.duration, _dismiss);
-    }
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.snackBar.onVisible?.call();
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final accessible = MediaQuery.accessibleNavigationOf(context);
+    if (accessible && widget.snackBar.action != null) {
+      _dismissTimer?.cancel();
+      _dismissTimer = null;
+    } else if (!widget.snackBar.persist) {
+      _dismissTimer ??= Timer(widget.snackBar.duration, _dismiss);
+    }
   }
 
   Future<void> _dismiss() async {
@@ -261,7 +281,9 @@ class _FrontSnackBarWidgetState extends State<_FrontSnackBarWidget>
             },
           ),
         ],
-        if (widget.snackBar.showCloseIcon ?? snackTheme.showCloseIcon ?? false)
+        if (widget.snackBar.showCloseIcon ??
+            snackTheme.showCloseIcon ??
+            widget.snackBar.persist)
           IconButton(
             tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
             color: widget.snackBar.closeIconColor ?? snackTheme.closeIconColor,
@@ -282,7 +304,10 @@ class _FrontSnackBarWidgetState extends State<_FrontSnackBarWidget>
     return Positioned(
       left: 0,
       right: 0,
-      bottom: MediaQuery.paddingOf(context).bottom,
+      bottom:
+          MediaQuery.viewInsetsOf(context).bottom +
+          MediaQuery.paddingOf(context).bottom +
+          (MediaQuery.sizeOf(context).height > 480 ? 144 : 56),
       child: Dismissible(
         key: UniqueKey(),
         direction: widget.snackBar.dismissDirection ?? DismissDirection.down,

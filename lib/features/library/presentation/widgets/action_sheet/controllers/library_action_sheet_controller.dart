@@ -174,6 +174,10 @@ class LibraryActionSheetController {
         messenger.showSnackBar(
           SnackBar(
             behavior: SnackBarBehavior.floating,
+            key: AppSnackBarMessenger.coverNotice,
+            persist: false,
+            showCloseIcon: true,
+            duration: const Duration(seconds: 6),
             content: preview
                 ? Row(
                     children: [
@@ -515,13 +519,26 @@ class LibraryActionSheetController {
         if (context.mounted) {
           AppSnackBarMessenger.of(context).showSnackBar(
             SnackBar(
+              persist: false,
+              action:
+                  !isHidden &&
+                      item != null &&
+                      item.parentPath?.isNotEmpty == true &&
+                      (item.isImage || item.isVideo)
+                  ? SnackBarAction(
+                      label: l10n.viewerSetAsFolderCover,
+                      onPressed: () {
+                        if (context.mounted) setAsFolderCover(context, item);
+                      },
+                    )
+                  : null,
               content: Text(
                 isHidden
                     ? l10n.settingsFileActionHideSuccess
                     : l10n.settingsFileActionShowSuccess,
               ),
               behavior: SnackBarBehavior.floating,
-              duration: const Duration(seconds: 1),
+              duration: Duration(seconds: isHidden ? 2 : 6),
             ),
           );
 
