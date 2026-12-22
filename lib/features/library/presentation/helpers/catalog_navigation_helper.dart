@@ -209,35 +209,78 @@ Future<void> openShelfFile(
   MediaItem item,
 ) async {
   final parent = item.parentPath;
-  var source = ViewerSourceContext.folder(parentPath: parent);
+  MediaCollection? catalog;
   if (parent != null &&
       parent.isNotEmpty &&
       parent != 'library' &&
       !item.requiresSourceAccess) {
     final repo = await ref.read(mediaRepositoryProvider.future);
     final result = await repo.getCollectionByPath(parent);
-    if (!context.mounted) return;
-    if (result.isFailure) throw result.errorOrNull!;
-    final c = result.dataOrNull;
-    if (c != null && (c.isHidden || c.isArchived || c.isTrashed)) return;
-    if (c != null && c.isCatalog && !c.isExternal) {
-      source = ViewerSourceContext.catalog(
-        items: [item],
-        parentPath: parent,
-        catalogFilter: MediaFilter(
-          parentPath: parent,
-          sourceType: item.sourceType,
-          mediaTypes: const [MediaType.file],
-          isArchived: false,
-          isHidden: false,
-          sortOrder: ref.read(mediaFilterNotifierProvider).sortOrder,
-        ),
-      );
+    if (!context.mounted) {
+      return;
     }
+    if (result.isFailure) {
+      throw result.errorOrNull!;
+    }
+    catalog = result.dataOrNull;
   }
-  if (!context.mounted || ModalRoute.of(context)?.isCurrent == false) return;
+  if (!context.mounted || ModalRoute.of(context)?.isCurrent == false) {
+    return;
+  }
+  final source = shelfFileSource(
+    item,
+    catalog,
+    ref.read(mediaFilterNotifierProvider).sortOrder,
+  );
+  if (source == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context)!.homeRecentUnavailable),
+      ),
+    );
+    return;
+  }
   await MediaViewerRoute(
     id: item.id,
     $extra: ViewerRouteArgs(initialItem: item, sourceContext: source),
   ).push<void>(context);
+}
+
+/// An unrelated Library tab must never supply the neighbors of a standalone file.
+ViewerSourceContext? shelfFileSource(
+  MediaItem item,
+  MediaCollection? parent,
+  SortOrder order,
+) {
+  if (item.isArchived ||
+      item.isMissing ||
+      item.isTrashed ||
+      item.requiresSourceAccess) {
+    return null;
+  }
+  if (parent == null) {
+    return const ViewerSourceContext.single();
+  }
+  if (parent.path != item.parentPath ||
+      parent.isHidden ||
+      parent.isArchived ||
+      parent.isTrashed ||
+      parent.isExternal) {
+    return null;
+  }
+  if (!parent.isCatalog || item.isHidden) {
+    return const ViewerSourceContext.single();
+  }
+  return ViewerSourceContext.catalog(
+    items: [item],
+    parentPath: parent.path,
+    catalogFilter: MediaFilter(
+      parentPath: parent.path,
+      sourceType: item.sourceType,
+      mediaTypes: const [MediaType.file],
+      isArchived: false,
+      isHidden: false,
+      sortOrder: order,
+    ),
+  );
 }

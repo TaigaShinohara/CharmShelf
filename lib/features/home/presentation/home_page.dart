@@ -182,6 +182,7 @@ class _HomePageState extends ConsumerState<HomePage> {
 
     final excluded = {
       ?currentPath,
+      ?focus,
       for (final c
           in recent
               .where((c) => c.path != currentPath && !c.isFavorite)
@@ -814,7 +815,11 @@ Future<void> _handleCollectionTap(
   try {
     if (!collection.isExternal) {
       final repo = await ref.read(mediaRepositoryProvider.future);
-      final target = (await repo.getByPath(collection.path)).dataOrNull;
+      final lookup = await repo.getByPath(collection.path);
+      if (lookup.isFailure) {
+        throw lookup.errorOrNull!;
+      }
+      final target = lookup.dataOrNull;
       if (!context.mounted) return;
       if (target != null &&
           target.type == MediaType.file &&
