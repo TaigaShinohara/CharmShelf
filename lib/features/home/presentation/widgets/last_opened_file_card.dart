@@ -6,6 +6,7 @@ import 'dart:io';
 import '../../../library/data/repositories/viewing_history_repository.dart';
 
 import 'recent_history_widgets.dart';
+import '../../../library/presentation/widgets/work_artwork.dart';
 import 'recent_collection_card.dart';
 import '../../../library/presentation/widgets/file_action_sheet.dart';
 import '../../../../shared/widgets/sheets/app_bottom_sheet.dart';
@@ -206,11 +207,20 @@ class _LastOpenedFileCardState extends ConsumerState<LastOpenedFileCard> {
       subtitle: isFileCatalog || duplicateName ? '' : catalogName,
       metadata: label,
 
-      preview:
-          catalog != null &&
-              (widget.item.isAudio || widget.item.isPdf) &&
-              !catalog.isExternal &&
-              !catalog.isHidden
+      preview: widget.item.isVideo || widget.item.isAudio
+          ? SizedBox.expand(
+              key: const ValueKey('home-recent-preview'),
+              child: WorkArtwork(
+                item: widget.item,
+                catalog: catalog,
+                onShelf: true,
+                iconSize: 48,
+              ),
+            )
+          : catalog != null &&
+                widget.item.isPdf &&
+                !catalog.isExternal &&
+                !catalog.isHidden
           ? ShelfCover(collection: catalog)
           : _RecentFilePreview(item: widget.item),
       tapKey: const ValueKey('home-open-recent'),
@@ -264,7 +274,7 @@ class _RecentFilePreview extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final hidePicture = ref.watch(
       privacySettingsNotifierProvider.select(
-        (settings) => settings.value?.useSecretThumbnailMode ?? false,
+        (settings) => settings.value?.useSecretThumbnailMode ?? true,
       ),
     );
     final picture = hidePicture ? null : _picture(context, ref);
