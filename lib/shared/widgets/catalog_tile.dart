@@ -3,6 +3,9 @@ import 'package:private_shelf/shared/widgets/dialogs/dialog_actions.dart';
 import 'package:private_shelf/shared/icons/library_action_icons.dart';
 
 import 'dart:async';
+
+import 'package:private_shelf/features/home/presentation/widgets/recent_collection_card.dart';
+
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -478,6 +481,16 @@ class CatalogTile extends ConsumerWidget {
                     coverPath,
                     fallbackIconData,
                     fallbackIconColor,
+                  )
+                : latestCollection?.isCatalog == true &&
+                      !latestCollection!.isExternal
+                ? ShelfCover(
+                    collection: latestCollection,
+                    placeholder: Icon(
+                      fallbackIconData,
+                      color: fallbackIconColor,
+                      size: 32,
+                    ),
                   )
                 : Icon(fallbackIconData, color: fallbackIconColor, size: 32)),
     );

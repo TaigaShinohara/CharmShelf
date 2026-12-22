@@ -22,7 +22,8 @@ import 'package:private_shelf/shared/widgets/widgets.dart';
 import 'package:private_shelf/features/library/presentation/providers/collection_provider.dart';
 
 class ArchiveScreen extends ConsumerWidget {
-  const ArchiveScreen({super.key});
+  const ArchiveScreen({super.key, this.focusPath});
+  final String? focusPath;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -34,7 +35,10 @@ class ArchiveScreen extends ConsumerWidget {
         slivers: [
           PremiumSliverAppBar(titleText: l10n.archiveTitle, inlineTitle: true),
           archivedAsync.when(
-            data: (collections) {
+            data: (entries) {
+              final collections = [...entries];
+              final index = collections.indexWhere((c) => c.path == focusPath);
+              if (index > 0) collections.insert(0, collections.removeAt(index));
               if (collections.isEmpty) {
                 return SliverEmptyStateWidget(
                   icon: Icons.archive_outlined,
@@ -55,7 +59,8 @@ class ArchiveScreen extends ConsumerWidget {
                 sliver: SliverList(
                   delegate: SliverChildBuilderDelegate((context, index) {
                     final collection = collections[index];
-                    if (collection.favoriteItem != null) {
+                    if (collection.favoriteItem != null ||
+                        collection.path == focusPath) {
                       return ListTile(
                         title: Text(collection.title),
                         trailing: IconButton(

@@ -127,7 +127,7 @@ void main() {
   });
 
   testWidgets(
-    'a single recent entry uses the full width without a giant image',
+    'a single recent entry uses the full width with a bounded cover',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -143,7 +143,7 @@ void main() {
       await tester.pumpAndSettle();
       final card = tester.getRect(find.byType(RecentHistoryCard));
       expect(card.width, 358);
-      expect(card.height, 128);
+      expect(card.height, 328);
       expect(card.left, 16);
       expect(tester.takeException(), isNull);
     },

@@ -142,10 +142,23 @@ void main() {
     // controls here; native picker selection/cancellation is separate device QA.
     final addFiles = find.byKey(const ValueKey('home-add-files'));
     final addFolders = find.byKey(const ValueKey('home-add-folders'));
+    final addMenu = find.byKey(const ValueKey('home-import-menu'));
+    await _until(
+      tester,
+      () =>
+          addMenu.hitTestable().evaluate().isNotEmpty ||
+          addFiles.evaluate().isNotEmpty,
+    );
+    final inSheet = addMenu.hitTestable().evaluate().isNotEmpty;
+    if (inSheet) await tester.tap(addMenu);
     await _until(tester, () => addFiles.evaluate().isNotEmpty);
     await tester.ensureVisible(addFiles);
     await _until(tester, () => addFiles.hitTestable().evaluate().isNotEmpty);
     expect(addFolders, findsOneWidget);
+    if (inSheet) {
+      Navigator.of(tester.element(addFiles)).pop();
+      await _until(tester, () => addFiles.evaluate().isEmpty);
+    }
     await tester.tap(find.byKey(const ValueKey('bottom-navigation-tab-0')));
     await _until(
       tester,

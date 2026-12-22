@@ -723,6 +723,31 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    const SizedBox(height: 16),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.verified_user_outlined,
+                            size: 20,
+                            color: theme.colorScheme.primary,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: AppFormattedText(
+                              l10n.libraryImportStorageSafeBanner,
+                              wrapWords: false,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     Card(
                       margin: EdgeInsets.zero,
                       elevation: 0,
@@ -868,30 +893,6 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                             ),
                           ],
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            Icons.verified_user_outlined,
-                            size: 20,
-                            color: theme.colorScheme.primary,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: AppFormattedText(
-                              l10n.libraryImportStorageSafeBanner,
-                              wrapWords: false,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                        ],
                       ),
                     ),
                   ],
@@ -1638,8 +1639,12 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                 );
                 return;
               }
-              await LibraryActionSheetController(ref)
-                  .showTagDialog(context, target);
+              final viewShelf = await LibraryActionSheetController(ref)
+                  .showTagDialog(context, target, guided: true);
+              if (mounted && viewShelf) {
+                ref.read(currentTabIndexProvider.notifier).goToHome();
+                _closeScreen();
+              }
             },
           ),
         const SizedBox(height: 12),

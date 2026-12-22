@@ -6,6 +6,7 @@ import 'dart:io';
 import '../../../library/data/repositories/viewing_history_repository.dart';
 
 import 'recent_history_widgets.dart';
+import 'recent_collection_card.dart';
 import '../../../library/presentation/widgets/file_action_sheet.dart';
 import '../../../../shared/widgets/sheets/app_bottom_sheet.dart';
 
@@ -162,7 +163,13 @@ class _LastOpenedFileCardState extends ConsumerState<LastOpenedFileCard> {
       subtitle: isFileCatalog || duplicateName ? '' : catalogName,
       metadata: label,
       onRestart: reset,
-      preview: _RecentFilePreview(item: widget.item),
+      preview:
+          catalog != null &&
+              (widget.item.isAudio || widget.item.isPdf) &&
+              !catalog.isExternal &&
+              !catalog.isHidden
+          ? ShelfCover(collection: catalog)
+          : _RecentFilePreview(item: widget.item),
       tapKey: const ValueKey('home-open-recent'),
       onTap: _opening ? null : _open,
       onActions: _opening ? null : _showActions,

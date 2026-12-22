@@ -24,46 +24,12 @@ class RecentCollectionCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final alias = collection.alias?.trim() ?? '';
-    final hidden =
-        ref
-            .watch(privacySettingsNotifierProvider)
-            .value
-            ?.useSecretThumbnailMode ??
-        false;
-    final fallback = ColoredBox(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: const Center(child: Icon(Icons.shelves, size: AppIconSize.xxl)),
-    );
-    Widget preview = fallback;
-    if (!hidden) {
-      final cover = ref
-          .watch(collectionCoverThumbnailProvider(collection))
-          .value;
-      if (cover is FileCoverData) {
-        final docs = ref.watch(appDocumentsPathSyncProvider);
-        preview = Image.file(
-          File(p.join(docs, cover.relativePath)),
-          fit: BoxFit.cover,
-          alignment: Alignment.topCenter,
-          cacheWidth: 512,
-          errorBuilder: (_, _, _) => fallback,
-        );
-      } else if (cover is MemoryCoverData) {
-        preview = Image.memory(
-          cover.bytes,
-          fit: BoxFit.cover,
-          alignment: Alignment.topCenter,
-          cacheWidth: 512,
-          errorBuilder: (_, _, _) => fallback,
-        );
-      }
-    }
     return RecentHistoryCard(
       title: alias.isEmpty ? collection.title : alias,
       subtitle: alias.isEmpty || alias == collection.title
           ? ''
           : collection.title,
-      preview: preview,
+      preview: ShelfCover(collection: collection),
       onTap: onTap,
       onActions: onActions,
       badges: [
@@ -88,4 +54,53 @@ class _Badge extends StatelessWidget {
     ),
     child: Icon(icon, size: 16),
   );
+}
+
+class ShelfCover extends ConsumerWidget {
+  const ShelfCover({super.key, required this.collection, this.placeholder});
+  final Widget? placeholder;
+  final MediaCollection collection;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hidden =
+        ref
+            .watch(privacySettingsNotifierProvider)
+            .value
+            ?.useSecretThumbnailMode ??
+        true;
+    final fallback =
+        placeholder ??
+        ColoredBox(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          child: const Center(
+            child: Icon(Icons.shelves, size: AppIconSize.xxl),
+          ),
+        );
+    var preview = fallback;
+    if (!hidden) {
+      final cover = ref
+          .watch(collectionCoverThumbnailProvider(collection))
+          .value;
+      if (cover is FileCoverData) {
+        final docs = ref.watch(appDocumentsPathSyncProvider);
+        preview = Image.file(
+          File(p.join(docs, cover.relativePath)),
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+          cacheWidth: 512,
+          errorBuilder: (_, _, _) => fallback,
+        );
+      } else if (cover is MemoryCoverData) {
+        preview = Image.memory(
+          cover.bytes,
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+          cacheWidth: 512,
+          errorBuilder: (_, _, _) => fallback,
+        );
+      }
+    }
+
+    return preview;
+  }
 }

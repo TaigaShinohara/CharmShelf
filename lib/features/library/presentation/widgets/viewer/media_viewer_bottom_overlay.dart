@@ -2,6 +2,9 @@ import 'package:private_shelf/core/theme/app_tokens.dart';
 
 import 'dart:async';
 
+import 'package:private_shelf/features/library/domain/models/media_item.dart';
+import 'package:path/path.dart' as p;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/core/feedback/haptics_service.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
@@ -10,6 +13,7 @@ import 'package:private_shelf/features/library/domain/models/viewer_page.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_view_settings_provider.dart';
 
 class MediaViewerBottomOverlay extends StatefulWidget {
+  final MediaItem? nextItem;
   final int totalPages;
   final int currentIndex;
   final int totalFiles;
@@ -21,6 +25,7 @@ class MediaViewerBottomOverlay extends StatefulWidget {
 
   const MediaViewerBottomOverlay({
     super.key,
+    this.nextItem,
     required this.totalPages,
     required this.currentIndex,
     required this.totalFiles,
@@ -60,7 +65,10 @@ class _MediaViewerBottomOverlayState extends State<MediaViewerBottomOverlay> {
           )
         : l10n.viewerPagePosition(displayedPageIndex + 1, totalPages);
     final bottomPadding = MediaQuery.paddingOf(context).bottom + 16;
-    final sliderWidth = MediaQuery.sizeOf(context).width * 0.7;
+    final sliderWidth = (MediaQuery.sizeOf(context).width - 144).clamp(
+      0.0,
+      600.0,
+    );
 
     return Positioned(
       bottom: 0,
@@ -193,16 +201,31 @@ class _MediaViewerBottomOverlayState extends State<MediaViewerBottomOverlay> {
               ),
             ),
           ),
+          if (widget.nextItem case final next?)
+            Positioned(
+              right: 16,
+              bottom: bottomPadding,
+              child: IconButton(
+                key: const ValueKey('viewer-next-page'),
+                tooltip: l10n.shelfNextFile(p.basename(next.path)),
+                onPressed: () => widget.onPageChanged(currentIndex + 1),
+                icon: Icon(
+                  next.isVideo || next.isAudio
+                      ? Icons.play_circle_outline
+                      : Icons.skip_next_outlined,
+                ),
+              ),
+            ),
           if (widget.onPageDirectionChanged != null)
             Positioned(
-              right: 8,
+              left: 16,
               bottom: bottomPadding,
               child: IconButton(
                 key: const ValueKey('viewer-toggle-page-direction'),
                 icon: Icon(
                   widget.pageDirection == ViewerPageDirection.rightToLeft
-                      ? Icons.arrow_back_outlined
-                      : Icons.arrow_forward_outlined,
+                      ? Icons.format_textdirection_r_to_l
+                      : Icons.format_textdirection_l_to_r,
                 ),
                 tooltip: l10n.settingsViewerPageDirection,
                 onPressed: widget.onPageDirectionChanged,

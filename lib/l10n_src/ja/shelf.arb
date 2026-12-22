@@ -1,4 +1,19 @@
 {
+  "shelfNextFile": "次へ（{name}）",
+  "@shelfNextFile": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfContinue": "続きから",
+  "shelfMood": "今日は、どんな気分？",
+  "shelfView": "棚で見る",
+  "shelfLater": "あとで付ける",
+  "shelfCreateOwn": "自分の言葉で作る",
+  "shelfPickWork": "このチャームを付ける作品を選ぶ",
+  "shelfRestoreCover": "表紙にする",
   "shelfHideAgain": "非表示の項目を隠します。閲覧履歴は残ります。",
   "shelfCoverTarget": "「{name}」の表紙にする",
   "shelfHiddenTrash": "非表示の項目があります。シークレットモードで確認できます。",

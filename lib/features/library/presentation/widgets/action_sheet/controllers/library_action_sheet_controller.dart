@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:private_shelf/core/theme/app_tokens.dart';
 
 import '../../../helpers/catalog_visibility_confirmation.dart';
@@ -39,13 +41,15 @@ import 'package:private_shelf/features/library/presentation/widgets/collection_a
 import 'package:private_shelf/features/library/presentation/widgets/rename_item_dialog.dart';
 import 'package:private_shelf/features/library/presentation/screens/move_destination_screen.dart';
 import 'package:private_shelf/features/library/presentation/widgets/tag_selector_widget.dart';
-import 'package:private_shelf/features/security/presentation/providers/security_repository_provider.dart';
+
 import 'package:private_shelf/features/settings/presentation/privacy_settings_page.dart';
 import 'package:private_shelf/features/home/presentation/providers/archived_collections_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 import 'package:private_shelf/shared/widgets/sheets/app_bottom_sheet.dart';
 import 'package:private_shelf/shared/widgets/tutorial/tutorial_catalog.dart';
 import 'package:private_shelf/shared/widgets/tutorial/tutorial_overlay.dart';
+import 'package:private_shelf/features/security/presentation/utils/security_action_guard.dart';
+import 'package:private_shelf/features/library/presentation/screens/archive_screen.dart';
 
 /// アクションシートからの各種操作（名前変更・移動・削除・共有など）を実行するコントローラー
 class LibraryActionSheetController {
@@ -174,6 +178,10 @@ class LibraryActionSheetController {
         messenger.showSnackBar(
           SnackBar(
             behavior: SnackBarBehavior.floating,
+            key: AppSnackBarMessenger.coverNotice,
+            persist: false,
+            showCloseIcon: true,
+            duration: const Duration(seconds: 6),
             content: preview
                 ? Row(
                     children: [
@@ -498,30 +506,39 @@ class LibraryActionSheetController {
             isHidden && await _shouldShowTutorial('first_hide');
 
         if (context.mounted && isHidden && showTutorial) {
-          final securityRepo = ref.read(securityRepositoryProvider);
-          final hasPasscodeResult = await securityRepo.hasPasscode();
-          final hasPasscode = hasPasscodeResult.dataOrNull ?? false;
-
-          if (context.mounted) {
-            await TutorialOverlay.show(
-              context,
-              ref: ref,
-              tutorialId: TutorialIds.firstHide,
-              steps: hideTutorialSteps(l10n, hasPasscode: hasPasscode),
-            );
-          }
+          await TutorialOverlay.show(
+            context,
+            ref: ref,
+            tutorialId: TutorialIds.firstHide,
+            steps: hideTutorialSteps(l10n),
+          );
         }
 
         if (context.mounted) {
           AppSnackBarMessenger.of(context).showSnackBar(
             SnackBar(
+              persist: false,
+              action:
+                  !isHidden &&
+                      item != null &&
+                      item.parentPath?.isNotEmpty == true &&
+                      (item.isImage || item.isVideo)
+                  ? SnackBarAction(
+                      label: l10n.shelfRestoreCover,
+                      onPressed: () {
+                        if (context.mounted) {
+                          unawaited(_restoreCover(context, item));
+                        }
+                      },
+                    )
+                  : null,
               content: Text(
                 isHidden
                     ? l10n.settingsFileActionHideSuccess
                     : l10n.settingsFileActionShowSuccess,
               ),
               behavior: SnackBarBehavior.floating,
-              duration: const Duration(seconds: 1),
+              duration: Duration(seconds: isHidden ? 2 : 6),
             ),
           );
 
@@ -550,6 +567,34 @@ class LibraryActionSheetController {
             behavior: SnackBarBehavior.floating,
           ),
         );
+      }
+    }
+  }
+
+  // The sheet can still hold the pre-unhide object. Recheck before publishing a cover.
+  Future<void> _restoreCover(BuildContext context, MediaItem previous) async {
+    final l = AppLocalizations.of(context)!;
+    try {
+      final repo = await ref.read(mediaRepositoryProvider.future);
+      final current = (await repo.getById(previous.id)).dataOrNull;
+      if (!context.mounted) return;
+      if (current == null ||
+          current.uid != previous.uid ||
+          current.path != previous.path ||
+          current.isHidden ||
+          current.isTrashed ||
+          current.isArchived ||
+          current.isMissing) {
+        AppSnackBarMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.homeRecentUnavailable)));
+        return;
+      }
+      await setAsFolderCover(context, current);
+    } catch (error) {
+      if (context.mounted) {
+        AppSnackBarMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(userSafeErrorMessage(error, l))));
       }
     }
   }
@@ -635,30 +680,58 @@ class LibraryActionSheetController {
             isArchived && await _shouldShowTutorial('first_archive');
 
         if (context.mounted && isArchived && showTutorial) {
-          final securityRepo = ref.read(securityRepositoryProvider);
-          final hasPasscodeResult = await securityRepo.hasPasscode();
-          final hasPasscode = hasPasscodeResult.dataOrNull ?? false;
-
-          if (context.mounted) {
-            await TutorialOverlay.show(
-              context,
-              ref: ref,
-              tutorialId: TutorialIds.firstArchive,
-              steps: archiveTutorialSteps(l10n, hasPasscode: hasPasscode),
-            );
-          }
+          await TutorialOverlay.show(
+            context,
+            ref: ref,
+            tutorialId: TutorialIds.firstArchive,
+            steps: archiveTutorialSteps(l10n),
+          );
         }
 
         if (context.mounted) {
+          final navigator = Navigator.of(context);
           AppSnackBarMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                isArchived
-                    ? l10n.settingsFileActionArchiveSuccess
-                    : l10n.settingsFileActionUnarchiveSuccess,
-              ),
+              content: !isArchived
+                  ? Text(l10n.settingsFileActionUnarchiveSuccess)
+                  : Consumer(
+                      builder: (ctx, liveRef, _) => Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(l10n.settingsFileActionArchiveSuccess),
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              foregroundColor: Theme.of(ctx)
+                                  .colorScheme
+                                  .inversePrimary,
+                            ),
+                            onPressed: () async {
+                              final target = navigator.overlay?.context;
+                              if (target == null || !target.mounted) return;
+                              final ok = await SecurityActionGuard.requireAuth(
+                                target,
+                                liveRef,
+                              );
+                              if (!ok || !navigator.mounted || !ctx.mounted) {
+                                return;
+                              }
+                              AppSnackBarMessenger.hideGlobal();
+                              await navigator.push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => ArchiveScreen(
+                                    focusPath: item?.path ?? collection?.path,
+                                  ),
+                                ),
+                              );
+                            },
+                            child: Text(l10n.libraryMenuArchive),
+                          ),
+                        ],
+                      ),
+                    ),
               behavior: SnackBarBehavior.floating,
-              duration: const Duration(seconds: 1),
+              showCloseIcon: isArchived,
+              duration: Duration(seconds: isArchived ? 8 : 2),
             ),
           );
 
@@ -1117,22 +1190,28 @@ class LibraryActionSheetController {
   }
 
   /// タグ編集ダイアログ
-  Future<void> showTagDialog(
+  Future<bool> showTagDialog(
     BuildContext context,
-    MediaCollection collection,
-  ) async {
+    MediaCollection collection, {
+    bool guided = false,
+  }) async {
     final l10n = AppLocalizations.of(context)!;
     final itemRef = MediaItem();
     itemRef.collection.value = collection;
 
     final saveInProgress = ValueNotifier(false);
-    await showAppBottomSheet(
-      context,
-      title: l10n.settingsCollectionTag,
-      dismissBlocked: saveInProgress,
-      useSingleChildScrollView: false,
-      child: TagSelectorWidget(item: itemRef, saveInProgress: saveInProgress),
-    ).whenComplete(saveInProgress.dispose);
+    return await showAppBottomSheet<bool>(
+          context,
+          title: l10n.settingsCollectionTag,
+          dismissBlocked: saveInProgress,
+          useSingleChildScrollView: false,
+          child: TagSelectorWidget(
+            item: itemRef,
+            guided: guided,
+            saveInProgress: saveInProgress,
+          ),
+        ).whenComplete(saveInProgress.dispose) ??
+        false;
   }
 
   /// Tier設定ダイアログ

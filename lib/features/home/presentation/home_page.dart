@@ -1,3 +1,5 @@
+import '../../library/domain/models/media_item.dart';
+import '../../library/presentation/screens/charm_shelf.dart';
 import '../../library/presentation/helpers/library_action_handler.dart';
 import '../../library/presentation/widgets/library_import_button.dart';
 
@@ -151,6 +153,24 @@ class _HomePageState extends ConsumerState<HomePage> {
         libraryItemsAsync.asData?.value.isNotEmpty == true &&
         personalState.value?.showFirstImportGuide != true;
 
+    final excluded = {
+      ?currentPath,
+      for (final c
+          in recent
+              .where((c) => c.path != currentPath && !c.isFavorite)
+              .take(2))
+        c.path,
+    };
+    final again =
+        mature && ref.watch(revisitVisibleProvider).asData?.value == true
+        ? revisitWorks(
+            ref.watch(shelfCatalogsProvider(null)).asData?.value ?? [],
+            excluded,
+            DateTime.now(),
+            history:
+                ref.watch(recentFilesHistoryProvider).asData?.value ?? const [],
+          )
+        : <MediaItem>[];
     final page = Scaffold(
       body: ErrorBoundary(
         child: RefreshIndicator(
@@ -186,14 +206,43 @@ class _HomePageState extends ConsumerState<HomePage> {
                   if (mature)
                     IconButton(
                       icon: const Icon(Icons.add),
+                      key: const ValueKey('home-import-menu'),
                       tooltip: l10n.shelfAdd,
-                      onPressed: () {
-                        ref
-                            .read(pendingLibraryLaunchActionProvider.notifier)
-                            .requestAddMenu();
-                        ref
-                            .read(currentTabIndexProvider.notifier)
-                            .goToLibrary();
+                      onPressed: () async {
+                        final action = await showModalBottomSheet<String>(
+                          context: context,
+                          builder: (sheet) => SafeArea(
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.all(20),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _HomeImportActions(
+                                    onImportFolder: () =>
+                                        Navigator.pop(sheet, 'import_folder'),
+                                    onImportFile: () =>
+                                        Navigator.pop(sheet, 'import_file'),
+                                  ),
+                                  TextButton.icon(
+                                    onPressed: () =>
+                                        Navigator.pop(sheet, 'folder'),
+                                    icon: const Icon(
+                                      Icons.create_new_folder_outlined,
+                                    ),
+                                    label: Text(l10n.libraryCreateNewFolder),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                        if (context.mounted && action != null) {
+                          await _actionHandler.handleAddAction(
+                            action,
+                            context,
+                            ref,
+                          );
+                        }
                       },
                     ),
                   IconButton(
@@ -207,7 +256,9 @@ class _HomePageState extends ConsumerState<HomePage> {
               const SliverPadding(padding: AppSpacing.verticalXs),
               SliverToBoxAdapter(
                 child: RecentHistorySection<RecentlyOpenedFile>(
-                  title: l10n.homeLastOpenedTitle,
+                  title: latest?.hasProgress == true
+                      ? l10n.shelfContinue
+                      : l10n.homeLastOpenedTitle,
                   preview: (items) => items.take(1).toList(),
                   icon: const Icon(Icons.history_outlined),
                   provider: recentlyOpenedFilesProvider,
@@ -218,30 +269,11 @@ class _HomePageState extends ConsumerState<HomePage> {
                   ),
                 ),
               ),
-              if (latest?.catalog != null &&
-                  latest!.catalog!.path != latest.item.path)
-                SliverToBoxAdapter(
-                  child: TextButton.icon(
-                    onPressed: () =>
-                        _handleCollectionTap(context, ref, latest.catalog!),
-                    icon: const CatalogizeIcon(),
-                    label: Text(l10n.importOpenCatalog),
-                  ),
-                ),
               if (mature)
                 SliverToBoxAdapter(
                   child: HomeDiscovery(
-                    excluded: {
-                      ?currentPath,
-                      for (final c in recent) c.path,
-                      for (final e
-                          in ref
-                                  .watch(recentlyOpenedFilesProvider)
-                                  .asData
-                                  ?.value ??
-                              <RecentlyOpenedFile>[])
-                        e.catalog?.path ?? e.item.path,
-                    },
+                    excluded: excluded,
+                    again: again,
                     onActions: (c) =>
                         _showCollectionActions(context, ref, collection: c),
                   ),
@@ -250,8 +282,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                 child: RecentHistorySection<MediaCollection>(
                   title: l10n.homeRecentlyViewedTitle,
                   preview: (items) => items
-                      .where((c) => c.path != currentPath)
-                      .take(1)
+                      .where((c) => c.path != currentPath && !c.isFavorite)
+                      .take(2)
                       .toList(),
                   icon: const CatalogizeIcon(),
                   provider: recentlyViewedCollectionsProvider,
@@ -299,19 +331,14 @@ class _HomePageState extends ConsumerState<HomePage> {
                           iconColorType: _HomeIconColorType.error,
                           titleKey: _HomeSectionTitle.favorite,
                           provider: favoriteCollectionsProvider,
+                          alreadyShown: {for (final item in again) item.path},
                         ),
                       ),
                       const SliverPadding(padding: AppSpacing.verticalXl),
                     ],
-                    if (!showStarter) ...[
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: _importActions(),
-                        ),
-                      ),
-                      if (personalState.value?.hasImported != true) sampleEntry,
-                    ],
+                    if (!showStarter &&
+                        personalState.value?.hasImported != true)
+                      sampleEntry,
                   ];
                 },
                 loading: () => [
@@ -362,7 +389,9 @@ enum _HomeSectionTitle { recentlyViewed, favorite }
 enum _HomeIconColorType { primary, error }
 
 class _CollectionSection extends ConsumerStatefulWidget {
+  final Set<String> alreadyShown;
   const _CollectionSection({
+    required this.alreadyShown,
     required this.icon,
     required this.titleKey,
     required this.provider,
@@ -399,13 +428,7 @@ class _CollectionSectionState extends ConsumerState<_CollectionSection> {
         ?.value
         .firstOrNull;
     final lastPath = last?.catalog?.path ?? last?.item.path;
-    final other = ref
-        .watch(recentlyViewedCollectionsProvider)
-        .asData
-        ?.value
-        .where((c) => c.path != lastPath)
-        .firstOrNull;
-    final skip = {?lastPath, ?other?.path};
+    final skip = {?lastPath, ...widget.alreadyShown};
     final showSeeMore =
         count != null &&
         (count > _maxDisplayCount ||

@@ -85,12 +85,10 @@ void main() {
     sync = _SyncTags();
     item = MediaItem()..path = 'photo.png';
     item.collection.value = MediaCollection()..path = 'photo.png';
-    when(
-      () => repository.getAll(),
-    ).thenAnswer((_) async => Result.success([...tags.tags]));
-    when(
-      () => sync.invoke(any(), any()),
-    ).thenAnswer((_) async => Result.success(null));
+    when(() => repository.getAll())
+        .thenAnswer((_) async => Result.success([...tags.tags]));
+    when(() => sync.invoke(any(), any()))
+        .thenAnswer((_) async => Result.success(null));
   });
 
   Future<void> openSelector(
@@ -98,6 +96,7 @@ void main() {
     Locale locale = const Locale('ja'),
     double textScale = 1,
     bool inSheet = false,
+    bool guided = false,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -113,9 +112,8 @@ void main() {
         child: MaterialApp(
           locale: locale,
           builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: TextScaler.linear(textScale)),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
             child: child!,
           ),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -134,6 +132,7 @@ void main() {
                           child: TagSelectorWidget(
                             item: item,
                             saveInProgress: saving,
+                            guided: guided,
                           ),
                         ).whenComplete(saving.dispose);
                       },
@@ -151,6 +150,29 @@ void main() {
       await tester.pumpAndSettle();
     }
   }
+
+  testWidgets('import offers another charm after the first save', (
+    tester,
+  ) async {
+    await openSelector(tester, inSheet: true, guided: true);
+    expect(find.byKey(const ValueKey('tag-selector-search')), findsNothing);
+    await tester.tap(find.text('ひと息つきたい日'));
+    await tester.pumpAndSettle();
+    expect(find.text('寝る前に'), findsOneWidget);
+    await tester.tap(find.text('寝る前に'));
+    await tester.pumpAndSettle();
+    expect(tags.createCount, 2);
+    expect(
+      tester
+          .widgetList<FilterChip>(find.byType(FilterChip))
+          .where((c) => c.selected),
+      hasLength(2),
+    );
+    await tester.ensureVisible(find.text('棚で見る'));
+    await tester.tap(find.text('棚で見る'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TagSelectorWidget), findsNothing);
+  });
 
   Future<void> search(WidgetTester tester, String query) async {
     await tester.enterText(
@@ -221,9 +243,8 @@ void main() {
     expect(find.text('「summer2026」を付ける（再試行）'), findsOneWidget);
     expect(find.byKey(const ValueKey('tag-selected-section')), findsNothing);
 
-    when(
-      () => sync.invoke(any(), any()),
-    ).thenAnswer((_) async => Result.success(null));
+    when(() => sync.invoke(any(), any()))
+        .thenAnswer((_) async => Result.success(null));
     await tester.tap(createAction);
     await tester.pumpAndSettle();
     expect(tags.createCount, 1);

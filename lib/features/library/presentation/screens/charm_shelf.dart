@@ -4,7 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:private_shelf/core/router/app_router.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
-import 'package:private_shelf/shared/widgets/catalog_tile.dart';
+import 'package:private_shelf/features/home/presentation/widgets/recent_collection_card.dart';
+import 'package:private_shelf/shared/widgets/sheets/app_bottom_sheet.dart';
+
+import '../widgets/collection_action_sheet.dart';
+import '../widgets/action_sheet/controllers/library_action_sheet_controller.dart';
+
 import 'package:private_shelf/shared/widgets/tag/app_tag.dart';
 
 import '../../data/repositories/media_repository_provider.dart';
@@ -229,9 +234,11 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
                                 !t.isHidden,
                           )
                           .toList();
-                      final filters = additional.intersection(
-                        choices.map((t) => t.id).toSet(),
-                      );
+                      final filters = available.length <= 1
+                          ? <int>{}
+                          : additional.intersection(
+                              choices.map((t) => t.id).toSet(),
+                            );
                       final items = available.where((item) {
                         final tags = item.collection.value!.tags;
                         return filters.isEmpty ||
@@ -241,13 +248,23 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
                                     .toSet()
                                     .containsAll(filters));
                       }).toList();
-                      return ListView.builder(
-                        itemCount: items.length + 1,
-                        itemBuilder: (context, row) {
-                          if (row == 0) {
-                            return Column(
+                      final scale =
+                          MediaQuery.textScalerOf(context).scale(16) / 16;
+                      final picking = items.isEmpty && filters.isEmpty;
+                      final display = picking
+                          ? (ref
+                                    .watch(shelfCatalogsProvider(null))
+                                    .asData
+                                    ?.value ??
+                                <MediaItem>[])
+                          : items;
+                      return CustomScrollView(
+                        slivers: [
+                          SliverToBoxAdapter(
+                            child: Column(
                               children: [
-                                if (choices.isNotEmpty) ...[
+                                if (available.length > 1 &&
+                                    choices.isNotEmpty) ...[
                                   Text(l.shelfMatchAll),
                                   SingleChildScrollView(
                                     scrollDirection: Axis.horizontal,
@@ -275,10 +292,14 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
                                 ],
                                 if (items.isEmpty)
                                   Padding(
-                                    padding: const EdgeInsets.all(24),
-                                    child: Text(l.shelfNoMatches),
+                                    padding: const EdgeInsets.all(16),
+                                    child: Text(
+                                      picking && display.isNotEmpty
+                                          ? l.shelfPickWork
+                                          : l.shelfNoMatches,
+                                    ),
                                   )
-                                else
+                                else if (items.length > 1)
                                   TextButton.icon(
                                     icon: const Icon(Icons.shuffle),
                                     label: Text(l.shelfChoose),
@@ -291,27 +312,63 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
                                     ),
                                   ),
                               ],
-                            );
-                          }
-                          final index = row - 1;
-                          final item = items[index];
-                          final c = item.collection.value!;
-                          return CatalogTile(
-                            path: c.path,
-                            title: c.title,
-                            alias: c.alias,
-                            item: item,
-                            coverImagePath: c.coverImagePath,
-                            isFavorite: c.isFavorite,
-                            tier: c.mediaTier,
-                            onTap: () => openShelfWork(context, ref, item),
-                            onBrowseTag: (tag) {
-                              if (tag.id != active.id) {
-                                browseCharms(context, tag);
-                              }
-                            },
-                          );
-                        },
+                            ),
+                          ),
+                          SliverPadding(
+                            padding: const EdgeInsets.all(16),
+                            sliver: SliverLayoutBuilder(
+                              builder: (context, constraints) {
+                                final columns =
+                                    (constraints.crossAxisExtent /
+                                            (scale >= 1.6 ? 220 : 156))
+                                        .floor()
+                                        .clamp(1, display.length.clamp(1, 5));
+                                final width =
+                                    (constraints.crossAxisExtent -
+                                        (columns - 1) * 12) /
+                                    columns;
+                                return SliverGrid.builder(
+                                  gridDelegate:
+                                      SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: columns,
+                                        mainAxisSpacing: 16,
+                                        crossAxisSpacing: 12,
+                                        mainAxisExtent:
+                                            (width * .75).clamp(0.0, 208.0) +
+                                            26 +
+                                            94 * scale,
+                                      ),
+                                  itemCount: display.length,
+                                  itemBuilder: (context, index) {
+                                    final item = display[index];
+                                    final work = item.collection.value!;
+                                    return RecentCollectionCard(
+                                      key: ValueKey(work.path),
+                                      collection: work,
+                                      onTap: () {
+                                        if (picking) {
+                                          LibraryActionSheetController(ref)
+                                              .showTagDialog(context, work);
+                                        } else {
+                                          openShelfWork(context, ref, item);
+                                        }
+                                      },
+                                      onActions: () => showAppBottomSheet<void>(
+                                        context,
+                                        title: work.title,
+                                        child: CollectionActionSheet(
+                                          collectionPath: work.path,
+                                          initialTitle: work.title,
+                                          item: item,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                );
+                              },
+                            ),
+                          ),
+                        ],
                       );
                     },
                   ),

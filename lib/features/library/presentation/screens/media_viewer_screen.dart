@@ -1,6 +1,10 @@
 import 'package:private_shelf/core/performance/interaction_trace.dart';
 
 import 'dart:io';
+
+import 'package:private_shelf/core/providers/tab_navigation_provider.dart';
+import 'package:private_shelf/shared/widgets/feedback/app_snackbar.dart';
+
 import 'dart:async';
 
 import '../providers/catalog_viewer_items_provider.dart';
@@ -147,6 +151,9 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
     _pendingPageIndex = 0;
 
     ViewerImageCacheLease.acquire();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AppSnackBarMessenger.dismissCoverNotice();
+    });
   }
 
   @override
@@ -668,7 +675,8 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
                 onDismissed: (_) => _handleClosePressed(),
                 child: Padding(
                   padding: EdgeInsets.only(
-                    top: widget.previewOnly && activeItem.isPdf
+                    top:
+                        (widget.previewOnly || showControls) && activeItem.isPdf
                         ? MediaQuery.paddingOf(context).top + kToolbarHeight
                         : 0,
                   ),
@@ -933,6 +941,9 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
                       MediaViewerBottomOverlay(
                         totalPages: totalPages,
                         currentIndex: _currentIndex,
+                        nextItem: _currentIndex + 1 < totalPages
+                            ? viewerPages[_currentIndex + 1].item
+                            : null,
                         totalFiles: effectiveItems.length,
                         currentFileIndex: currentFileIndex,
                         splitSide: currentSplitSide,
@@ -1262,6 +1273,9 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
       return;
     }
     final leftItemId = _lastSettledItemId;
+    if (leftItemId != null && leftItemId != item.id) {
+      AppSnackBarMessenger.dismissCoverNotice();
+    }
     // Mark first so a provider-triggered rebuild cannot recursively commit the
     // same page through another ScrollEndNotification.
     setState(() {
@@ -1417,6 +1431,7 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
   }
 
   void _handleClosePressed() {
+    AppSnackBarMessenger.dismissCoverNotice();
     if (widget.embeddedInOverlay) {
       ref.read(playerNotifierProvider.notifier).collapse();
       return;
@@ -1442,7 +1457,9 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
     ref
         .read(mediaFilterNotifierProvider.notifier)
         .updateParentPath(sourceContext!.parentPath);
+    final tabs = ref.read(currentTabIndexProvider.notifier);
     _handleClosePressed();
+    tabs.goToLibrary();
   }
 
   void _autoPlayIfNeeded(MediaItem item, int requestGeneration) {

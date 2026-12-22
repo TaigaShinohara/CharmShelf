@@ -33,42 +33,17 @@ List<TutorialStep> homeTutorialSteps(AppLocalizations l10n) => [
   ),
 ];
 
-List<TutorialStep> hideTutorialSteps(
-  AppLocalizations l10n, {
-  required bool hasPasscode,
-}) => [
+List<TutorialStep> hideTutorialSteps(AppLocalizations l10n) => [
   TutorialStep(
     title: l10n.tutorialFirstHideResultTitle,
     message: l10n.tutorialFirstHideResultMessage,
   ),
-  TutorialStep(
-    title: hasPasscode
-        ? l10n.tutorialFirstHideEncryptionTitle
-        : l10n.tutorialFirstHidePasscodeTitle,
-    message: hasPasscode
-        ? l10n.tutorialFirstHideEncryptionMessage
-        : l10n.tutorialFirstHidePasscodeMessage,
-    tone: TutorialTone.danger,
-  ),
 ];
 
-List<TutorialStep> archiveTutorialSteps(
-  AppLocalizations l10n, {
-  required bool hasPasscode,
-}) => [
-  TutorialStep(
-    title: l10n.tutorialFirstArchiveMeaningTitle,
-    message: l10n.tutorialFirstArchiveMeaningMessage,
-    tone: TutorialTone.important,
-  ),
+List<TutorialStep> archiveTutorialSteps(AppLocalizations l10n) => [
   TutorialStep(
     title: l10n.tutorialFirstArchiveRestoreTitle,
-    message: l10n.tutorialFirstArchiveRestoreMessage,
+    message:
+        '${l10n.tutorialFirstArchiveMeaningMessage}\n${l10n.tutorialFirstArchiveRestoreMessage}',
   ),
-  if (!hasPasscode)
-    TutorialStep(
-      title: l10n.tutorialFirstArchivePrivacyTitle,
-      message: l10n.tutorialFirstArchivePrivacyMessage,
-      tone: TutorialTone.danger,
-    ),
 ];
