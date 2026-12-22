@@ -14,7 +14,7 @@ import 'package:private_shelf/gen_l10n/app_localizations.dart';
 class _Private extends PrivacySettingsNotifier {
   @override
   Future<PrivacySettings> build() async =>
-      PrivacySettings(useSecretThumbnailMode: true);
+      const PrivacySettings(useSecretThumbnailMode: true);
 }
 
 void main() {
