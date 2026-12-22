@@ -46,8 +46,9 @@ List<MediaItem> revisitWorks(
   }
   final candidates = <(int, DateTime, MediaItem)>[];
   for (final item in works) {
-    if (!canBrowseCatalog(item) || deferred.contains(revisitKey(item)))
+    if (!canBrowseCatalog(item) || deferred.contains(revisitKey(item))) {
       continue;
+    }
     final c = item.collection.value!;
     final viewed = c.lastViewedAt;
     if (viewed == null ||
@@ -171,7 +172,10 @@ class HomeDiscovery extends ConsumerWidget {
       }
       if (tags.length >= 5) break;
     }
-    final first = works.length == 1 && (!enabled || again.isEmpty)
+    final first =
+        works.length == 1 &&
+            !deferred.contains(revisitKey(works.single)) &&
+            (!enabled || again.isEmpty)
         ? works.single
         : null;
     final featured = works

@@ -225,7 +225,7 @@
   "settingsFileActionShowFailed": "Failed to change",
   "settingsFileActionHideFailed": "Failed to change",
   "settingsFileActionArchive": "Archive",
-  "settingsFileActionReturn to shelf": "Return to shelf",
+  "settingsFileActionUnarchive": "Return to shelf",
   "settingsFileActionArchiveSuccess": "Archived successfully",
   "settingsFileActionUnarchiveSuccess": "Unarchived successfully",
   "settingsFileActionArchiveFailed": "Failed",

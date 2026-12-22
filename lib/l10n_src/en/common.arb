@@ -223,7 +223,7 @@
   "commonCancelling": "Cancelling...",
   "commonCopyPath": "Copy Path",
   "commonArchive": "Archive",
-  "commonReturn to shelf": "Return to shelf",
+  "commonUnarchive": "Return to shelf",
   "commonArchiveSuccess": "Archived successfully",
   "commonUnarchiveSuccess": "Returned to the shelf",
   "commonFailedItemsOthers": "...and {count, plural, =1{1 other} other{{count} others}}",
