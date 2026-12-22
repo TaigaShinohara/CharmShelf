@@ -41,15 +41,6 @@ List<TutorialStep> hideTutorialSteps(
     title: l10n.tutorialFirstHideResultTitle,
     message: l10n.tutorialFirstHideResultMessage,
   ),
-  TutorialStep(
-    title: hasPasscode
-        ? l10n.tutorialFirstHideEncryptionTitle
-        : l10n.tutorialFirstHidePasscodeTitle,
-    message: hasPasscode
-        ? l10n.tutorialFirstHideEncryptionMessage
-        : l10n.tutorialFirstHidePasscodeMessage,
-    tone: TutorialTone.danger,
-  ),
 ];
 
 List<TutorialStep> archiveTutorialSteps(
@@ -57,18 +48,8 @@ List<TutorialStep> archiveTutorialSteps(
   required bool hasPasscode,
 }) => [
   TutorialStep(
-    title: l10n.tutorialFirstArchiveMeaningTitle,
-    message: l10n.tutorialFirstArchiveMeaningMessage,
-    tone: TutorialTone.important,
-  ),
-  TutorialStep(
     title: l10n.tutorialFirstArchiveRestoreTitle,
-    message: l10n.tutorialFirstArchiveRestoreMessage,
+    message:
+        '${l10n.tutorialFirstArchiveMeaningMessage}\n${l10n.tutorialFirstArchiveRestoreMessage}',
   ),
-  if (!hasPasscode)
-    TutorialStep(
-      title: l10n.tutorialFirstArchivePrivacyTitle,
-      message: l10n.tutorialFirstArchivePrivacyMessage,
-      tone: TutorialTone.danger,
-    ),
 ];

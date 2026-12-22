@@ -46,6 +46,8 @@ import 'package:private_shelf/gen_l10n/app_localizations.dart';
 import 'package:private_shelf/shared/widgets/sheets/app_bottom_sheet.dart';
 import 'package:private_shelf/shared/widgets/tutorial/tutorial_catalog.dart';
 import 'package:private_shelf/shared/widgets/tutorial/tutorial_overlay.dart';
+import 'package:private_shelf/features/security/presentation/utils/security_action_guard.dart';
+import 'package:private_shelf/features/library/presentation/screens/archive_screen.dart';
 
 /// アクションシートからの各種操作（名前変更・移動・削除・共有など）を実行するコントローラー
 class LibraryActionSheetController {
@@ -667,15 +669,49 @@ class LibraryActionSheetController {
         }
 
         if (context.mounted) {
+          final navigator = Navigator.of(context);
           AppSnackBarMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                isArchived
-                    ? l10n.settingsFileActionArchiveSuccess
-                    : l10n.settingsFileActionUnarchiveSuccess,
-              ),
+              content: !isArchived
+                  ? Text(l10n.settingsFileActionUnarchiveSuccess)
+                  : Consumer(
+                      builder: (ctx, liveRef, _) => Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(l10n.settingsFileActionArchiveSuccess),
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              foregroundColor: Theme.of(ctx)
+                                  .colorScheme
+                                  .inversePrimary,
+                            ),
+                            onPressed: () async {
+                              final target = navigator.overlay?.context;
+                              if (target == null || !target.mounted) return;
+                              final ok = await SecurityActionGuard.requireAuth(
+                                target,
+                                liveRef,
+                              );
+                              if (!ok || !navigator.mounted || !ctx.mounted) {
+                                return;
+                              }
+                              AppSnackBarMessenger.hideGlobal();
+                              await navigator.push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => ArchiveScreen(
+                                    focusPath: item?.path ?? collection?.path,
+                                  ),
+                                ),
+                              );
+                            },
+                            child: Text(l10n.libraryMenuArchive),
+                          ),
+                        ],
+                      ),
+                    ),
               behavior: SnackBarBehavior.floating,
-              duration: const Duration(seconds: 1),
+              showCloseIcon: isArchived,
+              duration: Duration(seconds: isArchived ? 8 : 2),
             ),
           );
 

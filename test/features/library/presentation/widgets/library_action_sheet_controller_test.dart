@@ -272,7 +272,7 @@ void main() {
         final l10n = AppLocalizations.of(
           tester.element(find.byType(ModernDialog)),
         )!;
-        await tester.tap(shared_find.findAppText(l10n.tutorialSkip));
+        await tester.tap(shared_find.findAppText(l10n.tutorialComplete));
         await tester.pumpAndSettle();
         expect(find.byType(ModernDialog), findsNothing);
         expect(find.byKey(const ValueKey('action-menu')), findsNothing);

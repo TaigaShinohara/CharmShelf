@@ -301,20 +301,22 @@ class _TutorialCardState extends ConsumerState<_TutorialCard> {
                 runSpacing: AppSpacing.xs,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  AppText(
-                    '${_index + 1} / ${widget.steps.length}',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
+                  if (widget.steps.length > 1) ...[
+                    AppText(
+                      '${_index + 1} / ${widget.steps.length}',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(48, 48),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                      ),
+                      onPressed: _skip,
+                      child: AppText(l10n.tutorialSkip),
                     ),
-                    onPressed: _skip,
-                    child: AppText(l10n.tutorialSkip),
-                  ),
-                  const SizedBox(width: 4),
+                    const SizedBox(width: 4),
+                  ],
                   FilledButton(
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(72, 48),

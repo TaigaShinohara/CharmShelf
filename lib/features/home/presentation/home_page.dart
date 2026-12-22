@@ -1,3 +1,5 @@
+import '../../library/domain/models/media_item.dart';
+import '../../library/presentation/screens/charm_shelf.dart';
 import '../../library/presentation/helpers/library_action_handler.dart';
 import '../../library/presentation/widgets/library_import_button.dart';
 
@@ -151,6 +153,24 @@ class _HomePageState extends ConsumerState<HomePage> {
         libraryItemsAsync.asData?.value.isNotEmpty == true &&
         personalState.value?.showFirstImportGuide != true;
 
+    final excluded = {
+      ?currentPath,
+      for (final c
+          in recent
+              .where((c) => c.path != currentPath && !c.isFavorite)
+              .take(2))
+        c.path,
+    };
+    final again =
+        mature && ref.watch(revisitVisibleProvider).asData?.value == true
+        ? revisitWorks(
+            ref.watch(shelfCatalogsProvider(null)).asData?.value ?? [],
+            excluded,
+            DateTime.now(),
+            history:
+                ref.watch(recentFilesHistoryProvider).asData?.value ?? const [],
+          )
+        : <MediaItem>[];
     final page = Scaffold(
       body: ErrorBoundary(
         child: RefreshIndicator(
@@ -251,17 +271,8 @@ class _HomePageState extends ConsumerState<HomePage> {
               if (mature)
                 SliverToBoxAdapter(
                   child: HomeDiscovery(
-                    excluded: {
-                      ?currentPath,
-                      for (final c in recent) c.path,
-                      for (final e
-                          in ref
-                                  .watch(recentlyOpenedFilesProvider)
-                                  .asData
-                                  ?.value ??
-                              <RecentlyOpenedFile>[])
-                        e.catalog?.path ?? e.item.path,
-                    },
+                    excluded: excluded,
+                    again: again,
                     onActions: (c) =>
                         _showCollectionActions(context, ref, collection: c),
                   ),
@@ -319,6 +330,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                           iconColorType: _HomeIconColorType.error,
                           titleKey: _HomeSectionTitle.favorite,
                           provider: favoriteCollectionsProvider,
+                          alreadyShown: {for (final item in again) item.path},
                         ),
                       ),
                       const SliverPadding(padding: AppSpacing.verticalXl),
@@ -376,7 +388,9 @@ enum _HomeSectionTitle { recentlyViewed, favorite }
 enum _HomeIconColorType { primary, error }
 
 class _CollectionSection extends ConsumerStatefulWidget {
+  final Set<String> alreadyShown;
   const _CollectionSection({
+    required this.alreadyShown,
     required this.icon,
     required this.titleKey,
     required this.provider,
@@ -413,13 +427,7 @@ class _CollectionSectionState extends ConsumerState<_CollectionSection> {
         ?.value
         .firstOrNull;
     final lastPath = last?.catalog?.path ?? last?.item.path;
-    final other = ref
-        .watch(recentlyViewedCollectionsProvider)
-        .asData
-        ?.value
-        .where((c) => c.path != lastPath)
-        .firstOrNull;
-    final skip = {?lastPath, ?other?.path};
+    final skip = {?lastPath, ...widget.alreadyShown};
     final showSeeMore =
         count != null &&
         (count > _maxDisplayCount ||
