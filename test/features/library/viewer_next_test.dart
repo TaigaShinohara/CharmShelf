@@ -8,8 +8,8 @@ void main() {
   testWidgets('audio advance and reading direction are independent', (
     tester,
   ) async {
-    int index = 0;
-    bool changed = false;
+    var index = 0;
+    var changed = false;
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,

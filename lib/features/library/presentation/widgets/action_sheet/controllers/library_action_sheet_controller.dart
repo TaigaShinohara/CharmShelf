@@ -1134,22 +1134,28 @@ class LibraryActionSheetController {
   }
 
   /// タグ編集ダイアログ
-  Future<void> showTagDialog(
+  Future<bool> showTagDialog(
     BuildContext context,
-    MediaCollection collection,
-  ) async {
+    MediaCollection collection, {
+    bool guided = false,
+  }) async {
     final l10n = AppLocalizations.of(context)!;
     final itemRef = MediaItem();
     itemRef.collection.value = collection;
 
     final saveInProgress = ValueNotifier(false);
-    await showAppBottomSheet(
-      context,
-      title: l10n.settingsCollectionTag,
-      dismissBlocked: saveInProgress,
-      useSingleChildScrollView: false,
-      child: TagSelectorWidget(item: itemRef, saveInProgress: saveInProgress),
-    ).whenComplete(saveInProgress.dispose);
+    return await showAppBottomSheet<bool>(
+          context,
+          title: l10n.settingsCollectionTag,
+          dismissBlocked: saveInProgress,
+          useSingleChildScrollView: false,
+          child: TagSelectorWidget(
+            item: itemRef,
+            guided: guided,
+            saveInProgress: saveInProgress,
+          ),
+        ).whenComplete(saveInProgress.dispose) ??
+        false;
   }
 
   /// Tier設定ダイアログ

@@ -94,9 +94,8 @@ class HomeDiscovery extends ConsumerWidget {
           ),
         if (first != null && tags.isEmpty)
           TextButton.icon(
-            onPressed: () =>
-                LibraryActionSheetController(ref)
-                    .showTagDialog(context, first.collection.value!),
+            onPressed: () => LibraryActionSheetController(ref)
+                .showTagDialog(context, first.collection.value!, guided: true),
             icon: const Icon(Icons.sell_outlined),
             label: Text(l.shelfFirst),
           ),

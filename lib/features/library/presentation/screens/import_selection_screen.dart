@@ -1638,8 +1638,12 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                 );
                 return;
               }
-              await LibraryActionSheetController(ref)
-                  .showTagDialog(context, target);
+              final viewShelf = await LibraryActionSheetController(ref)
+                  .showTagDialog(context, target, guided: true);
+              if (mounted && viewShelf) {
+                ref.read(currentTabIndexProvider.notifier).goToHome();
+                _closeScreen();
+              }
             },
           ),
         const SizedBox(height: 12),

@@ -2,6 +2,8 @@ import 'package:private_shelf/core/theme/app_tokens.dart';
 
 import 'dart:async';
 
+import 'package:private_shelf/features/home/presentation/widgets/recent_collection_card.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:private_shelf/shared/icons/library_action_icons.dart';
 import 'package:private_shelf/shared/widgets/feedback/app_snackbar.dart';
@@ -29,12 +31,14 @@ import 'package:skeletonizer/skeletonizer.dart';
 
 class TagSelectorWidget extends ConsumerStatefulWidget {
   final MediaItem item;
+  final bool guided;
   final VoidCallback? onTagChanged;
   final ValueNotifier<bool>? saveInProgress;
 
   const TagSelectorWidget({
     super.key,
     required this.item,
+    this.guided = false,
     this.onTagChanged,
     this.saveInProgress,
   });
@@ -47,6 +51,7 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
   late final TextEditingController _searchController;
   Timer? _searchDebounceTimer;
   bool _initialized = false;
+  bool _advanced = false;
   bool _isLoadingCollectionTags = false;
   bool _isSyncing = false;
   bool _isCreating = false;
@@ -379,6 +384,11 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
             if (!_initialized && !_isLoadingCollectionTags) {
               _ensureCollectionTagsLoaded();
             }
+            if (widget.guided &&
+                !_advanced &&
+                widget.item.collection.value != null) {
+              return _guidedSelection(l10n, allTags);
+            }
             final facetById = {for (final facet in facets) facet.id: facet};
             final orderedFacets = List<TagFacet>.from(facets)
               ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
@@ -613,6 +623,93 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: content,
+    );
+  }
+
+  Widget _guidedSelection(AppLocalizations l, List<Tag> tags) {
+    final work = widget.item.collection.value!;
+    final busy = !_initialized || _isCreating || _isSyncing;
+    final selected = tags.where((t) => _selectedTagIds.contains(t.id));
+    final names = <String>{
+      l.onboardingCharmUnwind,
+      l.shelfBed,
+      l.shelfTreasure,
+      l.shelfNostalgia,
+      l.shelfEnergy,
+      ...tags.take(8).map((t) => t.name),
+      ...selected.map((t) => t.name),
+    };
+    final existing = {for (final t in tags) t.name: t};
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+      children: [
+        Center(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: SizedBox(
+              width: 144,
+              height: 144,
+              child: ShelfCover(collection: work),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          work.alias?.trim().isNotEmpty == true ? work.alias! : work.title,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        const SizedBox(height: 22),
+        Text(
+          l.onboardingTaggingTitle,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 10,
+          runSpacing: 8,
+          children: [
+            for (final label in names)
+              FilterChip(
+                label: Text(label),
+                selected: _selectedTagIds.contains(existing[label]?.id),
+                onSelected: busy
+                    ? null
+                    : (_) {
+                        final tag = existing[label];
+                        if (tag == null) {
+                          unawaited(_createAndAttach(label));
+                        } else {
+                          _toggleTag(tag);
+                        }
+                      },
+              ),
+          ],
+        ),
+        TextButton.icon(
+          icon: const Icon(Icons.add),
+          label: Text(l.shelfCreateOwn),
+          onPressed: busy ? null : () => _showCreateForm(),
+        ),
+        if (tags.length > 8)
+          TextButton(
+            onPressed: busy ? null : () => setState(() => _advanced = true),
+            child: Text(l.tagSearchHint),
+          ),
+        if (_pendingCreatedTag case final retry?)
+          _buildCreateAction(l, name: retry.name),
+        const SizedBox(height: 16),
+        FilledButton(
+          onPressed: busy ? null : () => Navigator.pop(context, true),
+          child: Text(l.shelfView),
+        ),
+        if (_selectedTagIds.isEmpty)
+          TextButton(
+            onPressed: busy ? null : () => Navigator.pop(context, false),
+            child: Text(l.shelfLater),
+          ),
+      ],
     );
   }
 
