@@ -65,7 +65,7 @@ class _MediaViewerBottomOverlayState extends State<MediaViewerBottomOverlay> {
           )
         : l10n.viewerPagePosition(displayedPageIndex + 1, totalPages);
     final bottomPadding = MediaQuery.paddingOf(context).bottom + 16;
-    final sliderWidth = (MediaQuery.sizeOf(context).width - 120).clamp(
+    final sliderWidth = (MediaQuery.sizeOf(context).width - 144).clamp(
       0.0,
       600.0,
     );
@@ -203,7 +203,7 @@ class _MediaViewerBottomOverlayState extends State<MediaViewerBottomOverlay> {
           ),
           if (widget.nextItem case final next?)
             Positioned(
-              right: 4,
+              right: 16,
               bottom: bottomPadding,
               child: IconButton(
                 key: const ValueKey('viewer-next-page'),
@@ -218,7 +218,7 @@ class _MediaViewerBottomOverlayState extends State<MediaViewerBottomOverlay> {
             ),
           if (widget.onPageDirectionChanged != null)
             Positioned(
-              left: 4,
+              left: 16,
               bottom: bottomPadding,
               child: IconButton(
                 key: const ValueKey('viewer-toggle-page-direction'),

@@ -234,9 +234,11 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
                                 !t.isHidden,
                           )
                           .toList();
-                      final filters = additional.intersection(
-                        choices.map((t) => t.id).toSet(),
-                      );
+                      final filters = available.length <= 1
+                          ? <int>{}
+                          : additional.intersection(
+                              choices.map((t) => t.id).toSet(),
+                            );
                       final items = available.where((item) {
                         final tags = item.collection.value!.tags;
                         return filters.isEmpty ||
@@ -261,7 +263,8 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
                           SliverToBoxAdapter(
                             child: Column(
                               children: [
-                                if (choices.isNotEmpty) ...[
+                                if (available.length > 1 &&
+                                    choices.isNotEmpty) ...[
                                   Text(l.shelfMatchAll),
                                   SingleChildScrollView(
                                     scrollDirection: Axis.horizontal,
