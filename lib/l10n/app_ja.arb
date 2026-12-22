@@ -2683,6 +2683,14 @@
   "libraryBackupMetricCharms": "チャーム数",
   "libraryBackupMetricSize": "容量",
   "libraryBackupMetricDate": "バックアップ作成日時",
+  "shelfNextFile": "次へ（{name}）",
+  "@shelfNextFile": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "shelfContinue": "続きから",
   "shelfMood": "今日は、どんな気分？",
   "shelfView": "棚で見る",

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:private_shelf/core/theme/app_tokens.dart';
 
 import '../../../helpers/catalog_visibility_confirmation.dart';
@@ -39,7 +41,7 @@ import 'package:private_shelf/features/library/presentation/widgets/collection_a
 import 'package:private_shelf/features/library/presentation/widgets/rename_item_dialog.dart';
 import 'package:private_shelf/features/library/presentation/screens/move_destination_screen.dart';
 import 'package:private_shelf/features/library/presentation/widgets/tag_selector_widget.dart';
-import 'package:private_shelf/features/security/presentation/providers/security_repository_provider.dart';
+
 import 'package:private_shelf/features/settings/presentation/privacy_settings_page.dart';
 import 'package:private_shelf/features/home/presentation/providers/archived_collections_provider.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
@@ -504,18 +506,12 @@ class LibraryActionSheetController {
             isHidden && await _shouldShowTutorial('first_hide');
 
         if (context.mounted && isHidden && showTutorial) {
-          final securityRepo = ref.read(securityRepositoryProvider);
-          final hasPasscodeResult = await securityRepo.hasPasscode();
-          final hasPasscode = hasPasscodeResult.dataOrNull ?? false;
-
-          if (context.mounted) {
-            await TutorialOverlay.show(
-              context,
-              ref: ref,
-              tutorialId: TutorialIds.firstHide,
-              steps: hideTutorialSteps(l10n, hasPasscode: hasPasscode),
-            );
-          }
+          await TutorialOverlay.show(
+            context,
+            ref: ref,
+            tutorialId: TutorialIds.firstHide,
+            steps: hideTutorialSteps(l10n),
+          );
         }
 
         if (context.mounted) {
@@ -530,7 +526,9 @@ class LibraryActionSheetController {
                   ? SnackBarAction(
                       label: l10n.shelfRestoreCover,
                       onPressed: () {
-                        if (context.mounted) setAsFolderCover(context, item);
+                        if (context.mounted) {
+                          unawaited(_restoreCover(context, item));
+                        }
                       },
                     )
                   : null,
@@ -569,6 +567,34 @@ class LibraryActionSheetController {
             behavior: SnackBarBehavior.floating,
           ),
         );
+      }
+    }
+  }
+
+  // The sheet can still hold the pre-unhide object. Recheck before publishing a cover.
+  Future<void> _restoreCover(BuildContext context, MediaItem previous) async {
+    final l = AppLocalizations.of(context)!;
+    try {
+      final repo = await ref.read(mediaRepositoryProvider.future);
+      final current = (await repo.getById(previous.id)).dataOrNull;
+      if (!context.mounted) return;
+      if (current == null ||
+          current.uid != previous.uid ||
+          current.path != previous.path ||
+          current.isHidden ||
+          current.isTrashed ||
+          current.isArchived ||
+          current.isMissing) {
+        AppSnackBarMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.homeRecentUnavailable)));
+        return;
+      }
+      await setAsFolderCover(context, current);
+    } catch (error) {
+      if (context.mounted) {
+        AppSnackBarMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(userSafeErrorMessage(error, l))));
       }
     }
   }
@@ -654,18 +680,12 @@ class LibraryActionSheetController {
             isArchived && await _shouldShowTutorial('first_archive');
 
         if (context.mounted && isArchived && showTutorial) {
-          final securityRepo = ref.read(securityRepositoryProvider);
-          final hasPasscodeResult = await securityRepo.hasPasscode();
-          final hasPasscode = hasPasscodeResult.dataOrNull ?? false;
-
-          if (context.mounted) {
-            await TutorialOverlay.show(
-              context,
-              ref: ref,
-              tutorialId: TutorialIds.firstArchive,
-              steps: archiveTutorialSteps(l10n, hasPasscode: hasPasscode),
-            );
-          }
+          await TutorialOverlay.show(
+            context,
+            ref: ref,
+            tutorialId: TutorialIds.firstArchive,
+            steps: archiveTutorialSteps(l10n),
+          );
         }
 
         if (context.mounted) {

@@ -424,6 +424,20 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
 
             return Column(
               children: [
+                if (widget.guided)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: _isCreating || _isSyncing
+                          ? null
+                          : () {
+                              _searchController.clear();
+                              setState(() => _advanced = false);
+                            },
+                      icon: const Icon(Icons.arrow_back),
+                      label: Text(l10n.onboardingTaggingTitle),
+                    ),
+                  ),
                 // 選択中タグを操作しやすい画面上部に固定表示
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),

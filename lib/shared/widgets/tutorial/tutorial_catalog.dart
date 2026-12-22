@@ -33,20 +33,14 @@ List<TutorialStep> homeTutorialSteps(AppLocalizations l10n) => [
   ),
 ];
 
-List<TutorialStep> hideTutorialSteps(
-  AppLocalizations l10n, {
-  required bool hasPasscode,
-}) => [
+List<TutorialStep> hideTutorialSteps(AppLocalizations l10n) => [
   TutorialStep(
     title: l10n.tutorialFirstHideResultTitle,
     message: l10n.tutorialFirstHideResultMessage,
   ),
 ];
 
-List<TutorialStep> archiveTutorialSteps(
-  AppLocalizations l10n, {
-  required bool hasPasscode,
-}) => [
+List<TutorialStep> archiveTutorialSteps(AppLocalizations l10n) => [
   TutorialStep(
     title: l10n.tutorialFirstArchiveRestoreTitle,
     message:

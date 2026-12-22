@@ -5,7 +5,7 @@ import 'package:private_shelf/features/library/presentation/screens/internal_lib
 import 'package:private_shelf/features/library/presentation/providers/library_fab_visibility_provider.dart';
 import 'package:private_shelf/core/providers/tutorial_providers.dart';
 import 'package:private_shelf/features/library/presentation/dialogs/import_picker_guide_dialog.dart';
-import 'package:private_shelf/features/settings/presentation/providers/privacy_settings_provider.dart';
+
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
 import 'package:private_shelf/shared/widgets/tutorial/tutorial_catalog.dart';
 import 'package:private_shelf/shared/widgets/tutorial/tutorial_overlay.dart';
@@ -36,8 +36,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         if (id == TutorialIds.importPicker) {
           await ImportPickerGuideDialog.showPreview(context);
         } else {
-          final hasPasscode =
-              ref.read(hasPasscodeProvider).value ?? false;
           final l10n = AppLocalizations.of(context)!;
           await TutorialOverlay.show(
             context,
@@ -45,8 +43,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             tutorialId: id,
             preview: true,
             steps: id == TutorialIds.firstHide
-                ? hideTutorialSteps(l10n, hasPasscode: hasPasscode)
-                : archiveTutorialSteps(l10n, hasPasscode: hasPasscode),
+                ? hideTutorialSteps(l10n)
+                : archiveTutorialSteps(l10n),
           );
         }
         if (ref.read(tutorialReviewRequestProvider)?.token == token) {

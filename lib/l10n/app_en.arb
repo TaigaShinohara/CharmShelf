@@ -2683,6 +2683,14 @@
   "libraryBackupMetricCharms": "Charms",
   "libraryBackupMetricSize": "Size",
   "libraryBackupMetricDate": "Created",
+  "shelfNextFile": "Next ({name})",
+  "@shelfNextFile": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "shelfContinue": "Continue",
   "shelfMood": "What are you in the mood for?",
   "shelfView": "View on my shelf",

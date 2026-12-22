@@ -1,4 +1,12 @@
 {
+  "shelfNextFile": "次へ（{name}）",
+  "@shelfNextFile": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "shelfContinue": "続きから",
   "shelfMood": "今日は、どんな気分？",
   "shelfView": "棚で見る",

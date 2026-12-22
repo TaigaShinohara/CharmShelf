@@ -206,6 +206,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                   if (mature)
                     IconButton(
                       icon: const Icon(Icons.add),
+                      key: const ValueKey('home-import-menu'),
                       tooltip: l10n.shelfAdd,
                       onPressed: () async {
                         final action = await showModalBottomSheet<String>(

@@ -207,7 +207,7 @@ class _MediaViewerBottomOverlayState extends State<MediaViewerBottomOverlay> {
               bottom: bottomPadding,
               child: IconButton(
                 key: const ValueKey('viewer-next-page'),
-                tooltip: '${l10n.commonNext} · ${p.basename(next.path)}',
+                tooltip: l10n.shelfNextFile(p.basename(next.path)),
                 onPressed: () => widget.onPageChanged(currentIndex + 1),
                 icon: Icon(
                   next.isVideo || next.isAudio
