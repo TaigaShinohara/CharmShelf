@@ -8,11 +8,23 @@ import 'package:private_shelf/features/library/domain/models/storage_ref.dart';
 import 'package:private_shelf/features/library/domain/models/tag.dart';
 import 'package:private_shelf/features/library/domain/models/tag_facet.dart';
 import 'package:private_shelf/features/library/domain/models/viewing_history.dart';
+import 'package:private_shelf/core/database/database_open_guard.dart';
 import 'package:private_shelf/core/services/private_storage_service.dart';
 import 'package:private_shelf/core/providers/shared_preferences_provider.dart';
 import 'package:private_shelf/features/library/data/services/collection_item_link_service.dart';
 
 part 'isar_provider.g.dart';
+
+/// アプリのデータベースのスキーマ。データベースの控えを確かめるときにも使う。
+const isarSchemas = <CollectionSchema<dynamic>>[
+  MediaItemSchema,
+  TagSchema,
+  TagFacetSchema,
+  MediaCollectionSchema,
+  StorageRefSchema,
+  ViewingHistorySchema,
+  ReferenceMigrationSchema,
+];
 
 @Riverpod(keepAlive: true)
 Future<Isar> isar(Ref ref) async {
@@ -23,19 +35,19 @@ Future<Isar> isar(Ref ref) async {
     return existing;
   }
 
-  final instance = await Isar.open(
-    [
-      MediaItemSchema,
-      TagSchema,
-      TagFacetSchema,
-      MediaCollectionSchema,
-      StorageRefSchema,
-      ViewingHistorySchema,
-      ReferenceMigrationSchema,
-    ],
-    directory: dir.path,
-    inspector: kDebugMode, // デバッグ時のみ有効
-  );
+  // 小さすぎるファイルや、続けて開き終わらなかったファイルは開かない。
+  final guard = DatabaseOpenGuard(databaseDirectory: dir);
+  await guard.beforeOpen();
+  final Isar instance;
+  try {
+    instance = await Isar.open(
+      isarSchemas,
+      directory: dir.path,
+      inspector: kDebugMode, // デバッグ時のみ有効
+    );
+  } finally {
+    await guard.afterOpen();
+  }
 
   try {
     final prefs = await ref.read(sharedPreferencesProvider.future);

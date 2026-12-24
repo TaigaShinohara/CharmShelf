@@ -867,6 +867,13 @@ class FileService {
         );
       }
 
+      // 取り込みと同じく、コピーの後にも空き容量を残す。容量を使い切ると、
+      // データベースや設定の書き込みまで失敗するようになる。
+      await ImportSafetyPolicy.ensureAvailableCapacity(
+        docsDir.path,
+        await _entitySize(oldFullPath, entity),
+      );
+
       // コピー先の親ディレクトリの存在確認
       final newDir = Directory(p.dirname(newFullPath));
       if (!newDir.existsSync()) {
@@ -892,6 +899,18 @@ class FileService {
     }
   }
 
+  /// コピーに要るバイト数。リンクはたどらない（コピーもたどらない）。
+  Future<int> _entitySize(String fullPath, FileSystemEntityType type) async {
+    if (type == FileSystemEntityType.file) return File(fullPath).length();
+    var total = 0;
+    await for (final entity in Directory(
+      fullPath,
+    ).list(recursive: true, followLinks: false)) {
+      if (entity is File) total += await entity.length();
+    }
+    return total;
+  }
+
   Future<void> _discardPartialCopy(String fullPath) async {
     try {
       final type = FileSystemEntity.typeSync(fullPath, followLinks: false);
@@ -912,7 +931,10 @@ class FileService {
       await destination.create(recursive: true);
     }
 
-    await for (final entity in source.list(recursive: false)) {
+    await for (final entity in source.list(
+      recursive: false,
+      followLinks: false,
+    )) {
       final newPath = p.join(destination.path, p.basename(entity.path));
       if (entity is Directory) {
         await _copyDirectory(entity, Directory(newPath));

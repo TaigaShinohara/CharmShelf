@@ -21,6 +21,7 @@ import 'package:private_shelf/features/library/presentation/providers/template_c
 import '../core/config/feature_flags.dart';
 import '../core/logger/app_logger.dart';
 import '../core/logger/log_tag.dart';
+import '../core/database/database_snapshot_service.dart';
 import '../core/database/migration_helper.dart';
 import '../core/preferences/app_preferences.dart';
 import '../core/providers/shared_preferences_provider.dart';
@@ -73,6 +74,23 @@ final tagAncestorRepairRunnerProvider = Provider<Future<bool> Function()>((
     }
   };
 });
+/// データベースの自動控えを作る（前回から24時間以上たっていれば）。
+///
+/// 起動処理が終わった後に裏で動かし、失敗しても起動は止めない。
+final databaseSnapshotRunnerProvider = Provider<Future<void> Function()>((
+  ref,
+) {
+  return () async {
+    try {
+      final isar = await ref.read(isarProvider.future);
+      final service = await ref.read(databaseSnapshotServiceProvider.future);
+      await service.takeIfDue(isar);
+    } catch (e, st) {
+      AppLogger.w(LogTag.db, 'データベースの自動控えを作れませんでした', e, st);
+    }
+  };
+});
+
 final operationRecoveryEnabledProvider = Provider<bool>((ref) => true);
 final storageClearRecoveryEnabledProvider = Provider<bool>((ref) => true);
 final missingCommittedTrashCountProvider = StateProvider<int>((ref) => 0);
@@ -388,6 +406,9 @@ class InitializationFlowNotifier extends AsyncNotifier<InitFlowState> {
     } else {
       await _ensureLibraryMaintenance();
     }
+
+    // 復旧と保守が終わった状態を控える。画面の表示は待たせない。
+    unawaited(ref.read(databaseSnapshotRunnerProvider).call());
   }
 
   Future<void> _ensureLibraryMaintenance() async {

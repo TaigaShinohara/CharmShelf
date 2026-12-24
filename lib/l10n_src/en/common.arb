@@ -266,6 +266,12 @@
   "startupOperationKindCreateFolder": "Create folder",
   "startupOperationKindDuplicate": "Duplicate",
   "startupOperationKindRemoveExternalFolder": "Remove external folder",
+  "startupDatabaseUnreadableTitle": "Your library data can't be opened",
+  "startupDatabaseUnreadableMessage": "This can happen when storage is almost full. Free up space and try again. If it still won't open, you can restore the copy that was saved automatically.",
+  "startupDatabaseRestore": "Restore automatic copy",
+  "startupDatabaseRestoreConfirmTitle": "Restore the automatic copy?",
+  "startupDatabaseRestoreConfirmMessage": "Organizing done after the copy was saved (charms, names, notes and so on) and files imported after it won't return to your library. The files themselves aren't deleted, and the data that couldn't be opened stays on this device.",
+  "startupDatabaseRestoreFailed": "The copy couldn't be restored. Your data wasn't changed.",
   "startupOperationKindUnreadable": "Unreadable record",
   "@startupOperationsBlockedMessage": {
     "placeholders": {
