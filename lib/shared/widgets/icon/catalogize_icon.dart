@@ -1,6 +1,6 @@
 import 'themed_svg_icon.dart';
 
-/// Shared catalog symbol: a folder carrying a charm tag.
+/// Shared catalog symbol: a folder with a small charm hanging at its corner.
 class CatalogizeIcon extends ThemedSvgIcon {
   /// Solid version for selected states and small badges.
   const CatalogizeIcon({super.key, super.size, super.color})
