@@ -994,8 +994,58 @@ class IsarMediaRepository implements MediaRepository {
       }
     }
 
-    // 対応する MediaItem を path の索引で取得する。全項目を全カタログの
-    // パスと比べない。結果の順序は後段のソートで決まる。
+    // 対応する MediaItem を取得する。結果の順序は後段のソートで決まる。
+    final atIds = await _itemIdsAtPaths(searchPaths);
+    List<MediaItem> items;
+    if (atIds != null) {
+      // ID ごとに索引を引くと10万件で1回約1.3msかかるため、主キーで一度に
+      // 読んでから条件を当てる。件数はカタログ数までなので、全体を並べ替えても
+      // ピン留めを含めて後段で正しく順序が決まる。
+      final mediaTypes = filter.mediaTypes;
+      items = (await _isar.mediaItems.getAll(atIds)).nonNulls
+          .where(
+            (item) =>
+                !item.isTrashed &&
+                (filter.isArchived == null ||
+                    item.isArchived == filter.isArchived) &&
+                (filter.isHidden == null || item.isHidden == filter.isHidden) &&
+                (mediaTypes == null ||
+                    mediaTypes.isEmpty ||
+                    mediaTypes.contains(item.type)),
+          )
+          .toList();
+    } else {
+      items = await _catalogItemsByPathIndex(filter, searchPaths);
+    }
+
+    // 最適化: 取得済みのコレクションをマップ化して _sortAndLoadItems に渡す
+    final collectionByPath = <String, MediaCollection>{};
+    for (final c in collections) {
+      collectionByPath[c.path] = c;
+      final normalized = c.path.replaceAll('\\', '/');
+      collectionByPath[normalized] = c;
+      if (normalized.startsWith('library/')) {
+        collectionByPath[normalized.substring('library/'.length)] = c;
+      } else {
+        collectionByPath['library/$normalized'] = c;
+      }
+    }
+
+    // ソートと関連データのロード
+    return _sortAndLoadItems(
+      items,
+      filter,
+      preloadedCollections: collectionByPath,
+      offset: offset,
+      pageLimit: pageLimit,
+    );
+  }
+
+  /// パスが少ないときに、path の索引でカタログの項目を引く。
+  Future<List<MediaItem>> _catalogItemsByPathIndex(
+    MediaFilter filter,
+    Set<String> searchPaths,
+  ) async {
     var itemQuery = _isar.mediaItems
         .where()
         .anyOf(
@@ -1004,7 +1054,6 @@ class IsarMediaRepository implements MediaRepository {
         )
         .filter()
         .isTrashedEqualTo(false);
-
     // 非表示・アーカイブフィルターの適用
     if (filter.isArchived != null) {
       itemQuery = itemQuery.isArchivedEqualTo(filter.isArchived!);
@@ -1022,7 +1071,7 @@ class IsarMediaRepository implements MediaRepository {
     }
 
     final limit = filter.limit;
-    List<MediaItem> items;
+    var items = <MediaItem>[];
     if (limit != null && limit > 0 && _supportsDatabaseSort(filter.sortOrder)) {
       items = await _executeDatabaseSorted(itemQuery, filter.sortOrder, limit);
       final pinnedPaths = await _isar.mediaCollections
@@ -1050,28 +1099,33 @@ class IsarMediaRepository implements MediaRepository {
     } else {
       items = await itemQuery.findAll();
     }
+    return items;
+  }
 
-    // 最適化: 取得済みのコレクションをマップ化して _sortAndLoadItems に渡す
-    final collectionByPath = <String, MediaCollection>{};
-    for (final c in collections) {
-      collectionByPath[c.path] = c;
-      final normalized = c.path.replaceAll('\\', '/');
-      collectionByPath[normalized] = c;
-      if (normalized.startsWith('library/')) {
-        collectionByPath[normalized.substring('library/'.length)] = c;
-      } else {
-        collectionByPath['library/$normalized'] = c;
-      }
-    }
-
-    // ソートと関連データのロード
-    return _sortAndLoadItems(
-      items,
-      filter,
-      preloadedCollections: collectionByPath,
-      offset: offset,
-      pageLimit: pageLimit,
-    );
+  /// パスが多いときに、そのパスにある項目の ID を一度の読み取りで集める。
+  /// パスが少なければ null を返し、呼び出し側で path の索引を引く。
+  ///
+  /// path の索引引きは1回ごとの費用が棚全体の件数に比例して増える
+  /// （10万件で1回約1.6ms）。全項目のパスと ID を読んで照合しても
+  /// 10万件で約35msなので、数十を超えるパスではこちらが速い。
+  Future<List<Id>?> _itemIdsAtPaths(Set<String> paths) async {
+    if (paths.length <= 16) return null;
+    // 同じ問い合わせを ID 順に2回読むので、パスと ID の並びが一致する。
+    final allPaths = await _isar.mediaItems
+        .where()
+        .anyId()
+        .pathProperty()
+        .findAll();
+    final allIds = await _isar.mediaItems
+        .where()
+        .anyId()
+        .idProperty()
+        .findAll();
+    if (allPaths.length != allIds.length) return null;
+    return [
+      for (var i = 0; i < allPaths.length; i++)
+        if (paths.contains(allPaths[i])) allIds[i],
+    ];
   }
 
   /// 検索中の範囲は、通常一覧のカタログ表示設定と独立して適用する。
@@ -1566,9 +1620,9 @@ class IsarMediaRepository implements MediaRepository {
       }
     }
 
-    // Most loose files have no backlink. Resolve which links exist in bounded
-    // batches instead of issuing one empty link query per file. Legacy links
-    // whose catalog path differs from the item/parent still participate in sort.
+    // Most loose files have no backlink. Resolve which links exist at once
+    // instead of issuing one empty link query per file. Legacy links whose
+    // catalog path differs from the item/parent still participate in sort.
     final unresolved = items
         .where(
           (item) =>
@@ -1576,34 +1630,19 @@ class IsarMediaRepository implements MediaRepository {
               item.collection.value == null,
         )
         .toList(growable: false);
-    // 1回で済まない件数なら、関連のある項目の ID を全体から一度に集める。
-    // 10万件でも約10msで、256件ずつ問い合わせるより件数に左右されない。
-    final allLinkedIds = unresolved.length > 256
-        ? (await _isar.mediaItems
-                  .filter()
-                  .not()
-                  .collectionIsNull()
-                  .idProperty()
-                  .findAll())
-              .toSet()
-        : null;
-    for (var start = 0; start < unresolved.length; start += 256) {
-      final batch = unresolved.skip(start).take(256).toList(growable: false);
+    // 関連のある項目の ID は、全体から一度に集める（10万件でも約10ms）。
+    // ID ごとに索引を引くと1回あたり約1.3ms（10万件）かかり、
+    // 80件のページでも100ms を超えていた。
+    if (unresolved.isNotEmpty) {
       final linkedIds =
-          allLinkedIds ??
           (await _isar.mediaItems
-                  .where()
-                  .anyOf(
-                    batch.map((item) => item.id).toList(growable: false),
-                    (q, Id id) => q.idEqualTo(id),
-                  )
                   .filter()
                   .not()
                   .collectionIsNull()
                   .idProperty()
                   .findAll())
               .toSet();
-      final linked = batch
+      final linked = unresolved
           .where((item) => linkedIds.contains(item.id))
           .toList();
       for (var offset = 0; offset < linked.length; offset += 32) {
