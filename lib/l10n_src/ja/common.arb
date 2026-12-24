@@ -266,6 +266,12 @@
   "startupOperationKindCreateFolder": "フォルダの作成",
   "startupOperationKindDuplicate": "複製",
   "startupOperationKindRemoveExternalFolder": "外部フォルダの登録解除",
+  "startupDatabaseUnreadableTitle": "ライブラリのデータを開けません",
+  "startupDatabaseUnreadableMessage": "空き容量が少ないと開けないことがあります。容量を空けてから、もう一度試してください。それでも開けないときは、自動で取っておいた控えから戻せます。",
+  "startupDatabaseRestore": "自動の控えから戻す",
+  "startupDatabaseRestoreConfirmTitle": "自動の控えから戻しますか？",
+  "startupDatabaseRestoreConfirmMessage": "控えを取った後の整理（チャーム・名前・メモなど）と、その後に取り込んだファイルは一覧に戻りません。ファイルそのものは消しません。開けなかったデータも消さずに端末に残します。",
+  "startupDatabaseRestoreFailed": "控えから戻せませんでした。データは変えていません。",
   "startupOperationKindUnreadable": "読めない記録",
   "@startupOperationsBlockedMessage": {
     "placeholders": {

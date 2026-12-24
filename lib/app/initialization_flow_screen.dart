@@ -4,6 +4,13 @@ import '../features/onboarding/data/fresh_start_service.dart';
 
 import 'dart:async';
 
+import 'package:isar/isar.dart';
+
+import '../core/database/database_open_guard.dart';
+import '../core/database/database_snapshot_service.dart';
+import '../core/services/private_storage_service.dart';
+import '../core/providers/isar_provider.dart';
+
 import '../features/samples/presentation/sample_preview_screen.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -151,9 +158,8 @@ class InitializationFlowScreen extends ConsumerWidget {
     return flow.when(
       skipLoadingOnRefresh: true,
       loading: () => const _InitializationProgress(),
-      error: (e, st) => _StartupFlowError(
-        onRetry: () => ref.invalidate(initializationFlowAsyncProvider),
-      ),
+      error: (e, st) =>
+          _StartupFlowError(onRetry: () => unawaited(_retryStartup(ref))),
       data: (state) {
         return AnimatedSwitcher(
           duration: const Duration(milliseconds: 300),
@@ -267,18 +273,97 @@ class _InitializationProgress extends StatelessWidget {
   );
 }
 
-class _StartupFlowError extends StatelessWidget {
+/// 起動をやり直す。
+///
+/// データベースを開けなかったときは、その失敗が保持されたままになるので、
+/// 開き直させる。そうしないと、容量を空けた後でも再試行が同じ失敗を返す。
+Future<void> _retryStartup(WidgetRef ref) async {
+  if (ref.read(isarProvider.exists) && ref.read(isarProvider).hasError) {
+    // 続けて開き終わらなかったときも、利用者が選んだならもう 1 回だけ開く。
+    try {
+      await DatabaseOpenGuard(
+        databaseDirectory: await getPrivateStorageDirectory(),
+      ).allowRetry();
+    } on Object catch (e, st) {
+      AppLogger.w(LogTag.db, 'データベースを開く記録を戻せませんでした', e, st);
+    }
+    if (ref.read(sharedPreferencesProvider.exists) &&
+        ref.read(sharedPreferencesProvider).hasError) {
+      ref.invalidate(sharedPreferencesProvider);
+    }
+    ref.invalidate(isarProvider);
+  }
+  ref.invalidate(initializationFlowAsyncProvider);
+}
+
+class _StartupFlowError extends ConsumerStatefulWidget {
   const _StartupFlowError({required this.onRetry});
 
   final VoidCallback onRetry;
 
   @override
+  ConsumerState<_StartupFlowError> createState() => _StartupFlowErrorState();
+}
+
+class _StartupFlowErrorState extends ConsumerState<_StartupFlowError> {
+  bool _restoring = false;
+  bool _restoreFailed = false;
+
+  Future<void> _restoreSnapshot() async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.startupDatabaseRestoreConfirmTitle),
+        content: Text(l10n.startupDatabaseRestoreConfirmMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.startupDatabaseRestore),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _restoring = true;
+      _restoreFailed = false;
+    });
+    var restored = false;
+    try {
+      // 開けなかったデータベースは閉じたまま。開いていれば入れ替えない。
+      if (Isar.getInstance() == null) {
+        final service = await ref.read(databaseSnapshotServiceProvider.future);
+        restored = await service.restoreLatest() != null;
+      }
+    } catch (e, st) {
+      AppLogger.e(LogTag.db, 'データベースを控えから戻せませんでした', e, st);
+    }
+    if (!mounted) return;
+    setState(() {
+      _restoring = false;
+      _restoreFailed = !restored;
+    });
+    if (restored) await _retryStartup(ref);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final databaseFailed = ref.watch(
+      isarProvider.select((state) => state.hasError),
+    );
+    final canRestore =
+        databaseFailed &&
+        (ref.watch(databaseSnapshotAvailableProvider).asData?.value ?? false);
     return Scaffold(
       body: SafeArea(
         child: Center(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -290,15 +375,42 @@ class _StartupFlowError extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  l10n?.errorUnknown ?? 'Initialization failed',
+                  databaseFailed && l10n != null
+                      ? l10n.startupDatabaseUnreadableTitle
+                      : l10n?.errorUnknown ?? 'Initialization failed',
                   textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
+                if (databaseFailed && l10n != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.startupDatabaseUnreadableMessage,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
                 const SizedBox(height: 16),
                 FilledButton.icon(
-                  onPressed: onRetry,
+                  onPressed: _restoring ? null : widget.onRetry,
                   icon: const Icon(Icons.refresh_outlined),
                   label: Text(l10n?.commonRetry ?? 'Retry'),
                 ),
+                if (canRestore && l10n != null) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    onPressed: _restoring ? null : _restoreSnapshot,
+                    child: Text(l10n.startupDatabaseRestore),
+                  ),
+                ],
+                if (_restoreFailed && l10n != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.startupDatabaseRestoreFailed,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

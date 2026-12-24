@@ -1,3 +1,4 @@
+import 'package:private_shelf/core/database/database_snapshot_service.dart';
 import 'package:private_shelf/core/services/storage_operation_gate.dart';
 import '../../../device_files/data/device_file_repository.dart';
 // audit: allow-file-io
@@ -170,6 +171,9 @@ class StorageClearService {
       }
 
       if (stage == StorageClearRecoveryStage.clearingInternal) {
+        // データベースの自動控えを作っている途中なら待ち、以後は作らせない。
+        // 消去の後に控えが書き戻されると、消したはずのデータが端末に残る。
+        await DatabaseSnapshotService.suspendForErase();
         // DB消去後にプロセスが終了しても、復旧マーカーによって次回起動時に
         // 残りのファイル消去を再開できる。
         await _isar.writeTxn(() async {
