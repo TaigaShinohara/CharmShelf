@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:private_shelf/core/providers/isar_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/collection_cover_revision_provider.dart';
@@ -619,6 +620,62 @@ void main() {
     await isar.writeTxn(() => isar.mediaItems.put(older));
     expect((await next()).uid, 'recent');
   });
+  test('ルート直下の索引引きは null・空文字・library の親をすべて含む', () async {
+    final items = [
+      for (final (i, parent) in [null, '', 'library'].indexed)
+        MediaItem()
+          ..uid = 'root-$i'
+          ..path = 'library/root-$i.jpg'
+          ..parentPath = parent
+          ..addedAt = DateTime(2026, 1, i + 1),
+      MediaItem()
+        ..uid = 'nested'
+        ..path = 'library/folder/nested.jpg'
+        ..parentPath = 'library/folder'
+        ..addedAt = DateTime(2026, 2),
+    ];
+    await isar.writeTxn(() => isar.mediaItems.putAll(items));
+    for (final order in [SortOrder.addedDesc, SortOrder.tierDesc]) {
+      final page = await repository.getPage(
+        filter: MediaFilter(rootOnly: true, sortOrder: order),
+        offset: 0,
+        limit: 10,
+      );
+      expect(page.dataOrNull!.map((i) => i.uid).toSet(), {
+        'root-0',
+        'root-1',
+        'root-2',
+      }, reason: '$order');
+    }
+  });
+
+  test('多数の項目でも、パスの違う古い関連のティアで並べ替える', () async {
+    final items = List.generate(
+      600,
+      (i) => MediaItem()
+        ..uid = 'many-$i'
+        ..path = 'library/many-$i.jpg'
+        ..addedAt = DateTime(2026).add(Duration(seconds: i)),
+    );
+    final legacy = MediaCollection()
+      ..uid = 'legacy'
+      ..path = 'library/elsewhere'
+      ..tier = 5;
+    await isar.writeTxn(() async {
+      await isar.mediaItems.putAll(items);
+      await isar.mediaCollections.put(legacy);
+      legacy.items.add(items[10]);
+      await legacy.items.save();
+    });
+    final page = await repository.getPage(
+      filter: const MediaFilter(rootOnly: true, sortOrder: SortOrder.tierDesc),
+      offset: 0,
+      limit: 5,
+    );
+    expect(page.dataOrNull!.first.uid, 'many-10');
+    expect(page.dataOrNull!.first.collection.value?.uid, 'legacy');
+  });
+
   test('読込エラー後は表示内容が同じでも復旧結果を通知する', () async {
     final recent = MediaItem()
       ..uid = 'recent'
