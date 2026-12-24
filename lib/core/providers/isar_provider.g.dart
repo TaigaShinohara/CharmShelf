@@ -40,4 +40,4 @@ final class IsarProvider
   }
 }
 
-String _$isarHash() => r'1d9035f0661d8228acb3bef107a4f776df766926';
+String _$isarHash() => r'd2232d19c21e62a64da46e8363638ee12b918be9';
