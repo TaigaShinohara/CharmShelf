@@ -1511,7 +1511,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 FilledButton.icon(
-                  icon: const Icon(Icons.sell_outlined),
+                  icon: const CharmIcon(),
                   label: Text(l10n.shelfBulk),
                   onPressed: () => _bulk(targets),
                 ),
@@ -1746,7 +1746,7 @@ class _ImportSelectionScreenState extends ConsumerState<ImportSelectionScreen> {
         ),
         if (catalog != null && !canRetry)
           TextButton.icon(
-            icon: const Icon(Icons.sell_outlined),
+            icon: const CharmIcon(),
             label: Text(l10n.shelfFirst),
             onPressed: () async {
               final target = await ref

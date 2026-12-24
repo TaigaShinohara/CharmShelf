@@ -18,6 +18,8 @@ import '../../../library/presentation/widgets/action_sheet/controllers/library_a
 import 'recent_history_widgets.dart';
 import 'recent_collection_card.dart';
 
+import 'package:private_shelf/shared/widgets/icon/charm_icon.dart';
+
 List<MediaItem> revisitWorks(
   List<MediaItem> works,
   Set<String> excluded,
@@ -208,7 +210,7 @@ class HomeDiscovery extends ConsumerWidget {
           TextButton.icon(
             onPressed: () => LibraryActionSheetController(ref)
                 .showTagDialog(context, first.collection.value!, guided: true),
-            icon: const Icon(Icons.sell_outlined),
+            icon: const CharmIcon(),
             label: Text(l.shelfFirst),
           ),
         Padding(
@@ -221,7 +223,7 @@ class HomeDiscovery extends ConsumerWidget {
                     alignment: AlignmentDirectional.centerStart,
                   ),
                   onPressed: () => browseCharms(context),
-                  icon: const Icon(Icons.sell_outlined),
+                  icon: const CharmIcon(),
                   label: Text(tags.isEmpty ? l.shelfExplore : l.shelfMood),
                 ),
               ),

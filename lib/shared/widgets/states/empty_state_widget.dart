@@ -9,6 +9,7 @@ class EmptyStateWidget extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.icon = Icons.inbox_outlined,
+    this.iconWidget,
     this.action,
     this.iconColor,
   });
@@ -16,6 +17,9 @@ class EmptyStateWidget extends StatelessWidget {
   final String title;
   final String? subtitle;
   final IconData icon;
+
+  /// Custom symbol drawn in place of [icon], with the same size and color.
+  final Widget? iconWidget;
   final Widget? action;
   final Color? iconColor;
 
@@ -33,10 +37,12 @@ class EmptyStateWidget extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                icon,
-                size: AppIconSize.emptyState,
-                color: effectiveIconColor,
+              IconTheme(
+                data: IconThemeData(
+                  size: AppIconSize.emptyState,
+                  color: effectiveIconColor,
+                ),
+                child: iconWidget ?? Icon(icon),
               ),
               AppSpacing.gapVerticalMd,
               Semantics(
