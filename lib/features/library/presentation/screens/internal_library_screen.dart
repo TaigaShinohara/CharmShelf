@@ -582,7 +582,7 @@ class _InternalLibraryScreenState extends ConsumerState<InternalLibraryScreen> {
 
     return [
       IconButton(
-        icon: const Icon(Icons.sell_outlined),
+        icon: const CharmIcon(),
         tooltip: l10n.shelfExplore,
         onPressed: () => browseCharms(context),
       ),

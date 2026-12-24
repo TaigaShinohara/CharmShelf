@@ -649,7 +649,7 @@ class _TagManagementScreenState extends ConsumerState<TagManagementScreen> {
   /// 初回・タグ0件時のウェルカム空状態
   Widget _buildEmptyState(BuildContext context, AppLocalizations l10n) {
     return EmptyStateWidget(
-      icon: Icons.sell_outlined,
+      iconWidget: const CharmIcon(),
       title: l10n.tagEmptyGuideTitle,
       subtitle: l10n.tagEmptyGuideSubtitle,
       action: Column(

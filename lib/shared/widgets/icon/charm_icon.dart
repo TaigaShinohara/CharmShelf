@@ -1,7 +1,7 @@
 import 'themed_svg_icon.dart';
 
-/// Shared symbol for charms: a tag with a hole, the mark people hang on
-/// their catalogs. Search and filter use the standard Material icons.
+/// Shared symbol for charms: a tilted label hanging from a ring, drawn like
+/// the bracelet charm chip. Search and filter use the standard Material icons.
 class CharmIcon extends ThemedSvgIcon {
   const CharmIcon({super.key, super.size, super.color})
     : super('assets/images/icon/charm.svg');

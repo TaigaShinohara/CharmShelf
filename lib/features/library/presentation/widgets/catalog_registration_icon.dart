@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../shared/widgets/icon/catalogize_icon.dart';
 
 /// 元のフォルダ・ファイルがカタログになることを示すアイコン。
-/// フォルダ（ファイル）にチャームの荷札がついた形で表す。
+/// フォルダ（ファイル）の角にチャームが下がった形で表す。
 class CatalogRegistrationIcon extends StatelessWidget {
   const CatalogRegistrationIcon.folder({super.key, this.color})
     : isFolder = true;

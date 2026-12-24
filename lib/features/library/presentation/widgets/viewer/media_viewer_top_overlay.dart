@@ -71,7 +71,7 @@ class MediaViewerTopOverlay extends ConsumerWidget {
               onPressed: () =>
                   LibraryActionSheetController(ref)
                       .showTagDialog(context, work),
-              icon: const Icon(Icons.sell_outlined),
+              icon: const CharmIcon(),
               label: Text(l10n.shelfCharmTarget(work.alias ?? work.title)),
             ),
           if (work != null && work.tags.isLoaded && work.tags.isNotEmpty)

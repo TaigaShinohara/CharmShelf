@@ -28,6 +28,8 @@ import '../../security/presentation/utils/security_action_guard.dart';
 import '../domain/models/privacy_settings.dart';
 import 'providers/privacy_settings_provider.dart';
 
+import 'package:private_shelf/shared/widgets/icon/charm_icon.dart';
+
 class LibraryBackupPage extends ConsumerStatefulWidget {
   const LibraryBackupPage({super.key});
 
@@ -846,6 +848,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
                 const SizedBox(height: 8),
                 _buildIncludedItem(
                   icon: Icons.sell_outlined,
+                  iconWidget: const CharmIcon(),
                   title: l10n.libraryBackupIncludedCharmsTitle,
                   subtitle: l10n.libraryBackupIncludedCharmsSubtitle,
                   colorScheme: colorScheme,
@@ -908,6 +911,7 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
 
   Widget _buildIncludedItem({
     required IconData icon,
+    Widget? iconWidget,
     required String title,
     required String subtitle,
     required ColorScheme colorScheme,
@@ -918,7 +922,13 @@ class _LibraryBackupPageState extends ConsumerState<LibraryBackupPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: AppIconSize.lg, color: colorScheme.onSurfaceVariant),
+          IconTheme(
+            data: IconThemeData(
+              size: AppIconSize.lg,
+              color: colorScheme.onSurfaceVariant,
+            ),
+            child: iconWidget ?? Icon(icon),
+          ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
