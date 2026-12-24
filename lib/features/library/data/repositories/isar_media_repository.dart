@@ -1081,28 +1081,32 @@ class IsarMediaRepository implements MediaRepository {
     return searching ? filter.searchWithinParent : !filter.onlyCatalogs;
   }
 
-  /// [atPaths] を渡すと、そのパスの項目だけを path の索引で引いてから
-  /// 同じ条件で絞り込む。空のリストは渡さない（全件が対象になる）。
   QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition> _buildMediaQuery(
-    MediaFilter? filter, {
-    List<String>? atPaths,
-  }) {
-    assert(atPaths == null || atPaths.isNotEmpty);
+    MediaFilter? filter,
+  ) {
     final restrictToHierarchy = _restrictsToHierarchy(filter);
-    final indexedParentPath = atPaths == null && restrictToHierarchy
-        ? filter!.parentPath
-        : null;
-    var query = atPaths != null
-        ? _isar.mediaItems
-              .where()
-              .anyOf(atPaths, (q, String path) => q.pathEqualTo(path))
-              .filter()
-              .isTrashedEqualTo(false)
-              .idGreaterThan(-1)
-        : indexedParentPath != null
+    final indexedParentPath = restrictToHierarchy ? filter!.parentPath : null;
+    // ルート直下も parentPath の索引で引く。条件で全件を走査すると、
+    // 棚の件数が増えるほどホームの一覧が遅くなる。
+    final indexedRoot =
+        restrictToHierarchy &&
+        filter!.parentPath == null &&
+        filter.rootOnly == true;
+    var query = indexedParentPath != null
         ? _isar.mediaItems
               .where()
               .parentPathEqualTo(indexedParentPath)
+              .filter()
+              .isTrashedEqualTo(false)
+              .idGreaterThan(-1)
+        : indexedRoot
+        ? _isar.mediaItems
+              .where()
+              .parentPathIsNull()
+              .or()
+              .parentPathEqualTo('')
+              .or()
+              .parentPathEqualTo('library')
               .filter()
               .isTrashedEqualTo(false)
               .idGreaterThan(-1)
@@ -1126,7 +1130,7 @@ class IsarMediaRepository implements MediaRepository {
           if (indexedParentPath == null) {
             query = query.parentPathEqualTo(filter.parentPath);
           }
-        } else if (filter.rootOnly == true) {
+        } else if (filter.rootOnly == true && !indexedRoot) {
           // or() を外部に出すと全体の isArchivedEqualTo(false) と競合するため、
           // group() 内で処理して論理構造を保護する
           query = query.group(
@@ -1314,11 +1318,6 @@ class IsarMediaRepository implements MediaRepository {
     );
   }
 
-  /// この件数以下の候補なら、全カタログのパスとの比較を候補側で行う。
-  /// 候補側の比較は1件あたり索引引きよりずっと安く、実測ではおよそ
-  /// 8000件が損益分岐になる。余裕を見て小さくしている。
-  static const _inlineCatalogMatchLimit = 4096;
-
   /// Each category contributes at most one page. Cutting a single date-sorted
   /// query first would lose older folders/catalogs that precede newer files.
   Future<List<MediaItem>> _executeDefaultCandidates(
@@ -1333,71 +1332,49 @@ class IsarMediaRepository implements MediaRepository {
         .pathProperty()
         .findAll();
     final base = _buildMediaQuery(filter);
-    // フォルダ内の一覧は候補が少ない。少なければ、候補側で全カタログの
-    // パスと比べるほうが、カタログ数ぶんの索引引きより速い。
-    final comparesInline =
-        catalogPaths.isNotEmpty &&
-        _restrictsToHierarchy(filter) &&
-        filter?.parentPath != null &&
-        await base.count() <= _inlineCatalogMatchLimit;
-    // それ以外は、カタログの項目を path の索引で引く。全項目を全カタログの
-    // パスと比べない。
-    final ordinary = comparesInline
-        ? base.not().anyOf(
+    // カタログの項目は、候補側で全カタログのパスと比べて見分ける。
+    // path の索引引きは1回ごとの費用が棚全体の件数に比例して増える
+    // （10万件で1回約1.6ms、200カタログで約320ms）。候補側の比較は
+    // 候補数×カタログ数に比例するが、条件で絞られた候補だけが対象になり、
+    // 絞り込みのない棚全体でも10万件・200カタログで約177msと索引引きより速い。
+    final ordinary = catalogPaths.isEmpty
+        ? base
+        : base.not().anyOf(
             catalogPaths,
             (q, String path) => q.pathEqualTo(path),
-          )
-        : base;
+          );
     final catalogs = catalogPaths.isEmpty
         ? null
-        : comparesInline
-        ? base.anyOf(catalogPaths, (q, String path) => q.pathEqualTo(path))
-        : _buildMediaQuery(filter, atPaths: catalogPaths);
+        : base.anyOf(catalogPaths, (q, String path) => q.pathEqualTo(path));
     final result = <MediaItem>[];
     var skip = offset;
     Future<void> takeCategory(
-      QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition> category, {
-      Set<Id> excludedIds = const {},
-    }) async {
+      QueryBuilder<MediaItem, MediaItem, QAfterFilterCondition> category,
+    ) async {
       final remaining = limit - result.length;
       if (remaining <= 0) return;
       if (skip > 0) {
-        // excludedIds は category に含まれる項目だけを指す。
-        final count = await category.count() - excludedIds.length;
+        final count = await category.count();
         if (skip >= count) {
           skip -= count;
           return;
         }
       }
-      final sorted = category.sortByAddedAtDesc().thenByPath().thenByUid();
-      if (excludedIds.isEmpty) {
-        result.addAll(await sorted.offset(skip).limit(remaining).findAll());
-      } else {
-        // 除く項目の数だけ多く ID を読めば、ページ分が必ず残る。
-        final ids = await sorted
-            .limit(skip + remaining + excludedIds.length)
-            .idProperty()
-            .findAll();
-        final pageIds = ids
-            .where((id) => !excludedIds.contains(id))
-            .skip(skip)
-            .take(remaining)
-            .toList(growable: false);
-        final page = await _isar.mediaItems.getAll(pageIds);
-        result.addAll(page.nonNulls);
-      }
+      result.addAll(
+        await category
+            .sortByAddedAtDesc()
+            .thenByPath()
+            .thenByUid()
+            .offset(skip)
+            .limit(remaining)
+            .findAll(),
+      );
       skip = 0;
     }
 
     Future<void> takeOrdinary(MediaType type) async {
       if (result.length >= limit) return;
-      final excludedIds = catalogs == null || comparesInline
-          ? <Id>[]
-          : await catalogs.typeEqualTo(type).idProperty().findAll();
-      await takeCategory(
-        ordinary.typeEqualTo(type),
-        excludedIds: excludedIds.toSet(),
-      );
+      await takeCategory(ordinary.typeEqualTo(type));
     }
 
     await takeOrdinary(MediaType.folder);
@@ -1552,15 +1529,25 @@ class IsarMediaRepository implements MediaRepository {
       if (allRelevantPaths.isNotEmpty) {
         // 一覧の項目は使用中のものだけ。同じパスに残るごみ箱のカタログの
         // 題名・表紙・ピン留めを付けない。
-        final collections = await _isar.mediaCollections
-            .where()
-            .anyOf(
-              allRelevantPaths.toList(growable: false),
-              (q, String path) => q.pathEqualTo(path),
-            )
-            .filter()
-            .isTrashedEqualTo(false)
-            .findAll();
+        // パスがコレクションの数より多いときは、パスごとに索引を引くより
+        // コレクションを一度に読んで照合するほうが速い（1万件の並べ替えで
+        // 索引引きだけで約1秒かかっていた）。
+        final collections =
+            allRelevantPaths.length > await _isar.mediaCollections.count()
+            ? (await _isar.mediaCollections
+                      .filter()
+                      .isTrashedEqualTo(false)
+                      .findAll())
+                  .where((col) => allRelevantPaths.contains(col.path))
+            : await _isar.mediaCollections
+                  .where()
+                  .anyOf(
+                    allRelevantPaths.toList(growable: false),
+                    (q, String path) => q.pathEqualTo(path),
+                  )
+                  .filter()
+                  .isTrashedEqualTo(false)
+                  .findAll();
         for (final col in collections) {
           collectionMap[col.path] = col;
         }
@@ -1589,9 +1576,21 @@ class IsarMediaRepository implements MediaRepository {
               item.collection.value == null,
         )
         .toList(growable: false);
+    // 1回で済まない件数なら、関連のある項目の ID を全体から一度に集める。
+    // 10万件でも約10msで、256件ずつ問い合わせるより件数に左右されない。
+    final allLinkedIds = unresolved.length > 256
+        ? (await _isar.mediaItems
+                  .filter()
+                  .not()
+                  .collectionIsNull()
+                  .idProperty()
+                  .findAll())
+              .toSet()
+        : null;
     for (var start = 0; start < unresolved.length; start += 256) {
       final batch = unresolved.skip(start).take(256).toList(growable: false);
       final linkedIds =
+          allLinkedIds ??
           (await _isar.mediaItems
                   .where()
                   .anyOf(
