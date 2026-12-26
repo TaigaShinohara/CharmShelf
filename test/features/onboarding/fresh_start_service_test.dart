@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar/isar.dart';
+import 'package:private_shelf/core/database/database_open_guard.dart';
+import 'package:private_shelf/core/database/database_snapshot_service.dart';
 import 'package:private_shelf/core/preferences/app_preferences.dart';
 import 'package:private_shelf/core/providers/isar_provider.dart';
 import 'package:private_shelf/core/providers/shared_preferences_provider.dart';
@@ -265,6 +267,27 @@ void main() {
             supportDirectory: () async => support,
           );
       expect(await hasStorageData(), isFalse);
+      // 初回画面より先にできる自動の控えは、残ったデータに数えない。
+      final snapshots = DatabaseSnapshotService(
+        databaseDirectory: privateRoot,
+        databaseName: isar.name,
+        schemas: const [],
+      );
+      expect(await snapshots.takeIfDue(isar), isTrue);
+      await File('${privateRoot.path}/${DatabaseOpenGuard.attemptsFileName}')
+          .writeAsString('1');
+      expect(await hasStorageData(), isFalse);
+      // 開けずに残した元のデータベースがあれば、消す前に確認する。
+      final damaged = Directory(
+        '${snapshots.snapshotDirectory.path}/'
+        '${DatabaseSnapshotService.damagedDirectoryName}',
+      );
+      await damaged.create();
+      expect(await hasStorageData(), isFalse);
+      final aside = File('${damaged.path}/old.isar');
+      await aside.writeAsString('damaged fixture');
+      expect(await hasStorageData(), isTrue);
+      await damaged.delete(recursive: true);
       final deviceIndex = File('${support.path}/device_files_v1.json');
       final deviceRepository = DeviceFileRepository(deviceIndex);
       await deviceRepository.clear();

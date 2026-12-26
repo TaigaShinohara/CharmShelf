@@ -6,6 +6,7 @@ import 'package:private_shelf/core/error/result.dart';
 import 'package:private_shelf/core/services/file_service.dart';
 import 'package:private_shelf/core/services/operation_journal_service.dart';
 import 'package:private_shelf/features/library/domain/models/collection.dart';
+import 'package:private_shelf/features/library/domain/models/inherited_visibility.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/repositories/media_repository.dart';
 import 'package:private_shelf/features/library/application/use_cases/import_media_use_case.dart';
@@ -45,7 +46,7 @@ void main() {
     when(
       () => mockMediaRepository.getInheritedVisibility(any()),
     ).thenAnswer(
-      (_) async => Result.success((hidden: false, archived: false)),
+      (_) async => Result.success(InheritedVisibility.none),
     );
     when(
       () => mockMediaRepository.getCollectionByPath(
@@ -71,6 +72,46 @@ void main() {
       when(() => testFile.absolute).thenReturn(testFile);
       when(() => testFile.path).thenReturn(testOriginalPath);
       when(() => testFile.length()).thenAnswer((_) async => 1024);
+    });
+
+    test('隠れた棚への取り込みは、解除で戻せるように隠した棚を残す', () async {
+      when(() => mockMediaRepository.getInheritedVisibility(any())).thenAnswer(
+        (_) async => Result.success(
+          const InheritedVisibility(
+            hidden: true,
+            archived: true,
+            hiddenBy: 'hidden-shelf',
+            archivedBy: 'archived-shelf',
+          ),
+        ),
+      );
+      when(
+        () => mockFileService.importFile(any<File>()),
+      ).thenAnswer((_) async => Result.success(testRelativePath));
+      when(
+        () => mockMediaRepository.save(any<MediaItem>()),
+      ).thenAnswer((_) async => Result.success(null));
+      when(
+        () => mockMediaRepository.saveCollection(any()),
+      ).thenAnswer((_) async => Result.success(null));
+
+      final result = await useCase.invoke(testFile, isCatalog: true);
+
+      final item = result.dataOrNull!;
+      expect((item.isHidden, item.hiddenByCatalog), (true, 'hidden-shelf'));
+      expect(
+        (item.isArchived, item.archivedByCatalog),
+        (true, 'archived-shelf'),
+      );
+      final catalog =
+          verify(() => mockMediaRepository.saveCollection(captureAny()))
+                  .captured
+                  .single
+              as MediaCollection;
+      expect(
+        (catalog.hiddenByCatalog, catalog.archivedByCatalog),
+        ('hidden-shelf', 'archived-shelf'),
+      );
     });
 
     test('カタログ保存とDB巻戻しが失敗した場合は実体を保持する', () async {

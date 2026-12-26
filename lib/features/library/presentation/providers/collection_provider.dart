@@ -84,7 +84,9 @@ class CollectionNotifier extends _$CollectionNotifier {
       ..type = _inferCollectionType(path)
       ..coverImagePath = coverPath
       ..isHidden = existingItem?.isHidden ?? false
+      ..hiddenByCatalog = existingItem?.hiddenByCatalog
       ..isArchived = existingItem?.isArchived ?? false
+      ..archivedByCatalog = existingItem?.archivedByCatalog
       ..createdAt = DateTime.now()
       ..updatedAt = DateTime.now();
 
