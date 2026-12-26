@@ -14,6 +14,7 @@ import 'package:private_shelf/core/services/operation_journal_service.dart';
 import 'package:private_shelf/core/services/private_storage_service.dart';
 import 'package:private_shelf/features/library/data/services/operation_recovery_service.dart';
 import 'package:private_shelf/features/library/application/use_cases/import_media_use_case.dart';
+import 'package:private_shelf/features/library/domain/models/inherited_visibility.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/repositories/media_repository.dart';
 
@@ -148,7 +149,7 @@ void main() {
     when(
       () => repository.getInheritedVisibility(any()),
     ).thenAnswer(
-      (_) async => Result.success((hidden: false, archived: false)),
+      (_) async => Result.success(InheritedVisibility.none),
     );
     recovery = OperationRecoveryService(journal, FileService(), repository);
     when(

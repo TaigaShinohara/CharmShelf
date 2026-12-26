@@ -10,6 +10,7 @@ import 'package:private_shelf/core/services/operation_journal_service.dart';
 import '../../../../core/error/app_error.dart';
 import '../../../../core/error/result.dart';
 import 'package:private_shelf/features/library/data/repositories/media_repository_provider.dart';
+import 'package:private_shelf/features/library/domain/models/inherited_visibility.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/models/collection.dart';
 import 'package:private_shelf/features/library/domain/repositories/media_repository.dart';
@@ -114,7 +115,7 @@ class DuplicateMediaUseCase {
 
       // 別のフォルダへ複製するときは、複製先の非表示・アーカイブを引き継ぐ。
       // 何も作る前に読み、読めなければ複製しない。
-      var inherited = (hidden: false, archived: false);
+      var inherited = InheritedVisibility.none;
       if (p.dirname(oldPath) != p.dirname(newRelativePath)) {
         final visibility = await repo.getInheritedVisibility(
           p.dirname(newRelativePath),
@@ -123,6 +124,22 @@ class DuplicateMediaUseCase {
           return Result.failure(visibility.errorOrNull!);
         }
         inherited = visibility.dataOrNull!;
+      }
+
+      // 中の項目を隠した棚も一緒に複製するときは、解除元を複製した棚に付け替える。
+      // 元の棚のままだと、複製した棚を解除しても中身が隠れたまま残る。
+      final copiedCatalogUids = <String, String>{};
+      if (item.type == MediaType.folder) {
+        final root = await repo.getCollectionByPath(
+          oldPath,
+          includeTrashed: false,
+        );
+        if (root.isFailure) return Result.failure(root.errorOrNull!);
+        final inside = await repo.getDescendantCollections(oldPath);
+        if (inside.isFailure) return Result.failure(inside.errorOrNull!);
+        for (final catalog in [?root.dataOrNull, ...?inside.dataOrNull]) {
+          copiedCatalogUids[InheritedVisibility.sourceOf(catalog)] = _uuid.v4();
+        }
       }
 
       var journalEntry = OperationJournalEntry(
@@ -156,6 +173,7 @@ class DuplicateMediaUseCase {
         createdCollectionIds,
         createdThumbnailPaths,
         inherited,
+        copiedCatalogUids,
       );
       if (rootResult.isFailure) {
         return await _rollbackDuplicate(
@@ -215,6 +233,7 @@ class DuplicateMediaUseCase {
             createdCollectionIds,
             createdThumbnailPaths,
             inherited,
+            copiedCatalogUids,
           );
           if (childResult.isFailure) {
             return await _rollbackDuplicate(
@@ -265,7 +284,8 @@ class DuplicateMediaUseCase {
     List<int> createdItemIds,
     List<int> createdCollectionIds,
     List<String> createdThumbnailPaths,
-    ({bool hidden, bool archived}) inherited,
+    InheritedVisibility inherited,
+    Map<String, String> copiedCatalogUids,
   ) async {
     // サムネイルの複製
     String? newThumbnailPath;
@@ -289,6 +309,8 @@ class DuplicateMediaUseCase {
       }
     }
 
+    String? copiedSource(String? source) => copiedCatalogUids[source] ?? source;
+
     // MediaItem の複製
     final newItem = MediaItem()
       ..uid = _uuid.v4()
@@ -302,8 +324,11 @@ class DuplicateMediaUseCase {
       ..parentPath = newParentPath
       ..thumbnailPath = newThumbnailPath
       // 元の非表示・アーカイブを保ち、複製先のフォルダの状態も引き継ぐ。
-      ..isHidden = item.isHidden || inherited.hidden
-      ..isArchived = item.isArchived || inherited.archived;
+      ..isHidden = item.isHidden
+      ..hiddenByCatalog = copiedSource(item.hiddenByCatalog)
+      ..isArchived = item.isArchived
+      ..archivedByCatalog = copiedSource(item.archivedByCatalog);
+    inherited.applyToItem(newItem);
 
     final saveResult = await repo.save(newItem);
     if (saveResult.isFailure) return Result.failure(saveResult.errorOrNull!);
@@ -321,7 +346,9 @@ class DuplicateMediaUseCase {
     if (oldCollectionResult.dataOrNull != null) {
       final oldColl = oldCollectionResult.dataOrNull!;
       final newColl = MediaCollection()
-        ..uid = _uuid.v4()
+        ..uid =
+            copiedCatalogUids[InheritedVisibility.sourceOf(oldColl)] ??
+            _uuid.v4()
         ..path = newRelativePath
         ..title = oldColl.title
         ..alias = oldColl.alias
@@ -334,13 +361,16 @@ class DuplicateMediaUseCase {
         ..isFavorite = oldColl.isFavorite
         ..notes = oldColl.notes
         ..isPinned = oldColl.isPinned
-        ..isArchived = oldColl.isArchived || inherited.archived
-        ..isHidden = oldColl.isHidden || inherited.hidden
+        ..isArchived = oldColl.isArchived
+        ..archivedByCatalog = copiedSource(oldColl.archivedByCatalog)
+        ..isHidden = oldColl.isHidden
+        ..hiddenByCatalog = copiedSource(oldColl.hiddenByCatalog)
         ..defaultSortOrder = oldColl.defaultSortOrder
         ..defaultViewMode = oldColl.defaultViewMode
         ..splitSpreadView = oldColl.splitSpreadView
         ..isHeaderExpanded = oldColl.isHeaderExpanded
         ..tier = oldColl.tier;
+      inherited.applyToCollection(newColl);
 
       // タグの引き継ぎ
       await oldColl.tags.load();

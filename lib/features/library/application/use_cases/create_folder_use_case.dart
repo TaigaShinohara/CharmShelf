@@ -101,9 +101,8 @@ class CreateFolderUseCase {
         ..addedAt = DateTime.now()
         ..updatedAt = DateTime.now()
         ..type = MediaType.folder
-        ..parentPath = normalizedParent == 'library' ? null : normalizedParent
-        ..isHidden = inherited.dataOrNull!.hidden
-        ..isArchived = inherited.dataOrNull!.archived;
+        ..parentPath = normalizedParent == 'library' ? null : normalizedParent;
+      inherited.dataOrNull!.applyToItem(item);
 
       final saveResult = await repo.save(item);
 

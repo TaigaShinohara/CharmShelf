@@ -3,6 +3,7 @@ import 'package:private_shelf/core/error/result.dart';
 import 'package:private_shelf/features/library/domain/models/collection.dart';
 import 'package:private_shelf/features/library/domain/models/folder_summary.dart';
 import 'package:private_shelf/features/library/domain/models/media_filter.dart';
+import 'package:private_shelf/features/library/domain/models/inherited_visibility.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/models/storage_ref.dart';
 import 'package:private_shelf/features/library/domain/models/tag.dart';
@@ -363,11 +364,12 @@ abstract class MediaRepository {
   });
 
   /// [parentPath] のフォルダか、その上のフォルダのどれかが非表示・アーカイブなら
-  /// それぞれ true を返す。後からフォルダに入る項目へ引き継ぐ状態を決めるのに使う。
+  /// それぞれ true と、解除したときに一緒に戻す棚を返す。後からフォルダに入る項目へ引き継ぐ状態を決めるのに使う。
   /// 非表示・アーカイブは切り替えた時点で中の項目へ写すため、後から入る項目にも
   /// 同じ状態を付けないと、通常の一覧や検索に出てしまう。
-  Future<Result<({bool hidden, bool archived}), AppError>>
-  getInheritedVisibility(String? parentPath);
+  Future<Result<InheritedVisibility, AppError>> getInheritedVisibility(
+    String? parentPath,
+  );
 
   /// 動画の指定位置でサムネイルを更新
   Future<Result<void, AppError>> updateThumbnail(int id, int positionMs);
