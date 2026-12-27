@@ -316,6 +316,8 @@ void main() {
     await shot(tester, '10_one_library');
     await tester.tap(find.text('ホーム').last);
     await shot(tester, '11_one_home');
+    await tester.tap(find.text('夏の海辺 1').hitTestable().first);
+    await shot(tester, '15_one_viewer');
     await finish(tester);
   });
 

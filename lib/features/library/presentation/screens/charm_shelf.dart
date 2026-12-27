@@ -53,6 +53,19 @@ final shelfCharmsProvider = Provider.autoDispose<List<CharmCount>>((ref) {
   ]);
 });
 
+/// この一か月に開いた作品に、二つ以上共通するチャーム。
+/// 棚全体の多い順とは別に、いまの好みを映す。
+final recentCharmsProvider = Provider.autoDispose<List<CharmCount>>((ref) {
+  final works = ref.watch(shelfCatalogsProvider(null)).asData?.value ?? [];
+  final since = DateTime.now().subtract(const Duration(days: 30));
+  return countCharms([
+    for (final work in works)
+      if (work.collection.value!.lastViewedAt?.isAfter(since) == true &&
+          work.collection.value!.tags.isLoaded)
+        work.collection.value!.tags,
+  ]).where((charm) => charm.count > 1).take(3).toList();
+});
+
 typedef CharmCount = ({Tag tag, int count});
 
 List<CharmCount> countCharms(Iterable<Iterable<Tag>> works) {
@@ -184,6 +197,9 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
               final counts = {
                 for (final entry in shelf) entry.tag.id: entry.count,
               };
+              final lately = query.isEmpty
+                  ? ref.watch(recentCharmsProvider)
+                  : const <CharmCount>[];
               // よく付けているチャームを先に。自分の好みがそのまま並ぶ。
               final matches =
                   all
@@ -214,6 +230,25 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
                           ? l.tagEmptyGuideSubtitle
                           : l.tagNoTagsMessage,
                     ),
+                  if (lately.isNotEmpty) ...[
+                    _CharmHeading(l.shelfLately),
+                    AppTagWrap(
+                      spacing: 10,
+                      runSpacing: 8,
+                      children: [
+                        for (final (:tag, count: _) in lately)
+                          AppTag(
+                            label: tag.name,
+                            size: AppTagSize.xLarge,
+                            maxLines: null,
+                            color: tag.getEffectiveColor(context, null),
+                            onTap: () => browseCharms(context, tag),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    _CharmHeading(l.shelfAllCharms),
+                  ],
                   AppTagWrap(
                     spacing: 10,
                     runSpacing: 8,
@@ -498,4 +533,17 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
       ),
     );
   }
+}
+
+class _CharmHeading extends StatelessWidget {
+  const _CharmHeading(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Semantics(
+      header: true,
+      child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+    ),
+  );
 }

@@ -2689,6 +2689,8 @@
   "libraryBackupMetricCharms": "チャーム数",
   "libraryBackupMetricSize": "容量",
   "libraryBackupMetricDate": "バックアップ作成日時",
+  "shelfLately": "最近よく開く",
+  "shelfAllCharms": "すべて",
   "shelfSkipped": "1週間お休みします",
   "shelfSkipWeek": "1週間見送る",
   "shelfOrigin": "元の棚を見る",

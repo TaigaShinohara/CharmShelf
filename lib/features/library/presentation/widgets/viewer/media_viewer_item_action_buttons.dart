@@ -61,8 +61,9 @@ class MediaViewerItemActionButtons extends ConsumerWidget {
             tooltip: l10n.viewerBackToCatalogContents,
             onPressed: onBackToCatalogContents,
           ),
-        // 作品を見ながら飾れるように、チャームを直接開く。情報はその他の操作へ。
-        if (work != null)
+        // 画面を広く使う閲覧では、下がっているチャーム自体が入口になる。
+        // 情報は、作品があるときはその他の操作へ。
+        if (work != null && expanded)
           IconButton(
             key: const ValueKey('viewer-charm'),
             icon: const CharmIcon(),
@@ -71,7 +72,7 @@ class MediaViewerItemActionButtons extends ConsumerWidget {
                 LibraryActionSheetController(ref)
                     .showTagDialog(context, work, besideWork: true),
           )
-        else
+        else if (work == null)
           IconButton(
             key: const ValueKey('viewer-file-info'),
             icon: const Icon(Icons.info_outline),
