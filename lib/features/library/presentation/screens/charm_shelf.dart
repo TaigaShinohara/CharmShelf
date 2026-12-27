@@ -1,5 +1,7 @@
 import '../../domain/models/collection.dart';
 
+import 'package:private_shelf/shared/widgets/app_bar/premium_app_bar.dart';
+
 import 'dart:math';
 
 import 'archive_screen.dart';
@@ -41,6 +43,34 @@ final shelfCatalogsProvider = StreamProvider.autoDispose
             (items) => items.where(canBrowseCatalog).toList(growable: false),
           );
     });
+
+/// 棚の作品に付いているチャーム。よく付けているものから並べる。
+final shelfCharmsProvider = Provider.autoDispose<List<CharmCount>>((ref) {
+  final works = ref.watch(shelfCatalogsProvider(null)).asData?.value ?? [];
+  return countCharms([
+    for (final work in works)
+      if (work.collection.value!.tags.isLoaded) work.collection.value!.tags,
+  ]);
+});
+
+typedef CharmCount = ({Tag tag, int count});
+
+List<CharmCount> countCharms(Iterable<Iterable<Tag>> works) {
+  final tags = <int, Tag>{};
+  final counts = <int, int>{};
+  for (final charms in works) {
+    for (final tag in charms) {
+      if (tag.isHidden) continue;
+      tags[tag.id] = tag;
+      counts[tag.id] = (counts[tag.id] ?? 0) + 1;
+    }
+  }
+  return [for (final tag in tags.values) (tag: tag, count: counts[tag.id]!)]
+    ..sort((a, b) {
+      final byCount = b.count.compareTo(a.count);
+      return byCount != 0 ? byCount : a.tag.name.compareTo(b.tag.name);
+    });
+}
 
 bool canBrowseCatalog(MediaItem item) {
   final catalog = item.collection.value;
@@ -128,8 +158,13 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final tags = ref.watch(visibleTagListProvider);
+    final charm = tags.asData?.value.where((t) => t.id == selected).firstOrNull;
     return Scaffold(
-      appBar: AppBar(title: Text(l.shelfExplore)),
+      appBar: PremiumAppBar(
+        titleText: charm == null
+            ? l.shelfExplore
+            : l.shelfCharmTitle(charm.name),
+      ),
       body: SafeArea(
         child: tags.when(
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -142,9 +177,24 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
           data: (all) {
             final active = all.where((t) => t.id == selected).firstOrNull;
             if (active == null) {
-              final matches = all
-                  .where((t) => t.name.toLowerCase().contains(query))
-                  .toList();
+              final shelf = ref.watch(shelfCharmsProvider);
+              final order = {
+                for (final (i, entry) in shelf.indexed) entry.tag.id: i,
+              };
+              final counts = {
+                for (final entry in shelf) entry.tag.id: entry.count,
+              };
+              // よく付けているチャームを先に。自分の好みがそのまま並ぶ。
+              final matches =
+                  all
+                      .where((t) => t.name.toLowerCase().contains(query))
+                      .toList()
+                    ..sort((a, b) {
+                      final byUse = (order[a.id] ?? order.length).compareTo(
+                        order[b.id] ?? order.length,
+                      );
+                      return byUse != 0 ? byUse : a.name.compareTo(b.name);
+                    });
               return ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
@@ -173,6 +223,7 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
                           label: tag.name,
                           size: AppTagSize.large,
                           maxLines: null,
+                          count: '${counts[tag.id] ?? 0}',
                           color: tag.getEffectiveColor(context, null),
                           onTap: () => browseCharms(context, tag),
                         ),
@@ -190,7 +241,7 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
             return Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                   child: Row(
                     children: [
                       Flexible(
@@ -202,7 +253,12 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      Flexible(child: Text(l.shelfAcross)),
+                      if (works.asData?.value.length case final count?
+                          when count > 0)
+                        Text(
+                          l.shelfWorks(count),
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
                     ],
                   ),
                 ),
@@ -261,6 +317,7 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
                         slivers: [
                           SliverToBoxAdapter(
                             child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 if (picking)
                                   TextButton(
@@ -270,26 +327,41 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
                                   ),
                                 if (available.length > 1 &&
                                     choices.isNotEmpty) ...[
-                                  Text(l.shelfMatchAll),
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      8,
+                                      16,
+                                      0,
+                                    ),
+                                    child: Text(
+                                      l.shelfNarrow,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelLarge,
+                                    ),
+                                  ),
                                   SingleChildScrollView(
                                     scrollDirection: Axis.horizontal,
-                                    child: Row(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                    ),
+                                    child: AppTagWrap(
                                       children: [
                                         for (final t in choices)
-                                          Padding(
-                                            padding: const EdgeInsets.all(4),
-                                            child: FilterChip(
-                                              label: Text(t.name),
-                                              selected: filters.contains(t.id),
-                                              onSelected: (value) =>
-                                                  setState(() {
-                                                    if (value) {
-                                                      additional.add(t.id);
-                                                    } else {
-                                                      additional.remove(t.id);
-                                                    }
-                                                  }),
+                                          AppTag(
+                                            label: t.name,
+                                            size: AppTagSize.large,
+                                            color: t.getEffectiveColor(
+                                              context,
+                                              null,
                                             ),
+                                            isSelected: filters.contains(t.id),
+                                            onTap: () => setState(() {
+                                              if (!additional.remove(t.id)) {
+                                                additional.add(t.id);
+                                              }
+                                            }),
                                           ),
                                       ],
                                     ),
@@ -331,15 +403,23 @@ class _CharmShelfPageState extends ConsumerState<CharmShelfPage> {
                                     ),
                                   )
                                 else if (items.length > 1)
-                                  TextButton.icon(
-                                    icon: const Icon(Icons.shuffle),
-                                    label: Text(l.shelfChoose),
-                                    onPressed: () => openShelfWork(
-                                      context,
-                                      ref,
-                                      items[Random.secure().nextInt(
-                                        items.length,
-                                      )],
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      12,
+                                      16,
+                                      0,
+                                    ),
+                                    child: OutlinedButton.icon(
+                                      icon: const Icon(Icons.shuffle_outlined),
+                                      label: Text(l.shelfChoose),
+                                      onPressed: () => openShelfWork(
+                                        context,
+                                        ref,
+                                        items[Random.secure().nextInt(
+                                          items.length,
+                                        )],
+                                      ),
                                     ),
                                   ),
                               ],

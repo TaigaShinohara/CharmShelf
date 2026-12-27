@@ -343,6 +343,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ),
               SliverToBoxAdapter(
                 child: RecentHistorySection<RecentlyOpenedFile>(
+                  compact: true,
                   title: latest?.hasProgress == true
                       ? l10n.shelfContinue
                       : l10n.homeLastOpenedTitle,
@@ -930,7 +931,7 @@ class _SampleEntry extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Align(
-        alignment: AlignmentDirectional.centerStart,
+        alignment: Alignment.center,
         child: TextButton.icon(
           onPressed: onPressed,
           icon: const Icon(Icons.auto_stories_outlined),

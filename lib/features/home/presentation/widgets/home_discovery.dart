@@ -6,11 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/providers/shared_preferences_provider.dart';
+import '../../../../core/theme/app_tokens.dart';
 import '../../../../gen_l10n/app_localizations.dart';
 import '../../../../shared/widgets/tag/app_tag.dart';
 import '../../../library/domain/models/collection.dart';
+import '../../../../shared/widgets/feedback/app_snackbar.dart';
 import '../../../library/domain/models/media_item.dart';
-import '../../../library/domain/models/tag.dart';
 import '../../../library/domain/models/recently_opened_file.dart';
 import '../../../library/presentation/screens/charm_shelf.dart';
 import '../../../library/presentation/styles/tag_styles.dart';
@@ -52,10 +53,9 @@ List<MediaItem> revisitWorks(
       continue;
     }
     final c = item.collection.value!;
-    final viewed = c.lastViewedAt;
-    if (viewed == null ||
-        now.difference(viewed).inDays < 7 ||
-        !seen.add(c.path)) {
+    // 一度も開いていない作品は、棚に入れた日から数える。
+    final viewed = c.lastViewedAt ?? item.addedAt;
+    if (now.difference(viewed).inDays < 7 || !seen.add(c.path)) {
       continue;
     }
     final affinity =
@@ -95,6 +95,28 @@ List<MediaItem> revisitWorks(
   return [
     for (var i = 0; i < 2; i++) candidates[(start + i) % candidates.length].$3,
   ];
+}
+
+/// 棚を眺めるための作品。日ごとに顔ぶれを変え、その日のうちは変えない。
+List<MediaItem> todaysWorks(List<MediaItem> works, DateTime now) {
+  const count = 4;
+  if (works.length <= count) return works;
+  final day = DateTime.utc(
+    now.year,
+    now.month,
+    now.day,
+  ).difference(DateTime.utc(2026)).inDays;
+  final start = day * count % works.length;
+  return [for (var i = 0; i < count; i++) works[(start + i) % works.length]];
+}
+
+/// 日付ではなく、どれくらい離れていたかで伝える。
+String revisitElapsed(AppLocalizations l, DateTime? viewed, DateTime now) {
+  if (viewed == null) return l.shelfUnopened;
+  final days = now.difference(viewed).inDays;
+  if (days < 30) return l.shelfDaysSince(days);
+  if (days < 365) return l.shelfMonthsSince((days ~/ 30).clamp(1, 11));
+  return l.shelfYearsSince(days ~/ 365);
 }
 
 String revisitKey(MediaItem item) =>
@@ -164,33 +186,27 @@ class HomeDiscovery extends ConsumerWidget {
     final prefs = ref.watch(sharedPreferencesProvider).asData?.value;
     final deferred = ref.watch(deferredWorksProvider);
     final enabled = ref.watch(revisitVisibleProvider).asData?.value ?? false;
-    final tags = <int, Tag>{};
-    for (final item in works) {
-      final links = item.collection.value!.tags;
-      if (links.isLoaded) {
-        for (final t in links) {
-          if (!t.isHidden) tags[t.id] = t;
-        }
-      }
-      if (tags.length >= 5) break;
-    }
+    final tags = ref.watch(shelfCharmsProvider);
+    final now = ref.watch(revisitClockProvider);
     final first =
         works.length == 1 &&
             !deferred.contains(revisitKey(works.single)) &&
             (!enabled || again.isEmpty)
         ? works.single
         : null;
-    final featured = works
-        .where(
-          (w) =>
-              !excluded.contains(w.path) &&
-              !deferred.contains(revisitKey(w)) &&
-              !w.collection.value!.isFavorite &&
-              (!enabled || !again.contains(w)) &&
-              w != first,
-        )
-        .take(4)
-        .toList();
+    final featured = todaysWorks(
+      works
+          .where(
+            (w) =>
+                !excluded.contains(w.path) &&
+                !deferred.contains(revisitKey(w)) &&
+                !w.collection.value!.isFavorite &&
+                (!enabled || !again.contains(w)) &&
+                w != first,
+          )
+          .toList(),
+      now,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -207,41 +223,34 @@ class HomeDiscovery extends ConsumerWidget {
             ],
           ),
         if (first != null && tags.isEmpty)
-          TextButton.icon(
-            onPressed: () => LibraryActionSheetController(ref)
-                .showTagDialog(context, first.collection.value!, guided: true),
-            icon: const CharmIcon(),
-            label: Text(l.shelfFirst),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: OutlinedButton.icon(
+              onPressed: () => LibraryActionSheetController(
+                ref,
+              ).showTagDialog(context, first.collection.value!, guided: true),
+              icon: const CharmIcon(),
+              label: Text(l.shelfFirst),
+            ),
           ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              Expanded(
-                child: TextButton.icon(
-                  style: TextButton.styleFrom(
-                    alignment: AlignmentDirectional.centerStart,
+        if (first == null || tags.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
+                      alignment: AlignmentDirectional.centerStart,
+                    ),
+                    onPressed: () => browseCharms(context),
+                    icon: const CharmIcon(),
+                    label: Text(tags.isEmpty ? l.shelfExplore : l.shelfMood),
                   ),
-                  onPressed: () => browseCharms(context),
-                  icon: const CharmIcon(),
-                  label: Text(tags.isEmpty ? l.shelfExplore : l.shelfMood),
                 ),
-              ),
-              if ((again.isNotEmpty || !enabled) && prefs != null)
-                IconButton(
-                  tooltip: l.shelfShowAgain,
-                  isSelected: enabled,
-                  icon: Icon(enabled ? Icons.visibility : Icons.visibility_off),
-                  onPressed: () async {
-                    await prefs.setBool(preference, !enabled);
-                    if (context.mounted) {
-                      ref.invalidate(revisitVisibleProvider);
-                    }
-                  },
-                ),
-            ],
+              ],
+            ),
           ),
-        ),
         if (tags.isNotEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -249,7 +258,7 @@ class HomeDiscovery extends ConsumerWidget {
               spacing: 8,
               runSpacing: 6,
               children: [
-                for (final t in tags.values.take(5))
+                for (final (tag: t, count: _) in tags.take(8))
                   AppTag(
                     label: t.name,
                     size: AppTagSize.large,
@@ -259,27 +268,26 @@ class HomeDiscovery extends ConsumerWidget {
               ],
             ),
           ),
-        if (featured.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: RecentHistoryGrid(
-              children: [
-                for (final item in featured)
-                  RecentCollectionCard(
-                    collection: item.collection.value!,
-                    onTap: () => openShelfWork(context, ref, item),
-                    onActions: () => onActions(item.collection.value!),
+        if (again.isNotEmpty || (!enabled && works.length > 1)) ...[
+          _Heading(
+            l.shelfAgain,
+            trailing: prefs == null
+                ? null
+                : IconButton(
+                    tooltip: l.shelfShowAgain,
+                    isSelected: enabled,
+                    icon: Icon(
+                      enabled
+                          ? Icons.expand_less_outlined
+                          : Icons.expand_more_outlined,
+                    ),
+                    onPressed: () async {
+                      await prefs.setBool(preference, !enabled);
+                      if (context.mounted) {
+                        ref.invalidate(revisitVisibleProvider);
+                      }
+                    },
                   ),
-              ],
-            ),
-          ),
-        if (enabled && again.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              l.shelfAgain,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
           ),
           for (final item in again)
             _RevisitRow(
@@ -306,11 +314,35 @@ class HomeDiscovery extends ConsumerWidget {
                     throw StateError('Preference not saved');
                   }
                   if (context.mounted) {
-                    ref.invalidate(deferredWorksProvider);
+                    // 行が消えたあとも、元に戻す操作から更新できるようにする。
+                    final container = ProviderScope.containerOf(
+                      context,
+                      listen: false,
+                    );
+                    container.invalidate(deferredWorksProvider);
+                    AppSnackBarMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(l.shelfSkipped),
+                        action: SnackBarAction(
+                          label: l.commonUndo,
+                          onPressed: () async {
+                            final current = activeDeferrals(
+                              prefs.getStringList(_skipKey) ?? [],
+                              DateTime.now(),
+                            )..remove(revisitKey(item));
+                            await prefs.setStringList(_skipKey, [
+                              for (final e in current.entries)
+                                '${e.value}:${e.key}',
+                            ]);
+                            container.invalidate(deferredWorksProvider);
+                          },
+                        ),
+                      ),
+                    );
                   }
                 } catch (_) {
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    AppSnackBarMessenger.of(context).showSnackBar(
                       SnackBar(content: Text(l.commonErrorOccurred)),
                     );
                   }
@@ -318,11 +350,56 @@ class HomeDiscovery extends ConsumerWidget {
               },
             ),
         ],
+        if (featured.isNotEmpty) ...[
+          _Heading(l.shelfToday),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: RecentHistoryGrid(
+              children: [
+                for (final item in featured)
+                  RecentCollectionCard(
+                    collection: item.collection.value!,
+                    onTap: () => openShelfWork(context, ref, item),
+                    onActions: () => onActions(item.collection.value!),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }
 }
 
+class _Heading extends StatelessWidget {
+  const _Heading(this.text, {this.trailing});
+  final String text;
+  final Widget? trailing;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 16, 4, 4),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(
+                text,
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
+            ),
+          ),
+          ?trailing,
+        ],
+      ),
+    ),
+  );
+}
+
+/// 再会の一枚。表紙と、離れていた長さと、自分の言葉を並べる。
 class _RevisitRow extends ConsumerWidget {
   const _RevisitRow({required this.item, required this.onSkip});
   final MediaItem item;
@@ -330,6 +407,7 @@ class _RevisitRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
     final c = item.collection.value!;
     final private =
         ref
@@ -337,37 +415,79 @@ class _RevisitRow extends ConsumerWidget {
             .value
             ?.useSecretThumbnailMode ??
         true;
-    final date = MaterialLocalizations.of(context)
-        .formatMediumDate(c.lastViewedAt!.toLocal());
-    final tags = c.tags.isLoaded
-        ? c.tags
-              .where((t) => !t.isHidden)
-              .take(2)
-              .map((t) => t.name)
-              .join(' · ')
-        : '';
-    return ListTile(
-      leading: SizedBox.square(dimension: 56, child: ShelfCover(collection: c)),
-      title: Text(
-        c.alias?.trim().isNotEmpty == true ? c.alias! : c.title,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('${l.shelfLastSeen}  $date'),
-          if (!private && tags.isNotEmpty)
-            Text(tags, maxLines: 1, overflow: TextOverflow.ellipsis),
-          if (!private && c.notes?.trim().isNotEmpty == true)
-            Text(c.notes!.trim(), maxLines: 2, overflow: TextOverflow.ellipsis),
-        ],
-      ),
+    final notes = c.notes?.trim() ?? '';
+    return InkWell(
       onTap: () => openShelfWork(context, ref, item),
-      trailing: IconButton(
-        tooltip: l.shelfSkipWeek,
-        onPressed: onSkip,
-        icon: const Icon(Icons.snooze_outlined),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 4, 12),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: AppRadius.radiusMd,
+              child: SizedBox(
+                width: 96,
+                height: 120,
+                child: ShelfCover(collection: c),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    revisitElapsed(
+                      l,
+                      c.lastViewedAt,
+                      ref.watch(revisitClockProvider),
+                    ),
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    c.alias?.trim().isNotEmpty == true ? c.alias! : c.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  if (!private && notes.isNotEmpty)
+                    Text(
+                      notes,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  if (!private && c.tags.isLoaded)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: AppTagWrap(
+                        spacing: 4,
+                        runSpacing: 4,
+                        children: [
+                          for (final tag
+                              in c.tags.where((t) => !t.isHidden).take(3))
+                            AppTag(
+                              label: tag.name,
+                              size: AppTagSize.medium,
+                              color: tag.getEffectiveColor(context, null),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: l.shelfSkipWeek,
+              onPressed: onSkip,
+              icon: const Icon(Icons.snooze_outlined),
+            ),
+          ],
+        ),
       ),
     );
   }

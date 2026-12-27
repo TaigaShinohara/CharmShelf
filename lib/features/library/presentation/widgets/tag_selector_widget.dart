@@ -1042,7 +1042,7 @@ class _TagSelectorWidgetState extends ConsumerState<TagSelectorWidget> {
                     final isSelected = _selectedTagIds.contains(tag.id);
                     return AppTag(
                       label: tag.name,
-                      color: color,
+                      color: tag.getEffectiveColor(context, facet),
                       size: AppTagSize.large,
                       count: '${tag.usageCount}',
                       isSelected: isSelected,

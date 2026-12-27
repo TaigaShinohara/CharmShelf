@@ -1205,6 +1205,7 @@ class LibraryActionSheetController {
     BuildContext context,
     MediaCollection collection, {
     bool guided = false,
+    bool besideWork = false,
   }) async {
     final l10n = AppLocalizations.of(context)!;
     final itemRef = MediaItem();
@@ -1213,7 +1214,12 @@ class LibraryActionSheetController {
     final saveInProgress = ValueNotifier(false);
     return await showAppBottomSheet<bool>(
           context,
-          title: l10n.settingsCollectionTag,
+          title: besideWork
+              ? l10n.shelfCharmTarget(collection.alias ?? collection.title)
+              : l10n.settingsCollectionTag,
+          // 閲覧中は、作品を上に見せたまま選べる高さで開く。
+          initialChildSize: besideWork ? 0.55 : 0.95,
+          barrierColor: besideWork ? Colors.transparent : null,
           dismissBlocked: saveInProgress,
           useSingleChildScrollView: false,
           child: TagSelectorWidget(

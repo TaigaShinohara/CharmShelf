@@ -286,78 +286,84 @@ class MediaItemCard extends ConsumerWidget {
                               ? effectiveCollection.tags.toList()
                               : const <Tag>[];
 
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              // エイリアスがある場合は、元のカタログ名を補助表示する。
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  4.0,
-                                  4.0,
-                                  4.0,
-                                  0.0,
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    if (hasCollectionAlias)
-                                      Text(
-                                        effectiveCollection.title,
-                                        style: TextStyle(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .primary,
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w600,
-                                          height: 1.0,
+                          // メニューボタン（48px）が表紙に重ならない高さを保つ。
+                          return ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 48),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                // エイリアスがある場合は、元のカタログ名を補助表示する。
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    4.0,
+                                    4.0,
+                                    4.0,
+                                    0.0,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      if (hasCollectionAlias)
+                                        Text(
+                                          effectiveCollection.title,
+                                          style: TextStyle(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .primary,
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w600,
+                                            height: 1.0,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                         ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                      if (hasCollectionAlias && tags.isNotEmpty)
+                                        const SizedBox(height: 3),
+                                      if (tags.isNotEmpty)
+                                        // 右下のメニューボタン（48px）が重なる
+                                        // 領域をタグが使わないようにする。
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            right: 48,
+                                          ),
+                                          child: _buildTags(context, tags),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                // 4行目: 固定底面エリア（更新日時 ＋ メニューボタン）
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    4.0,
+                                    0,
+                                    2.0,
+                                    2.0,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          DateTimeUtils.formatCompactDate(
+                                            context,
+                                            effectiveCollection.updatedAt,
+                                          ),
+                                          style: TextStyle(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                            fontSize: 9,
+                                          ),
+                                          textAlign: TextAlign.start,
+                                        ),
                                       ),
-                                    if (hasCollectionAlias && tags.isNotEmpty)
-                                      const SizedBox(height: 3),
-                                    if (tags.isNotEmpty)
-                                      // 右下のメニューボタン（48px）が重なる
-                                      // 領域をタグが使わないようにする。
-                                      Padding(
-                                        padding: const EdgeInsets.only(
-                                          right: 48,
-                                        ),
-                                        child: _buildTags(context, tags),
-                                      ),
-                                  ],
+                                      const SizedBox(width: 48),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              // 4行目: 固定底面エリア（更新日時 ＋ メニューボタン）
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  4.0,
-                                  0,
-                                  2.0,
-                                  2.0,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        DateTimeUtils.formatCompactDate(
-                                          context,
-                                          effectiveCollection.updatedAt,
-                                        ),
-                                        style: TextStyle(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .onSurfaceVariant,
-                                          fontSize: 9,
-                                        ),
-                                        textAlign: TextAlign.start,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 48),
-                                  ],
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           );
                         },
                       ),
@@ -611,9 +617,14 @@ class MediaItemCard extends ConsumerWidget {
   }
 
   Widget _buildTags(BuildContext context, List<Tag> tags) {
+    // 残りがひとつだけで名前も短いなら、「+1」と畳まずに見せる。
+    final showBoth =
+        tags.length == 2 &&
+        tags.fold(0, (sum, tag) => sum + tag.name.length) <= 5 &&
+        MediaQuery.textScalerOf(context).scale(1) <= 1.15;
     return CompactTagPreview(
       tags: tags,
-      maxVisibleTags: 1,
+      maxVisibleTags: showBoth ? 2 : 1,
       compactRemainingCount: true,
       onTagTap: isSelectionMode ? null : (tag) => browseCharms(context, tag),
     );
@@ -730,21 +741,23 @@ class MediaItemCard extends ConsumerWidget {
         if (bytes != null && bytes.isNotEmpty) {
           return Hero(
             tag: 'media_${item.id}_${item.path}',
-            child: Image.memory(
-              bytes,
-              filterQuality: FilterQuality.none,
-              fit: BoxFit.cover,
-              alignment: Alignment.topCenter,
-              cacheWidth: 280,
-              errorBuilder: (context, error, stackTrace) {
-                AppLogger.e(
-                  LogTag.ui,
-                  '[ImageDecodeTrace] media_item_card Image.memory decode failed itemId=${item.id} path=${item.path} thumb=${item.thumbnailPath ?? ''} bytes=${bytes.length}',
-                  error,
-                  stackTrace,
-                );
-                return _buildPlaceholder(context);
-              },
+            child: LayoutBuilder(
+              builder: (context, constraints) => Image.memory(
+                bytes,
+                filterQuality: FilterQuality.medium,
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
+                cacheWidth: _coverCacheWidth(context, constraints),
+                errorBuilder: (context, error, stackTrace) {
+                  AppLogger.e(
+                    LogTag.ui,
+                    '[ImageDecodeTrace] media_item_card Image.memory decode failed itemId=${item.id} path=${item.path} thumb=${item.thumbnailPath ?? ''} bytes=${bytes.length}',
+                    error,
+                    stackTrace,
+                  );
+                  return _buildPlaceholder(context);
+                },
+              ),
             ),
           );
         }
@@ -777,26 +790,40 @@ class MediaItemCard extends ConsumerWidget {
     }
     return Hero(
       tag: 'media_${item.id}_${item.path}',
-      child: Image.file(
-        file,
-        filterQuality: FilterQuality.none,
-        fit: BoxFit.cover,
-        alignment: Alignment.topCenter,
-        cacheWidth: 256,
-        errorBuilder: (context, error, stackTrace) {
-          AppLogger.w(
-            LogTag.ui,
-            '[ImageDecodeTrace] media_item_card Image.file decode failed itemId=${item.id} relativePath=$relativePath file=${file.path} cacheWidth=256 ext=$ext',
-            error,
-            stackTrace,
-          );
-          return _buildPlaceholder(
-            context,
-            representsCollection: representsCollection,
-          );
-        },
+      child: LayoutBuilder(
+        builder: (context, constraints) => Image.file(
+          file,
+          filterQuality: FilterQuality.medium,
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+          cacheWidth: _coverCacheWidth(context, constraints),
+          errorBuilder: (context, error, stackTrace) {
+            AppLogger.w(
+              LogTag.ui,
+              '[ImageDecodeTrace] media_item_card Image.file decode failed itemId=${item.id} relativePath=$relativePath file=${file.path} ext=$ext',
+              error,
+              stackTrace,
+            );
+            return _buildPlaceholder(
+              context,
+              representsCollection: representsCollection,
+            );
+          },
+        ),
       ),
     );
+  }
+
+  /// 表紙を画面の細かさに合わせて読む。段階を区切り、幅が少し変わるたびに
+  /// 読み直さないようにする。上限は一枚あたりのメモリを抑えるため。
+  static int _coverCacheWidth(
+    BuildContext context,
+    BoxConstraints constraints,
+  ) {
+    if (!constraints.hasBoundedWidth) return 256;
+    final pixels =
+        constraints.maxWidth * MediaQuery.devicePixelRatioOf(context);
+    return ((pixels / 128).ceil() * 128).clamp(256, 640);
   }
 
   Widget _buildPlaceholder(

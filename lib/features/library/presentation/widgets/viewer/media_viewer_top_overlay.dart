@@ -1,5 +1,5 @@
 import '../../screens/charm_shelf.dart';
-import '../../providers/collection_provider.dart';
+import '../../helpers/media_viewer_action_helper.dart';
 import '../action_sheet/controllers/library_action_sheet_controller.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -28,30 +28,7 @@ class MediaViewerTopOverlay extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
 
-    final direct = item.collection.value;
-    final parent = direct?.isCatalog == true
-        ? direct
-        : item.parentPath == null
-        ? null
-        : ref
-              .watch(parentCatalogProvider(parentPath: item.parentPath))
-              .asData
-              ?.value;
-    final loaded = parent == null
-        ? null
-        : ref.watch(collectionNotifierProvider(parent.path)).asData?.value;
-    final work =
-        loaded != null &&
-            loaded.isCatalog &&
-            !loaded.isHidden &&
-            !loaded.isArchived &&
-            !loaded.isTrashed &&
-            parent != null &&
-            !parent.isHidden &&
-            !parent.isArchived &&
-            !parent.isTrashed
-        ? loaded
-        : null;
+    final work = MediaViewerActionHelper.watchWork(ref, item);
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Column(

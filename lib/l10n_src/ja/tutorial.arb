@@ -83,7 +83,7 @@
   "libraryTutorialAddTitle": "ファイルを取り込む",
   "libraryTutorialAddMessage": "ここではファイルやフォルダを取り込んで、カタログにできます。",
   "libraryTutorialFindTitle": "あとから探す",
-  "libraryTutorialFindMessage": "検索や絞り込みで、保存したファイルを見つけられます。",
+  "libraryTutorialFindMessage": "チャームや名前から、好きな作品を選べます。",
   "tutorialFirstHideResultTitle": "一覧から非表示にしました",
   "tutorialFirstHideResultMessage": "シークレットモードをオンにすると、通常のライブラリで半透明に表示されます。",
   "tutorialFirstHideEncryptionTitle": "暗号化はされません",

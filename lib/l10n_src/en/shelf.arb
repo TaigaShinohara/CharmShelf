@@ -1,7 +1,7 @@
 {
+  "shelfSkipped": "Resting for a week",
   "shelfSkipWeek": "Skip for a week",
   "shelfOrigin": "View restored shelf",
-  "shelfLastSeen": "Last opened",
   "shelfAdded": "Added to your shelf",
   "shelfAddWork": "Add a work to this shelf",
   "shelfBulk": "Add charms together",
@@ -46,7 +46,6 @@
     }
   },
   "shelfExplore": "Browse by charm",
-  "shelfAcross": "All catalogs on your shelf",
   "shelfMatchAll": "Works with all selected charms",
   "shelfFirst": "Add a charm",
   "shelfBed": "Before bed",
@@ -60,7 +59,7 @@
   "shelfDefaultColor": "Auto",
   "shelfNoMatches": "No works with this charm yet",
   "shelfAdd": "Add to shelf",
-  "shelfAgain": "Revisit a work",
+  "shelfAgain": "Works to revisit",
   "shelfShowAgain": "Show works to revisit",
   "shelfPage": "From page {page}",
   "shelfTime": "From {time}",
@@ -115,6 +114,49 @@
       },
       "keep": {
         "type": "String"
+      }
+    }
+  },
+  "shelfCharmTitle": "“{name}” shelf",
+  "@shelfCharmTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfWorks": "{count, plural, =1{1 work} other{{count} works}}",
+  "@shelfWorks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shelfNarrow": "Narrow down",
+  "shelfToday": "On your shelf today",
+  "shelfUnopened": "Not opened yet",
+  "shelfDaysSince": "Last opened {count, plural, =1{1 day} other{{count} days}} ago",
+  "@shelfDaysSince": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shelfMonthsSince": "Last opened {count, plural, =1{1 month} other{{count} months}} ago",
+  "@shelfMonthsSince": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shelfYearsSince": "Last opened {count, plural, =1{1 year} other{{count} years}} ago",
+  "@shelfYearsSince": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   }

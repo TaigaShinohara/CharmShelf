@@ -167,6 +167,7 @@ Future<T?> showAppBottomSheet<T>(
   bool showCloseButton = false,
   bool useRootNavigator = true,
   ValueListenable<bool>? dismissBlocked,
+  Color? barrierColor,
 }) {
   assert(child != null || builder != null);
   assert(minChildSize >= 0 && minChildSize <= 1);
@@ -246,7 +247,9 @@ Future<T?> showAppBottomSheet<T>(
         barrierOnTapHint: localizations.scrimOnTapHint(
           localizations.bottomSheetLabel,
         ),
-        modalBarrierColor: Theme.of(context).bottomSheetTheme.modalBarrierColor,
+        modalBarrierColor:
+            barrierColor ??
+            Theme.of(context).bottomSheetTheme.modalBarrierColor,
       ),
     );
   }
@@ -258,6 +261,7 @@ Future<T?> showAppBottomSheet<T>(
     showDragHandle: showDragHandle,
     useSafeArea: useSafeArea,
     backgroundColor: Colors.transparent,
+    barrierColor: barrierColor,
     constraints: const BoxConstraints(maxWidth: 640),
     enableDrag: true,
     builder: sheetBuilder,

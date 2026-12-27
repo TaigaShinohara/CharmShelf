@@ -838,7 +838,9 @@ void main() {
       expect(cards, findsNWidgets(2));
       final file = tester.getRect(cards.first);
       final shelf = tester.getRect(cards.at(1));
-      expect(file.size, shelf.size);
+      // 続きは低いカードにして、棚の表紙を大きく見せる。
+      expect(file.width, shelf.width);
+      expect(file.height, lessThan(shelf.height / 2));
       expect(file.left, shelf.left);
       expect(find.text('旅の記録'), findsOneWidget);
       expect(

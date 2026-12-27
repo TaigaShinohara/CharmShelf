@@ -232,6 +232,11 @@ List<MediaItem> _buildManyMediaItems(int count) {
   });
 }
 
+/// 行の部品を確かめるテストは、一覧表示を選んだ状態から始める。
+void _useListView() => setupMockSharedPreferences({
+  'global_library_view_mode': ViewMode.list.name,
+});
+
 void main() {
   setUp(() {
     setupMockSharedPreferences();
@@ -328,6 +333,7 @@ void main() {
     });
 
     testWidgets('スクロール連動の追加ボタン切替は一覧を再構築しない', (tester) async {
+      _useListView();
       await tester.pumpWidget(
         createProviderApp(
           const InternalLibraryScreen(),
@@ -638,6 +644,7 @@ void main() {
 
     for (final recovery in ['scope', 'target', 'filters']) {
       testWidgets('0件の$recovery解除は検索語と他の状態を保ち結果を更新する', (tester) async {
+        _useListView();
         final initial = MediaFilter(
           parentPath: 'subfolder',
           rootOnly: false,
@@ -758,6 +765,7 @@ void main() {
     }
 
     testWidgets('語なしのカタログ0件ではファイル表示に広げ初回追加と区別する', (tester) async {
+      _useListView();
       const initial = MediaFilter(
         rootOnly: true,
         onlyCatalogs: true,
@@ -861,6 +869,7 @@ void main() {
     });
 
     testWidgets('範囲を広げた後の読み込み失敗は語と条件を保持して再試行する', (tester) async {
+      _useListView();
       const initial = MediaFilter(
         parentPath: 'subfolder',
         rootOnly: false,
@@ -990,7 +999,7 @@ void main() {
         greaterThan(280),
       );
       expect(find.text('フィルター'), findsOneWidget);
-      expect(find.text('グリッド表示'), findsOneWidget);
+      expect(find.text('リスト表示'), findsOneWidget);
       expect(find.text('コンパクト表示'), findsOneWidget);
       expect(find.text('オフ'), findsNothing);
       expect(find.text('詳細情報も表示中'), findsOneWidget);

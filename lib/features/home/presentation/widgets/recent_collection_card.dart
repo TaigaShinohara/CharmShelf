@@ -9,6 +9,8 @@ import '../../../../core/theme/app_tokens.dart';
 import '../../../library/domain/models/collection.dart';
 import '../../../library/presentation/providers/collection_cover_thumbnail_provider.dart';
 import '../../../settings/presentation/providers/privacy_settings_provider.dart';
+import '../../../../shared/widgets/tag/app_tag.dart';
+import '../../../library/presentation/styles/tag_styles.dart';
 import 'recent_history_widgets.dart';
 
 class RecentCollectionCard extends ConsumerWidget {
@@ -24,6 +26,13 @@ class RecentCollectionCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final alias = collection.alias?.trim() ?? '';
+    // 見本を隠す設定では、作品の中身が伝わるチャームも出さない。
+    final private =
+        ref
+            .watch(privacySettingsNotifierProvider)
+            .value
+            ?.useSecretThumbnailMode ??
+        true;
     return RecentHistoryCard(
       title: alias.isEmpty ? collection.title : alias,
       subtitle: alias.isEmpty || alias == collection.title
@@ -32,6 +41,15 @@ class RecentCollectionCard extends ConsumerWidget {
       preview: ShelfCover(collection: collection),
       onTap: onTap,
       onActions: onActions,
+      charms: [
+        if (!private && collection.tags.isLoaded)
+          for (final tag in collection.tags.where((t) => !t.isHidden).take(4))
+            AppTag(
+              label: tag.name,
+              size: AppTagSize.medium,
+              color: tag.getEffectiveColor(context, null),
+            ),
+      ],
       badges: [
         if (collection.isHidden)
           const _Badge(icon: Icons.visibility_off_outlined),
