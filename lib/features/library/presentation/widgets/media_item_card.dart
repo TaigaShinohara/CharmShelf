@@ -22,7 +22,6 @@ import 'package:private_shelf/features/settings/presentation/providers/privacy_s
 import 'package:private_shelf/features/library/domain/models/tag.dart';
 import 'package:private_shelf/core/providers/path_provider.dart';
 import 'package:private_shelf/features/library/domain/models/collection.dart';
-import 'package:private_shelf/features/library/presentation/models/collection_display_type_ext.dart';
 import 'package:private_shelf/core/utils/date_time_utils.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:private_shelf/shared/widgets/sheets/app_bottom_sheet.dart';
@@ -333,35 +332,6 @@ class MediaItemCard extends ConsumerWidget {
                                     ],
                                   ),
                                 ),
-                                // 4行目: 固定底面エリア（更新日時 ＋ メニューボタン）
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    4.0,
-                                    0,
-                                    2.0,
-                                    2.0,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          DateTimeUtils.formatCompactDate(
-                                            context,
-                                            effectiveCollection.updatedAt,
-                                          ),
-                                          style: TextStyle(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onSurfaceVariant,
-                                            fontSize: 9,
-                                          ),
-                                          textAlign: TextAlign.start,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 48),
-                                    ],
-                                  ),
-                                ),
                               ],
                             ),
                           );
@@ -520,30 +490,25 @@ class MediaItemCard extends ConsumerWidget {
     final colorScheme = theme.colorScheme;
 
     if (representsCollection && latestCollection != null) {
-      // カタログの登録状態バッジ
+      // 表紙が並ぶ棚では、作品であることは見れば分かる。付けたランクだけを示す。
       final tier = MediaTier.fromInt(latestCollection.tier);
-      final isUnranked = tier == MediaTier.none;
-      final tierColor = isUnranked
-          ? colorScheme.onSurfaceVariant
-          : tier.color(context);
-      final badgeForeground = isUnranked ? colorScheme.surface : tierColor;
+      if (tier == MediaTier.none) return const SizedBox.shrink();
+      final tierColor = tier.color(context);
       return Container(
         margin: const EdgeInsets.only(right: 5.0),
         padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 1.5),
         decoration: BoxDecoration(
-          color: isUnranked ? tierColor : tierColor.withValues(alpha: 0.45),
+          color: colorScheme.surface.withValues(alpha: 0.9),
           borderRadius: BorderRadius.circular(AppRadius.xs),
           border: Border.all(color: tierColor, width: 0.5),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            latestCollection.displayTypeIcon(color: badgeForeground, size: 10),
-            const SizedBox(width: 2.5),
             Text(
-              latestCollection.displayTypeLabel(context),
+              tier.localizedLabel(context),
               style: TextStyle(
-                color: badgeForeground,
+                color: tierColor,
                 fontSize: 9,
                 fontWeight: FontWeight.bold,
                 letterSpacing: -0.2,
