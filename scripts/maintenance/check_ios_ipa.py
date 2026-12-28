@@ -76,6 +76,12 @@ def verify(ipa: Path, archive: Path, export_options: Path) -> dict:
         require(entitlements.get("application-identifier") == app_identifier, "Signed app ID mismatch")
         require(entitlements.get("com.apple.developer.team-identifier") == team, "Signed team mismatch")
         require(entitlements.get("get-task-allow") is False, "Debugging must be disabled")
+        # 無署名アーカイブからの書き出しでは、ソースの権限が黙って落ちることがある。
+        source_entitlements = plistlib.loads(
+            (Path(__file__).resolve().parents[2] / "ios/Runner/Release.entitlements").read_bytes())
+        for key, value in source_entitlements.items():
+            if value:
+                require(entitlements.get(key) == value, f"Signed entitlement missing: {key}")
 
         profile = plistlib.loads(run("security", "cms", "-D", "-i", str(app / "embedded.mobileprovision")))
         require(profile["Name"] == expected_profile, "Unexpected embedded profile")

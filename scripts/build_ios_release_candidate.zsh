@@ -181,6 +181,11 @@ if (( export_ipa == 0 )); then
   exit 0
 fi
 
+# アーカイブは無署名なので、そのまま書き出すとRelease.entitlementsの権限が落ちる。
+# 仮署名で権限を持たせておくと、書き出し時の配布署名に引き継がれる。
+timed_step entitlements codesign --force --sign - --entitlements ios/Runner/Release.entitlements \
+  "$candidate_dir/Runner.xcarchive/Products/Applications/Runner.app"
+
 # 既存の配布証明書・プロファイルのみを使う。自動発行やアップロードは許可しない。
 if ! timed_step export "${build_lock[@]}" xcodebuild -exportArchive -archivePath "$candidate_dir/Runner.xcarchive" \
   -exportOptionsPlist "$export_options" \
