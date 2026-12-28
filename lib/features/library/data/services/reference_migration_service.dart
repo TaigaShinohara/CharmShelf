@@ -575,7 +575,9 @@ class ReferenceMigrationService {
               ..type = MediaType.folder
               ..parentPath = p.posix.dirname(col.path)
               ..isHidden = col.isHidden
+              ..hiddenByCatalog = col.hiddenByCatalog
               ..isArchived = col.isArchived
+              ..archivedByCatalog = col.archivedByCatalog
               ..isTrashed = col.isTrashed
               ..trashRootPath = col.trashRootPath
               ..isTrashRoot = col.isTrashed && col.trashRootPath == col.path

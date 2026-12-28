@@ -160,6 +160,10 @@ void main() {
     expect((await item('library/H/new.txt'))!.isHidden, isTrue);
     expect((await item('library/H/Sub'))!.isHidden, isTrue);
     expect((await item('library/H/Sub/deep.txt'))!.isHidden, isTrue);
+    // 棚を解除したときに一緒に戻せるよう、どの棚が隠したかを残す。
+    for (final path in ['new.txt', 'Sub', 'Sub/deep.txt']) {
+      expect((await item('library/H/$path'))!.hiddenByCatalog, 'hidden-collection');
+    }
     expect((await item('library/visible.txt'))!.isHidden, isFalse);
     final sub = await isar.mediaCollections
         .where()

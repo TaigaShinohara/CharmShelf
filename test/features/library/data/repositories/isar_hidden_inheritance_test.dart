@@ -7,11 +7,14 @@ import 'package:path/path.dart' as p;
 import 'package:private_shelf/core/error/app_error.dart';
 import 'package:private_shelf/core/error/result.dart';
 import 'package:private_shelf/core/services/file_service.dart';
+import 'package:private_shelf/features/library/application/use_cases/archive_media_item_use_case.dart';
 import 'package:private_shelf/features/library/application/use_cases/create_folder_use_case.dart';
 import 'package:private_shelf/features/library/application/use_cases/duplicate_media_use_case.dart';
 import 'package:private_shelf/features/library/application/use_cases/move_media_item_use_case.dart';
+import 'package:private_shelf/features/library/application/use_cases/toggle_hidden_use_case.dart';
 import 'package:private_shelf/features/library/data/repositories/isar_media_repository.dart';
 import 'package:private_shelf/features/library/domain/models/collection.dart';
+import 'package:private_shelf/features/library/domain/models/inherited_visibility.dart';
 import 'package:private_shelf/features/library/domain/models/media_filter.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/models/storage_ref.dart';
@@ -139,15 +142,19 @@ void main() {
       await isar.mediaCollections.put(trashed..isTrashed = true);
     });
 
-    Future<({bool hidden, bool archived})> read(String? path) async =>
-        (await repository.getInheritedVisibility(path)).dataOrNull!;
+    Future<(bool, String?, bool, String?)> read(String? path) async {
+      final read = (await repository.getInheritedVisibility(path)).dataOrNull!;
+      return (read.hidden, read.hiddenBy, read.archived, read.archivedBy);
+    }
 
-    expect(await read('library/H'), (hidden: true, archived: false));
-    expect(await read('library/H/Sub/Deep'), (hidden: true, archived: false));
-    expect(await read('library/R/Sub'), (hidden: false, archived: true));
-    expect(await read('library/V'), (hidden: false, archived: false));
-    expect(await read('library/T'), (hidden: false, archived: false));
-    expect(await read(null), (hidden: false, archived: false));
+    const none = (false, null, false, null);
+    const hidden = (true, 'hidden-col', false, null);
+    expect(await read('library/H'), hidden);
+    expect(await read('library/H/Sub/Deep'), hidden);
+    expect(await read('library/R/Sub'), (false, null, true, 'archived-col'));
+    expect(await read('library/V'), none);
+    expect(await read('library/T'), none);
+    expect(await read(null), none);
   });
 
   group('移動', () {
@@ -241,6 +248,7 @@ void main() {
       expect(result.isFailure, isTrue);
       final photo = await byPath('library/V/p.jpg');
       expect(photo.isHidden, isFalse);
+      expect(photo.hiddenByCatalog, isNull);
       expect((await collectionAt('library/V/p.jpg')).isHidden, isFalse);
     });
   });
@@ -302,6 +310,126 @@ void main() {
     expect(result.isSuccess, isTrue, reason: '${result.errorOrNull}');
     expect((await byPath('library/H/New')).isHidden, isTrue);
   });
+
+  group('棚を解除すると、後から入った項目も一緒に戻る', () {
+    Future<void> release(String path) async {
+      final hidden = await ToggleHiddenUseCase(repository)(
+        collection: await collectionAt(path),
+        isHidden: false,
+      );
+      expect(hidden.isSuccess, isTrue, reason: '${hidden.errorOrNull}');
+      final archived = await ArchiveMediaItemUseCase(repository)(
+        collection: await collectionAt(path),
+        isArchived: false,
+      );
+      expect(archived.isSuccess, isTrue, reason: '${archived.errorOrNull}');
+    }
+
+    test('移した項目・フォルダ・中の棚', () async {
+      await put(
+        [
+          _item('photo', 'library/V/p.jpg'),
+          _item('folder', 'library/V/F', type: MediaType.folder),
+          _item('child', 'library/V/F/c.jpg'),
+          _item('own', 'library/V/F/own.jpg', hidden: true, archived: true),
+        ],
+        [_collection('folder-col', 'library/V/F')],
+      );
+      final move = MoveMediaItemUseCase(Future.value(repository), files);
+      for (final target in ['library/H', 'library/R']) {
+        for (final name in ['p.jpg', 'F']) {
+          final from = target == 'library/H' ? 'library/V' : 'library/H';
+          final moved = await move.invoke(await byPath('$from/$name'), target);
+          expect(moved.isSuccess, isTrue, reason: '${moved.errorOrNull}');
+        }
+        await release(target);
+        for (final path in ['p.jpg', 'F', 'F/c.jpg']) {
+          final item = await byPath('$target/$path');
+          expect(item.isHidden, isFalse, reason: path);
+          expect(item.isArchived, isFalse, reason: path);
+        }
+        final shelf = await collectionAt('$target/F');
+        expect(shelf.isHidden, isFalse);
+        expect(shelf.isArchived, isFalse);
+      }
+      // 個別に隠した項目は、棚の解除では戻さない。
+      final own = await byPath('library/R/F/own.jpg');
+      expect(own.isHidden, isTrue);
+      expect(own.isArchived, isTrue);
+    });
+
+    test('ごみ箱から戻した項目と、中に作ったフォルダ', () async {
+      await put([
+        _item('trashed', 'library/H/t.jpg')
+          ..isTrashed = true
+          ..isTrashRoot = true
+          ..trashRootPath = 'library/H/t.jpg'
+          ..trashPath = '.trash/op/t.jpg',
+      ]);
+      await repository.restoreGraphFromTrash('library/H/t.jpg');
+      await CreateFolderUseCase(
+        Future.value(repository),
+        files,
+      ).invoke('New', parentPath: 'library/H');
+      expect((await byPath('library/H/t.jpg')).isHidden, isTrue);
+      expect((await byPath('library/H/New')).isHidden, isTrue);
+
+      await release('library/H');
+
+      expect((await byPath('library/H/t.jpg')).isHidden, isFalse);
+      expect((await byPath('library/H/New')).isHidden, isFalse);
+    });
+
+    test('中の棚が個別に非表示なら、外の棚の解除では戻さない', () async {
+      await put(
+        [
+          _item('inner', 'library/H/I', type: MediaType.folder, hidden: true),
+          _item('photo', 'library/V/p.jpg'),
+        ],
+        [_collection('inner-col', 'library/H/I', hidden: true)],
+      );
+      await MoveMediaItemUseCase(
+        Future.value(repository),
+        files,
+      ).invoke(await byPath('library/V/p.jpg'), 'library/H/I');
+
+      await release('library/H');
+      expect((await byPath('library/H/I/p.jpg')).isHidden, isTrue);
+      await release('library/H/I');
+      expect((await byPath('library/H/I/p.jpg')).isHidden, isFalse);
+    });
+
+    test('複製した棚を解除すると、その中だけが戻る', () async {
+      await put(
+        [
+          _item('child', 'library/H/c.jpg', hidden: true)
+            ..hiddenByCatalog = 'hidden-col',
+          _item('sub', 'library/H/S', type: MediaType.folder, hidden: true)
+            ..hiddenByCatalog = 'hidden-col',
+          _item('own', 'library/H/own.jpg', hidden: true),
+        ],
+        [
+          _collection('sub-col', 'library/H/S', hidden: true)
+            ..hiddenByCatalog = 'hidden-col',
+        ],
+      );
+      final copied = await DuplicateMediaUseCase(
+        Future.value(repository),
+        files,
+      ).invoke(await byPath('library/H'));
+      expect(copied.isSuccess, isTrue, reason: '${copied.errorOrNull}');
+      final root = copied.dataOrNull!.path;
+      expect((await byPath('$root/c.jpg')).isHidden, isTrue);
+
+      await release(root);
+
+      expect((await byPath('$root/c.jpg')).isHidden, isFalse);
+      expect((await byPath('$root/S')).isHidden, isFalse);
+      expect((await collectionAt('$root/S')).isHidden, isFalse);
+      expect((await byPath('$root/own.jpg')).isHidden, isTrue);
+      expect((await byPath('library/H/c.jpg')).isHidden, isTrue);
+    });
+  });
 }
 
 /// 最初の表紙の更新だけを失敗させ、移動の巻き戻しを起こす。
@@ -311,9 +439,9 @@ class _FailingCoverRepository extends Fake implements MediaRepository {
   var _coverCalls = 0;
 
   @override
-  Future<Result<({bool hidden, bool archived}), AppError>>
-  getInheritedVisibility(String? parentPath) =>
-      _inner.getInheritedVisibility(parentPath);
+  Future<Result<InheritedVisibility, AppError>> getInheritedVisibility(
+    String? parentPath,
+  ) => _inner.getInheritedVisibility(parentPath);
 
   @override
   Future<Result<List<String>, AppError>> getTrashedCatalogMoveConflicts(

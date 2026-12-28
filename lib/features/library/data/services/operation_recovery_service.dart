@@ -5,6 +5,7 @@ import 'package:private_shelf/core/services/operation_journal_service.dart';
 import 'package:private_shelf/core/services/import_copy_artifacts.dart';
 import 'package:private_shelf/features/library/domain/repositories/media_repository.dart';
 import 'package:private_shelf/features/library/domain/models/collection.dart';
+import 'package:private_shelf/features/library/domain/models/inherited_visibility.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:path/path.dart' as p;
 
@@ -451,8 +452,7 @@ class OperationRecoveryService {
       final collection = oldCollection.dataOrNull;
       if (collection != null) {
         // 別のフォルダへ移した場合は、移動先の非表示・アーカイブを引き継ぐ。
-        var inheritHidden = false;
-        var inheritArchived = false;
+        var visibility = InheritedVisibility.none;
         if (p.dirname(oldPath) != p.dirname(newPath)) {
           final inherited = await _repository.getInheritedVisibility(
             p.dirname(newPath),
@@ -460,14 +460,12 @@ class OperationRecoveryService {
           if (inherited.isFailure) {
             return Result.failure(inherited.errorOrNull!);
           }
-          inheritHidden = inherited.dataOrNull!.hidden;
-          inheritArchived = inherited.dataOrNull!.archived;
+          visibility = inherited.dataOrNull!;
         }
         final saveCollection = await _repository.updateCollection(
           collection.id,
           (current) {
-            if (inheritHidden) current.isHidden = true;
-            if (inheritArchived) current.isArchived = true;
+            visibility.applyToCollection(current);
             current
               ..path = newPath
               ..updatedAt = DateTime.now();

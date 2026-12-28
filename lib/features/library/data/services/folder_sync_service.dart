@@ -24,6 +24,7 @@ import 'package:private_shelf/features/library/data/services/sidecar_metadata_se
 import 'package:private_shelf/features/library/data/services/collection_item_link_service.dart';
 import 'package:private_shelf/features/library/domain/models/collection.dart';
 import 'package:private_shelf/features/library/domain/models/media_format_utils.dart';
+import 'package:private_shelf/features/library/domain/models/inherited_visibility.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/models/sync_progress.dart';
 import 'package:private_shelf/features/permission/data/repositories/permission_repository_impl.dart';
@@ -522,40 +523,33 @@ class FolderSyncService {
       // 非表示・アーカイブのフォルダの中で見つかった新しい項目とフォルダは、
       // その状態を引き継ぐ。切り替えた時点で中へ写す方式なので、後から入った
       // ものにも付けないと通常の一覧や検索に出てしまう。
-      ({bool hidden, bool archived}) inheritedFor(String path) {
-        var hidden = false;
-        var archived = false;
+      InheritedVisibility inheritedFor(String path) {
+        var inherited = InheritedVisibility.none;
         var current = p.dirname(path);
         while (current.isNotEmpty && current != '.') {
           final col = collectionByPath[current];
           if (col != null) {
-            hidden = hidden || col.isHidden;
-            archived = archived || col.isArchived;
+            inherited = inherited.underCollection(col);
           }
           final folder = itemByPath[current];
           if (folder != null &&
               folder.type == MediaType.folder &&
               !folder.isTrashed) {
-            hidden = hidden || folder.isHidden;
-            archived = archived || folder.isArchived;
+            inherited = inherited.underFolder(folder);
           }
           final parent = p.dirname(current);
           if (parent == current) break;
           current = parent;
         }
-        return (hidden: hidden, archived: archived);
+        return inherited;
       }
 
       for (final item in itemsToPut) {
         if (!newItemPaths.contains(item.path)) continue;
-        final inherited = inheritedFor(item.path);
-        if (inherited.hidden) item.isHidden = true;
-        if (inherited.archived) item.isArchived = true;
+        inheritedFor(item.path).applyToItem(item);
       }
       for (final col in newCollections) {
-        final inherited = inheritedFor(col.path);
-        if (inherited.hidden) col.isHidden = true;
-        if (inherited.archived) col.isArchived = true;
+        inheritedFor(col.path).applyToCollection(col);
       }
 
       // 8. 一括DBトランザクション書き込み（短時間コミット）

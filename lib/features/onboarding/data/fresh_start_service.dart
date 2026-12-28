@@ -8,6 +8,8 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/database/database_open_guard.dart';
+import '../../../core/database/database_snapshot_service.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/error/result.dart';
 import '../../../core/preferences/app_preferences.dart';
@@ -214,12 +216,29 @@ class FreshStartService {
             (path == databasePath || path == '$databasePath.lock')) {
           continue;
         }
-        if (entity is Directory && p.basename(entity.path) == '.tagshelf') {
+        final name = p.basename(entity.path);
+        if (entity is Directory && name == '.tagshelf') {
           await for (final metadata in entity.list(
             recursive: true,
             followLinks: false,
           )) {
             if (metadata is! Directory) return true;
+          }
+          continue;
+        }
+        // 起動のたびに自動で作るものは、利用者のデータではない。初回起動でも
+        // 初回画面より先にでき、数えると不要なリセットの確認が出る。
+        if (entity is File && name == DatabaseOpenGuard.attemptsFileName) {
+          continue;
+        }
+        if (entity is Directory &&
+            name == DatabaseSnapshotService.directoryName) {
+          // 開けずに残した元のデータベースは、消す前に確認が要る。
+          final damaged = Directory(
+            p.join(entity.path, DatabaseSnapshotService.damagedDirectoryName),
+          );
+          if (await damaged.exists() && !await damaged.list().isEmpty) {
+            return true;
           }
           continue;
         }

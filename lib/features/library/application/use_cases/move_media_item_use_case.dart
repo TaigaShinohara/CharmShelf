@@ -9,6 +9,7 @@ import '../../../../core/error/app_error.dart';
 import '../../../../core/error/result.dart';
 import 'package:private_shelf/features/library/data/repositories/media_repository_provider.dart';
 import 'package:private_shelf/features/library/domain/models/collection.dart';
+import 'package:private_shelf/features/library/domain/models/inherited_visibility.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/repositories/media_repository.dart';
 
@@ -22,6 +23,14 @@ MoveMediaItemUseCase moveMediaItemUseCase(Ref ref) {
     ref.read(operationJournalServiceProvider),
   );
 }
+
+/// 移動に失敗したときに戻す、非表示・アーカイブとその解除元。
+typedef _Visibility = ({
+  bool hidden,
+  String? hiddenBy,
+  bool archived,
+  String? archivedBy,
+});
 
 class MoveMediaItemUseCase {
   final Future<MediaRepository> _mediaRepositoryFuture;
@@ -127,7 +136,7 @@ class MoveMediaItemUseCase {
 
       // 別のフォルダへ移すときは、移動先の非表示・アーカイブを引き継ぐ。
       // 何も変える前に読み、読めなければ移動しない。
-      var inherited = (hidden: false, archived: false);
+      var inherited = InheritedVisibility.none;
       if (p.dirname(oldPath) != p.dirname(newRelativePath)) {
         final visibility = await repo.getInheritedVisibility(
           p.dirname(newRelativePath),
@@ -175,8 +184,7 @@ class MoveMediaItemUseCase {
       final originalItemPath = normalize(item.path);
       final originalParentPath = item.parentPath;
       final originalUpdatedAt = item.updatedAt;
-      final originalHidden = item.isHidden;
-      final originalArchived = item.isArchived;
+      final originalVisibility = _visibilityOf(item);
 
       // 画面が持つ項目は古いことがあるので、書き戻さずこの移動で変える項目だけを
       // 書く。巻き戻しで戻す値は、書き込む直前に読み直した項目から控える。
@@ -185,23 +193,29 @@ class MoveMediaItemUseCase {
       final saveResult = await repo.updateItem(item.id, (current) {
         final previousParent = current.parentPath;
         final previousUpdate = current.updatedAt;
-        final previousHidden = current.isHidden;
-        final previousArchived = current.isArchived;
+        final previousVisibility = _visibilityOf(current);
 
         current
           ..path = newRelativePath
           ..parentPath = normalizedParentPath
           ..updatedAt = movedAt;
-        if (inherited.hidden) current.isHidden = true;
-        if (inherited.archived) current.isArchived = true;
+        inherited.applyToItem(current);
 
         revertItem = (latest) {
           latest
             ..path = originalItemPath
             ..parentPath = previousParent
             ..updatedAt = previousUpdate;
-          if (inherited.hidden) latest.isHidden = previousHidden;
-          if (inherited.archived) latest.isArchived = previousArchived;
+          if (inherited.hidden) {
+            latest
+              ..isHidden = previousVisibility.hidden
+              ..hiddenByCatalog = previousVisibility.hiddenBy;
+          }
+          if (inherited.archived) {
+            latest
+              ..isArchived = previousVisibility.archived
+              ..archivedByCatalog = previousVisibility.archivedBy;
+          }
         };
       });
       if (saveResult.isSuccess) {
@@ -209,8 +223,7 @@ class MoveMediaItemUseCase {
           ..path = newRelativePath
           ..parentPath = normalizedParentPath
           ..updatedAt = movedAt;
-        if (inherited.hidden) item.isHidden = true;
-        if (inherited.archived) item.isArchived = true;
+        inherited.applyToItem(item);
       }
       if (saveResult.isFailure) {
         // トランザクションごと失敗しているので、DBには戻すものがない。
@@ -242,8 +255,7 @@ class MoveMediaItemUseCase {
           originalPath: originalItemPath,
           originalParent: originalParentPath,
           originalUpdate: originalUpdatedAt,
-          originalHidden: originalHidden,
-          originalArchived: originalArchived,
+          originalVisibility: originalVisibility,
         );
         if (rollback.isFailure) return rollback;
         await _journal?.remove(operationId);
@@ -261,12 +273,15 @@ class MoveMediaItemUseCase {
           final originalTitle = current.title;
           final originalCover = current.coverImagePath;
           final originalUpdate = current.updatedAt;
-          final originalCollectionHidden = current.isHidden;
-          final originalCollectionArchived = current.isArchived;
+          final originalCollectionVisibility = (
+            hidden: current.isHidden,
+            hiddenBy: current.hiddenByCatalog,
+            archived: current.isArchived,
+            archivedBy: current.archivedByCatalog,
+          );
 
           current.path = newRelativePath;
-          if (inherited.hidden) current.isHidden = true;
-          if (inherited.archived) current.isArchived = true;
+          inherited.applyToCollection(current);
           final renamed = newName != null && newName.trim().isNotEmpty;
           if (renamed) current.title = newName.trim();
           String? movedCover;
@@ -289,9 +304,15 @@ class MoveMediaItemUseCase {
             if (movedCover != null && latest.coverImagePath == movedCover) {
               latest.coverImagePath = originalCover;
             }
-            if (inherited.hidden) latest.isHidden = originalCollectionHidden;
+            if (inherited.hidden) {
+              latest
+                ..isHidden = originalCollectionVisibility.hidden
+                ..hiddenByCatalog = originalCollectionVisibility.hiddenBy;
+            }
             if (inherited.archived) {
-              latest.isArchived = originalCollectionArchived;
+              latest
+                ..isArchived = originalCollectionVisibility.archived
+                ..archivedByCatalog = originalCollectionVisibility.archivedBy;
             }
           };
         });
@@ -307,8 +328,7 @@ class MoveMediaItemUseCase {
             originalPath: originalItemPath,
             originalParent: originalParentPath,
             originalUpdate: originalUpdatedAt,
-            originalHidden: originalHidden,
-            originalArchived: originalArchived,
+            originalVisibility: originalVisibility,
           );
           if (rollback.isFailure) return rollback;
           await _journal?.remove(operationId);
@@ -352,8 +372,7 @@ class MoveMediaItemUseCase {
             originalPath: originalItemPath,
             originalParent: originalParentPath,
             originalUpdate: originalUpdatedAt,
-            originalHidden: originalHidden,
-            originalArchived: originalArchived,
+            originalVisibility: originalVisibility,
           );
           if (rollback.isFailure) return rollback;
           await _journal?.remove(operationId);
@@ -393,8 +412,7 @@ class MoveMediaItemUseCase {
             originalPath: originalItemPath,
             originalParent: originalParentPath,
             originalUpdate: originalUpdatedAt,
-            originalHidden: originalHidden,
-            originalArchived: originalArchived,
+            originalVisibility: originalVisibility,
             rollbackCoverPath: true,
           );
           if (rollback.isFailure) return rollback;
@@ -414,6 +432,13 @@ class MoveMediaItemUseCase {
     }
   }
 
+  static _Visibility _visibilityOf(MediaItem item) => (
+    hidden: item.isHidden,
+    hiddenBy: item.hiddenByCatalog,
+    archived: item.isArchived,
+    archivedBy: item.archivedByCatalog,
+  );
+
   /// 物理ファイルとDBレコードのロールバック
   Future<Result<void, AppError>> _rollback({
     required String oldPath,
@@ -424,8 +449,7 @@ class MoveMediaItemUseCase {
     String? originalPath,
     String? originalParent,
     DateTime? originalUpdate,
-    bool? originalHidden,
-    bool? originalArchived,
+    _Visibility? originalVisibility,
     bool rollbackCoverPath = false,
   }) async {
     // 先にインメモリ状態を戻し、補償処理自体が失敗しても誤状態を残さない。
@@ -433,8 +457,13 @@ class MoveMediaItemUseCase {
       item.path = originalPath!;
       item.parentPath = originalParent;
       item.updatedAt = originalUpdate!;
-      if (originalHidden != null) item.isHidden = originalHidden;
-      if (originalArchived != null) item.isArchived = originalArchived;
+      if (originalVisibility != null) {
+        item
+          ..isHidden = originalVisibility.hidden
+          ..hiddenByCatalog = originalVisibility.hiddenBy
+          ..isArchived = originalVisibility.archived
+          ..archivedByCatalog = originalVisibility.archivedBy;
+      }
     }
 
     if (movePhysical) {

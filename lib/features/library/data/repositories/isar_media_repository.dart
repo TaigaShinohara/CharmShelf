@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
 import 'package:private_shelf/features/library/domain/models/media_filter.dart';
+import 'package:private_shelf/features/library/domain/models/inherited_visibility.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/repositories/media_repository.dart';
 import 'package:private_shelf/features/library/domain/models/storage_ref.dart';
@@ -2087,8 +2088,7 @@ class IsarMediaRepository implements MediaRepository {
         // ごみ箱に入れた後でフォルダを隠した場合も、元の場所へ戻した項目が表に出ない。
         final inherited = await _inheritedVisibility(p.dirname(target));
         for (final item in items) {
-          if (inherited.hidden) item.isHidden = true;
-          if (inherited.archived) item.isArchived = true;
+          inherited.applyToItem(item);
           final wasRoot = item.isTrashRoot;
           final parent = item.parentPath;
           item.path = mapPath(item.path);
@@ -2109,8 +2109,7 @@ class IsarMediaRepository implements MediaRepository {
             ..updatedAt = DateTime.now();
         }
         for (final collection in collections) {
-          if (inherited.hidden) collection.isHidden = true;
-          if (inherited.archived) collection.isArchived = true;
+          inherited.applyToCollection(collection);
           collection.path = mapPath(collection.path);
           final cover = collection.coverImagePath;
           if (cover != null &&
@@ -3195,8 +3194,9 @@ class IsarMediaRepository implements MediaRepository {
   }
 
   @override
-  Future<Result<({bool hidden, bool archived}), AppError>>
-  getInheritedVisibility(String? parentPath) {
+  Future<Result<InheritedVisibility, AppError>> getInheritedVisibility(
+    String? parentPath,
+  ) {
     return _safeRun(
       () => _inheritedVisibility(parentPath),
       'GetInheritedVisibility',
@@ -3206,11 +3206,8 @@ class IsarMediaRepository implements MediaRepository {
 
   /// [parentPath] とその上のフォルダ（カタログとフォルダ項目）の状態を集める。
   /// 書き込みトランザクションの中からも呼べるよう、読み取りだけを行う。
-  Future<({bool hidden, bool archived})> _inheritedVisibility(
-    String? parentPath,
-  ) async {
-    var hidden = false;
-    var archived = false;
+  Future<InheritedVisibility> _inheritedVisibility(String? parentPath) async {
+    var inherited = InheritedVisibility.none;
     var path = parentPath;
     while (path != null && path.isNotEmpty && path != '.') {
       final collection = await _isar.mediaCollections
@@ -3218,8 +3215,7 @@ class IsarMediaRepository implements MediaRepository {
           .pathEqualTo(path)
           .findFirst();
       if (collection != null && !collection.isTrashed) {
-        hidden = hidden || collection.isHidden;
-        archived = archived || collection.isArchived;
+        inherited = inherited.underCollection(collection);
       }
       final folders = await _isar.mediaItems
           .where()
@@ -3227,14 +3223,13 @@ class IsarMediaRepository implements MediaRepository {
           .findAll();
       for (final folder in folders) {
         if (folder.isTrashed || folder.type != MediaType.folder) continue;
-        hidden = hidden || folder.isHidden;
-        archived = archived || folder.isArchived;
+        inherited = inherited.underFolder(folder);
       }
-      if (hidden && archived) break;
+      if (inherited.isComplete) break;
       final parent = p.dirname(path);
       path = parent == path ? null : parent;
     }
-    return (hidden: hidden, archived: archived);
+    return inherited;
   }
 
   @override
@@ -3361,14 +3356,12 @@ class IsarMediaRepository implements MediaRepository {
         if (p.dirname(oldPath) != p.dirname(newPath)) {
           final inherited = await _inheritedVisibility(p.dirname(newPath));
           for (final item in updatedItems) {
-            if (inherited.hidden) item.isHidden = true;
-            if (inherited.archived) item.isArchived = true;
+            inherited.applyToItem(item);
           }
           for (final collection in updatedCollections) {
             // パスは書き換え済み。表紙だけが中を指す外のカタログは変えない。
             if (!p.isWithin(newPath, collection.path)) continue;
-            if (inherited.hidden) collection.isHidden = true;
-            if (inherited.archived) collection.isArchived = true;
+            inherited.applyToCollection(collection);
           }
         }
 
