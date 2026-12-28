@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:private_shelf/core/config/feature_flags.dart';
+import 'package:private_shelf/features/home/presentation/providers/home_library_items_provider.dart';
 import 'package:private_shelf/features/library/presentation/screens/internal_library_screen.dart';
 import 'package:private_shelf/features/library/presentation/providers/library_fab_visibility_provider.dart';
 import 'package:private_shelf/core/providers/tutorial_providers.dart';
@@ -62,6 +63,17 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final review = ref.watch(tutorialReviewRequestProvider);
     final previewLibrary = review?.id == TutorialIds.library;
     _listenForLibraryTutorialReview(context, ref);
+    // 空の棚には取り込みの操作がもう出ている。案内を重ねて隠さず、
+    // 作品が入ってから探し方だけを伝える。
+    final tutorials = ref.watch(tutorialStateProvider).value;
+    final tutorialPending =
+        FeatureFlags.enableTutorial &&
+        tutorials != null &&
+        !(tutorials[TutorialIds.library] ?? false);
+    final showTutorial =
+        tutorialPending &&
+        (ref.watch(homeLibraryItemsProvider).value?.isNotEmpty ?? false);
+    final steps = libraryTutorialSteps(l10n);
 
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
@@ -80,13 +92,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         return false;
       },
       child: TutorialOverlay(
-        enabled: FeatureFlags.enableTutorial || previewLibrary,
+        enabled: showTutorial || previewLibrary,
         preview: previewLibrary,
         onPreviewDismissed: () {
           ref.read(tutorialReviewRequestProvider.notifier).clear();
         },
         tutorialId: TutorialIds.library,
-        steps: libraryTutorialSteps(l10n),
+        steps: previewLibrary ? steps : steps.sublist(1),
         child: child,
       ),
     );

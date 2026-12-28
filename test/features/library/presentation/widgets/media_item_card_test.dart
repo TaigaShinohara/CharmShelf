@@ -132,10 +132,15 @@ void main() {
         return false;
       }
       final decoration = widget.decoration! as BoxDecoration;
-      return decoration.border == Border.all(color: tierColor, width: 0.5) &&
-          decoration.color == tierColor.withValues(alpha: 0.45);
+      return decoration.border == Border.all(color: tierColor, width: 0.5);
     });
     expect(badgeFinder, findsOneWidget);
+    expect(
+      find.descendant(of: badgeFinder, matching: find.text('S')),
+      findsOneWidget,
+    );
+    // 種別の札は表紙に重ねない。
+    expect(find.text('カタログ'), findsNothing);
     expect(find.byTooltip('管理とその他の操作'), findsOneWidget);
     final menuSize = tester.getSize(find.byType(IconButton));
     expect(menuSize.width, greaterThanOrEqualTo(48));

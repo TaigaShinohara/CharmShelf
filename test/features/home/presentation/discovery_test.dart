@@ -1,4 +1,6 @@
 import 'package:private_shelf/features/home/presentation/widgets/home_discovery.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:private_shelf/gen_l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:private_shelf/features/library/domain/models/collection.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
@@ -77,5 +79,53 @@ void main() {
     final rows = ['${end.millisecondsSinceEpoch}:item', 'broken', 'x:bad'];
     expect(activeDeferrals(rows, today).keys, ['item']);
     expect(activeDeferrals(rows, end), isEmpty);
+  });
+  test('棚に入れたまま開いていない作品にも再会できる', () {
+    final now = DateTime(2026, 12, 1);
+    MediaItem work(String path, int days) {
+      final item = MediaItem()
+        ..path = path
+        ..uid = path
+        ..addedAt = now.subtract(Duration(days: days));
+      item.collection.value = MediaCollection()
+        ..path = path
+        ..isCatalog = true;
+      return item;
+    }
+
+    final offered = {
+      for (var day = 0; day < 6; day++)
+        ...revisitWorks(
+          [work('kept', 40), work('fresh', 0)],
+          {},
+          now.add(Duration(days: day)),
+        ).map((w) => w.path),
+    };
+    expect(offered, {'kept'});
+  });
+
+  test('今日の棚は一日のうちは変わらず、日ごとに全作品を回る', () {
+    final works = List.generate(10, (i) => MediaItem()..path = '$i');
+    final morning = todaysWorks(works, DateTime(2026, 5, 1, 7));
+    expect(morning, hasLength(4));
+    expect(todaysWorks(works, DateTime(2026, 5, 1, 23)), morning);
+    final seen = {
+      for (var day = 1; day <= 5; day++)
+        ...todaysWorks(works, DateTime(2026, 5, day)),
+    };
+    expect(seen, hasLength(10));
+    expect(todaysWorks(works.take(3).toList(), DateTime(2026)), hasLength(3));
+  });
+
+  test('離れていた長さを日・月・年で伝える', () {
+    final l = lookupAppLocalizations(const Locale('ja'));
+    final now = DateTime(2026, 12, 31);
+    String since(int days) =>
+        revisitElapsed(l, now.subtract(Duration(days: days)), now);
+    expect(since(8), '8日ぶり');
+    expect(since(65), '2か月ぶり');
+    expect(since(364), '11か月ぶり');
+    expect(since(800), '2年ぶり');
+    expect(revisitElapsed(l, null, now), 'まだ開いていません');
   });
 }

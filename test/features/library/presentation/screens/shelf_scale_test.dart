@@ -78,4 +78,19 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  test('チャームは付けている作品が多い順に並び、非表示は出ない', () {
+    Tag tag(int id, String name) => Tag()
+      ..id = id
+      ..name = name;
+    final calm = tag(1, '癒やし');
+    final night = tag(2, '夜');
+    final secret = tag(3, '秘密')..isHidden = true;
+    final counted = countCharms([
+      [calm, secret],
+      [night, secret],
+      [night, secret],
+    ]);
+    expect(counted.map((e) => (e.tag.name, e.count)), [('夜', 2), ('癒やし', 1)]);
+  });
 }

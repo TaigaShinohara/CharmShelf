@@ -1,7 +1,9 @@
 {
+  "shelfLately": "最近よく開く",
+  "shelfAllCharms": "すべて",
+  "shelfSkipped": "1週間お休みします",
   "shelfSkipWeek": "1週間見送る",
   "shelfOrigin": "元の棚を見る",
-  "shelfLastSeen": "最後に開いた日",
   "shelfAdded": "あなたの棚に加わりました",
   "shelfAddWork": "この棚に作品を加える",
   "shelfBulk": "まとめてチャームを付ける",
@@ -46,7 +48,6 @@
     }
   },
   "shelfExplore": "チャームから選ぶ",
-  "shelfAcross": "棚全体のカタログ",
   "shelfMatchAll": "選んだチャームをすべて含む作品",
   "shelfFirst": "チャームを付ける",
   "shelfBed": "寝る前に",
@@ -60,7 +61,7 @@
   "shelfDefaultColor": "自動",
   "shelfNoMatches": "このチャームの作品はまだありません",
   "shelfAdd": "棚に追加",
-  "shelfAgain": "久しぶりに開く",
+  "shelfAgain": "久しぶりの作品",
   "shelfShowAgain": "久しぶりの作品を表示",
   "shelfPage": "{page}ページから",
   "shelfTime": "{time}から",
@@ -115,6 +116,49 @@
       },
       "keep": {
         "type": "String"
+      }
+    }
+  },
+  "shelfCharmTitle": "「{name}」の棚",
+  "@shelfCharmTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfWorks": "{count}作品",
+  "@shelfWorks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shelfNarrow": "さらに絞る",
+  "shelfToday": "今日の棚",
+  "shelfUnopened": "まだ開いていません",
+  "shelfDaysSince": "{count}日ぶり",
+  "@shelfDaysSince": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shelfMonthsSince": "{count}か月ぶり",
+  "@shelfMonthsSince": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shelfYearsSince": "{count}年ぶり",
+  "@shelfYearsSince": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   }

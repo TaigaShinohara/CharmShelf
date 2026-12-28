@@ -139,7 +139,7 @@ final class GlobalViewModeAsyncProvider
 }
 
 String _$globalViewModeAsyncHash() =>
-    r'd9fb77e3415d3f92ecaada318b6ffe1e0f583c38';
+    r'eaced544b8da1363842d954576f23189ec62fb88';
 
 /// ライブラリ全体のデフォルト表示モード（グリッド/リスト）を永続化する
 
@@ -256,7 +256,7 @@ final class GlobalViewModeProvider
   }
 }
 
-String _$globalViewModeHash() => r'4adb077e9487330201ffc0cb84d1e53311e1abd4';
+String _$globalViewModeHash() => r'b2446b614b05a57150207f50a153d320345f792d';
 
 @ProviderFor(globalSimpleDisplay)
 final globalSimpleDisplayProvider = GlobalSimpleDisplayProvider._();

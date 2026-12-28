@@ -725,7 +725,7 @@
   "homeArchivedEmpty": "アーカイブした項目はありません",
   "homeTagsTitle": "チャーム",
   "homeFirstImportTitle": "最初のファイルを取り込みましょう",
-  "homeFirstImportMessage": "ここから続きを開けます。",
+  "homeFirstImportMessage": "好きな写真や本が、表紙で並びます。",
   "homeFirstImportAction": "ファイルを取り込む",
   "homeTooltipSettings": "ここから設定に移動できます",
   "homeGuideTitle": "最初の取り込み",
@@ -2689,9 +2689,11 @@
   "libraryBackupMetricCharms": "チャーム数",
   "libraryBackupMetricSize": "容量",
   "libraryBackupMetricDate": "バックアップ作成日時",
+  "shelfLately": "最近よく開く",
+  "shelfAllCharms": "すべて",
+  "shelfSkipped": "1週間お休みします",
   "shelfSkipWeek": "1週間見送る",
   "shelfOrigin": "元の棚を見る",
-  "shelfLastSeen": "最後に開いた日",
   "shelfAdded": "あなたの棚に加わりました",
   "shelfAddWork": "この棚に作品を加える",
   "shelfBulk": "まとめてチャームを付ける",
@@ -2736,7 +2738,6 @@
     }
   },
   "shelfExplore": "チャームから選ぶ",
-  "shelfAcross": "棚全体のカタログ",
   "shelfMatchAll": "選んだチャームをすべて含む作品",
   "shelfFirst": "チャームを付ける",
   "shelfBed": "寝る前に",
@@ -2750,7 +2751,7 @@
   "shelfDefaultColor": "自動",
   "shelfNoMatches": "このチャームの作品はまだありません",
   "shelfAdd": "棚に追加",
-  "shelfAgain": "久しぶりに開く",
+  "shelfAgain": "久しぶりの作品",
   "shelfShowAgain": "久しぶりの作品を表示",
   "shelfPage": "{page}ページから",
   "shelfTime": "{time}から",
@@ -2805,6 +2806,49 @@
       },
       "keep": {
         "type": "String"
+      }
+    }
+  },
+  "shelfCharmTitle": "「{name}」の棚",
+  "@shelfCharmTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shelfWorks": "{count}作品",
+  "@shelfWorks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shelfNarrow": "さらに絞る",
+  "shelfToday": "今日の棚",
+  "shelfUnopened": "まだ開いていません",
+  "shelfDaysSince": "{count}日ぶり",
+  "@shelfDaysSince": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shelfMonthsSince": "{count}か月ぶり",
+  "@shelfMonthsSince": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shelfYearsSince": "{count}年ぶり",
+  "@shelfYearsSince": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   },
@@ -3129,7 +3173,7 @@
   "libraryTutorialAddTitle": "ファイルを取り込む",
   "libraryTutorialAddMessage": "ここではファイルやフォルダを取り込んで、カタログにできます。",
   "libraryTutorialFindTitle": "あとから探す",
-  "libraryTutorialFindMessage": "検索や絞り込みで、保存したファイルを見つけられます。",
+  "libraryTutorialFindMessage": "チャームや名前から、好きな作品を選べます。",
   "tutorialFirstHideResultTitle": "一覧から非表示にしました",
   "tutorialFirstHideResultMessage": "シークレットモードをオンにすると、通常のライブラリで半透明に表示されます。",
   "tutorialFirstHideEncryptionTitle": "暗号化はされません",

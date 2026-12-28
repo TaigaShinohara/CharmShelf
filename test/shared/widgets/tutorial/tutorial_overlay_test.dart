@@ -35,9 +35,8 @@ void main() {
         child: MaterialApp(
           locale: const Locale('ja'),
           builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: const TextScaler.linear(1.3)),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.3)),
             child: child!,
           ),
           localizationsDelegates: const [
@@ -83,10 +82,14 @@ void main() {
     expect(shared_find.findAppText('重要'), findsOneWidget);
     expect(shared_find.findAppText('大切な説明'), findsOneWidget);
     expect(shared_find.findAppText('危険な説明'), findsNothing);
+    // 後ろの画面が透けて文字が重ならないよう、面の色に重ねて不透明にする。
     final importantCard = find.byKey(const ValueKey('tutorial-card-important'));
     expect(
       tester.widget<Material>(importantCard).color,
-      Theme.of(tester.element(importantCard)).appColors.warningContainer,
+      Color.alphaBlend(
+        Theme.of(tester.element(importantCard)).appColors.warningContainer,
+        Theme.of(tester.element(importantCard)).colorScheme.surface,
+      ),
     );
 
     await tester.tap(shared_find.findAppText('次へ'));
@@ -98,7 +101,10 @@ void main() {
     final dangerCard = find.byKey(const ValueKey('tutorial-card-danger'));
     expect(
       tester.widget<Material>(dangerCard).color,
-      Theme.of(tester.element(dangerCard)).colorScheme.errorContainer,
+      Color.alphaBlend(
+        Theme.of(tester.element(dangerCard)).colorScheme.errorContainer,
+        Theme.of(tester.element(dangerCard)).colorScheme.surface,
+      ),
     );
   });
 

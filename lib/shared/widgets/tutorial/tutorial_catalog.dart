@@ -14,7 +14,6 @@ List<TutorialStep> libraryTutorialSteps(AppLocalizations l10n) => [
   TutorialStep(
     title: l10n.libraryTutorialAddTitle,
     message: l10n.libraryTutorialAddMessage,
-    tone: TutorialTone.important,
   ),
   TutorialStep(
     title: l10n.libraryTutorialFindTitle,

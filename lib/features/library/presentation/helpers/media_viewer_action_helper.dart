@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:private_shelf/features/library/domain/models/collection.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
+import 'package:private_shelf/features/library/presentation/widgets/viewer/media_viewer_top_overlay.dart';
 import 'package:private_shelf/features/library/presentation/providers/collection_provider.dart';
 import 'package:private_shelf/features/library/presentation/widgets/action_sheet/controllers/library_action_sheet_controller.dart';
 import 'package:private_shelf/features/library/presentation/providers/player_notifier.dart';
@@ -43,11 +44,44 @@ class MediaViewerActionHelper {
   }
 
   /// アクションシート（コレクションまたは個別ファイル）を表示
+  /// 開いているファイルが入っている作品。見えない作品には触れない。
+  static MediaCollection? watchWork(WidgetRef ref, MediaItem item) {
+    final direct = item.collection.value;
+    final parent = direct?.isCatalog == true
+        ? direct
+        : item.parentPath == null
+        ? null
+        : ref
+              .watch(parentCatalogProvider(parentPath: item.parentPath))
+              .asData
+              ?.value;
+    if (parent == null || !_isShown(parent)) return null;
+    final loaded = ref
+        .watch(collectionNotifierProvider(parent.path))
+        .asData
+        ?.value;
+    return loaded != null && loaded.isCatalog && _isShown(loaded)
+        ? loaded
+        : null;
+  }
+
+  static bool _isShown(MediaCollection work) =>
+      !work.isHidden && !work.isArchived && !work.isTrashed;
+
+  static void showItemInfo(BuildContext context, MediaItem item) {
+    showAppBottomSheet(
+      context,
+      title: AppLocalizations.of(context)!.viewerShowInfo,
+      child: MediaViewerTopOverlay(item: item),
+    );
+  }
+
   static void showViewerActions(
     BuildContext context,
     WidgetRef ref,
-    MediaItem item,
-  ) {
+    MediaItem item, {
+    VoidCallback? onShowInfo,
+  }) {
     final hasParentPath =
         item.parentPath != null && item.parentPath!.isNotEmpty;
     final linkedCollection = item.collection.value;
@@ -75,6 +109,7 @@ class MediaViewerActionHelper {
           : FileActionSheet(
               item: item,
               showSelectAction: false,
+              onShowInfo: onShowInfo,
               onSetAsFolderCover: hasParentPath
                   ? () async => setAsFolderCover(context, ref, item)
                   : null,

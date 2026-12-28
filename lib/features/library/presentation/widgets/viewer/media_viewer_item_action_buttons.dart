@@ -8,9 +8,8 @@ import 'package:private_shelf/features/library/presentation/helpers/media_viewer
 import 'package:private_shelf/features/library/presentation/providers/collection_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/media_item_provider.dart';
 import 'package:private_shelf/features/library/presentation/providers/media_viewer_view_model.dart';
-import 'package:private_shelf/features/library/presentation/widgets/viewer/media_viewer_top_overlay.dart';
 import 'package:private_shelf/gen_l10n/app_localizations.dart';
-import 'package:private_shelf/shared/widgets/sheets/app_bottom_sheet.dart';
+import 'package:private_shelf/shared/widgets/icon/charm_icon.dart';
 
 /// 閲覧画面のファイル操作（リスト・情報・サムネイル・お気に入り・その他）。
 class MediaViewerItemActionButtons extends ConsumerWidget {
@@ -45,6 +44,9 @@ class MediaViewerItemActionButtons extends ConsumerWidget {
           directCollection: directCollection,
         );
     final isFav = latestCollection?.isFavorite ?? false;
+    final work = MediaViewerActionHelper.watchWork(ref, currentItemDetail);
+    void showInfo() =>
+        MediaViewerActionHelper.showItemInfo(context, currentItemDetail);
 
     return Row(
       mainAxisAlignment: expanded
@@ -59,16 +61,24 @@ class MediaViewerItemActionButtons extends ConsumerWidget {
             tooltip: l10n.viewerBackToCatalogContents,
             onPressed: onBackToCatalogContents,
           ),
-        IconButton(
-          key: const ValueKey('viewer-file-info'),
-          icon: const Icon(Icons.info_outline),
-          tooltip: l10n.viewerShowInfo,
-          onPressed: () => showAppBottomSheet(
-            context,
-            title: l10n.viewerShowInfo,
-            child: MediaViewerTopOverlay(item: currentItemDetail),
+        // 画面を広く使う閲覧では、下がっているチャーム自体が入口になる。
+        // 情報は、作品があるときはその他の操作へ。
+        if (work != null && expanded)
+          IconButton(
+            key: const ValueKey('viewer-charm'),
+            icon: const CharmIcon(),
+            tooltip: l10n.shelfCharmTarget(work.alias ?? work.title),
+            onPressed: () =>
+                LibraryActionSheetController(ref)
+                    .showTagDialog(context, work, besideWork: true),
+          )
+        else if (work == null)
+          IconButton(
+            key: const ValueKey('viewer-file-info'),
+            icon: const Icon(Icons.info_outline),
+            tooltip: l10n.viewerShowInfo,
+            onPressed: showInfo,
           ),
-        ),
         if (item.isVideo)
           IconButton(
             icon: const Icon(Icons.center_focus_weak_outlined),
@@ -115,6 +125,7 @@ class MediaViewerItemActionButtons extends ConsumerWidget {
             context,
             ref,
             currentItemDetail,
+            onShowInfo: work == null ? null : showInfo,
           ),
         ),
       ],

@@ -169,6 +169,22 @@ void main() {
       await _expectCommittedItem(tester, fixture, 1);
     });
 
+    testWidgets('指でめくると操作が消えて作品だけになり、触れば戻る', (tester) async {
+      final fixture = _ViewerFixture.create();
+      _registerFixtureTearDown(tester, fixture);
+      await _showViewer(tester, fixture);
+      expect(find.byType(AppBar), findsOneWidget);
+
+      await _swipePage(tester, frequency: 60);
+      await tester.pumpAndSettle();
+      expect(find.byType(AppBar), findsNothing);
+
+      await tester.tapAt(tester.getCenter(find.byKey(_pageViewKey)));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppBar), findsOneWidget);
+    });
+
     testWidgets('高速スワイプで進んだ直後に逆方向へ戻れる', (tester) async {
       final fixture = _ViewerFixture.create();
       _registerFixtureTearDown(tester, fixture);

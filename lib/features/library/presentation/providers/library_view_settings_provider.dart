@@ -53,7 +53,7 @@ class GlobalViewModeAsync extends _$GlobalViewModeAsync
   String get key => 'global_library_view_mode';
 
   @override
-  ViewMode get defaultValue => ViewMode.list;
+  ViewMode get defaultValue => ViewMode.grid;
 
   @override
   Future<ViewMode> build() => buildSetting();
@@ -100,7 +100,7 @@ class GlobalSimpleDisplayAsync extends _$GlobalSimpleDisplayAsync
 /// 同期的にアクセスするためのヘルパー
 @riverpod
 ViewMode globalViewMode(Ref ref) {
-  return ref.watch(globalViewModeAsyncProvider).value ?? ViewMode.list;
+  return ref.watch(globalViewModeAsyncProvider).value ?? ViewMode.grid;
 }
 
 @riverpod

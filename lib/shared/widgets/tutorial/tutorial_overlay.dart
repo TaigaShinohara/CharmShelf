@@ -202,11 +202,12 @@ class _TutorialCardState extends ConsumerState<_TutorialCard> {
       TutorialTone.important => theme.appColors.warning,
       TutorialTone.danger => colorScheme.error,
     };
-    final containerColor = switch (step.tone) {
+    // 警告色は半透明なので、後ろの画面が透けないよう面の色に重ねる。
+    final containerColor = Color.alphaBlend(switch (step.tone) {
       TutorialTone.normal => colorScheme.surface,
       TutorialTone.important => theme.appColors.warningContainer,
       TutorialTone.danger => colorScheme.errorContainer,
-    };
+    }, colorScheme.surface);
     final label = switch (step.tone) {
       TutorialTone.normal => null,
       TutorialTone.important => l10n.tutorialImportantLabel,

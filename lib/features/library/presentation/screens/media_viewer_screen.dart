@@ -48,6 +48,7 @@ import 'package:private_shelf/features/library/presentation/widgets/viewer/light
 import 'package:private_shelf/features/library/presentation/widgets/viewer/media_image_viewer.dart';
 import 'package:private_shelf/features/library/presentation/widgets/viewer/media_viewer_bottom_overlay.dart';
 import 'package:private_shelf/features/library/presentation/widgets/viewer/media_viewer_item_action_buttons.dart';
+import 'package:private_shelf/features/library/presentation/widgets/viewer/viewer_charm_string.dart';
 import 'package:private_shelf/features/library/presentation/widgets/viewer/media_viewer_player_overlay.dart';
 import 'package:private_shelf/features/library/presentation/utils/image_cache_helper.dart';
 import 'package:private_shelf/features/library/domain/models/viewer_source_context.dart';
@@ -141,6 +142,7 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
   PlayerNotifier? _playerNotifier;
   Timer? _pageSettleTimer;
   bool _isPageScrolling = false;
+  bool _isPageDragged = false;
   final ViewerPreloadCoordinator _preloadCoordinator = ViewerPreloadCoordinator(
     maxConcurrent: 1,
   );
@@ -703,8 +705,10 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
                               parent: BouncingScrollPhysics(),
                             ),
                       itemCount: totalPages,
-                      onPageChanged: (index) =>
-                          _activatePageAt(viewerPages, index),
+                      onPageChanged: (index) {
+                        _hideControlsForReading(viewerPages, index);
+                        _activatePageAt(viewerPages, index);
+                      },
                       itemBuilder: (context, index) {
                         final page = viewerPages[index];
                         final item = page.item;
@@ -918,6 +922,8 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
                                     ),
                                 ],
                               ),
+                              if (!isPlayer)
+                                ViewerCharmString(item: currentItemDetail),
                               DeferredProgressBar(
                                 key: const ValueKey('catalog-pages-progress'),
                                 active: sourcePending && !sourceError,
@@ -1219,6 +1225,16 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
     }
   }
 
+  /// 指でめくったら操作を片付け、作品だけにする。もう一度触れば戻る。
+  void _hideControlsForReading(List<ViewerPage> pages, int index) {
+    if (!_isPageDragged || widget.previewOnly) return;
+    if (index < 0 || index >= pages.length || !pages[index].item.isImage) {
+      return;
+    }
+    if (MediaQuery.accessibleNavigationOf(context)) return;
+    ref.read(mediaViewerViewModelProvider.notifier).setControlsVisible(false);
+  }
+
   bool _handlePageScrollNotification(
     List<ViewerPage> pages,
     ScrollNotification notification,
@@ -1226,6 +1242,7 @@ class _MediaViewerScreenState extends ConsumerState<MediaViewerScreen> {
     if (notification.metrics.axis != Axis.horizontal) return false;
     if (notification is ScrollStartNotification) {
       _isPageScrolling = true;
+      _isPageDragged = notification.dragDetails != null;
       _historyGate.beginTransition();
       _pageSettleTimer?.cancel();
       _preloadCoordinator.cancelPending();

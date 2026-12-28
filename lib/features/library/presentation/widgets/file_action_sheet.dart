@@ -19,6 +19,7 @@ class FileActionSheet extends ConsumerWidget {
   final Future<void> Function()? onSetAsFolderCover;
   final bool showSelectAction;
   final VoidCallback? onRestart;
+  final VoidCallback? onShowInfo;
   final VoidCallback? onRestorePosition;
 
   const FileActionSheet({
@@ -27,6 +28,7 @@ class FileActionSheet extends ConsumerWidget {
     this.onSetAsFolderCover,
     this.showSelectAction = true,
     this.onRestart,
+    this.onShowInfo,
     this.onRestorePosition,
   });
 
@@ -131,6 +133,15 @@ class FileActionSheet extends ConsumerWidget {
         ActionSheetSection(
           title: l10n.librarySectionFileOps,
           children: [
+            if (onShowInfo != null)
+              ActionSheetTile(
+                icon: Icons.info_outline,
+                label: l10n.viewerShowInfo,
+                onTap: () {
+                  Navigator.of(context).pop();
+                  onShowInfo!();
+                },
+              ),
             if (showSelectAction)
               ActionSheetTile(
                 icon: Icons.check_circle_outline,
