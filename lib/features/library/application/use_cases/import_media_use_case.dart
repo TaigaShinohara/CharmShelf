@@ -276,9 +276,8 @@ class ImportMediaUseCase {
           ..size = await file.length()
           ..type = MediaType.file
           ..thumbnailPath = thumbnailPath
-          ..parentPath = parentPath
-          ..isHidden = inherited.hidden
-          ..isArchived = inherited.archived;
+          ..parentPath = parentPath;
+        inherited.applyToItem(item);
 
         // 4. DB保存（リトライ付き）
         final repo = await _mediaRepositoryFuture;
@@ -326,8 +325,7 @@ class ImportMediaUseCase {
                 ..updatedAt = now
                 ..coverImagePath =
                     thumbnailPath ?? (item.isImage ? relativePath : null);
-              if (inherited.hidden) target.isHidden = true;
-              if (inherited.archived) target.isArchived = true;
+              inherited.applyToCollection(target);
               // Persist the owning side; assigning item.collection only changes
               // the in-memory backlink and makes normal metadata search miss it.
               target.items.add(item);

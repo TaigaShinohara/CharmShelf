@@ -8,6 +8,7 @@ import 'package:private_shelf/core/error/app_error.dart';
 import 'package:private_shelf/core/error/result.dart';
 import 'package:private_shelf/core/services/file_service.dart';
 import 'package:private_shelf/core/services/operation_journal_service.dart';
+import 'package:private_shelf/features/library/domain/models/inherited_visibility.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/repositories/media_repository.dart';
 import 'package:private_shelf/features/library/application/use_cases/create_folder_use_case.dart';
@@ -40,7 +41,7 @@ void main() {
     when(
       () => mockMediaRepository.getInheritedVisibility(any()),
     ).thenAnswer(
-      (_) async => Result.success((hidden: false, archived: false)),
+      (_) async => Result.success(InheritedVisibility.none),
     );
     useCase = CreateFolderUseCase(Future.value(mockMediaRepository));
     mockPathProvider = MockPathProviderPlatform();
