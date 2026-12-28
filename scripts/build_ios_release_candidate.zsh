@@ -148,6 +148,11 @@ if [[ "$compile_cache" == YES ]]; then
   dsym_check_args=(--dsym-log "$candidate_dir/dsym.log")
 fi
 
+# STRIP_INSTALLED_PRODUCT=NOではデバッグマップも残り、依存の保存先（ホームの絶対パス）が
+# 実行ファイルに入る。dSYMを作った後にデバッグ記号だけを外す。IsarのFFIシンボルとUUIDは残る。
+timed_step strip-debug-symbols xcrun strip -S \
+  "$candidate_dir/Runner.xcarchive/Products/Applications/Runner.app/Runner"
+
 python3 - "$candidate_dir/Runner.xcarchive/Products/Applications/Runner.app/Info.plist" \
   "$release_name" "$release_number" <<'PY'
 import plistlib
