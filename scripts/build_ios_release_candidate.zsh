@@ -75,6 +75,10 @@ if [[ -x "$HOME/workspace/tools/with-build-lock.sh" ]] && (( ${+commands[flock]}
   build_lock=("$HOME/workspace/tools/with-build-lock.sh")
 fi
 python3 scripts/maintenance/check_private_content.py --sources-only
+# 依存をホームの既定キャッシュ（~/.pub-cache）からビルドすると、dSYMとIPAのSymbolsに
+# ホームの絶対パスが入り、私的情報検査で止まる。提出候補だけリポジトリ内の保存先を使う。
+# --no-pubでも、解決結果がホームを指していればpubspec.lockの版のまま解決し直す。
+export PUB_CACHE="$repo_root/.toolchains/pub-cache"
 derived_data_dir="$repo_root/build/ios-release-derived-data"
 sdk_version="$(xcrun --sdk iphoneos --show-sdk-version)"
 if (( ${sdk_version%%.*} < 26 )); then
@@ -108,6 +112,9 @@ timed_step() {
   return "$result"
 }
 
+if ! [[ -f .dart_tool/package_config.json ]] || grep -qF "file://$HOME/" .dart_tool/package_config.json; then
+  timed_step pub-get "$flutter_bin" pub get --enforce-lockfile
+fi
 # 過去のbuild/ios/archive/Runner.xcarchiveは上書きしない。
 # `--config-only` では App.framework が既存キャッシュにだけ残っている場合があり、
 # クリーンな状態の archive が Flutter アプリ本体を見つけられない。提出候補は
@@ -148,7 +155,7 @@ if [[ "$compile_cache" == YES ]]; then
   dsym_check_args=(--dsym-log "$candidate_dir/dsym.log")
 fi
 
-# STRIP_INSTALLED_PRODUCT=NOではデバッグマップも残り、依存の保存先（ホームの絶対パス）が
+# STRIP_INSTALLED_PRODUCT=NOではデバッグマップも残り、ビルド環境の絶対パスが
 # 実行ファイルに入る。dSYMを作った後にデバッグ記号だけを外す。IsarのFFIシンボルとUUIDは残る。
 timed_step strip-debug-symbols xcrun strip -S \
   "$candidate_dir/Runner.xcarchive/Products/Applications/Runner.app/Runner"
