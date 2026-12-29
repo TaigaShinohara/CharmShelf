@@ -313,6 +313,7 @@ void main() {
         onDestinationPrepared: any(named: 'onDestinationPrepared'),
         onDestinationPublished: any(named: 'onDestinationPublished'),
         importOperationId: any(named: 'importOperationId'),
+        isPathReserved: any(named: 'isPathReserved'),
       ),
     ).thenAnswer((_) async => Result.success('library/photo.jpg'));
     when(() => files.generateThumbnail(any(), timeMs: any(named: 'timeMs')))

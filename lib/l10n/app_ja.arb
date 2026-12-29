@@ -1191,6 +1191,7 @@
   "importFailureNoSpace": "空き容量が不足しています",
   "importFailurePermission": "必要な権限がありません",
   "importFailureDuplicate": "同じ項目がすでに存在します",
+  "importFailureTrashedCatalog": "同じ場所にあったカタログがごみ箱に残っています",
   "importFailureUnsupported": "対応していない形式です",
   "importFailureCorrupt": "ファイルが破損しているか読み取れません",
   "importFailureInvalid": "ファイルの内容を確認できません",

@@ -4,8 +4,10 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:private_shelf/core/services/file_service.dart';
 import 'package:private_shelf/core/services/operation_journal_service.dart';
 import 'package:uuid/uuid.dart';
+
 import '../../../../core/error/app_error.dart';
 import '../../../../core/error/result.dart';
+
 import 'package:private_shelf/features/library/data/repositories/media_repository_provider.dart';
 import 'package:private_shelf/features/library/domain/models/media_item.dart';
 import 'package:private_shelf/features/library/domain/repositories/media_repository.dart';
@@ -36,9 +38,13 @@ class CreateFolderUseCase {
   /// 新規フォルダを作成する
   /// [name]: フォルダ名
   /// [parentPath]: 親フォルダの相対パス
+  /// [avoidTrashedCatalogs]: ごみ箱のカタログが使っている場所を避ける。フォルダや
+  /// その中をカタログにするときに使う。カタログの path は一意なので、同じ場所には
+  /// 登録できない。
   Future<Result<MediaItem, AppError>> invoke(
     String name, {
     String? parentPath,
+    bool avoidTrashedCatalogs = false,
   }) async {
     final operationId = _uuid.v4();
     try {
@@ -75,9 +81,22 @@ class CreateFolderUseCase {
       final inherited = await repo.getInheritedVisibility(normalizedParent);
       if (inherited.isFailure) return Result.failure(inherited.errorOrNull!);
 
+      Future<bool> usedByTrashedCatalog(String path) async {
+        final own = await repo.getTrashedCatalogConflicts({0: path});
+        if (own.isFailure) throw own.errorOrNull!;
+        if (own.dataOrNull!.isNotEmpty) return true;
+        final inside = await repo.getDescendantCollections(
+          path,
+          includeTrashed: true,
+        );
+        if (inside.isFailure) throw inside.errorOrNull!;
+        return inside.dataOrNull!.any((catalog) => catalog.isTrashed);
+      }
+
       final createResult = await _fileService.createUniqueDirectory(
         parentRelativePath: normalizedParent,
         name: folderName,
+        isPathReserved: avoidTrashedCatalogs ? usedByTrashedCatalog : null,
         onDestinationPrepared: _journal == null ? null : prepareJournal,
       );
       if (createResult.isFailure) {

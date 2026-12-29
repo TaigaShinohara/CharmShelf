@@ -56,7 +56,10 @@ void main() {
     await source.writeAsBytes([1, 2, 3]);
     final files = _ImportFileService();
     when(
-      () => files.importFile(any()),
+      () => files.importFile(
+        any(),
+        isPathReserved: any(named: 'isPathReserved'),
+      ),
     ).thenAnswer((_) async => Result.success('library/imported.jpg'));
     final imported = await ImportMediaUseCase(
       files,

@@ -200,10 +200,12 @@ class FileService {
 
   /// 管理ライブラリ配下に、衝突しない名前でディレクトリを作成する。
   ///
+  /// [isPathReserved] が true を返した名前は、ディスク上で空いていても使わない。
   /// 戻り値は Documents ディレクトリからの相対パス。
   Future<Result<String, AppError>> createUniqueDirectory({
     required String parentRelativePath,
     required String name,
+    Future<bool> Function(String relativePath)? isPathReserved,
     Future<void> Function(String relativePath)? onDestinationPrepared,
   }) async {
     try {
@@ -237,6 +239,7 @@ class FileService {
         _claimedDirectories.add(candidatePath);
         try {
           final relativePath = p.relative(candidatePath, from: docsDir.path);
+          if (await isPathReserved?.call(relativePath) ?? false) continue;
           await onDestinationPrepared?.call(relativePath);
           // Directory.create は既存のフォルダでも成功してしまうため、確認と作成の
           // 間に await を挟まず、空いている名前にだけ作る。
@@ -397,10 +400,12 @@ class FileService {
 
   /// ファイルを指定されたパスにコピーする (インポート用)
   /// [targetParentPath]: 保存先の親フォルダパス (documents 相対)
+  /// [isPathReserved]: true を返した名前は、ディスク上で空いていても使わない
   Future<Result<String, AppError>> importFile(
     File file, {
     String? targetParentPath,
     String? sourceFileName,
+    Future<bool> Function(String relativePath)? isPathReserved,
     Future<void> Function(String relativePath)? onDestinationPrepared,
     Future<void> Function(String relativePath)? onDestinationPublished,
     int maxBytes = ImportSafetyPolicy.maxTotalBytes,
@@ -470,8 +475,9 @@ class FileService {
         while (true) {
           final reservation = File('$candidatePath.tagshelf-reservation');
           // ファイルだけでなく、同じ名前のフォルダやリンクも使用済みとして扱う。
-          if (!_isPathTakenSync(candidatePath)) {
-            final relativePath = p.relative(candidatePath, from: docsDir.path);
+          final relativePath = p.relative(candidatePath, from: docsDir.path);
+          if (!_isPathTakenSync(candidatePath) &&
+              !(await isPathReserved?.call(relativePath) ?? false)) {
             artifacts = ImportCopyArtifacts(
               operationId: operationId,
               destinationPath: relativePath,
