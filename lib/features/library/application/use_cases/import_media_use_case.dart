@@ -1,6 +1,7 @@
 // Application layer: coordinates domain contracts with persistence services.
 import 'dart:async';
 import 'dart:io';
+
 import 'package:path/path.dart' as p;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:private_shelf/core/error/app_error.dart';
@@ -176,6 +177,21 @@ class ImportMediaUseCase {
           journalEntry = staged;
         }
 
+        // ごみ箱のカタログは元のパスのまま残り、カタログの path は一意なので、
+        // 同じ場所には登録できない。ファイルは移動済みで名前が空いて見えるため、
+        // カタログにするときは、ごみ箱が使っている名前を避けてコピーする。
+        Future<bool> usedByTrashedCatalog(String relativePath) async {
+          final repository = await _mediaRepositoryFuture;
+          // 0 は、まだ保存していないカタログを表す（保存済みのIDは1から始まる）。
+          final conflicts = await repository.getTrashedCatalogConflicts({
+            0: relativePath,
+          });
+          if (conflicts.isFailure) throw conflicts.errorOrNull!;
+          return conflicts.dataOrNull!.isNotEmpty;
+        }
+
+        final isPathReserved = isCatalog ? usedByTrashedCatalog : null;
+
         // 1. ファイルコピー
         final copyResult = expectedFileBytes == null
             ? sourceFileName == null
@@ -189,6 +205,7 @@ class ImportMediaUseCase {
                           ? null
                           : stageJournal,
                       importOperationId: _journal == null ? null : operationId,
+                      isPathReserved: isPathReserved,
                     )
                   : await _fileService.importFile(
                       file,
@@ -201,6 +218,7 @@ class ImportMediaUseCase {
                           ? null
                           : stageJournal,
                       importOperationId: _journal == null ? null : operationId,
+                      isPathReserved: isPathReserved,
                     )
             : await _fileService.importFile(
                 file,
@@ -209,6 +227,7 @@ class ImportMediaUseCase {
                 onDestinationPrepared: _journal == null ? null : prepareJournal,
                 onDestinationPublished: _journal == null ? null : stageJournal,
                 importOperationId: _journal == null ? null : operationId,
+                isPathReserved: isPathReserved,
                 maxBytes: expectedFileBytes,
                 expectedBytes: expectedFileBytes,
               );

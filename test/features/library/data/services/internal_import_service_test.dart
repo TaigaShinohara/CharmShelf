@@ -419,6 +419,7 @@ void main() {
           () => mockCreateFolderUseCase.invoke(
             any(),
             parentPath: any(named: 'parentPath'),
+            avoidTrashedCatalogs: any(named: 'avoidTrashedCatalogs'),
           ),
         );
         verifyNever(
@@ -467,7 +468,11 @@ void main() {
           maxImportTotalBytes: 100,
         );
         when(
-          () => mockCreateFolderUseCase.invoke('Chosen', parentPath: null),
+          () => mockCreateFolderUseCase.invoke(
+            'Chosen',
+            parentPath: null,
+            avoidTrashedCatalogs: any(named: 'avoidTrashedCatalogs'),
+          ),
         ).thenAnswer((_) async => Result.success(root));
         when(
           () => mockStorageService.listFiles(
@@ -588,7 +593,11 @@ void main() {
           maxImportTotalBytes: 100,
         );
         when(
-          () => mockCreateFolderUseCase.invoke('Chosen', parentPath: null),
+          () => mockCreateFolderUseCase.invoke(
+            'Chosen',
+            parentPath: null,
+            avoidTrashedCatalogs: any(named: 'avoidTrashedCatalogs'),
+          ),
         ).thenAnswer((_) async => Result.success(root));
         when(
           () => mockStorageService.listFiles(
@@ -688,6 +697,7 @@ void main() {
         () => mockCreateFolderUseCase.invoke(
           'Private Folder',
           parentPath: null,
+          avoidTrashedCatalogs: any(named: 'avoidTrashedCatalogs'),
         ),
       ).thenAnswer((_) async => Result.success(root));
       when(
@@ -783,11 +793,19 @@ void main() {
           ..path = 'library/Chosen/chapter'
           ..type = MediaType.folder;
         when(
-          () => mockCreateFolderUseCase.invoke('Chosen', parentPath: null),
+          () => mockCreateFolderUseCase.invoke(
+            'Chosen',
+            parentPath: null,
+            avoidTrashedCatalogs: any(named: 'avoidTrashedCatalogs'),
+          ),
         ).thenAnswer((_) async => Result.success(root));
         when(
           () =>
-              mockCreateFolderUseCase.invoke('chapter', parentPath: root.path),
+              mockCreateFolderUseCase.invoke(
+                'chapter',
+                parentPath: root.path,
+                avoidTrashedCatalogs: any(named: 'avoidTrashedCatalogs'),
+              ),
         ).thenAnswer((_) async => Result.success(chapter));
         when(
           () => mockStorageService.listFiles(
@@ -854,7 +872,11 @@ void main() {
         ..path = 'library/ParentFolder'
         ..type = MediaType.folder;
       when(
-        () => mockCreateFolderUseCase.invoke('ParentFolder', parentPath: null),
+        () => mockCreateFolderUseCase.invoke(
+          'ParentFolder',
+          parentPath: null,
+          avoidTrashedCatalogs: any(named: 'avoidTrashedCatalogs'),
+        ),
       ).thenAnswer((_) async => Result.success(rootFolderItem));
 
       // サブフォルダ作成のモック
@@ -866,6 +888,7 @@ void main() {
         () => mockCreateFolderUseCase.invoke(
           'Chapter1',
           parentPath: 'library/ParentFolder',
+          avoidTrashedCatalogs: any(named: 'avoidTrashedCatalogs'),
         ),
       ).thenAnswer((_) async => Result.success(subFolderItem));
 
@@ -966,7 +989,11 @@ void main() {
           ..size = 3
           ..path = 'library/Album/ok.jpg';
         when(
-          () => mockCreateFolderUseCase.invoke('Album', parentPath: null),
+          () => mockCreateFolderUseCase.invoke(
+            'Album',
+            parentPath: null,
+            avoidTrashedCatalogs: any(named: 'avoidTrashedCatalogs'),
+          ),
         ).thenAnswer((_) async => Result.success(root));
         when(
           () => mockStorageService.listFiles(
@@ -1079,7 +1106,11 @@ void main() {
         ..path = 'library/Folder/retry.jpg'
         ..type = MediaType.file;
       when(
-        () => mockCreateFolderUseCase.invoke('Folder', parentPath: null),
+        () => mockCreateFolderUseCase.invoke(
+          'Folder',
+          parentPath: null,
+          avoidTrashedCatalogs: any(named: 'avoidTrashedCatalogs'),
+        ),
       ).thenAnswer((_) async => Result.success(root));
       when(
         () => mockRepository.getById(1),
@@ -1160,7 +1191,11 @@ void main() {
       expect(second.committedFiles.map((item) => item.id), [3]);
       expect(copied, ['keep.jpg', 'retry.jpg', 'retry.jpg']);
       verify(
-        () => mockCreateFolderUseCase.invoke('Folder', parentPath: null),
+        () => mockCreateFolderUseCase.invoke(
+          'Folder',
+          parentPath: null,
+          avoidTrashedCatalogs: any(named: 'avoidTrashedCatalogs'),
+        ),
       ).called(1);
       verify(() => mockRepository.saveCollection(any())).called(1);
     },
@@ -1209,6 +1244,7 @@ void main() {
         () => mockCreateFolderUseCase.invoke(
           any(),
           parentPath: any(named: 'parentPath'),
+          avoidTrashedCatalogs: any(named: 'avoidTrashedCatalogs'),
         ),
       );
     },
@@ -1243,6 +1279,7 @@ void main() {
         () => mockCreateFolderUseCase.invoke(
           any(),
           parentPath: any(named: 'parentPath'),
+          avoidTrashedCatalogs: any(named: 'avoidTrashedCatalogs'),
         ),
       );
       verifyNever(
@@ -1289,7 +1326,11 @@ void main() {
       ),
     ).thenAnswer((_) => Stream.fromIterable(entries));
     when(
-      () => mockCreateFolderUseCase.invoke('mixed', parentPath: null),
+      () => mockCreateFolderUseCase.invoke(
+        'mixed',
+        parentPath: null,
+        avoidTrashedCatalogs: any(named: 'avoidTrashedCatalogs'),
+      ),
     ).thenAnswer((_) async => Result.success(root));
     when(
       () => mockStorageService.copyToTemp(
@@ -1400,7 +1441,11 @@ void main() {
       (_) => Stream.fromIterable(scans++ == 0 ? entries : entries.take(1)),
     );
     when(
-      () => mockCreateFolderUseCase.invoke('mixed', parentPath: null),
+      () => mockCreateFolderUseCase.invoke(
+        'mixed',
+        parentPath: null,
+        avoidTrashedCatalogs: any(named: 'avoidTrashedCatalogs'),
+      ),
     ).thenAnswer((_) async => Result.success(root));
     when(
       () => mockStorageService.copyToTemp(
@@ -1853,7 +1898,11 @@ void main() {
         fileSize: (_) async => 3,
       );
       final uri = Uri.parse('file:///source/Folder');
-      when(() => mockCreateFolderUseCase.invoke('Folder', parentPath: null))
+      when(() => mockCreateFolderUseCase.invoke(
+        'Folder',
+        parentPath: null,
+        avoidTrashedCatalogs: any(named: 'avoidTrashedCatalogs'),
+      ))
           .thenAnswer((_) async {
             final folder = MediaItem()
               ..uid = 'new-folder'
@@ -1960,12 +2009,17 @@ void main() {
       }
 
       when(
-        () => mockCreateFolderUseCase.invoke('Folder', parentPath: null),
+        () => mockCreateFolderUseCase.invoke(
+          'Folder',
+          parentPath: null,
+          avoidTrashedCatalogs: any(named: 'avoidTrashedCatalogs'),
+        ),
       ).thenAnswer((_) => create('library/Folder', null));
       when(
         () => mockCreateFolderUseCase.invoke(
           'sub',
           parentPath: 'library/Folder',
+          avoidTrashedCatalogs: any(named: 'avoidTrashedCatalogs'),
         ),
       ).thenAnswer((_) => create('library/Folder/sub', 'library/Folder'));
       when(

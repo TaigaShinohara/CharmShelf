@@ -3,6 +3,7 @@ abstract final class ImportFailureReasonCode {
   static const noSpace = 'no_space';
   static const permission = 'permission';
   static const duplicate = 'duplicate';
+  static const trashedCatalog = 'trashed_catalog';
   static const unsupported = 'unsupported';
   static const corrupt = 'corrupt';
   static const invalid = 'invalid';

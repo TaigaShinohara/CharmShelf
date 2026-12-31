@@ -147,6 +147,7 @@ class _Files extends FileService {
     File file, {
     String? targetParentPath,
     String? sourceFileName,
+    Future<bool> Function(String)? isPathReserved,
     Future<void> Function(String)? onDestinationPrepared,
     Future<void> Function(String)? onDestinationPublished,
     int maxBytes = ImportSafetyPolicy.maxTotalBytes,
@@ -159,6 +160,7 @@ class _Files extends FileService {
       shouldFail && fault == _Fault.read ? _ReadFailureFile(file) : file,
       targetParentPath: targetParentPath,
       sourceFileName: sourceFileName,
+      isPathReserved: isPathReserved,
       onDestinationPrepared: onDestinationPrepared,
       onDestinationPublished: onDestinationPublished,
       maxBytes: maxBytes,

@@ -86,7 +86,10 @@ void main() {
         ),
       );
       when(
-        () => mockFileService.importFile(any<File>()),
+        () => mockFileService.importFile(
+          any<File>(),
+          isPathReserved: any(named: 'isPathReserved'),
+        ),
       ).thenAnswer((_) async => Result.success(testRelativePath));
       when(
         () => mockMediaRepository.save(any<MediaItem>()),
@@ -116,7 +119,10 @@ void main() {
 
     test('カタログ保存とDB巻戻しが失敗した場合は実体を保持する', () async {
       when(
-        () => mockFileService.importFile(any<File>()),
+        () => mockFileService.importFile(
+          any<File>(),
+          isPathReserved: any(named: 'isPathReserved'),
+        ),
       ).thenAnswer((_) async => Result.success(testRelativePath));
       when(() => mockMediaRepository.save(any<MediaItem>())).thenAnswer((
         call,
@@ -153,6 +159,7 @@ void main() {
           onDestinationPrepared: any(named: 'onDestinationPrepared'),
           onDestinationPublished: any(named: 'onDestinationPublished'),
           importOperationId: any(named: 'importOperationId'),
+          isPathReserved: any(named: 'isPathReserved'),
         ),
       ).thenAnswer((_) async => Result.success(testRelativePath));
       when(() => mockMediaRepository.save(any<MediaItem>())).thenAnswer((
@@ -187,6 +194,7 @@ void main() {
           onDestinationPrepared: any(named: 'onDestinationPrepared'),
           onDestinationPublished: any(named: 'onDestinationPublished'),
           importOperationId: any(named: 'importOperationId'),
+          isPathReserved: any(named: 'isPathReserved'),
         ),
       ).thenAnswer((call) async {
         copyOperationId = call.namedArguments[#importOperationId] as String;
@@ -224,7 +232,10 @@ void main() {
     test('正常系: ファイルコピーとDB保存が成功した場合、Successを返すこと', () async {
       // Setup
       when(
-        () => mockFileService.importFile(any<File>()),
+        () => mockFileService.importFile(
+          any<File>(),
+          isPathReserved: any(named: 'isPathReserved'),
+        ),
       ).thenAnswer((_) async => Result.success(testRelativePath));
       when(() => mockMediaRepository.save(any<MediaItem>())).thenAnswer((
         call,
@@ -243,7 +254,10 @@ void main() {
       expect(item.originalPath, testOriginalPath);
       expect(item.size, 1024);
 
-      verify(() => mockFileService.importFile(testFile)).called(1);
+      verify(() => mockFileService.importFile(
+        testFile,
+        isPathReserved: any(named: 'isPathReserved'),
+      )).called(1);
       verify(() => mockMediaRepository.save(any<MediaItem>())).called(1);
     });
 
@@ -251,7 +265,10 @@ void main() {
       // Setup
       final error = AppError.file('Copy failed');
       when(
-        () => mockFileService.importFile(any<File>()),
+        () => mockFileService.importFile(
+          any<File>(),
+          isPathReserved: any(named: 'isPathReserved'),
+        ),
       ).thenAnswer((_) async => Result.failure(error));
 
       // Execute
@@ -260,7 +277,10 @@ void main() {
       // Verify
       expect(result.isFailure, true);
       expect(result.errorOrNull, error);
-      verify(() => mockFileService.importFile(testFile)).called(1);
+      verify(() => mockFileService.importFile(
+        testFile,
+        isPathReserved: any(named: 'isPathReserved'),
+      )).called(1);
       verifyNever(() => mockMediaRepository.save(any<MediaItem>()));
     });
 
@@ -268,7 +288,10 @@ void main() {
       // Setup
       final error = AppError.database('DB save failed');
       when(
-        () => mockFileService.importFile(any<File>()),
+        () => mockFileService.importFile(
+          any<File>(),
+          isPathReserved: any(named: 'isPathReserved'),
+        ),
       ).thenAnswer((_) async => Result.success(testRelativePath));
       when(
         () => mockMediaRepository.save(any<MediaItem>()),
@@ -280,7 +303,10 @@ void main() {
       // Verify
       expect(result.isFailure, true);
       expect(result.errorOrNull?.category, ErrorCategory.database);
-      verify(() => mockFileService.importFile(testFile)).called(1);
+      verify(() => mockFileService.importFile(
+        testFile,
+        isPathReserved: any(named: 'isPathReserved'),
+      )).called(1);
       // RetryPolicy.database は maxAttempts: 2 なので 2回呼ばれる
       verify(() => mockMediaRepository.save(any<MediaItem>())).called(2);
       // 保存できなかったコピーは後始末し、再取り込みを塞がない
@@ -289,7 +315,10 @@ void main() {
     });
 
     test('異常系: DB保存が例外を投げても後始末して再取り込みできる失敗を返すこと', () async {
-      when(() => mockFileService.importFile(any<File>()))
+      when(() => mockFileService.importFile(
+        any<File>(),
+        isPathReserved: any(named: 'isPathReserved'),
+      ))
           .thenAnswer((_) async => Result.success(testRelativePath));
       when(() => mockMediaRepository.save(any<MediaItem>()))
           .thenThrow(StateError('repository contract violated'));
@@ -312,6 +341,7 @@ void main() {
         () => mockFileService.importFile(
           any<File>(),
           targetParentPath: any(named: 'targetParentPath'),
+          isPathReserved: any(named: 'isPathReserved'),
         ),
       ).thenAnswer((_) async => Result.success(subRelativePath));
       when(() => mockMediaRepository.save(any<MediaItem>())).thenAnswer((

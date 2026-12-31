@@ -44,6 +44,7 @@ String _localizedImportFailureReason(AppLocalizations l10n, String reason) {
     ImportFailureReasonCode.noSpace => l10n.importFailureNoSpace,
     ImportFailureReasonCode.permission => l10n.importFailurePermission,
     ImportFailureReasonCode.duplicate => l10n.importFailureDuplicate,
+    ImportFailureReasonCode.trashedCatalog => l10n.importFailureTrashedCatalog,
     ImportFailureReasonCode.unsupported => l10n.importFailureUnsupported,
     ImportFailureReasonCode.corrupt => l10n.importFailureCorrupt,
     ImportFailureReasonCode.invalid => l10n.importFailureInvalid,

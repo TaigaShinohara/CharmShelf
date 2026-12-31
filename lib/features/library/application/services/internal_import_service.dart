@@ -75,6 +75,9 @@ String _importFailureReason({
   }
 
   if (error is AppError) {
+    if (error.isTrashedCatalogConflict) {
+      return ImportFailureReasonCode.trashedCatalog;
+    }
     final originalMessage = switch (error.originalError) {
       FileSystemException(:final message) => message,
       _ => null,
@@ -313,10 +316,17 @@ class InternalImportService {
                   : 'library/$targetParentPath')) {
         throw const FileSystemException('取り込み先の親フォルダが変更されています');
       }
+      // ルートの場所が空いていれば、その中に作る場所もごみ箱と重ならない。
+      final registersCatalogs =
+          isCatalog ||
+          registerChildFolders ||
+          catalogMode == ImportCatalogMode.file ||
+          (catalogOverridesByRelativePath?.containsValue(true) ?? false);
       final createRootResult = rootPrevious == null
           ? await _createFolderUseCase.invoke(
               rootFolderName,
               parentPath: targetParentPath,
+              avoidTrashedCatalogs: registersCatalogs,
             )
           : Result<MediaItem, AppError>.success(rootPrevious);
 
@@ -1079,7 +1089,10 @@ class InternalImportService {
             result.error.additionalData?['importRetryBlocked'] == true;
         final failed = report(
           blocked: blocked,
-          reason: ImportFailureReasonCode.file,
+          reason: _importFailureReason(
+            fallback: ImportFailureReasonCode.file,
+            error: result.error,
+          ),
         );
         return blocked
             ? Result.failure(result.error.withAdditionalData(failed.toMap()))

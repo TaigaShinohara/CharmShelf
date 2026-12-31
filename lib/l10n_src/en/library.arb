@@ -427,6 +427,7 @@
   "importFailureNoSpace": "Not enough storage space",
   "importFailurePermission": "Required permission is unavailable",
   "importFailureDuplicate": "This item already exists",
+  "importFailureTrashedCatalog": "A catalog from this location is still in Trash",
   "importFailureUnsupported": "Unsupported file format",
   "importFailureCorrupt": "The file is damaged or unreadable",
   "importFailureInvalid": "The file contents could not be validated",
