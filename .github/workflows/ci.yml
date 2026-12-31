@@ -221,13 +221,13 @@ jobs:
       - name: Save the Flutter SDK
         # verify uses the same Linux SDK and packages, so only this job saves them.
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.flutter-sdk-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ${{ steps.flutter-paths.outputs.CACHE-PATH }}
           key: ${{ steps.flutter-paths.outputs.CACHE-KEY }}
       - name: Save pub packages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.pub-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ${{ steps.flutter-paths.outputs.PUB-CACHE-PATH }}
           key: ${{ steps.pub-cache.outputs.cache-primary-key }}
@@ -236,7 +236,7 @@ jobs:
         # which pushed the repository past its 10 GB cache limit and evicted
         # the caches main relies on. Pull requests read main's cache.
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
             ~/.gradle/caches
@@ -412,13 +412,13 @@ jobs:
         run: bash scripts/maintenance/check_clean_checkout.sh
       - name: Save the Flutter SDK
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.flutter-sdk-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ${{ steps.flutter-paths.outputs.CACHE-PATH }}
           key: ${{ steps.flutter-paths.outputs.CACHE-KEY }}
       - name: Save pub packages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.pub-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ${{ steps.flutter-paths.outputs.PUB-CACHE-PATH }}
           key: ${{ steps.pub-cache.outputs.cache-primary-key }}
