@@ -128,7 +128,7 @@ dependencies:
   # Flutter 3.50で非推奨になったflutter/material・cupertinoの後継。
   # 1.12以降はダイアログ背景の既定色が変わるため、chewieの下限に固定する。
   material_ui: 1.11.1
-  cupertino_ui: 1.1.7
+  cupertino_ui: 1.1.8
   collection: ^1.19.1
   just_audio_platform_interface: ^4.6.0
 
