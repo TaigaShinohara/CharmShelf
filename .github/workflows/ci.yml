@@ -31,13 +31,13 @@ jobs:
           dry-run: true
       - name: Restore the Flutter SDK
         id: flutter-sdk-cache
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ${{ steps.flutter-paths.outputs.CACHE-PATH }}
           key: ${{ steps.flutter-paths.outputs.CACHE-KEY }}
       - name: Restore pub packages
         id: pub-cache
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ${{ steps.flutter-paths.outputs.PUB-CACHE-PATH }}
           key: ${{ steps.flutter-paths.outputs.PUB-CACHE-KEY }}-${{ hashFiles('**/pubspec.lock') }}
@@ -108,13 +108,13 @@ jobs:
           dry-run: true
       - name: Restore the Flutter SDK
         id: flutter-sdk-cache
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ${{ steps.flutter-paths.outputs.CACHE-PATH }}
           key: ${{ steps.flutter-paths.outputs.CACHE-KEY }}
       - name: Restore pub packages
         id: pub-cache
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ${{ steps.flutter-paths.outputs.PUB-CACHE-PATH }}
           key: ${{ steps.flutter-paths.outputs.PUB-CACHE-KEY }}-${{ hashFiles('**/pubspec.lock') }}
@@ -133,7 +133,7 @@ jobs:
         # pubspec.lock or a Gradle file started from an empty cache and the
         # debug APK build took 6-8 minutes instead of about 1. The prefix in
         # restore-keys falls back to the newest cache saved from main.
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           # Robolectric downloads its Android jars into ~/.m2 while the
           # tests run, outside the Gradle cache.
@@ -314,13 +314,13 @@ jobs:
           dry-run: true
       - name: Restore the Flutter SDK
         id: flutter-sdk-cache
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ${{ steps.flutter-paths.outputs.CACHE-PATH }}
           key: ${{ steps.flutter-paths.outputs.CACHE-KEY }}
       - name: Restore pub packages
         id: pub-cache
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ${{ steps.flutter-paths.outputs.PUB-CACHE-PATH }}
           key: ${{ steps.flutter-paths.outputs.PUB-CACHE-KEY }}-${{ hashFiles('**/pubspec.lock') }}
